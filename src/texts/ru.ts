@@ -183,8 +183,8 @@ export const RU_TEXTS = {
     testConnectionFailed: 'Подключение не удалось',
     testConnectionProvider: 'Провайдер: ',
     codexAuthRequired: 'Войдите в ChatGPT Plan перед проверкой подключения.',
-    bedrockSsoRequired: 'Перед проверкой подключения выполните вход через AWS SSO (Настройки → Bedrock).',
-    bedrockIamRequired: 'Перед проверкой подключения введите ключи доступа IAM (Настройки → Bedrock).',
+    bedrockSsoRequired: 'Перед проверкой подключения выполните вход через AWS SSO (Настройки → Конфигурация LLM → Bedrock).',
+    bedrockIamRequired: 'Перед проверкой подключения введите ключи доступа IAM (Настройки → Конфигурация LLM → Bedrock).',
     bedrockAuthMethodName: 'Аутентификация',
     bedrockAuthMethodDesc: '«Ключ API» использует ключ API Bedrock; «AWS SSO» подписывает запросы учётными данными IAM Identity Center; «Ключи IAM» используют статические ключи доступа.',
     bedrockAuthOptionApiKey: 'Ключ API',
@@ -746,7 +746,7 @@ export const RU_TEXTS = {
     embeddedImagesVisionUnsupported: 'Этот endpoint отклонил анализ изображений. Текстовая обработка продолжится; выберите модель с поддержкой зрения или отключите анализ встроенных изображений.',
     // v1.22.2: содержимое заголовка log.md (подсказка панели истории операций)
     logHeaderTitle: 'Журнал операций Wiki',
-    logHeaderSubtitle: 'Каждый импорт, запуск lint и операция обслуживания автоматически записываются сюда. Для лучшего опыта используйте панель **Operation History**:',
+    logHeaderSubtitle: 'Каждый импорт, запуск lint и операция обслуживания автоматически записываются сюда. Для лучшего опыта используйте панель **История операций**:',
     logHeaderShortcut: (cmd: string) => `Cmd+P → «${cmd}»`,
     logHeaderSettingsShortcut: 'Или откройте из Настройки → Автоматическое обслуживание → История операций',
     // v1.22.2: краткие метки сводки импорта для Notice (без модального окна)

@@ -1,21 +1,21 @@
 export const DE_TEXTS = {
     // Plugin Info
     pluginTitle: 'Karpathy LLM-Wiki-Einstellungen',
-    pluginIntro: 'Dieses Plugin setzt das {{link}}-Konzept für Obsidian um. Es liest deine Notizen, nutzt KI, um Entitäten, Konzepte und Zusammenhänge zu extrahieren, und erstellt ein strukturiertes, vernetztes Wiki in deinem Vault.',
+    pluginIntro: 'Dieses Plugin setzt das {{link}}-Konzept für Obsidian um. Es liest Ihre Notizen, nutzt KI, um Entitäten, Konzepte und Zusammenhänge zu extrahieren, und erstellt ein strukturiertes, vernetztes Wiki in Ihrem Vault.',
     karpathyLinkText: 'Andrej Karpathys LLM-Wiki',
 
     // Features Section
     featuresTitle: 'Funktionsweise',
     workflow1Title: '1. Aufnehmen',
-    workflow1Desc: 'Wähle eine Notiz — KI extrahiert Entitäten, Konzepte und Zusammenhänge in Wiki-Seiten.',
+    workflow1Desc: 'Wählen Sie eine Notiz — KI extrahiert Entitäten, Konzepte und Zusammenhänge in Wiki-Seiten.',
     workflow2Title: '2. Anfragen',
-    workflow2Desc: 'Chatte mit deinem Wiki — Antworten basieren auf deinem aufgenommenen Wissen.',
+    workflow2Desc: 'Chatten Sie mit Ihrem Wiki — Antworten basieren auf Ihrem aufgenommenen Wissen.',
     workflow3Title: '3. Pflegen',
     workflow3Desc: 'Automatisch generierte Indizes, Querverweise und Lint-Prüfungen halten das Wiki gesund.',
 
     // Language Switcher
     languageTitle: 'Oberflächensprache',
-    languageDesc: 'Wähle deine bevorzugte Sprache für das Einstellungsfenster. Starte das Plugin neu, um die Sprachänderungen auf die Befehlspalette anzuwenden.',
+    languageDesc: 'Wählen Sie Ihre bevorzugte Sprache für das Einstellungsfenster. Starte das Plugin neu, um die Sprachänderungen auf die Befehlspalette anzuwenden.',
     languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
@@ -121,7 +121,7 @@ export const DE_TEXTS = {
     selectModelName: 'Modell auswählen',
     selectModelDesc: 'Aus {} verfügbaren Modellen wählen',
     customInputOption: 'Benutzerdefinierte Eingabe...',
-    customInputHint: 'Um andere Modelle zu verwenden, wähle "Benutzerdefinierte Eingabe..."',
+    customInputHint: 'Um andere Modelle zu verwenden, wählen Sie "Benutzerdefinierte Eingabe..."',
 
     modelName: 'Modellname',
     modelDescCustom: 'Benutzerdefiniertes Modell wird verwendet (Schaltfläche oben klicken, um Liste erneut abzurufen)',
@@ -157,8 +157,8 @@ export const DE_TEXTS = {
     testConnectionFailed: 'Verbindung fehlgeschlagen',
     testConnectionProvider: 'Anbieter: ',
     codexAuthRequired: 'Melden Sie sich vor dem Verbindungstest bei ChatGPT Plan an.',
-    bedrockSsoRequired: 'Führen Sie vor dem Verbindungstest die AWS-SSO-Anmeldung durch (Einstellungen → Bedrock).',
-    bedrockIamRequired: 'Geben Sie vor dem Verbindungstest Ihre IAM-Zugriffsschlüssel ein (Einstellungen → Bedrock).',
+    bedrockSsoRequired: 'Führen Sie vor dem Verbindungstest die AWS-SSO-Anmeldung durch (Einstellungen → LLM-Konfiguration → Bedrock).',
+    bedrockIamRequired: 'Geben Sie vor dem Verbindungstest Ihre IAM-Zugriffsschlüssel ein (Einstellungen → LLM-Konfiguration → Bedrock).',
     bedrockAuthMethodName: 'Authentifizierung',
     bedrockAuthMethodDesc: 'API-Schlüssel verwendet einen Bedrock-API-Key; AWS SSO signiert Anfragen mit IAM Identity Center-Anmeldeinformationen; IAM-Schlüssel verwenden statische Zugriffsschlüssel.',
     bedrockAuthOptionApiKey: 'API-Schlüssel',
@@ -251,7 +251,7 @@ export const DE_TEXTS = {
     queryPhaseGenerating: 'Generierung... (verstrichen {time}s)',
     queryPhaseNonStreaming: 'Nicht-Streaming-Modus, Antwort wird generiert... (verstrichen {time}s)',
     queryModalErrorPrefix: 'Fehler: ',
-    queryModalHint: 'Anfragen basieren auf Wiki-Inhalten. Klicke auf "Im Wiki speichern", um wertvolle Konversationen als Wiki-Seiten zu extrahieren.',
+    queryModalHint: 'Anfragen basieren auf Wiki-Inhalten. Klicken Sie auf "Im Wiki speichern", um wertvolle Konversationen als Wiki-Seiten zu extrahieren.',
 
     // v1.20.0: Query Wiki Denkblock-Einklapp-Zusammenfassung
     queryThinkingSummary: 'Denkprozess',
@@ -383,7 +383,7 @@ export const DE_TEXTS = {
     tagVocabularyModeName: 'Tag-Vokabular-Konfiguration',
     tagVocabularyModeDescDefault: 'Standard verwendet eingebaute Tags: {}. Wechseln Sie zu „Benutzerdefiniert", um Ihr eigenes Vokabular zu definieren.',
     tagVocabularyModeDescCustom: 'Benutzerdefiniert: Definieren Sie unten Ihre eigenen entity- und concept-Tags per Chip-Eingabe — Enter oder Komma zum Hinzufügen, × zum Entfernen.',
-    tagVocabularyNotEnforcedHint: 'Nur ein Schema-Hinweis — die KI kann weiterhin Typen außerhalb des Vokabulars ausgeben. Lint ausführen, um diese Seiten zu finden und zu reparieren.',
+    tagVocabularyNotEnforcedHint: 'Nur ein Schema-Hinweis — die KI kann weiterhin Typen außerhalb des Vokabulars ausgeben. Wiki prüfen, um diese Seiten zu finden und zu reparieren.',
     tagVocabularyModeDefault: 'Standard (eingebaute Subtyp-Tags)',
     tagVocabularyModeCustom: 'Benutzerdefiniert (eigene)',
     customEntityTagsName: 'Benutzerdefinierte Entitäts-Tags',
@@ -419,7 +419,7 @@ export const DE_TEXTS = {
     autoWatchName: 'Ordner beobachten',
     autoWatchDesc: 'Neue oder geänderte .md-Dateien in den beobachteten Ordnern automatisch erkennen und benachrichtigen oder automatisch aufnehmen',
     watchedFoldersName: 'Beobachtete Ordner',
-    watchedFoldersDesc: 'Deine deklarierten Quellordner. Ihre Tags bilden das Domain-Tag-Vokabular beim Ingest, und — mit aktivierter Überwachung — werden sie auf neue Inhalte überwacht. Klicke auf "Ordner hinzufügen", um aus deinem Vault auszuwählen.',
+    watchedFoldersDesc: 'Ihre deklarierten Quellordner. Ihre Tags bilden das Domain-Tag-Vokabular beim Ingest, und — mit aktivierter Überwachung — werden sie auf neue Inhalte überwacht. Klicken Sie auf "Ordner hinzufügen", um aus Ihrem Vault auszuwählen.',
     addWatchedFolderButton: 'Ordner hinzufügen',
     removeWatchedFolderButton: 'Entfernen',
     webClipperPresetName: 'Clippings beobachten (Web Clipper)',
@@ -446,7 +446,7 @@ export const DE_TEXTS = {
     autoIngestLevelNotice: 'Hinweis (nicht blockierend)',
     autoIngestLevelModal: 'Modal (vollständiger Bericht)',
     startupCheckName: 'Schnellkorrekturen beim Start ausführen',
-    startupCheckDesc: 'Beim Laden des Plugins低级 Formatprobleme (sources-Feld, doppelt verschachtelte Wikilinks) automatisch korrigieren und Wiki-Ordnerstruktur überprüfen. Standardmäßig aktiviert.',
+    startupCheckDesc: 'Beim Laden des Plugins einfache Formatprobleme (sources-Feld, doppelt verschachtelte Wikilinks) automatisch korrigieren und Wiki-Ordnerstruktur überprüfen. Standardmäßig aktiviert.',
     suggestSchemaCommand: 'Schema-Aktualisierungen vorschlagen',
     autoMaintainCostWarning: '⚠️ Kostenhinweis: Funktionen zur automatischen Wartung verbrauchen API-Tokens. "Automatisch aufnehmen" löst bei jeder Quelldatei-Änderung LLM-Aufrufe aus. "Periodische Prüfung" führt zeitgesteuerte LLM-Gesundheitsprüfungen durch (nur bei erkannten Quelländerungen). Sorgfältig konfigurieren, um unerwartete Kosten zu vermeiden.',
 
@@ -523,12 +523,12 @@ export const DE_TEXTS = {
     sourceRejectedType: '⏭️ „{filename}" ist kein unterstützter Dateityp — übersprungen. Nur Textnotizen (z. B. .md, .txt) können eingelesen werden.',
     sourceRejectedDuplicate: '⏭️ „{filename}" übersprungen — der Inhalt ist bereits im Wiki vorhanden.',
     pdfReadingInProgress: 'PDF wird gelesen: {filename}',
-    sourceRejectedPdfUnsupported: '⏭️ „{filename}" übersprungen — Ihr aktueller Provider oder das Modell akzeptiert keine PDF-Eingabe. Wechseln Sie den Provider, aktivieren Sie „Force PDF support" unter Settings → LLM Configuration → Advanced und versuchen Sie es erneut, oder wechseln Sie das Markdown-Konvertierungs-Backend auf MinerU (verarbeitet auch Bilder und Office-Dokumente).',
+    sourceRejectedPdfUnsupported: '⏭️ „{filename}" übersprungen — Ihr aktueller Anbieter oder das Modell akzeptiert keine PDF-Eingabe. Wechseln Sie den Anbieter, aktivieren Sie „PDF-Unterstützung erzwingen" unter Einstellungen → LLM-Konfiguration → LLM-erweiterte Parameter und versuchen Sie es erneut, oder wechseln Sie das Markdown-Konvertierungs-Backend auf MinerU (verarbeitet auch Bilder und Office-Dokumente).',
     clearPdfCacheCommand: 'PDF-Konvertierungs-Cache leeren',
     pdfCacheCleared: 'PDF-Cache geleert ({count} Einträge entfernt).',
     // v1.25.0 PR3: Advanced PDF settings
     forcePdfSupportName: 'PDF-Unterstützung erzwingen',
-    forcePdfSupportDesc: 'Standardmäßig aus. Schalten Sie dies ein, wenn Ihr Provider nicht in der nativen Liste steht, aber trotzdem PDFs verarbeiten kann. Bei aktiviertem Schalter wird das PDF an Ihren aktuellen Provider gesendet; wird es abgelehnt, sehen Sie einen Hinweis. Native PDF-Provider (Anthropic / OpenAI / Bedrock) benötigen diese Einstellung nicht.',
+    forcePdfSupportDesc: 'Standardmäßig aus. Schalten Sie dies ein, wenn Ihr Anbieter nicht in der nativen Liste steht, aber trotzdem PDFs verarbeiten kann. Bei aktiviertem Schalter wird das PDF an Ihren aktuellen Anbieter gesendet; wird es abgelehnt, sehen Sie einen Hinweis. Native PDF-Provider (Anthropic / OpenAI / Bedrock) benötigen diese Einstellung nicht.',
     writePdfMarkdownToVaultName: 'Konvertiertes Markdown in Vault schreiben',
     analyzeEmbeddedImagesName: 'Eingebettete Bilder bei der Markdown-Aufnahme analysieren',
     saveEmbeddedImageEvidenceName: 'Visuelle Evidenz eingebetteter Bilder auf Quellseite speichern',
@@ -550,8 +550,8 @@ export const DE_TEXTS = {
     ingestHintStreamingOff: 'Ingest-Streaming ist aus. Eine gepufferte Anfrage sendet nichts, bis die Antwort fertig ist, deshalb schließt die mobile Plattform zuerst. Setzen Sie „Streaming für Ingest-Anfragen“ auf „Automatisch“ (Erweiterte Einstellungen).',
     ingestHintDefault: 'Prüfen Sie Netzwerkverbindung, API-Schlüssel und Anbieter-URL in den Einstellungen.',
     markdownConversionBackendName: 'Markdown-Konvertierungs-Backend',
-    markdownConversionBackendDesc: 'Verwenden Sie die native PDF-Unterstützung Ihres Providers (begrenzter Umfang, nicht jeder Provider/jedes Modell verarbeitet PDF, verbraucht LLM-Tokens). MinerU ist ein Online-Dienst — schnell, bis zum täglichen Kontingent kostenlos, akzeptiert PDF/Bilder/Office — erfordert jedoch ein API-Token (im Feld unten festlegen).',
-    markdownConversionBackendNative: 'Provider-PDF-/Bild-Unterstützung',
+    markdownConversionBackendDesc: 'Verwenden Sie die native PDF-Unterstützung Ihres Anbieters (begrenzter Umfang, nicht jeder Anbieter/jedes Modell verarbeitet PDF, verbraucht LLM-Tokens). MinerU ist ein Online-Dienst — schnell, bis zum täglichen Kontingent kostenlos, akzeptiert PDF/Bilder/Office — erfordert jedoch ein API-Token (im Feld unten festlegen).',
+    markdownConversionBackendNative: 'Anbieter-PDF-/Bild-Unterstützung',
     markdownConversionBackendMineru: 'MinerU-Online-API',
     mineruApiTokenName: 'MinerU-API-Token',
     mineruApiTokenDesc: 'Token unter https://mineru.net/apiManage/token beziehen. MinerU verarbeitet Dateien bis 200 MB und bis 200 Seiten. Ein Token ist etwa 90 Tage gültig — nach Ablauf antwortet die API mit 401; dann ein neues holen.',
@@ -564,7 +564,7 @@ export const DE_TEXTS = {
     markdownConversionCompleteSaved: 'Konvertierung abgeschlossen — geschrieben nach {path}: {filename}',
     mineruPageLimitRejected: '{filename} überschreitet das Limit von {limit} Seiten bei MinerU — bitte die Datei aufteilen und erneut versuchen',
     mineruSizeLimitRejected: '{filename} überschreitet das Größenlimit von {limit} MB bei MinerU',
-    writePdfMarkdownToVaultDesc: 'Standardmäßig aus. Wenn aktiv, wird das Ergebnis jeder PDF-Konvertierung in eine „<basename>.pdf.md"-Datei neben dem Quell-PDF geschrieben. Wenn aus (nur-Cache-Architektur), bleiben Ergebnisse nur im Plugin-Cache und hinterlassen keine Artefakte in deinem Vault.',
+    writePdfMarkdownToVaultDesc: 'Standardmäßig aus. Wenn aktiv, wird das Ergebnis jeder PDF-Konvertierung in eine „<basename>.pdf.md"-Datei neben dem Quell-PDF geschrieben. Wenn aus (nur-Cache-Architektur), bleiben Ergebnisse nur im Plugin-Cache und hinterlassen keine Artefakte in Ihrem Vault.',
 
     ingestRejectedSummary: '{count} Datei(en) übersprungen (leer, doppelt oder nicht unterstützter Typ).',
     reingestConfirmTitle: 'Diese Datei erneut einlesen?',
@@ -572,7 +572,7 @@ export const DE_TEXTS = {
     reingestConfirmYes: 'Erneut einlesen',
     reingestConfirmNo: 'Überspringen',
     lintDedupIncludeSourcesName: 'Quellen in Deduplizierung einbeziehen',
-    lintDedupIncludeSourcesDesc: 'Standardmäßig aktiviert. Wenn aktiv, werden Quellen mit identischem Body während lint als Duplikate markiert. Deaktivieren, wenn dein Quellkorpus Falsch-Positiv-Meldungen erzeugt.',
+    lintDedupIncludeSourcesDesc: 'Standardmäßig aktiviert. Wenn aktiv, werden Quellen mit identischem Body während lint als Duplikate markiert. Deaktivieren, wenn Ihr Quellkorpus Falsch-Positiv-Meldungen erzeugt.',
     legacyScorerName: 'Älterer Such-Scorer',
     legacyScorerDesc: 'Standardmäßig deaktiviert. Wenn aktiv, nutzt die Suchreihenfolge den älteren, handabgestimmten Scorer statt des neueren BM25F. Aktivieren, wenn die Suchergebnisse nach einem Update schlechter wurden.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
@@ -589,8 +589,8 @@ export const DE_TEXTS = {
     // Anzahl der wiederholten Batches. Kein "Lint abgeschlossen" — der
     // Wiederholungsversuch betrifft nur diesen Batch, andere laufen
     // möglicherweise noch.
-    llmRetryRecoveredToast: 'LLM-Aufgabe: {count} Batch(es) wurden wegen einer vorübergehenden Provider-Antwort wiederholt. Details in der Konsole. Falls dies häufiger auftritt, reduziere die Page Generation Concurrency in den Provider-Einstellungen.',
-    ingestReportFailedGuidance: 'Diese Elemente konnten nicht automatisch erstellt werden. Du kannst die entsprechenden Seiten manuell erstellen oder die Extraktions-Granularität senken und die Quelldatei erneut aufnehmen.',
+    llmRetryRecoveredToast: 'LLM-Aufgabe: {count} Batch(es) wurden wegen einer vorübergehenden Anbieter-Antwort wiederholt. Details in der Konsole. Falls dies häufiger auftritt, reduzieren Sie die LLM-Parallelität in den Anbieter-Einstellungen.',
+    ingestReportFailedGuidance: 'Diese Elemente konnten nicht automatisch erstellt werden. Sie können die entsprechenden Seiten manuell erstellen oder die Extraktions-Granularität senken und die Quelldatei erneut aufnehmen.',
 
     // Command Names (sentence case per Obsidian Bot rule 1)
     cmdIngestSource: 'Einzelne Quelle aufnehmen',
@@ -636,24 +636,24 @@ export const DE_TEXTS = {
     ingestBatchProgress: 'Analyse Batch {current}/{total} ({entities} Entitäten, {concepts} Konzepte bisher)...',
     ingestBatchProcessed: 'Batch {current} analysiert, Verarbeitung...',
     ingestAnalyzing: 'Analysiere: {filename}',
-    ingestCreatingSummary: '[{step}/{totalSteps}] Erstelle Zusammenfassung...',
+    ingestCreatingSummary: '[{step}/{totalSteps}] Zusammenfassung wird erstellt...',
     ingestCreatingItem: '[{step}/{totalSteps}] {type}: {name}',
     ingestUpdating: '[{step}/{totalSteps}] Aktualisiere: {name}',
-    ingestGeneratingIndex: '[{step}/{totalSteps}] Erstelle Index...',
+    ingestGeneratingIndex: '[{step}/{totalSteps}] Index wird erstellt...',
     ingestItemTypeEntity: 'Entität',
     ingestItemTypeConcept: 'Konzept',
     convAnalyzing: 'Analysiere Konversation...',
     convCheckingExisting: 'Prüfe vorhandenes Wissen...',
     convAlreadyExists: 'Dieses Wissen existiert bereits im Wiki',
-    convCreatingSummary: 'Erstelle Zusammenfassungsseite...',
+    convCreatingSummary: 'Zusammenfassungsseite wird erstellt...',
     convGeneratingSummary: 'Generiere Zusammenfassungsseite...',
     convSavingEntity: 'Speichere Entität: {name}',
     convSavingConcept: 'Speichere Konzept: {name}',
-    convGeneratingIndex: 'Erstelle Index...',
+    convGeneratingIndex: 'Index wird erstellt...',
 
     // Lint Report
     lintReportTitle: 'Wiki-Prüfbericht',
-    lintReportSummary: 'Wiki-Statusübersicht: {total} Seiten gesamt, {aliasesMissing} Seiten ohne Aliase, {duplicates} Duplikate, {deadLinks} defekte Links ({deadLinkFromDup} betreffen Duplikate), {orphans} verwaiste Seiten ({orphanFromDup} sind Duplikate), {emptyPages} leere Seiten, {ungroundedQuotes} unbelegte Zitate, {tagViolations} Tags außerhalb des Vokabulars. Lint-Dauer: {elapsedSeconds}s',
+    lintReportSummary: 'Wiki-Statusübersicht: {total} Seiten gesamt, {aliasesMissing} Seiten ohne Aliase, {duplicates} Duplikate, {deadLinks} tote Links ({deadLinkFromDup} betreffen Duplikate), {orphans} verwaiste Seiten ({orphanFromDup} sind Duplikate), {emptyPages} leere Seiten, {ungroundedQuotes} unbelegte Zitate, {tagViolations} Tags außerhalb des Vokabulars. Lint-Dauer: {elapsedSeconds}s',
 
     // Advanced LLM Settings (Issues #99 / #128)
     // v1.26.0 (#382 item 2): Name von „Erweiterte Parametereinstellungen" in
@@ -674,7 +674,7 @@ export const DE_TEXTS = {
     taskPoliciesPlaceholder: 'Beispiel: extract=text:off',
     taskPoliciesName: 'Ausgabemodus und Reasoning je Schritt',
     taskPoliciesDesc: 'Ein Eintrag je Pipeline-Schritt, `schritt=modus:reasoning`, durch Komma getrennt — z. B. `extract=text:off`. Modi: `-` (unverändert), `schema`, `json`, `text`; Reasoning: `-`, `off`, `on`, `low`, `medium`, `high`. Schrittnamen sind u. a. extract, extract-retry, lemma-classify, merge-triage, source-stance, dedup, page-generate, related-page, lint-dedup (ein verschriebener Name trifft nichts). Leer = eingebaute Vorgabe (Extraktion im Textmodus). Ein unlesbarer Eintrag wird nicht gespeichert.',
-    // Issue #137: Kompatibilitätshinweise (kurz gehalten; keine Provider-Liste)
+    // Issue #137: Kompatibilitätshinweise (kurz gehalten; keine Anbieter-Liste)
     extractionTemperatureName: 'Extraktionstemperatur',
     extractionTemperatureDesc: 'Steuert, ob das Modell beim Schreiben von Entity-/Concept-Seiten eher konservativ oder kreativ vorgeht. Niedrigere Werte = deterministischer und originalgetreuer; höhere Werte = abwechslungsreicher. Die meisten Benutzer lassen dies leer.',
     chatTemperatureName: 'Abfragetemperatur',
@@ -706,7 +706,7 @@ export const DE_TEXTS = {
     lintQuoteGroundingSection: 'Unbelegte Zitate (erkannt) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (Seite existiert nicht){dupFlag}',
-    lintDeadLinkMore: '- ... {count} weitere defekte Links',
+    lintDeadLinkMore: '- ... {count} weitere tote Links',
     lintEmptyPageItem: '- [[{page}]] — weniger als 50 Zeichen substanziellen Inhalts',
     lintOrphanItem: '- [[{page}]] — keine anderen Wiki-Seiten verweisen hierher{dupFlag}',
     lintPollutedSection: 'Verschmutzte Seiten (erkannt) [{count}]',
@@ -718,7 +718,7 @@ export const DE_TEXTS = {
     lintOrphanIsDuplicate: ' (⚠️ doppelte Seite)',
     lintHubLinkDensitySection: 'Hub-Link-Dichte-Probleme (Issue #157 / #175) [{count}]',
     lintCrystallizedHubsSection: 'Kristallisierte Hub-Kandidaten [{count}]',
-    lintCrystallizedHubsIntro: 'Ihre Nachbarn verlinken sich jetzt gegenseitig, der Hub traegt also nichts mehr. Wenn du Hubs von Hand markierst, ist die Rolle dieses Hubs beendet. Das Plugin liest diese Markierung nicht und aendert nichts. Bewertet wurden die obersten {topN} Hubs nach Grad.',
+    lintCrystallizedHubsIntro: 'Ihre Nachbarn verlinken sich jetzt gegenseitig, der Hub traegt also nichts mehr. Wenn Sie Hubs von Hand markieren, ist die Rolle dieses Hubs beendet. Das Plugin liest diese Markierung nicht und aendert nichts. Bewertet wurden die obersten {topN} Hubs nach Grad.',
     lintCrystallizedHubRow: '{path} — Grad {degree}, Clustering-Perzentil {percentile} %',
     lintHubLinkDensityItem: '- [[{page}]] — {inDegree} eingehend, {relatedCount} verwandte Links, Unterscheidbarkeit {distinctiveness} → {recommendation}{lowTargets}',
     lintHubLinkDensityStrip: '⚠️ entfernen',
@@ -782,7 +782,7 @@ export const DE_TEXTS = {
     embeddedImagesVisionUnsupported: 'Dieser Endpunkt hat die Bildanalyse abgelehnt. Die Texterfassung wird fortgesetzt; wählen Sie ein vision-fähiges Modell oder deaktivieren Sie die Bildanalyse.',
     // v1.22.2: log.md header content (Operation History Panel hint)
     logHeaderTitle: 'Wiki Betriebsprotokoll',
-    logHeaderSubtitle: 'Jede Aufnahme, Lint-Ausführung und Wartungsoperation wird hier automatisch aufgezeichnet. Für eine bessere Ansicht nutzen Sie das **Betriebsverlauf**-Panel:',
+    logHeaderSubtitle: 'Jede Aufnahme, Lint-Ausführung und Wartungsoperation wird hier automatisch aufgezeichnet. Für eine bessere Ansicht nutzen Sie das **Operationsverlauf**-Panel:',
     logHeaderShortcut: (cmd: string) => `Cmd+P → "${cmd}"`,
     logHeaderSettingsShortcut: 'Oder über Einstellungen → Automatische Wartung → Betriebsverlauf',
     ingestionCreatedPages: '{count} Seite(n) erstellt',
@@ -809,7 +809,7 @@ export const DE_TEXTS = {
     historyButtonOpen: 'Verlauf anzeigen',
     historyModalTitle: 'Operationsverlauf',
     historyModalSubtitle: 'Letzte Änderungen Ihres LLM-Wikis',
-    historyEmpty: 'Noch keine Operationen aufgezeichnet. Ingestiere eine Notiz oder führe Lint aus, um diese Liste zu füllen.',
+    historyEmpty: 'Noch keine Operationen aufgezeichnet. Ingestieren Sie eine Notiz oder führen Sie Lint aus, um diese Liste zu füllen.',
     historyReadError: 'Operationsprotokoll konnte nicht gelesen werden: {error}',
     historyEntryKindIngest: 'Ingestion',
     historyEntryKindMaintenance: 'Wartung',
@@ -903,13 +903,13 @@ export const DE_TEXTS = {
     historyCustomRangeApply: 'Anwenden',
     historyCustomRangeClear: 'Zurücksetzen',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: Vault ist leer. Erstelle deine erste Quellennotiz und führe Ingest aus, um zu beginnen.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: Eine Welcome-Notiz wurde erstellt. Öffne sie, um deine Themenbereiche zu deklarieren und 2-3 Quellnotizen als Seed für den Link-Graphen auszuwählen.',
+    welcomeNoteTierANotice: 'Karpathy Wiki: Vault ist leer. Erstellen Sie Ihre erste Quellennotiz und führen Sie Ingest aus, um zu beginnen.',
+    welcomeNoteTierBNotice: 'Karpathy Wiki: Eine Welcome-Notiz wurde erstellt. Öffnen Sie sie, um Ihre Themenbereiche zu deklarieren und 2-3 Quellnotizen als Seed für den Link-Graphen auszuwählen.',
     welcomeNoteRecreateCommand: 'Wiki-Willkommen-Notiz neu erstellen',
     welcomeNoteRecreateCommandTooltip: 'Erstellt die Welcome-Notiz unter <wikiFolder>/Welcome.md mit aktuellen Themen-Seeds und LLM-Konfigurationstest neu. Existierende Datei wird überschrieben.',
     welcomeNoteSettingsToggle: 'Wiki-Willkommen-Notiz beim ersten Start erstellen',
     welcomeNoteSettingsToggleDesc: 'Erstellt beim ersten Start (wenn der Wiki-Ordner leer ist) eine einseitige Einstiegsnotiz unter <wikiFolder>/Welcome.md. Sie erklärt, was LLM-Wiki tut, fordert zur Angabe Ihres Domain-Fokus auf und führt durch die ersten 2-3 Quellnotizen. Die Notiz wird standardmäßig auf Englisch geschrieben; wenn ein LLM konfiguriert ist, in Ihrer Wiki-Sprache. Deaktivieren Sie dies, wenn Sie das Plugin bereits kennen und keine Einführungsnotiz wünschen.',
-    welcomeNoteRunConfigTest: 'Wiki-Willkommen-Notiz wurde auf Englisch geschrieben. Öffne Einstellungen → LLM Provider → Test Connection, um sie beim nächsten Erstellen zu lokalisieren.',
+    welcomeNoteRunConfigTest: 'Wiki-Willkommen-Notiz wurde auf Englisch geschrieben. Öffnen Sie Einstellungen → LLM-Konfiguration → Verbindung testen, um sie beim nächsten Erstellen zu lokalisieren.',
     welcomeNoteRecreated: 'Wiki-Willkommen-Notiz neu erstellt unter {path}',
     welcomeNoteNotRecreated: 'Willkommen-Notiz wurde nicht neu erstellt. LLM-Konfiguration prüfen.',
     welcomeNoteGenerating: 'Wiki-Willkommen-Notiz wird im Hintergrund erstellt — Benachrichtigung erscheint, wenn fertig.',
@@ -925,7 +925,7 @@ export const DE_TEXTS = {
     // Titel, Hinweis, Suchplatzhalter, Schaltflächen, Statusbezeichnungen,
     // Platzhalter für leere Warteschlange.
     multiFileModalTitle: 'Mehrere Dateien importieren',
-    multiFileModalHint: 'Wähle Quellnotizen für den Import. Der rechte Bereich zeigt die Live-Warteschlange und den Fortschritt.',
+    multiFileModalHint: 'Wählen Sie Quellnotizen für den Import. Der rechte Bereich zeigt die Live-Warteschlange und den Fortschritt.',
     multiFileSearchPlaceholder: 'Dateien nach Pfad filtern…',
     multiFileAddToQueue: 'Zur Warteschlange hinzufügen',
     multiFileSelectAll: 'Alle auswählen',
@@ -943,7 +943,7 @@ export const DE_TEXTS = {
     multiFileRowIngested: 'Importiert',
     multiFileRowDrifted: 'Notiz seit dem Import geändert',
     startupCheckNoticeLevelName: 'Quick-Fix-Ergebnis anzeigen',
-    startupCheckNoticeLevelDesc: 'QuickFixes laufen beim Plugin-Start immer (Willkommensnotiz, Ordnerstruktur, Quellen-Normalisierung, unvollständige Seiten, Log-Header). Wähle, ob die Zusammenfassungs-Notiz nach dem Start angezeigt wird. Im Silent-Modus wird nur in die Entwicklerkonsole und das Operationsverlaufs-Panel geschrieben.',
+    startupCheckNoticeLevelDesc: 'QuickFixes laufen beim Plugin-Start immer (Willkommensnotiz, Ordnerstruktur, Quellen-Normalisierung, unvollständige Seiten, Log-Header). Wählen Sie, ob die Zusammenfassungs-Notiz nach dem Start angezeigt wird. Im Silent-Modus wird nur in die Entwicklerkonsole und das Operationsverlaufs-Panel geschrieben.',
     startupCheckNoticeVisible: 'Sichtbar (Notiz anzeigen)',
     startupCheckNoticeSilent: 'Stumm (keine Notiz)',
 } as const;
