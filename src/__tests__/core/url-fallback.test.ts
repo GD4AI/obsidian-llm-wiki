@@ -350,6 +350,45 @@ describe('fetchModelsWithFallback', () => {
   // re-throw that last error after all candidates fail. Otherwise the
   // classifier at settings-helpers.ts:7 never sees the 401 status code
   // and every fetch failure is misreported as "fetchErrorNetwork".
+  // Issue #1062 — Gemini's catalogue is not behind the OpenAI-compatible
+  // prefix the plugin is configured with.
+  //
+  // `GET /v1beta/openai/models` answers 404 NOT_FOUND (measured 2026-11-29);
+  // the catalogue is the parent directory's native endpoint,
+  // `GET /v1beta/models`. Before this, every candidate URL the orchestrator
+  // built sat under the `/openai` prefix, so the whole fetch ended in a 404
+  // and the user saw "cannot connect to Gemini".
+  it('asks Gemini for the native catalogue, not the OpenAI-compatible prefix', async () => {
+    const native = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const fetchFn = vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(url === native ? ['gemini-3.8-flash'] : []));
+    const models = await fetchModelsWithFallback({
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      provider: 'gemini',
+      fetchFn,
+    });
+    expect(models).toEqual(['gemini-3.8-flash']);
+    expect(fetchFn.mock.calls[0][0]).toBe(native);
+  });
+
+  it("does not let Gemini's catalogue base replace the chat base URL in the cache", async () => {
+    // The catalogue and the chat endpoint are different API surfaces:
+    // `…/v1beta/models` and `…/v1beta/openai/chat/completions`. The chat
+    // client reads this cache (`openai-compat-sdk-client.ts`: `effectiveBaseURL
+    // = baseURLOverride ?? getCachedUrl(this.baseURL) ?? this.baseURL`), so a
+    // catalogue base written here would send every later chat request to
+    // `…/v1beta/chat/completions` — a route that does not exist.
+    const native = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const fetchFn = vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(url === native ? ['gemini-3.8-flash'] : []));
+    await fetchModelsWithFallback({
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      provider: 'gemini',
+      fetchFn,
+    });
+    expect(getCachedUrl('https://generativelanguage.googleapis.com/v1beta/openai')).toBeUndefined();
+  });
+
   describe('fetchFn throws with HTTP status', () => {
     it('re-throws the last HTTP-status error when all candidates fail', async () => {
       const authError = new Error('HTTP 401: {"error":{"message":"Invalid API Key"}}');

@@ -38,6 +38,7 @@ import { fetchModelsWithFallback } from '../../core/url-fallback';
 import { resolveProviderApiKey } from '../../llm-sdk/provider-api-key-resolver';
 import { classifyFetchError } from '../settings-helpers';
 import { filterModelIds, reconcileModelSelection } from '../../core/model-id-filter';
+import { buildModelCatalogueHeaders, parseModelCatalogueIds } from '../../core/model-catalogue';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 
 export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
@@ -86,6 +87,11 @@ export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElem
           const providerForFallback =
             tempSettings.provider === 'openai' ? 'openai' :
             tempSettings.provider === 'anthropic' ? 'anthropic' :
+            // Issue #1062: Gemini's catalogue is on its own API surface, so
+            // it is named here rather than cast into the OpenAI-compatible
+            // kind — the cast was a lie that put every candidate URL under
+            // the `/openai` prefix, where no `/models` route exists.
+            tempSettings.provider === 'gemini' ? 'gemini' :
             tempSettings.provider as 'openai-compatible' | 'anthropic-compatible';
 
           const fetchOneUrl = async (modelsUrl: string): Promise<string[]> => {
@@ -93,22 +99,24 @@ export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElem
               const response = await requestUrl({
                 url: modelsUrl,
                 method: 'GET',
-                headers: tempSettings.provider === 'anthropic' || tempSettings.provider === 'anthropic-compatible'
-                  ? { 'x-api-key': apiKey, 'Anthropic-Version': '2023-06-01' }
-                  : { 'Authorization': `Bearer ${apiKey}` },
+                headers: buildModelCatalogueHeaders(providerForFallback, apiKey),
                 throw: false,
               });
               if (response.status >= 200 && response.status < 300) {
-                const data = response.json as { data?: Array<{ id: string }> };
                 // B1 (v1.26.3 PATCH, DocT CR): a 2xx is NEVER an error.
-                // An absent/empty `data` array is a valid "no models"
+                // An absent/empty list is a valid "no models"
                 // answer — return [] so the orchestrator tries the next
                 // candidate and the caller's `empty model list` → Empty
                 // path (fetchErrorEmpty's dedicated message) stays
                 // reachable. Previously this fell through to the throw
                 // below, surfacing "HTTP 200: ..." which classifyFetchError
                 // had no branch for → misreported as Network.
-                return data.data?.map((m: { id: string }) => m.id) ?? [];
+                //
+                // Issue #1062: the two shapes are read by one pure
+                // function — OpenAI's `{data:[{id}]}` and Google's
+                // `{models:[{name}]}`, whose `models/` resource prefix is
+                // stripped so the id is one the chat endpoint accepts.
+                return parseModelCatalogueIds(response.json);
               }
               // B1 (v1.26.3 PATCH, DocT CR): non-2xx responses throw an
               // error carrying the HTTP status. Previously this path
