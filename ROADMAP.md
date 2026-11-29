@@ -59,13 +59,13 @@ carries only the planning decisions.
 
 This is the first section to read after a compact. Each row is a decision, not a task.
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
-`v1.30.0 MINOR` or `v1.29.x PATCH`; nothing here blocks v1.29.0, which shipped 2026-10-26.
+`v1.33.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (restructured 2026-11-10).** Three windows are open, and every open issue is assigned to one of them.
+**Milestone map (updated 2026-11-29).** Three windows are open, and every open issue is assigned to one of them.
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.31.0` | New capabilities, and the hardening that protects them |
+| `v1.33.0` | New capabilities, and the hardening that protects them |
 | `Architecture refactor` | The refactor track only, one issue per layer, per #925 |
 | `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation |
 
@@ -73,10 +73,7 @@ The work is done or scoped, and the missing piece is a call. Everything here now
 
 The invariant that *is* carried: **nothing is unassigned.** On 2026-10-12 thirteen items had drifted in unassigned while this section claimed all three windows held everything. Checking the invariant is one command too, and it is the check that found the drift.
 
-The restructure replaced two milestones that had outlived their names. **`v1.27.x PATCH`** still held 11 items under a title naming a window that closed with v1.27.2 on
-2026-09-15. Its 10 PATCH-scale items moved to `v1.28.x PATCH`. #568 (an `enhancement`, not a fix) moved to `v1.29.0 MINOR`. **`v1.27.0 MINOR`** was empty and
-released, so it was closed. Both rules came from one place: *a released milestone may not carry unstarted work*. That rule is the reason `v1.28.0 MINOR` was emptied
-before its own release, and the reason the 2026-10-26 move emptied `v1.29.0 MINOR` and `v1.28.x PATCH` before v1.29.0 shipped.
+The rule behind those moves: *a released milestone may not carry unstarted work*. It is why `v1.32.0` was closed on 2026-11-29, the day after it shipped, and it is why the map above names only the windows that still hold work.
 
 | # | What it is | Why it is waiting | Recommendation |
 |---|---|---|---|
@@ -101,13 +98,15 @@ The ROI rule is [MEMORY.md §"Work lists — the ROI rule"](./MEMORY.md#work-lis
 
 | # | Item | Why here |
 |---|---|---|
-| **1** | **#1054** — the source page's quote budget fills before the note runs out of values | Decision recorded 2026-11-17: raised to 3,000 on `feat/1054-mentions-budget`; change staged to land as its own `feat:` PR. The 2,000 guess was 25 % of a 4.9 KB note's values not surviving through the quote channel; the 4,000-band sweep remains the natural next measurement if 3,000 is insufficient |
+| **1** | **#1054** — the source page's quote budget fills before the note runs out of values | Decision recorded 2026-11-17: raised to 3,000 on `feat/1054-mentions-budget`; shipped 2026-11-29 as #1063. The 2,000 guess was 25 % of a 4.9 KB note's values not surviving through the quote channel; the 4,000-band sweep remains the natural next measurement if 3,000 is insufficient |
 | **2** | **#787** — source-document notes may skip the lemma guarantee | Confirmed v1.33.0; needs a setting, so it follows the settings shape #1016 settled |
 | **3** | **#668** — nine sections into three tabs + **#1058** report-modal tabs | Last of the settings-shape items, and the largest locale surface. D3 (report tabs) ships in the same window as #668 — shared tab paradigm, one idiom in styles.css |
 | **4** | **#729 Phase 2** — the ranked cap that truncates a Related list | Mechanism is decided (comments on 2026-11-17): gate-zero prune for unresolvable/unanswered entries + co-citation comparator (rarest citing count → candidate degree → path) ascending, one pool for kept and new |
 | **5** | **#664** — the migration half | Two-track is decided (comments on 2026-11-17): new writes capped at write time; legacy pages pruned only via a new lint action with preview + confirm (precedent: #1038) |
 | **6** | **#1058** — report modal UI overhaul (D1 + D2) | Maintainer-approved structure and semantic work for v1.33.0; created 2026-11-17; D3 couples with #668 (tab paradigm). D1/D2 content per the issue body: metrics strip, clickable page names, empty state, pinned action footer, buttons with ellipsis, icon + colour band, ingest failure summary block, `ungroundedQuotes` wired, sections sorted by decision order, `FixReportModal` per-phase icon. User-visible copy in all 14 locales |
 | **7** | **#891** — align the four AI SDK packages | Blocked on semantics, not versions: what "interrupted" means decides the error branch |
+
+**The window's defect fixes, not ranked.** **#1062** — Gemini's model list, which the plugin cannot fetch: the path, the response shape and the id filter are each wrong. **#1066** and **#1067** — the interface labels and the i18n source strings the README review found wrong. All three are enumerated defects with no design question, so each can land whenever the window has room; they are named here rather than ranked above, because ranking is the maintainer's call.
 
 **Closed on the way (v1.32.0):** #1034 (the density scanner read headings no page carries — an 8-minor-old silent section), #1025 (sections measured, neither implies the other), #91 (nested tags delivered by #569/#673, confirmed against `domain-axis.ts:147`), #822 (**declined as a parser**: `constants.ts:35`/`:43` fix the accepted formats and `pdf-converter.ts:155` sends the file as `mediaType: 'application/pdf'`; nothing here parses PDF, so an EPUB has no media type to ride, and the boundary is a conversion recipe in the docs).
 
