@@ -229,6 +229,8 @@ The variable is **whether the token carried `workflow` at that moment**. The sha
 
 For contributor PRs that need rebase after base-branch move: use `gh pr update-branch --rebase` — NEVER locally fork + push + create a new PR. See [[feedback_pr_merge_credit_preservation]].
 
+A **bot** PR (Dependabot) has no contributor credit to preserve, so the fork-and-new-PR ban does not reach it — but its rebase route can be closed as well. When a lockfile conflict blocks `gh pr update-branch --rebase` (it answers `Cannot update PR branch due to conflicts`), re-make the bump on a branch from `main`: `pnpm add -D <pkg>@<ver>`, then `npm install --legacy-peer-deps --package-lock-only` in the project directory, then open the replacement and close the bot PR with a pointer to it. Verified on #1061 → #1068, 2026-11-29. The bot's own lockfile-sync job is skipped on a hand-made PR — its condition is `github.actor == 'dependabot[bot]'` — so run that command locally instead.
+
 **Mandatory merge sequence (added 2026-08-18):** every merge MUST follow this exact order. Skipping any step is a procedural miss even when content review passed:
 
 ```
