@@ -97,3 +97,21 @@ describe('classifyFetchError', () => {
     });
   });
 });
+
+  // Issue #1062 review. Google's `GET /v1beta/models` answers a wrong API key
+  // with 400 INVALID_ARGUMENT — `{"error":{"code":400,"message":"API key not
+  // valid. Please pass a valid API key."}}` (measured 2026-11-29). No status
+  // branch covers 400, and none of the keyword rules matched that wording, so
+  // the classifier fell through to `Network`: the user was told to check their
+  // connection when the key was the problem. The case became reachable only
+  // once the fetch started reaching Google's validator.
+  it('classifies a rejected API key body as Auth, even on 400', () => {
+    const body = '{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}';
+    expect(classifyFetchError(`HTTP 400: ${body}`)).toBe('Auth');
+  });
+
+  it('keeps a 400 that says nothing about a credential out of Auth', () => {
+    // A malformed request is not an authentication failure; it must not send the
+    // user to re-enter a key that is correct.
+    expect(classifyFetchError('HTTP 400: {"error":{"message":"contents is required"}}')).toBe('Network');
+  });

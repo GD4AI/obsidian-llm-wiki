@@ -24,7 +24,16 @@ export function classifyFetchError(msg: string): FetchErrorCategory {
   // Auth: any 401/403, or keywords like "unauthorized"/"forbidden"/"invalid key".
   // Case-insensitive to match varying server error formats.
   // \b word boundaries prevent partial matches inside other identifiers.
+  //
+  // Issue #1062 review: Google answers a rejected key with **400**
+  // INVALID_ARGUMENT, worded "API key not valid. Please pass a valid API key."
+  // No status branch above covers 400 and no rule below matched that phrasing,
+  // so a wrong key was reported as a network failure. The *wording* is matched
+  // rather than the status, because 400 also covers a malformed request —
+  // telling a user to re-enter a key that is correct is its own defect.
+  const rejectedCredential = /\b(?:api[\s_-]?)?(?:key|token|credential)s?\b[^,}]{0,60}\bnot[\s_-]?(?:valid|correct|accepted|recognized)\b/i;
   if (/\b(401|403)\b/.test(msg)
+      || rejectedCredential.test(msg)
       || /\bunauthor\w*|\bforbidden\b|\binvalid[_\s-]?(api[_\s-]?)?key\b|\binvalid[_\s-]?token\b|\bauth(entication|orization)?[_\s-]?fail/i.test(msg)) {
     return 'Auth';
   }

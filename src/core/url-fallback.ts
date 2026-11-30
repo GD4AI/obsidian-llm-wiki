@@ -328,7 +328,14 @@ export async function fetchModelsWithFallback(opts: FetchModelsOptions): Promise
   // Step 0: Check cache — if a previous Test Connection resolved this
   // baseURL, reuse the resolved URL for Fetch Models too. This is
   // the cross-path sharing the user reported as missing.
-  const cachedResolved = getCachedUrl(baseUrl);
+  //
+  // Issue #1062: skipped for Gemini. Its catalogue URL is derived from the
+  // user's base URL, and the entry the chat path caches is the *chat* base —
+  // `resolveBaseUrlWithFallback` can cache `…/v1beta/openai/v1` after a 404,
+  // which derives `…/v1beta/openai/v1/models` and costs a request that cannot
+  // succeed. Gemini also never writes this cache (see the write guard below),
+  // so there is nothing of its own to reuse.
+  const cachedResolved = provider === 'gemini' ? undefined : getCachedUrl(baseUrl);
   if (cachedResolved !== undefined && cachedResolved !== baseUrl) {
     // Try the cached resolved URL first
     const cachedPaths = buildModelsPaths(cachedResolved, provider);
@@ -350,7 +357,15 @@ export async function fetchModelsWithFallback(opts: FetchModelsOptions): Promise
   }
 
   // Step 1: Build candidate baseURLs (original first, then fallbacks)
-  const baseUrlCandidates = generateUrlCandidates(baseUrl);
+  // Issue #1062: Gemini gets exactly one candidate. `generateUrlCandidates`
+  // appends a `/v1` variant for every base that does not already carry one,
+  // and for Google's base (`…/v1beta/openai`) that variant derives
+  // `…/v1beta/openai/v1/models` — a guaranteed 404. The orchestrator keeps the
+  // LAST HTTP error, so that 404 overwrote the informative status the correct
+  // URL had just returned: a wrong key (400) was reported as a wrong endpoint.
+  const baseUrlCandidates = provider === 'gemini'
+    ? [baseUrl.trim().replace(/\/+$/, '')]
+    : generateUrlCandidates(baseUrl);
 
   for (const candidateBaseUrl of baseUrlCandidates) {
     // Step 2: Generate URL paths to try for this baseURL. Anthropic and

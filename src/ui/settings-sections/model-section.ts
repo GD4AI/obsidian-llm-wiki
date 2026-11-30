@@ -38,7 +38,12 @@ import { fetchModelsWithFallback } from '../../core/url-fallback';
 import { resolveProviderApiKey } from '../../llm-sdk/provider-api-key-resolver';
 import { classifyFetchError } from '../settings-helpers';
 import { filterModelIds, reconcileModelSelection } from '../../core/model-id-filter';
-import { buildModelCatalogueHeaders, parseModelCatalogueIds } from '../../core/model-catalogue';
+import {
+  buildModelCatalogueHeaders,
+  modelCatalogueProvider,
+  followCataloguePages,
+  withCataloguePage,
+} from '../../core/model-catalogue';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 
 export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
@@ -84,39 +89,33 @@ export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElem
           // Unified fallback handles missing /v1 suffix (Kimi Anthropic
           // case) - Test Connection and Fetch Models share the same
           // module-level cache.
-          const providerForFallback =
-            tempSettings.provider === 'openai' ? 'openai' :
-            tempSettings.provider === 'anthropic' ? 'anthropic' :
-            // Issue #1062: Gemini's catalogue is on its own API surface, so
-            // it is named here rather than cast into the OpenAI-compatible
-            // kind — the cast was a lie that put every candidate URL under
-            // the `/openai` prefix, where no `/models` route exists.
-            tempSettings.provider === 'gemini' ? 'gemini' :
-            tempSettings.provider as 'openai-compatible' | 'anthropic-compatible';
+          // Issue #1062 review: the mapping is a pure function so a test can
+          // reach it. It used to be inline here, and deleting the gemini line
+          // restored the original bug while every other test stayed green.
+          const providerForFallback = modelCatalogueProvider(tempSettings.provider);
 
           const fetchOneUrl = async (modelsUrl: string): Promise<string[]> => {
-            try {
+            const fetchPage = async (pageToken: string | null): Promise<unknown> => {
               const response = await requestUrl({
-                url: modelsUrl,
+                url: withCataloguePage(modelsUrl, pageToken),
                 method: 'GET',
-                headers: buildModelCatalogueHeaders(providerForFallback, apiKey),
+                // Issue #1062 review: the header follows the URL actually
+                // called. The same provider id reaches Google's native endpoint
+                // and a gateway's `/models`, and those two want different
+                // credentials.
+                headers: buildModelCatalogueHeaders(providerForFallback, apiKey, modelsUrl),
                 throw: false,
               });
+              // B1 (v1.26.3 PATCH, DocT CR): a 2xx is NEVER an error. An
+              // absent or empty list is a valid "no models" answer — it yields
+              // no ids, so the orchestrator tries the next candidate and the
+              // caller's `empty model list` → Empty path stays reachable.
+              //
+              // Issue #1062 review: Google pages its catalogue and says so only
+              // in `nextPageToken`; `followCataloguePages` reads the token, so a
+              // truncated list is never reported as a complete one.
               if (response.status >= 200 && response.status < 300) {
-                // B1 (v1.26.3 PATCH, DocT CR): a 2xx is NEVER an error.
-                // An absent/empty list is a valid "no models"
-                // answer — return [] so the orchestrator tries the next
-                // candidate and the caller's `empty model list` → Empty
-                // path (fetchErrorEmpty's dedicated message) stays
-                // reachable. Previously this fell through to the throw
-                // below, surfacing "HTTP 200: ..." which classifyFetchError
-                // had no branch for → misreported as Network.
-                //
-                // Issue #1062: the two shapes are read by one pure
-                // function — OpenAI's `{data:[{id}]}` and Google's
-                // `{models:[{name}]}`, whose `models/` resource prefix is
-                // stripped so the id is one the chat endpoint accepts.
-                return parseModelCatalogueIds(response.json);
+                return response.json;
               }
               // B1 (v1.26.3 PATCH, DocT CR): non-2xx responses throw an
               // error carrying the HTTP status. Previously this path
@@ -131,10 +130,13 @@ export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElem
               // not blow up the Notice; the full body is not logged.
               const bodySnippet = (response.text ?? '').slice(0, 200);
               throw new Error(`HTTP ${response.status}: ${bodySnippet}`);
+            };
+            try {
+              return await followCataloguePages(fetchPage);
             } catch (error) {
               // Preserve the status-bearing error (re-thrown above); wrap
               // genuine fetch exceptions (DNS, abort, etc.) so they also
-              // carry an "unknown" marker that classifyFetchError falls
+              // carry the status-free marker that classifyFetchError falls
               // back to Network for.
               if (error instanceof Error && /^HTTP \d+/.test(error.message)) {
                 throw error;

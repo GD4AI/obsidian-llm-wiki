@@ -371,6 +371,46 @@ describe('fetchModelsWithFallback', () => {
     expect(fetchFn.mock.calls[0][0]).toBe(native);
   });
 
+  it('tries exactly one URL for Gemini, so a guaranteed 404 cannot mask the real error', async () => {
+    // `generateUrlCandidates` appends a `/v1` variant to any base that lacks
+    // one. For Google's base that variant derives
+    // `…/v1beta/openai/v1/models`, a guaranteed 404 — and the orchestrator keeps
+    // the LAST HTTP error, so a wrong key's 400 was reported as a wrong endpoint.
+    const native = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const fetchFn = vi.fn().mockImplementation((url: string) => Promise.resolve(
+      url === native ? ['gemini-3.8-flash'] : Promise.reject(new Error(`unexpected URL ${url}`)),
+    ));
+    const models = await fetchModelsWithFallback({
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      provider: 'gemini',
+      fetchFn,
+    });
+    expect(models).toEqual(['gemini-3.8-flash']);
+    expect(fetchFn.mock.calls.map((c) => c[0])).toEqual([native]);
+  });
+
+  it('surfaces the real status, not a 404 from a bogus fallback URL', async () => {
+    // This is the assertion the /v1 restriction exists for, and the one the
+    // happy-path call list cannot make: the extra candidate is only ever
+    // contacted when the FIRST url fails. `generateUrlCandidates` appends
+    // `/v1` to Google's base, deriving `…/v1beta/openai/v1/models` — a
+    // guaranteed 404. The orchestrator keeps the LAST HTTP error, so that 404
+    // replaced the 400 a rejected key had just produced, and the user was told
+    // the endpoint was wrong.
+    const native = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const fetchFn = vi.fn().mockImplementation((url: string) => Promise.reject(
+      new Error(url === native
+        ? 'HTTP 400: {"error":{"message":"API key not valid. Please pass a valid API key."}}'
+        : 'HTTP 404: NOT_FOUND'),
+    ));
+    await expect(fetchModelsWithFallback({
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+      provider: 'gemini',
+      fetchFn,
+    })).rejects.toThrow(/HTTP 400/);
+    expect(fetchFn.mock.calls.map((c) => c[0])).toEqual([native]);
+  });
+
   it("does not let Gemini's catalogue base replace the chat base URL in the cache", async () => {
     // The catalogue and the chat endpoint are different API surfaces:
     // `…/v1beta/models` and `…/v1beta/openai/chat/completions`. The chat
@@ -381,11 +421,15 @@ describe('fetchModelsWithFallback', () => {
     const native = 'https://generativelanguage.googleapis.com/v1beta/models';
     const fetchFn = vi.fn().mockImplementation((url: string) =>
       Promise.resolve(url === native ? ['gemini-3.8-flash'] : []));
-    await fetchModelsWithFallback({
+    const models = await fetchModelsWithFallback({
       baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
       provider: 'gemini',
       fetchFn,
     });
+    // The positive assertion comes first on purpose: without it this test also
+    // passes when the fetch simply failed, because nothing is cached then
+    // either. One mutation can hide another.
+    expect(models).toEqual(['gemini-3.8-flash']);
     expect(getCachedUrl('https://generativelanguage.googleapis.com/v1beta/openai')).toBeUndefined();
   });
 
