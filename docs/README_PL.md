@@ -271,6 +271,19 @@ Większość decyzji wtyczka podejmuje za ciebie. Te osiem ustawień to zmienia,
 
 [![Język interfejsu i język wyniku wiki to dwa osobne ustawienia, więc chińska wiki może działać pod polskim interfejsem](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 Klucze frontmatter, które czyta wtyczka
+
+Te klucze w twoich notatkach zmieniają działanie zbierania. Wszystkie są opcjonalne, a notatka bez nich zachowuje się dokładnie jak dotąd.
+
+| Klucz | Forma | Co wtyczka z nim robi |
+| --- | --- | --- |
+| `aliases` | lista | Inne tytuły, na które odpowiada notatka. Trafiają na stronę `sources/` tej notatki i liczą się przy rozstrzyganiu, czy temat samej notatki ma już stronę. |
+| `tags` | lista | Proponowane jako `domains:` na stronie tworzonej dla tematu samej notatki. |
+| `language` | ciąg znaków | Język notatki. Jeśli różni się od języka wyjściowego wiki, wtyczka pomija sprawdzenie odrzucające nazwy, o których tekst tylko wspomina — te nazwy są tłumaczeniami. |
+| `sourceLemma` | `false` | Powstrzymuje stronę, którą zbieranie utworzyłoby inaczej dla nazwy pliku notatki. |
+
+**Po co jest `sourceLemma: false`.** Zbieranie pisze stronę dla tematu samej notatki, bo ekstrakcja zapisuje, co tekst wspomina, a nie o czym jest. To słuszne dla `Klotho.md`, a błędne dla `2026-06-01 zebranie.md` lub wycinka artykułu: nazwa pliku nazywa pojemnik, nikt nigdy do niego nie zalinkuje, a strona jest tą, o którą nie prosiłeś. Dodaj klucz do takich notatek. Każda notatka bez niego pozostaje bez zmian.
+
 ---
 
 ## 🌐 Ekosystem

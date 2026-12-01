@@ -271,6 +271,19 @@ Das meiste entscheidet das Plugin für dich. Diese acht Einstellungen ändern da
 
 [![Oberflächensprache und Wiki-Ausgabesprache sind zwei getrennte Einstellungen; ein chinesisches Wiki kann hinter einer englischen Oberfläche laufen](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 Frontmatter-Schlüssel, die das Plugin liest
+
+Diese Schlüssel in deinen eigenen Notizen ändern, was die Aufnahme tut. Alle sind optional, und eine Notiz ohne sie verhält sich genau wie bisher.
+
+| Schlüssel | Form | Was das Plugin damit tut |
+| --- | --- | --- |
+| `aliases` | Liste | Weitere Titel, auf die die Notiz hört. Sie werden auf die `sources/`-Seite der Notiz übernommen und mitgezählt, wenn entschieden wird, ob das Thema der Notiz schon eine Seite hat. |
+| `tags` | Liste | Wird als `domains:` auf die Seite geschrieben, die für das Thema der Notiz selbst entsteht. |
+| `language` | Zeichenkette | Die Sprache der Notiz. Weicht sie von deiner Wiki-Ausgabesprache ab, überspringt das Plugin die Prüfung, die Namen verwirft, die ein Text nur erwähnt — diese Namen sind Übersetzungen. |
+| `sourceLemma` | `false` | Verhindert die Seite, die die Aufnahme sonst für den Dateinamen der Notiz anlegen würde. |
+
+**Warum es `sourceLemma: false` gibt.** Die Aufnahme legt eine Seite für das Thema einer Notiz an, weil die Extraktion festhält, was ein Text erwähnt, und nicht, worum es in ihm geht. Bei `Klotho.md` ist das richtig, bei `2026-06-01 Besprechung.md` oder einem geklippten Artikel falsch: Der Dateiname benennt einen Behälter, niemand wird je dorthin verlinken, und die Seite hast du nicht angefordert. Schreibe den Schlüssel in solche Notizen. Jede Notiz ohne ihn bleibt unverändert.
+
 ---
 
 ## 🌐 Ökosystem

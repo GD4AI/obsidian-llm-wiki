@@ -271,6 +271,19 @@ Het meeste doet de plug-in zelf. Deze acht instellingen veranderen dat, en elk e
 
 [![Taal van de interface en taal van de wiki-uitvoer zijn twee aparte instellingen, dus een Chinese wiki kan achter een Nederlandse interface draaien](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 Frontmatter-sleutels die de plug-in leest
+
+Deze sleutels in je eigen notities veranderen wat de inname doet. Ze zijn allemaal optioneel, en een notitie zonder deze sleutels gedraagt zich precies zoals voorheen.
+
+| Sleutel | Vorm | Wat de plug-in ermee doet |
+| --- | --- | --- |
+| `aliases` | lijst | Andere titels waarop de notitie reageert. Ze gaan mee naar de `sources/`-pagina van de notitie en tellen mee bij de vraag of het onderwerp van de notitie al een pagina heeft. |
+| `tags` | lijst | Worden voorgesteld als `domains:` op de pagina die voor het onderwerp van de notitie zelf wordt geschreven. |
+| `language` | tekenreeks | De taal van de notitie. Wijkt die af van je wiki-uitvoertaal, dan slaat de plug-in de controle over die namen weglaat die een tekst alleen noemt — die namen zijn vertalingen. |
+| `sourceLemma` | `false` | Voorkomt de pagina die de inname anders voor de bestandsnaam van de notitie zou maken. |
+
+**Waarom `sourceLemma: false` bestaat.** De inname schrijft een pagina voor het onderwerp van een notitie, omdat extractie vastlegt wat een tekst noemt, niet waarover hij gaat. Bij `Klotho.md` klopt dat, bij `2026-06-01 overleg.md` of een geknipt artikel niet: de bestandsnaam noemt een container, niets zal er ooit naar linken, en de pagina is er een die je niet hebt gevraagd. Zet de sleutel in zulke notities. Elke notitie zonder blijft ongewijzigd.
+
 ---
 
 ## 🌐 Ecosysteem

@@ -99,7 +99,7 @@ The ROI rule is [MEMORY.md §"Work lists — the ROI rule"](./MEMORY.md#work-lis
 | # | Item | Why here |
 |---|---|---|
 | **1** | **#1054** — the source page's quote budget fills before the note runs out of values | Decision recorded 2026-11-17: raised to 3,000 on `feat/1054-mentions-budget`; shipped 2026-11-29 as #1063. The 2,000 guess was 25 % of a 4.9 KB note's values not surviving through the quote channel; the 4,000-band sweep remains the natural next measurement if 3,000 is insufficient |
-| **2** | **#787** — source-document notes may skip the lemma guarantee | Confirmed v1.33.0; needs a setting, so it follows the settings shape #1016 settled |
+| **2** | **#787** — source-document notes may skip the lemma guarantee | Shipped 2026-12-01 as #1075, and the design moved: a per-note frontmatter key `sourceLemma: false` rather than a setting. The problem is a property of one note, so a vault-wide switch could only choose between the dead link and the unwanted page. No `data.json` field, no migration, read-only |
 | **3** | **#668** — nine sections into three tabs + **#1058** report-modal tabs | Last of the settings-shape items, and the largest locale surface. D3 (report tabs) ships in the same window as #668 — shared tab paradigm, one idiom in styles.css |
 | **4** | **#729 Phase 2** — the ranked cap that truncates a Related list | Mechanism is decided (comments on 2026-11-17): gate-zero prune for unresolvable/unanswered entries + co-citation comparator (rarest citing count → candidate degree → path) ascending, one pool for kept and new |
 | **5** | **#664** — the migration half | Two-track is decided (comments on 2026-11-17): new writes capped at write time; legacy pages pruned only via a new lint action with preview + confirm (precedent: #1038) |

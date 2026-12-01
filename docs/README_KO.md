@@ -271,6 +271,19 @@ your-vault/
 
 [![인터페이스 언어와 위키 출력 언어는 서로 다른 두 설정이라, 영어 인터페이스 뒤에서 중국어 위키를 돌릴 수 있습니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 플러그인이 읽는 frontmatter 키
+
+자신의 노트에 쓰는 이 키들은 수집 동작을 바꿉니다. 모두 선택 사항이며, 쓰지 않은 노트의 동작은 지금까지와 똑같습니다.
+
+| 키 | 형식 | 플러그인의 처리 |
+| --- | --- | --- |
+| `aliases` | 목록 | 노트의 다른 제목. 그 노트의 `sources/` 페이지로 넘겨지고, 노트 자체의 주제 페이지가 이미 있는지 판단할 때도 쓰입니다. |
+| `tags` | 목록 | 「노트 자체의 주제」페이지에 `domains:` 로 기록됩니다. |
+| `language` | 문자열 | 노트의 언어. wiki 출력 언어와 다르면, 플러그인은 「언급만 된 이름을 버리는」 검사를 이 노트에 적용하지 않습니다. 그 이름이 번역어이기 때문입니다. |
+| `sourceLemma` | `false` | 그 노트의 파일명으로 만들어질 페이지를 만들지 않습니다. |
+
+**`sourceLemma: false` 가 있는 이유.** 수집은 노트 자체의 주제 페이지를 만듭니다. 추출이 기록하는 것은 「그 글이 무엇을 언급했는가」이고, 「그 글이 무엇에 관한 것인가」가 아니기 때문입니다. `Klotho.md` 에서는 맞고, `2026-06-01 회의록.md` 나 스크랩한 기사에서는 틀립니다. 파일명은 담는 그릇의 이름일 뿐이고 아무도 그리로 링크하지 않으며, 그 페이지는 요청하지 않은 것입니다. 그런 노트에 이 키를 쓰세요. 쓰지 않은 노트는 달라지지 않습니다.
+
 ---
 
 ## 🌐 생태계

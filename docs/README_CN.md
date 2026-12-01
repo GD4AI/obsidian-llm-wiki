@@ -271,6 +271,19 @@ your-vault/
 
 [![界面语言与 Wiki 输出语言是两个各自独立的设置，所以中文 Wiki 能跑在英文界面后面](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 插件读取的 frontmatter 键
+
+这些键写在你自己的笔记里，会改变摄入的行为。全部可选，没有这些键的笔记与以前完全一样。
+
+| 键 | 形式 | 插件拿它做什么 |
+| --- | --- | --- |
+| `aliases` | 列表 | 笔记的其他标题。会写到这篇笔记对应的 `sources/` 页面上，并参与判断笔记自身的主题是否已有页面。 |
+| `tags` | 列表 | 作为 `domains:` 写进那篇「笔记自身主题」的页面。 |
+| `language` | 字符串 | 笔记的语言。当它与你的 wiki 输出语言不同时，插件跳过「只被提到、不足以建页」的那道判定，因为这些名字是译名。 |
+| `sourceLemma` | `false` | 不再为这篇笔记的文件名建页。 |
+
+**为什么有 `sourceLemma: false`。** 摄入会给笔记自身的主题建一页，因为提取记录的是「文中提到了什么」，不是「这篇讲什么」。这对 `Klotho.md` 是对的；对 `2026-06-01 会议记录.md` 或剪藏的网文是错的——文件名只是一个容器，永远不会有人链接它，而那一页你没要过。给这类笔记加上这个键即可。没有这个键的笔记不受影响。
+
 ---
 
 ## 🌐 生态

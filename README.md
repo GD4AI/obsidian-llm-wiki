@@ -271,6 +271,19 @@ Most of what the plugin does is decided for you. These eight settings change tha
 
 [![Interface language and wiki output language are two separate settings, so a Chinese wiki can run behind an English interface](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 Frontmatter keys the plugin reads
+
+These keys on your own notes change what ingest does. All are optional, and a note without them behaves exactly as it always has.
+
+| Key | Shape | What the plugin does with it |
+| --- | --- | --- |
+| `aliases` | list | Other titles the note answers to. Carried onto the `sources/` page written for the note, and counted when deciding whether the note's own subject already has a page. |
+| `tags` | list | Proposed as `domains:` on the page written for the note's own subject. |
+| `language` | string | The note's language. When it differs from your wiki output language, the plugin skips the check that drops names a text only mentions, because those names are translations. |
+| `sourceLemma` | `false` | Stops the page ingest would otherwise create for the note's own filename. |
+
+**Why `sourceLemma: false` exists.** Ingest writes a page for a note's own topic, because extraction records what a text mentions, not what it is about. That is right for `Klotho.md`, and wrong for `2026-06-01 meeting.md` or a clipped article: the filename names a container, nothing will ever link to it, and the page is one you did not ask for. Add the key to those notes. Every note without it is unchanged.
+
 ---
 
 ## 🌐 Ecosystem

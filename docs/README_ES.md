@@ -271,6 +271,19 @@ El plugin decide por ti casi todo lo que hace. Estos ocho ajustes cambian eso, y
 
 [![El idioma de la interfaz y el idioma de salida del wiki son dos ajustes separados, así que un wiki en chino puede correr detrás de una interfaz en inglés](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 Claves de frontmatter que le plugin lee
+
+Estas claves en tus propias notas cambian lo que hace la ingesta. Todas son opcionales, y una nota sin ellas se comporta exactamente como antes.
+
+| Clave | Forma | Qué hace el plugin con ella |
+| --- | --- | --- |
+| `aliases` | lista | Otros títulos a los que responde la nota. Se trasladan a la página `sources/` de la nota y se cuentan al decidir si el tema de la nota ya tiene página. |
+| `tags` | lista | Se proponen como `domains:` en la página escrita para el tema de la propia nota. |
+| `language` | cadena | El idioma de la nota. Si difiere del idioma de salida de tu wiki, el plugin omite la comprobación que descarta los nombres que un texto solo menciona: esos nombres son traducciones. |
+| `sourceLemma` | `false` | Impide la página que la ingesta crearía si no, para el nombre de archivo de la nota. |
+
+**Por qué existe `sourceLemma: false`.** La ingesta escribe una página para el tema de una nota, porque la extracción registra lo que un texto menciona, no de qué trata. Eso es correcto para `Klotho.md` y erróneo para `2026-06-01 reunion.md` o un artículo recortado: el nombre de archivo nombra un contenedor, nada enlazará nunca con él, y la página es una que no pediste. Añade la clave a esas notas. Toda nota sin ella queda igual.
+
 ---
 
 ## 🌐 Ecosistema
