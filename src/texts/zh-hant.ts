@@ -694,6 +694,9 @@ export const ZH_HANT_TEXTS = {
     ingestReportSourceFile: '來源',
     ingestReportCreated: '已建立',
     ingestReportUpdated: '已更新',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: '矛盾',
+    reportMetricFailed: '失敗',
     ingestReportContradictions: '發現矛盾',
     ingestReportFailedTitle: '未能攝入',
     ingestReportErrorDetail: '錯誤詳情',

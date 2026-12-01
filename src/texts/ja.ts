@@ -695,6 +695,9 @@ export const JA_TEXTS = {
     ingestReportSourceFile: 'ソース',
     ingestReportCreated: '作成',
     ingestReportUpdated: '更新',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: '矛盾',
+    reportMetricFailed: '失敗',
     ingestReportContradictions: '矛盾を発見',
     ingestReportFailedTitle: '取り込み失敗',
     ingestReportErrorDetail: 'エラー詳細',

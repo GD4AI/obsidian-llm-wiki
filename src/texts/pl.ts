@@ -758,6 +758,9 @@ export const PL_TEXTS = {
     ingestReportSourceFile: 'Źródło',
     ingestReportCreated: 'Utworzone',
     ingestReportUpdated: 'Zaktualizowane',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: 'Sprzeczności',
+    reportMetricFailed: 'Błędy',
     ingestReportContradictions: 'Znalezione sprzeczności',
     ingestReportFailedTitle: 'Wczytywanie nie powiodło się',
     ingestReportErrorDetail: 'Szczegóły błędu',

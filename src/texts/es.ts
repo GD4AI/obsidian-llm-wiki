@@ -768,6 +768,9 @@ export const ES_TEXTS = {
     ingestReportSourceFile: 'Origen',
     ingestReportCreated: 'Creadas',
     ingestReportUpdated: 'Actualizadas',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: 'Contradicciones',
+    reportMetricFailed: 'Fallos',
     ingestReportContradictions: 'Contradicciones encontradas',
     ingestReportFailedTitle: 'Ingestión fallida',
     ingestReportErrorDetail: 'Detalle del error',

@@ -1,0 +1,249 @@
+// Issue #1058 D1 — the ingest report's decisions, as data.
+//
+// The mapping from `IngestReport` to what the modal shows was inside `onOpen()`,
+// interleaved with DOM calls, so the only way to test it was to construct an
+// Obsidian `Modal` — which the runner cannot do, because that class imports the
+// real `obsidian` package. These tests exercise the decisions directly: which
+// status the header claims, which numbers reach the strip, which sections exist
+// and in what order, and which rows are navigable.
+//
+// The rendering itself is covered by `report-view.test.ts`.
+
+import { describe, it, expect } from 'vitest';
+import type { IngestReport } from '../../types';
+import {
+  buildIngestReportView,
+  ingestStatus,
+  formatElapsed,
+  pageItem,
+  rejectionReasonLabelKey,
+} from '../../ui/modals/ingest-report-view';
+
+/** Real English strings for the keys the builder reads, so assertions read as sentences. */
+const EN: Record<string, string> = {
+  ingestReportSourceFile: 'Source',
+  ingestReportCreated: 'Created',
+  ingestReportUpdated: 'Updated',
+  ingestReportFailedTitle: 'Failed to ingest',
+  ingestReportRejectedFiles: 'Rejected files',
+  ingestReportSkippedFiles: 'Skipped files',
+  ingestReportEmbeddedImageSkipped: 'Embedded images skipped',
+  ingestReportErrorDetail: 'Error detail',
+  ingestReportEntityType: 'Entity',
+  ingestReportConceptType: 'Concept',
+  ingestReportFailedGuidance: 'These items could not be automatically created.',
+  ingestReportEmbeddedImages: 'Embedded images: {analyzed}/{discovered} analyzed; {failed} package(s) failed',
+  ingestReportEmbeddedEvidenceSaved: 'Visual evidence saved to the source page',
+  ingestReportEntitiesCount: '{count} entities',
+  ingestReportConceptsCount: '{count} concepts',
+  reportMetricContradictions: 'Contradictions',
+  reportMetricFailed: 'Failed',
+  rejectionReasonEmpty: 'Empty',
+  rejectionReasonDuplicate: 'Duplicate',
+  timeMinutes: 'min',
+  timeSeconds: 'sec',
+};
+const t = (key: string): string => EN[key] ?? key;
+
+function report(over: Partial<IngestReport> = {}): IngestReport {
+  return {
+    sourceFile: 'notes/Klotho.md',
+    createdPages: ['wiki/entities/Klotho.md', 'wiki/concepts/Aging.md'],
+    updatedPages: ['wiki/entities/FGF23.md'],
+    entitiesCreated: 1,
+    conceptsCreated: 1,
+    failedItems: [],
+    contradictionsFound: 0,
+    success: true,
+    elapsedSeconds: 8,
+    ...over,
+  };
+}
+
+const titlesOf = (r: IngestReport): string[] =>
+  buildIngestReportView(r, t).sections.map(s => s.title);
+
+describe('ingest report — the status the header claims', () => {
+  it('is success only when nothing inside the run failed', () => {
+    expect(ingestStatus(report())).toBe('success');
+  });
+
+  it('is partial when an item failed inside a run that otherwise finished', () => {
+    // The old title derived one emoji from `report.success` alone, so this case
+    // showed ✅ above a list of failures.
+    expect(ingestStatus(report({ failedItems: [{ name: 'X', type: 'entity', reason: 'boom' }] })))
+      .toBe('partial');
+  });
+
+  it('is partial when a file was refused before extraction', () => {
+    expect(ingestStatus(report({ rejectedFiles: [{ path: 'notes/Empty.md', reason: 'empty' }] })))
+      .toBe('partial');
+  });
+
+  it('is failure when the run itself failed, even with no item list', () => {
+    expect(ingestStatus(report({ success: false }))).toBe('failure');
+  });
+});
+
+describe('ingest report — the metrics strip', () => {
+  it('puts the four headline numbers in reading order', () => {
+    const view = buildIngestReportView(
+      report({ contradictionsFound: 2, failedItems: [{ name: 'X', type: 'entity', reason: 'b' }] }),
+      t,
+    );
+    expect(view.metrics.map(m => m.label)).toEqual(['Created', 'Updated', 'Contradictions', 'Failed']);
+    expect(view.metrics.map(m => m.value)).toEqual([2, 1, 2, 1]);
+  });
+
+  it('keeps the entity/concept breakdown the old sentence carried', () => {
+    const view = buildIngestReportView(report({ entitiesCreated: 3, conceptsCreated: 4 }), t);
+    expect(view.metrics[0].detail).toBe('3 entities · 4 concepts');
+  });
+
+  it('omits the breakdown when there is nothing to break down', () => {
+    const view = buildIngestReportView(report({ entitiesCreated: 0, conceptsCreated: 0 }), t);
+    expect(view.metrics[0].detail).toBeUndefined();
+  });
+
+  it('leaves a zero count neutral instead of red', () => {
+    // A red zero reports a problem that does not exist.
+    const view = buildIngestReportView(report({ contradictionsFound: 0, failedItems: [] }), t);
+    expect(view.metrics[2].tone).toBeDefined();
+    expect(view.metrics[2].tone).toBe('neutral');
+    expect(view.metrics[3].tone).toBe('neutral');
+  });
+
+  it('marks a non-zero failure count as danger', () => {
+    const view = buildIngestReportView(
+      report({ failedItems: [{ name: 'X', type: 'entity', reason: 'b' }] }),
+      t,
+    );
+    expect(view.metrics[3].tone).toBe('danger');
+  });
+});
+
+describe('ingest report — the sections', () => {
+  it('starts with the source note, so the report says what it is about', () => {
+    expect(titlesOf(report())[0]).toBe('Source');
+  });
+
+  it('puts created before failed', () => {
+    const titles = titlesOf(report({ failedItems: [{ name: 'X', type: 'entity', reason: 'b' }] }));
+    expect(titles.indexOf('Created')).toBeLessThan(titles.indexOf('Failed to ingest'));
+  });
+
+  it('omits the created and updated sections when nothing was created or updated', () => {
+    const titles = titlesOf(report({ createdPages: [], updatedPages: [] }));
+    expect(titles).not.toContain('Created');
+    expect(titles).not.toContain('Updated');
+  });
+
+  it('omits the failed and rejected sections when neither happened', () => {
+    const titles = titlesOf(report());
+    expect(titles).not.toContain('Failed to ingest');
+    expect(titles).not.toContain('Rejected files');
+  });
+
+  it('shows a page name as the label and its path as the detail', () => {
+    const view = buildIngestReportView(report(), t);
+    const created = view.sections.find(s => s.title === 'Created');
+    expect(created?.items[0].label).toBe('Klotho');
+    expect(created?.items[0].detail).toBe('wiki/entities/Klotho.md');
+    expect(created?.items[0].target).toBe('wiki/entities/Klotho.md');
+  });
+
+  it('carries the failure guidance as the section note', () => {
+    const view = buildIngestReportView(
+      report({ failedItems: [{ name: 'X', type: 'concept', reason: 'boom' }] }),
+      t,
+    );
+    const failed = view.sections.find(s => s.title === 'Failed to ingest');
+    expect(failed?.note).toContain('could not be automatically created');
+    expect(failed?.items[0].detail).toBe('Concept — boom');
+    expect(failed?.tone).toBe('danger');
+  });
+
+  it('names the rejection reason instead of printing the raw enum', () => {
+    const view = buildIngestReportView(
+      report({ rejectedFiles: [{ path: 'notes/Dup.md', reason: 'duplicate' }] }),
+      t,
+    );
+    const rejected = view.sections.find(s => s.title === 'Rejected files');
+    expect(rejected?.items[0]).toEqual({
+      label: 'Dup.md',
+      detail: 'Duplicate',
+      target: 'notes/Dup.md',
+    });
+  });
+
+  it('renders the error detail as a danger section with no rows', () => {
+    const view = buildIngestReportView(report({ success: false, errorMessage: 'HTTP 429' }), t);
+    const err = view.sections.find(s => s.title === 'Error detail');
+    expect(err?.tone).toBe('danger');
+    expect(err?.items).toEqual([]);
+    expect(err?.note).toBe('HTTP 429');
+  });
+
+  it('leaves an empty error message out entirely', () => {
+    // `errorMessage: ''` is the normal success value; an empty heading would
+    // read as a failure that says nothing.
+    expect(titlesOf(report({ errorMessage: '' }))).not.toContain('Error detail');
+  });
+});
+
+describe('ingest report — diagnostics last', () => {
+  it('renders the embedded-image counts once, as a note', () => {
+    const view = buildIngestReportView(report({
+      embeddedImageAnalysis: {
+        sent: 3, discovered: 5, queued: 4, analyzed: 3, packages: 2,
+        convertedGifs: 1, failedPackages: 0, evidence: [], evidenceSaved: true, skipped: [],
+      },
+    }), t);
+    const diag = view.sections.find(s => s.title === 'Embedded images skipped');
+    expect(diag?.note).toContain('3/5 analyzed');
+    expect(diag?.note).toContain('Visual evidence saved');
+    expect(diag?.items).toEqual([]);
+  });
+
+  it('lists the skipped images with their reasons, and tones the section', () => {
+    const view = buildIngestReportView(report({
+      embeddedImageAnalysis: {
+        sent: 0, discovered: 1, queued: 0, analyzed: 0, packages: 0,
+        convertedGifs: 0, failedPackages: 0, evidence: [], evidenceSaved: false,
+        skipped: [{ path: 'assets/diagram.png', reason: 'too large' }],
+      },
+    }), t);
+    const diag = view.sections.find(s => s.title === 'Embedded images skipped');
+    expect(diag?.tone).toBe('warning');
+    expect(diag?.items[0]).toEqual({ label: 'diagram.png', detail: 'too large' });
+  });
+
+  it('keeps the batch skip count', () => {
+    const view = buildIngestReportView(report({ skippedFiles: 7, totalFilesInFolder: 20 }), t);
+    const skipped = view.sections.find(s => s.title === 'Skipped files');
+    expect(skipped?.note).toBe('7/20');
+  });
+
+  it('falls back to the skipped count when the folder total is missing', () => {
+    const view = buildIngestReportView(report({ skippedFiles: 3 }), t);
+    expect(view.sections.find(s => s.title === 'Skipped files')?.note).toBe('3/3');
+  });
+});
+
+describe('ingest report — small conversions', () => {
+  it('keeps the filename when a page has no extension to strip', () => {
+    expect(pageItem('wiki/concepts/Aging').label).toBe('Aging');
+  });
+
+  it('formats minutes and seconds, and keeps seconds alone below a minute', () => {
+    expect(formatElapsed(95, t)).toBe('1 min 35 sec');
+    expect(formatElapsed(8, t)).toBe('8 sec');
+    expect(formatElapsed(undefined, t)).toBe('');
+  });
+
+  it('maps each rejection reason to its own key', () => {
+    const keys = (['incompatible-type', 'duplicate', 'unsupported-pdf', 'mineru-page-limit', 'mineru-size-limit', 'empty'] as const)
+      .map(rejectionReasonLabelKey);
+    expect(new Set(keys).size).toBe(6);
+  });
+});

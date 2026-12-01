@@ -734,6 +734,9 @@ export const RU_TEXTS = {
     ingestReportSourceFile: 'Источник',
     ingestReportCreated: 'Создано',
     ingestReportUpdated: 'Обновлено',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: 'Противоречия',
+    reportMetricFailed: 'Ошибки',
     ingestReportContradictions: 'Найдены противоречия',
     ingestReportFailedTitle: 'Не удалось импортировать',
     ingestReportErrorDetail: 'Подробности ошибки',

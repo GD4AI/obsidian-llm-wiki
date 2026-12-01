@@ -758,6 +758,9 @@ export const TH_TEXTS = {
     ingestReportSourceFile: 'แหล่งข้อมูล',
     ingestReportCreated: 'สร้าง',
     ingestReportUpdated: 'อัปเดต',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: 'ข้อขัดแย้ง',
+    reportMetricFailed: 'ล้มเหลว',
     ingestReportContradictions: 'ข้อขัดแย้งที่พบ',
     ingestReportFailedTitle: 'นำเข้าไม่สำเร็จ',
     ingestReportErrorDetail: 'รายละเอียดข้อผิดพลาด',

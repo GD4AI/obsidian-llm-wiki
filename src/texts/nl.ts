@@ -758,6 +758,9 @@ export const NL_TEXTS = {
     ingestReportSourceFile: 'Bron',
     ingestReportCreated: 'Gemaakt',
     ingestReportUpdated: 'Bijgewerkt',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: 'Tegenstrijdigheden',
+    reportMetricFailed: 'Mislukt',
     ingestReportContradictions: 'Gevonden tegenstrijdigheden',
     ingestReportFailedTitle: 'Inlezen mislukt',
     ingestReportErrorDetail: 'Details van de fout',

@@ -1362,3 +1362,257 @@
   font-family: var(--font-monospace);
   font-size: var(--font-ui-smaller);
 }
+
+/* ── Report modals (Issue #1058 D1) ─────────────────────────────────────────
+ *
+ * Shared skeleton for the Ingest, Lint and Fix report modals: `report-view.ts`
+ * builds the DOM, this block styles it. Four bands, top to bottom:
+ *
+ *   header  — status icon, title, optional badge
+ *   metrics — labelled statistics, visible on open, never scrolled away
+ *   body    — the only scrolling region
+ *   footer  — actions, pinned
+ *
+ * Why the content pane stops scrolling: Obsidian's `.modal-content` is the
+ * scroller by default. If it keeps that job, a long findings list scrolls the
+ * title and the buttons off the screen together with the findings, which is
+ * exactly the "action footer below the fold" defect this issue set out to fix.
+ * The scroll moves to `.llm-wiki-report-body` instead. `min-height: 0` on that
+ * band is load-bearing: a flex child defaults to `min-height: auto` and refuses
+ * to shrink below its content, so without it the footer is pushed out of view
+ * again and the whole arrangement silently reverts.
+ */
+
+.modal.llm-wiki-report-modal {
+  width: min(92vw, 720px);
+}
+
+.modal-content.llm-wiki-report-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 72vh;
+  overflow: hidden;
+}
+
+/* ── header ─────────────────────────────────────────────────────────────── */
+
+.llm-wiki-report-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+
+.llm-wiki-report-status-icon {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.llm-wiki-report-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.llm-wiki-report-badge {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── metrics strip ──────────────────────────────────────────────────────── */
+
+/* `auto-fit` rather than a fixed 4-column grid: the strip reflows to 2×2 on a
+ * phone pane without a media query, and to one column when the modal is very
+ * narrow. No count is hard-coded into the layout. */
+.llm-wiki-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  flex-shrink: 0;
+}
+
+/* A strip with no statistics takes no space, rather than rendering four empty
+ * boxes that read as four failures. */
+.llm-wiki-metrics-strip.is-empty {
+  display: none;
+}
+
+.llm-wiki-metric-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+}
+
+.llm-wiki-metric-value {
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-normal);
+}
+
+.llm-wiki-metric-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* Tone is a colour on the number only. A filled card in the danger colour
+ * reads as an error state for the whole modal, which overstates a single
+ * failed item. */
+.llm-wiki-metric-stat.is-success .llm-wiki-metric-value { color: var(--color-green); }
+.llm-wiki-metric-stat.is-warning .llm-wiki-metric-value { color: var(--color-orange); }
+.llm-wiki-metric-stat.is-danger  .llm-wiki-metric-value { color: var(--color-red); }
+
+/* ── body ───────────────────────────────────────────────────────────────── */
+
+.llm-wiki-report-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.llm-wiki-report-section {
+  border-left: 3px solid var(--background-modifier-border);
+  padding-left: 10px;
+  margin-bottom: 14px;
+}
+
+.llm-wiki-report-section.is-success { border-left-color: var(--color-green); }
+.llm-wiki-report-section.is-warning { border-left-color: var(--color-orange); }
+.llm-wiki-report-section.is-danger  { border-left-color: var(--color-red); }
+
+.llm-wiki-report-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.llm-wiki-report-section-title {
+  font-weight: 600;
+  font-size: 0.95em;
+  color: var(--text-normal);
+}
+
+.llm-wiki-report-section-count {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.llm-wiki-report-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.llm-wiki-report-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  line-height: 1.4;
+}
+
+.llm-wiki-report-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.llm-wiki-report-item-label {
+  color: var(--text-normal);
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+}
+
+/* Only a row with a `target` gets a button, so the affordance and the class
+ * stay in step: `is-target` means "this opens something". */
+.llm-wiki-report-item-label.is-target {
+  cursor: pointer;
+  color: var(--text-accent);
+  text-decoration: none;
+}
+
+.llm-wiki-report-item-label.is-target:hover {
+  text-decoration: underline;
+}
+
+.llm-wiki-report-item-label.is-target:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.llm-wiki-report-item-detail {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A vault path is read character by character; prose is read by word. Only the
+ * path form gets the monospace face. */
+.llm-wiki-report-item-detail.is-path {
+  font-family: var(--font-monospace);
+}
+
+.llm-wiki-report-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+
+.llm-wiki-report-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+
+/* Chinese and Thai labels run well past the width a footer row can spare, and
+ * an ellipsised label without a tooltip loses its meaning — `renderActions`
+ * sets `title` for that reason. */
+.llm-wiki-btn-ellipsis {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.llm-wiki-metric-detail {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.llm-wiki-report-section-note {
+  margin-top: 6px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.45;
+}

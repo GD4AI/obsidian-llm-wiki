@@ -771,6 +771,9 @@ export const KO_TEXTS = {
     ingestReportSourceFile: '소스',
     ingestReportCreated: '생성됨',
     ingestReportUpdated: '업데이트됨',
+    // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    reportMetricContradictions: '모순',
+    reportMetricFailed: '실패',
     ingestReportContradictions: '모순 발견',
     ingestReportFailedTitle: '수집 실패',
     ingestReportErrorDetail: '오류 상세',
