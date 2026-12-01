@@ -271,6 +271,19 @@ L'essentiel de ce que fait le plugin est décidé pour vous. Ces huit paramètre
 
 [![La langue d'interface et la langue de sortie du wiki sont deux réglages distincts : un wiki en chinois peut tourner derrière une interface en anglais](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 Clés frontmatter que le plugin lit
+
+Ces clés, dans vos propres notes, changent ce que fait l'ingestion. Toutes sont facultatives, et une note sans elles se comporte exactement comme avant.
+
+| Clé | Forme | Ce que le plugin en fait |
+| --- | --- | --- |
+| `aliases` | liste | Autres titres auxquels la note répond. Ils sont reportés sur la page `sources/` de la note et comptés lorsqu'il s'agit de décider si le sujet de la note a déjà une page. |
+| `tags` | liste | Proposés comme `domains:` sur la page écrite pour le sujet de la note elle-même. |
+| `language` | chaîne | La langue de la note. Si elle diffère de la langue de sortie de votre wiki, le plugin saute le contrôle qui écarte les noms qu'un texte ne fait que mentionner : ces noms sont des traductions. |
+| `sourceLemma` | `false` | Empêche la page que l'ingestion créerait sinon pour le nom de fichier de la note. |
+
+**Pourquoi `sourceLemma: false` existe.** L'ingestion écrit une page pour le sujet d'une note, parce que l'extraction relève ce qu'un texte mentionne, pas de quoi il parle. C'est juste pour `Klotho.md`, et faux pour `2026-06-01 réunion.md` ou un article découpé : le nom de fichier désigne un contenant, rien ne pointera jamais vers lui, et la page est une page que vous n'avez pas demandée. Ajoutez la clé à ces notes. Toute note sans elle reste inchangée.
+
 ---
 
 ## 🌐 Écosystème

@@ -271,6 +271,19 @@ your-vault/
 
 [![介面語言與 Wiki 輸出語言是兩個獨立設定，所以中文 Wiki 可以搭配英文介面](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-06-language-settings.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-06-language-settings.webp)
 
+### 📝 外掛讀取的 frontmatter 鍵
+
+這些鍵寫在你自己的筆記裡，會改變攝入的行為。全部可選，沒有這些鍵的筆記與以前完全一樣。
+
+| 鍵 | 形式 | 外掛拿它做什麼 |
+| --- | --- | --- |
+| `aliases` | 清單 | 筆記的其他標題。會寫到這篇筆記對應的 `sources/` 頁面上，並參與判斷筆記自身的主題是否已有頁面。 |
+| `tags` | 清單 | 作為 `domains:` 寫進那篇「筆記自身主題」的頁面。 |
+| `language` | 字串 | 筆記的語言。當它與你的 wiki 輸出語言不同時，外掛跳過「只是被提到、不足以建頁」的判定，因為那些名字是譯名。 |
+| `sourceLemma` | `false` | 不再為這篇筆記的檔名建頁。 |
+
+**為什麼有 `sourceLemma: false`。** 攝入會給筆記自身的主題建一頁，因為擷取記錄的是「文中提到了什麼」，不是「這篇講什麼」。這對 `Klotho.md` 是對的；對 `2026-06-01 會議記錄.md` 或剪藏的網文是錯的——檔名只是一個容器，永遠不會有人連結它，而那一頁你沒要過。給這類筆記加上這個鍵即可。沒有這個鍵的筆記不受影響。
+
 ---
 
 ## 🌐 生態
