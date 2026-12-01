@@ -33,3 +33,11 @@ overrides:
   # It is the only runtime-package skew between the two trees. Both versions satisfy the
   # declared range, so pinning to the newer one breaks nothing.
   eventsource-parser: 3.1.1
+  # GHSA-ghv9-86vm-4v8m, published 2026-12-01: command injection on Windows
+  # through cross-spawn < 7.1.0. It reaches the tree as `.>eslint>cross-spawn`
+  # and is dev-only, so the shipped `main.js` is unaffected — but CI runs
+  # `pnpm audit --audit-level high` before the five checks, so an unpatched
+  # copy fails every pull request and `main` alike (run 46605479197 on
+  # 2cdc88c5). `eslint` declares `^7.0.6`, so 7.1.2 is inside the range its
+  # author published: this pin changes no API the project calls.
+  cross-spawn: 7.1.2
