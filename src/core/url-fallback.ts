@@ -20,6 +20,8 @@
 // This module is pure + IO-free (except for the cache + delay utility),
 // which makes it easy to test without mocking SDK clients.
 
+import { geminiCatalogueUrl } from './model-catalogue';
+
 /**
  * Delay between fallback attempts. 300ms is small enough to feel
  * instant for the user during Test Connection, large enough to not
@@ -261,7 +263,7 @@ function delay(ms: number): Promise<void> {
 // This function unifies the two paths — settings.ts Fetch Models should
 // call fetchModelsWithFallback instead of duplicating the URL construction logic.
 
-export type ProviderKind = 'openai-compatible' | 'anthropic-compatible' | 'openai' | 'anthropic';
+export type ProviderKind = 'openai-compatible' | 'anthropic-compatible' | 'openai' | 'anthropic' | 'gemini';
 
 export interface FetchModelsOptions {
   /** User-entered baseURL (always tried first if no cache). */
@@ -326,7 +328,14 @@ export async function fetchModelsWithFallback(opts: FetchModelsOptions): Promise
   // Step 0: Check cache — if a previous Test Connection resolved this
   // baseURL, reuse the resolved URL for Fetch Models too. This is
   // the cross-path sharing the user reported as missing.
-  const cachedResolved = getCachedUrl(baseUrl);
+  //
+  // Issue #1062: skipped for Gemini. Its catalogue URL is derived from the
+  // user's base URL, and the entry the chat path caches is the *chat* base —
+  // `resolveBaseUrlWithFallback` can cache `…/v1beta/openai/v1` after a 404,
+  // which derives `…/v1beta/openai/v1/models` and costs a request that cannot
+  // succeed. Gemini also never writes this cache (see the write guard below),
+  // so there is nothing of its own to reuse.
+  const cachedResolved = provider === 'gemini' ? undefined : getCachedUrl(baseUrl);
   if (cachedResolved !== undefined && cachedResolved !== baseUrl) {
     // Try the cached resolved URL first
     const cachedPaths = buildModelsPaths(cachedResolved, provider);
@@ -348,7 +357,15 @@ export async function fetchModelsWithFallback(opts: FetchModelsOptions): Promise
   }
 
   // Step 1: Build candidate baseURLs (original first, then fallbacks)
-  const baseUrlCandidates = generateUrlCandidates(baseUrl);
+  // Issue #1062: Gemini gets exactly one candidate. `generateUrlCandidates`
+  // appends a `/v1` variant for every base that does not already carry one,
+  // and for Google's base (`…/v1beta/openai`) that variant derives
+  // `…/v1beta/openai/v1/models` — a guaranteed 404. The orchestrator keeps the
+  // LAST HTTP error, so that 404 overwrote the informative status the correct
+  // URL had just returned: a wrong key (400) was reported as a wrong endpoint.
+  const baseUrlCandidates = provider === 'gemini'
+    ? [baseUrl.trim().replace(/\/+$/, '')]
+    : generateUrlCandidates(baseUrl);
 
   for (const candidateBaseUrl of baseUrlCandidates) {
     // Step 2: Generate URL paths to try for this baseURL. Anthropic and
@@ -372,9 +389,21 @@ export async function fetchModelsWithFallback(opts: FetchModelsOptions): Promise
           // stripping just `/models`, not `/v1/models`, because
           // Anthropic AI-SDK appends paths relative to a baseURL
           // that already contains /v1).
-          const resolvedBaseUrl = deriveBaseUrlFromModelsUrl(modelsUrl);
-          if (resolvedBaseUrl && resolvedBaseUrl !== baseUrl) {
-            cacheResolvedUrl(baseUrl, resolvedBaseUrl);
+          //
+          // Issue #1062: Gemini's catalogue is a different API surface
+          // from its chat endpoint (`…/v1beta/models` vs
+          // `…/v1beta/openai/chat/completions`), and the chat client
+          // reads this cache (`openai-compat-sdk-client.ts`:
+          // `effectiveBaseURL = baseURLOverride ?? getCachedUrl(this.baseURL)
+          // ?? this.baseURL`). Writing the catalogue base here would send
+          // every later chat request to `…/v1beta/chat/completions` — a
+          // route that does not exist. So Gemini's catalogue base is not
+          // cached.
+          if (provider !== 'gemini') {
+            const resolvedBaseUrl = deriveBaseUrlFromModelsUrl(modelsUrl);
+            if (resolvedBaseUrl && resolvedBaseUrl !== baseUrl) {
+              cacheResolvedUrl(baseUrl, resolvedBaseUrl);
+            }
           }
           return models;
         }
@@ -439,7 +468,16 @@ function deriveBaseUrlFromModelsUrl(modelsUrl: string): string | null {
 function buildModelsPaths(baseUrl: string, provider: ProviderKind): string[] {
   const pathSet = new Set<string>();
 
-  if (provider === 'anthropic' || provider === 'anthropic-compatible') {
+  if (provider === 'gemini') {
+    // Issue #1062: the OpenAI-compatible prefix the plugin is configured
+    // with (`…/v1beta/openai`) has no `/models` route — measured 2026-11-29,
+    // `GET /v1beta/openai/models` answers 404 NOT_FOUND. The catalogue is
+    // the parent directory's native endpoint, `GET /v1beta/models`, which
+    // answers 403 PERMISSION_DENIED without a key — i.e. the route exists.
+    // Only that one URL is tried: the compat prefix's own `/models` route
+    // does not exist, and a second 404 would bury the real error.
+    pathSet.add(geminiCatalogueUrl(baseUrl));
+  } else if (provider === 'anthropic' || provider === 'anthropic-compatible') {
     // Anthropic style: {baseURL}/v1/models (most common for Anthropic-compatible)
     // Strip any trailing slash, then check if baseURL already has /v1
     const base = baseUrl.replace(/\/+$/, '');
