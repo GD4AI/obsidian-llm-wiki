@@ -20,7 +20,35 @@ export interface NamedCandidate {
 /** What the caller should do about the source note's own lemma. */
 export type LemmaDecision =
   | { action: 'skip'; reason: 'no-title' | 'already-extracted' }
+  | { action: 'opted-out' }
   | { action: 'add'; name: string };
+
+/**
+ * Whether a source note's frontmatter asks the plugin to leave its lemma alone.
+ *
+ * Issue #787. The guarantee assumes a note's filename names a knowledge
+ * subject. That holds for `Klotho.md`, `Ollama.md`, `Retrieval-Augmented
+ * Generation.md`. It fails for source-document notes — `2026-06-01 会议记录.md`,
+ * `Clippings/How X works.md`, `project-retro.md` — where the filename names a
+ * container rather than a subject, and no note will ever link to it. The page
+ * the guarantee writes for those is one nobody asked for.
+ *
+ * The key is `sourceLemma: false` on the note the user owns. Nothing else
+ * changes: a note without the key keeps the guarantee, which exists because
+ * the lemma is regularly absent from extraction. That default is the point —
+ * turning the guarantee off wholesale would restore the dead-link failure the
+ * guard was added for.
+ *
+ * The string form is accepted on purpose. YAML gives a boolean for
+ * `sourceLemma: false`, but a user who quotes the value gets a string, and a
+ * key that silently does nothing is the worst outcome available here: the
+ * opt-out is written, the page still appears, and nothing says why.
+ */
+export function isSourceLemmaOptOut(value: unknown): boolean {
+  if (value === false) return true;
+  if (typeof value === 'string') return value.trim().toLowerCase() === 'false';
+  return false;
+}
 
 /**
  * True when any extracted candidate already claims one of `keys` — by its own
@@ -66,9 +94,19 @@ export function decideSourceLemma(params: {
   sourceTitle: string | null | undefined;
   /** Curated `aliases:` from the source note's frontmatter (Issue #185). */
   sourceAliases?: readonly string[];
+  /**
+   * The source note's own `sourceLemma: false` opt-out (Issue #787), already
+   * narrowed by {@link isSourceLemmaOptOut}.
+   */
+  sourceLemmaOptOut?: boolean;
   entities: readonly NamedCandidate[];
   concepts: readonly NamedCandidate[];
 }): LemmaDecision {
+  // The user's instruction is checked before anything else. Every other branch
+  // below answers "is this lemma missing and wanted"; an opt-out says the
+  // question does not apply to this note, so no later branch may overrule it.
+  if (params.sourceLemmaOptOut === true) return { action: 'opted-out' };
+
   const title = (params.sourceTitle ?? '').trim();
   if (title.length === 0) return { action: 'skip', reason: 'no-title' };
 

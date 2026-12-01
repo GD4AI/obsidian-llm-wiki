@@ -136,6 +136,98 @@ describe('SourceAnalyzer — patch 16 lemma guarantee wiring', () => {
     expect(added?.domains).toEqual(['Thema/Alternsforschung', 'Sorte/Protein']);
   });
 
+  // Issue #787. The wiring, not just the decision: the key has to travel from
+  // the note's frontmatter into `decideSourceLemma`. A broken read here would
+  // leave the pure test green and the feature silently absent — the failure
+  // mode the independent review of #1062 found in a different form.
+  it('adds nothing when the note carries `sourceLemma: false`', async () => {
+    const optedOut = BODY.replace('aliases:', 'sourceLemma: false\naliases:');
+    const { ctx } = createMockContext({
+      vaultFiles: { [NOTE]: optedOut },
+      llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+    } as Parameters<typeof createMockContext>[0]);
+    const result = await new SourceAnalyzer(ctx).analyzeSource(
+      // eslint-disable-next-line obsidianmd/no-tfile-tfolder-cast
+      createMockFile(NOTE) as unknown as TFile,
+    );
+    const names = (result?.entities ?? []).map(e => e.name);
+    expect(names).not.toContain('Klotho');
+    // The extraction's own entities are untouched — the opt-out removes the
+    // synthesised candidate, not the analysis.
+    expect(names).toContain('alpha-Klotho');
+  });
+
+  // The test above proves the wiring, but only through the shape the project's
+  // own `parseFrontmatter` produces: a string. Obsidian's metadataCache parses
+  // YAML, so production hands `SourceAnalyzer` a real boolean. Both branches of
+  // `isSourceLemmaOptOut` must therefore reach the guard, and this case pins the
+  // boolean one — measured, not assumed: `parseFrontmatter('sourceLemma: false')`
+  // returns the string "false", so the case above never exercises `=== false`.
+  it('acts on the boolean Obsidian\'s YAML parser produces', async () => {
+    const { ctx } = createMockContext({
+      vaultFiles: { [NOTE]: BODY },
+      llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+    } as Parameters<typeof createMockContext>[0]);
+    // Replace the delegate with what Obsidian actually returns for unquoted YAML.
+    (ctx.app as unknown as { metadataCache: { getFileCache: (f: { path: string }) => unknown } })
+      .metadataCache.getFileCache = () => ({ frontmatter: { sourceLemma: false } });
+    const result = await new SourceAnalyzer(ctx).analyzeSource(
+      // eslint-disable-next-line obsidianmd/no-tfile-tfolder-cast
+      createMockFile(NOTE) as unknown as TFile,
+    );
+    const names = (result?.entities ?? []).map(e => e.name);
+    expect(names).not.toContain('Klotho');
+    // `analyzeSource` returns null on three abort paths and `?? []` would turn
+    // any of them into a green absence assertion. Pin that the analysis ran.
+    expect(names).toContain('alpha-Klotho');
+  });
+
+  // Issue #787, the cost half. The opt-out returns before `classifyLemmaType`,
+  // so an opted-out note spends no `lemma-classify` call. Nothing pinned that:
+  // an implementation that classified the type and then discarded it would keep
+  // every other test green and spend a call per opted-out note.
+  it('spends no lemma-classify call when the note opted out', async () => {
+    const optedOut = BODY.replace('aliases:', 'sourceLemma: false\naliases:');
+    const { ctx } = createMockContext({
+      vaultFiles: { [NOTE]: optedOut },
+      llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+    } as Parameters<typeof createMockContext>[0]);
+    const spy = vi.spyOn(ctx.getClient()!, 'createMessage');
+    await new SourceAnalyzer(ctx).analyzeSource(
+      // eslint-disable-next-line obsidianmd/no-tfile-tfolder-cast
+      createMockFile(NOTE) as unknown as TFile,
+    );
+    const optedOutCalls = spy.mock.calls.length;
+
+    // The same note without the key does classify — so the difference is the
+    // opt-out and not a fixture that never reaches the classify call.
+    const { ctx: ctx2 } = createMockContext({
+      vaultFiles: { [NOTE]: BODY },
+      llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+    } as Parameters<typeof createMockContext>[0]);
+    const spy2 = vi.spyOn(ctx2.getClient()!, 'createMessage');
+    await new SourceAnalyzer(ctx2).analyzeSource(
+      // eslint-disable-next-line obsidianmd/no-tfile-tfolder-cast
+      createMockFile(NOTE) as unknown as TFile,
+    );
+    expect(spy2.mock.calls.length).toBe(optedOutCalls + 1);
+  });
+
+  it('still adds the lemma when the key is present but true', async () => {
+    // A key set to `true` is the same as no key. Anything else would make an
+    // explicit yes behave like a no.
+    const optedIn = BODY.replace('aliases:', 'sourceLemma: true\naliases:');
+    const { ctx } = createMockContext({
+      vaultFiles: { [NOTE]: optedIn },
+      llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+    } as Parameters<typeof createMockContext>[0]);
+    const result = await new SourceAnalyzer(ctx).analyzeSource(
+      // eslint-disable-next-line obsidianmd/no-tfile-tfolder-cast
+      createMockFile(NOTE) as unknown as TFile,
+    );
+    expect((result?.entities ?? []).map(e => e.name)).toContain('Klotho');
+  });
+
   it('adds no domains field when the source note carries no tags', async () => {
     const result = await run(analyzerWith([
       EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY,

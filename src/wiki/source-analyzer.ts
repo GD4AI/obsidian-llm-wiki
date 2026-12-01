@@ -35,7 +35,7 @@ import { getText } from '../core/i18n';
 import { calculateBatchLimits, adjustBatchSizeForResponse, getCustomTypeCaps } from '../core/batch-limits';
 import { detectConvergence, checkCumulativeLimits, checkEmptyBatch, formatConvergenceStatus } from '../core/convergence-detector';
 import { createEmptyAccumulation, mergeBatchResults, buildSourceAnalysis, calculateBatchStats } from '../core/batch-merger';
-import { decideSourceLemma } from '../core/source-lemma';
+import { decideSourceLemma, isSourceLemmaOptOut } from '../core/source-lemma';
 import { foldToVocabulary } from '../core/tag-vocab';
 import { EmbeddedImageEvidenceSchema, SourceAnalysisLLMSchema, LemmaClassifyLLMSchema, TypeRepairLLMSchema } from '../llm-sdk/output-schemas';
 import { callLlm } from '../core/llm-dispatch';
@@ -630,7 +630,7 @@ export class SourceAnalyzer {
       return null;
     }
 
-    const { sourceNoteAliases, sourceNoteTags, sourceLang } = this.readNoteMetadata(file);
+    const { sourceNoteAliases, sourceNoteTags, sourceLang, sourceLemmaOptOut } = this.readNoteMetadata(file);
 
     console.debug('Existing Wiki pages count: — delayed until post-extraction matching');
 
@@ -717,7 +717,7 @@ export class SourceAnalyzer {
     // absent from both lists: the page a reader looks for first is the one
     // that does not get written. Runs after accumulation so it sees the final
     // lists, and fails safe — any doubt leaves the analysis untouched.
-    await this.ensureSourceLemma(analysis, file.basename, sourceNoteAliases, sourceNoteTags);
+    await this.ensureSourceLemma(analysis, file.basename, sourceNoteAliases, sourceNoteTags, sourceLemmaOptOut);
 
     // Issue #527 — the vocabulary is a prompt hint and the schema enforces
     // nothing, so about one item in ten arrives with a type the active
@@ -1317,12 +1317,13 @@ export class SourceAnalyzer {
     sourceNoteAliases: string[];
     sourceNoteTags: string[];
     sourceLang: ReturnType<typeof normalizeSourceLanguage>;
+    sourceLemmaOptOut: boolean;
   } {
     // Issue #185: source note's frontmatter `aliases:` are appended to
     // the generated `sources/<slug>` page (consumed there by
     // `fix-dead-link`'s slugify-normalized cross-page alias match).
     const noteFm = this.ctx.app.metadataCache
-      .getFileCache(file)?.frontmatter as { aliases?: unknown; language?: unknown; tags?: unknown } | undefined;
+      .getFileCache(file)?.frontmatter as { aliases?: unknown; language?: unknown; tags?: unknown; sourceLemma?: unknown } | undefined;
     const rawNoteAliases = noteFm?.aliases;
     const sourceNoteAliases: string[] = Array.isArray(rawNoteAliases)
       ? rawNoteAliases.filter((a): a is string => typeof a === 'string')
@@ -1346,7 +1347,10 @@ export class SourceAnalyzer {
     // Reuse the frontmatter value already fetched above instead of a second
     // metadataCache call.
     const sourceLang = normalizeSourceLanguage(noteFm?.language);
-    return { sourceNoteAliases, sourceNoteTags, sourceLang };
+    // Issue #787: the note's own opt-out. Read from the same frontmatter cache
+    // entry as the three above rather than a second metadataCache call.
+    const sourceLemmaOptOut = isSourceLemmaOptOut(noteFm?.sourceLemma);
+    return { sourceNoteAliases, sourceNoteTags, sourceLang, sourceLemmaOptOut };
   }
 
   /**
@@ -1655,17 +1659,30 @@ export class SourceAnalyzer {
     fileBasename: string,
     sourceNoteAliases: string[],
     sourceNoteTags: string[],
+    sourceLemmaOptOut: boolean,
   ): Promise<void> {
     const decision = decideSourceLemma({
       sourceTitle: fileBasename,
       sourceAliases: sourceNoteAliases,
+      sourceLemmaOptOut,
       entities: analysis.entities,
       concepts: analysis.concepts,
     });
 
-    if (decision.action === 'skip') {
-      console.debug(`[Lemma guarantee] no action for "${fileBasename}" (${decision.reason})`);
-      return;
+    // Issue #787: an exhaustive switch, on purpose. A member that no case
+    // handles is the only one left in `decision` after the switch, so
+    // `decision.name` below fails to compile (TS2339) — the compiler, not a
+    // test, is what catches a member somebody forgot. Note that this covers
+    // `tsc`/Gate 1 only: Vitest strips types, so a test-only run would miss it.
+    switch (decision.action) {
+      case 'opted-out':
+        console.debug(`[Lemma guarantee] no action for "${fileBasename}" (sourceLemma: false)`);
+        return;
+      case 'skip':
+        console.debug(`[Lemma guarantee] no action for "${fileBasename}" (${decision.reason})`);
+        return;
+      case 'add':
+        break;
     }
 
     // The source summary is what the page would be generated from. Without it
