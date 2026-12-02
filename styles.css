@@ -1362,3 +1362,551 @@
   font-family: var(--font-monospace);
   font-size: var(--font-ui-smaller);
 }
+
+/* ── Report modals (Issue #1058 D1) ─────────────────────────────────────────
+ *
+ * Shared skeleton for the Ingest, Lint and Fix report modals: `report-view.ts`
+ * builds the DOM, this block styles it. Four bands, top to bottom:
+ *
+ *   header  — status icon, title, optional badge
+ *   metrics — labelled statistics, visible on open, never scrolled away
+ *   body    — the only scrolling region
+ *   footer  — actions, pinned
+ *
+ * Why the content pane stops scrolling: Obsidian's `.modal-content` is the
+ * scroller by default. If it keeps that job, a long findings list scrolls the
+ * title and the buttons off the screen together with the findings, which is
+ * exactly the "action footer below the fold" defect this issue set out to fix.
+ * The scroll moves to `.llm-wiki-report-body` instead. `min-height: 0` on that
+ * band is load-bearing: a flex child defaults to `min-height: auto` and refuses
+ * to shrink below its content, so without it the footer is pushed out of view
+ * again and the whole arrangement silently reverts.
+ */
+
+.modal.llm-wiki-report-modal {
+  width: min(92vw, 720px);
+}
+
+.modal-content.llm-wiki-report-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 72vh;
+  overflow: hidden;
+}
+
+/* ── header ─────────────────────────────────────────────────────────────── */
+
+.llm-wiki-report-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 8px;
+  /* Obsidian floats `.modal-close-button` over the content pane's top-right
+   * corner. Without room reserved here the badge — and a long title — run
+   * underneath it. */
+  padding-inline-end: 28px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+}
+
+.llm-wiki-report-status-icon {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.llm-wiki-report-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.llm-wiki-report-badge {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── metrics strip ──────────────────────────────────────────────────────── */
+
+/* `auto-fit` rather than a fixed 4-column grid: the strip reflows to 2×2 on a
+ * phone pane without a media query, and to one column when the modal is very
+ * narrow. No count is hard-coded into the layout. */
+.llm-wiki-metrics-strip {
+  display: grid;
+  /* 140px, not 96px: at 96 a phone-width pane gets three columns of ~77px of
+   * text, and a single long label cannot break inside a word — Dutch
+   * "Tegenstrijdigheden" and German "Fehlgeschlagen" spilled across the card
+   * border. At 140 the same pane gets two columns, which is what a four-card
+   * strip should reflow to. */
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  flex-shrink: 0;
+}
+
+/* A strip with no statistics takes no space, rather than rendering four empty
+ * boxes that read as four failures. */
+.llm-wiki-metrics-strip.is-empty {
+  display: none;
+}
+
+.llm-wiki-metric-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--background-modifier-border);
+  /* A 3px bar carries the severity with no contrast budget, echoing the
+   * section band. Colouring the number instead spends the theme's *highlight*
+   * tokens on text: those are tuned for fills, and a third-party theme that
+   * picks a pale mint sets the number below 3:1 on its own card. */
+  border-inline-start: 3px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.llm-wiki-metric-value {
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-normal);
+}
+
+.llm-wiki-metric-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  /* No uppercase and no letterspacing: both are Latin typographic devices. They
+   * read as a label in English and do nothing visible in 中文 / 日本語 / ไทย,
+   * where the tracking only loosens the glyphs. Size and colour already separate
+   * the label from the number.
+   *
+   * `overflow-wrap: anywhere` because a metric label is one word and some are
+   * longer than a phone-width card. */
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* A metric card that jumps to its band. It is a `button` so Tab reaches it, so
+ * every button reset the theme applies has to be undone — otherwise the card
+ * arrives with Obsidian's own border, padding and hover fill on top of the
+ * design. */
+.llm-wiki-metric-stat.is-nav {
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  color: var(--text-normal);
+  box-shadow: none;
+  appearance: none;
+  height: auto;
+}
+
+.llm-wiki-metric-stat.is-nav:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover);
+}
+
+.llm-wiki-metric-stat.is-nav:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* Tone lives on the bar, not on the number. A filled card in the danger colour
+ * reads as an error state for the whole modal, which overstates a single failed
+ * item, and a coloured number spends the theme's highlight tokens on text. */
+.llm-wiki-metric-stat.is-success { border-inline-start-color: var(--color-green); }
+.llm-wiki-metric-stat.is-warning { border-inline-start-color: var(--color-orange); }
+.llm-wiki-metric-stat.is-danger  { border-inline-start-color: var(--color-red); }
+
+/* ── body ───────────────────────────────────────────────────────────────── */
+
+.llm-wiki-report-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.llm-wiki-report-section {
+  border-left: 3px solid var(--background-modifier-border);
+  padding-left: 12px;
+  margin-bottom: 12px;
+}
+
+.llm-wiki-report-section.is-success { border-left-color: var(--color-green); }
+.llm-wiki-report-section.is-warning { border-left-color: var(--color-orange); }
+.llm-wiki-report-section.is-danger  { border-left-color: var(--color-red); }
+
+.llm-wiki-report-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.llm-wiki-report-section-title {
+  font-weight: 600;
+  font-size: 0.95em;
+  color: var(--text-normal);
+}
+
+.llm-wiki-report-section-count {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.llm-wiki-report-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.llm-wiki-report-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: var(--radius-s);
+  line-height: 1.4;
+}
+
+/* Row severity. The tone class was already emitted on every row and asserted in
+ * tests, but nothing styled it, so a failed item looked exactly like a created
+ * one and the only cue was the section's bar. */
+.llm-wiki-report-item.is-danger .llm-wiki-report-item-label { color: var(--text-error); }
+.llm-wiki-report-item.is-warning .llm-wiki-report-item-label { color: var(--text-warning); }
+.llm-wiki-report-item.is-success .llm-wiki-report-item-label { color: var(--text-success); }
+
+/* Hover feedback belongs to the rows that respond to a click. Painting the
+ * others made the static rows look interactive and the clickable one look
+ * static.
+ *
+ * The label drops to `--text-normal` while the fill is under it: the theme
+ * paints `button:hover` with `--interactive-hover`, and accent-green on that
+ * grey is the contrast failure the first version shipped. Normal text on a
+ * subtle fill is safe in both themes, and the underline keeps it a link. */
+/* Hidden, not removed: the toggle reveals these without re-rendering, so a
+ * link row keeps the handler it was built with. */
+.llm-wiki-report-item.is-collapsed {
+  display: none;
+}
+
+/* An action that belongs to a section, not to the modal: it acts on the note
+ * above it, so it sits under that note rather than in the footer. */
+.llm-wiki-report-section-action {
+  margin-top: 6px;
+  font-size: var(--font-ui-smaller);
+  background: none;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  padding: 3px 10px;
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.llm-wiki-report-section-action:hover {
+  background: var(--background-modifier-hover);
+}
+
+.llm-wiki-report-more {
+  margin-top: 6px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.llm-wiki-report-more:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.llm-wiki-report-item.is-link-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.llm-wiki-report-item-label {
+  color: var(--text-normal);
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  /* Same trap on the label side: a long file name would otherwise push the
+   * path out of the row instead of shortening.
+   *
+   * `min-width` is 6em and not 0: with both halves able to shrink to zero, a
+   * 60 px name and a 170 px path split the shortfall in proportion, so the row
+   * read `Klo…` while the path kept its space — the name is the content and the
+   * path is the qualifier, so the qualifier must give way first. Below 6em the
+   * name still truncates, which is what a genuinely long title needs. */
+  flex: 0 1 auto;
+  min-width: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only a row with a `target` gets a button, so the affordance and the class
+ * stay in step: `is-target` means "this opens something".
+ *
+ * `background: transparent` is repeated on `:hover` and `:focus-visible` on
+ * purpose. Obsidian styles `button:hover` with a filled background, and
+ * `button:hover` (0,1,1) outranks `.llm-wiki-report-item-label` (0,1,0), so
+ * resetting the base rule alone leaves the fill appearing exactly when the
+ * pointer reaches the text. A transparent fill plus an accent colour plus a
+ * hover underline keeps the row readable and still obviously clickable. */
+.llm-wiki-report-item-label.is-target,
+.llm-wiki-report-item-label.is-target:hover,
+.llm-wiki-report-item-label.is-target:focus-visible {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+}
+
+.llm-wiki-report-item-label.is-target {
+  cursor: pointer;
+  color: var(--text-accent);
+  text-decoration: none;
+}
+
+.llm-wiki-report-item-label.is-target:hover {
+  color: var(--text-normal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.llm-wiki-report-item-label.is-target:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.llm-wiki-report-item-detail {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* A flex item defaults to `min-width: auto` — its own content width — so it
+   * refuses to shrink and the ellipsis above never engages: the row simply
+   * overflows, and the body band's `overflow-x: hidden` clips the path with no
+   * truncation marker. `min-width: 0` is what lets the text box get smaller than
+   * its content, which is the only condition `text-overflow` responds to. */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* A vault path is read character by character; prose is read by word. Only the
+ * path form gets the monospace face. */
+.llm-wiki-report-item-detail.is-path {
+  font-family: var(--font-monospace);
+}
+
+.llm-wiki-report-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+
+.llm-wiki-report-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--background-modifier-border);
+  flex-shrink: 0;
+  /* The lint report can offer eleven actions. At a phone-width pane each one
+   * takes its own row and the stack alone is taller than the whole modal, which
+   * pushed the last children — Smart Fix All and Close — out of the clipped
+   * pane. A ceiling plus its own scroll keeps every action reachable. */
+  max-height: 45%;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* One decision the reader makes, with its actions under one label. The groups
+ * are the reason the footer is a column: two groups sharing a wrapped flex row
+ * would interleave, and the order inside a group is a claim about causality. */
+.llm-wiki-report-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.llm-wiki-report-action-group-title {
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  color: var(--text-muted);
+  /* No uppercase and no tracking: both are Latin devices. See the metric label
+   * for the same reasoning. */
+}
+
+.llm-wiki-report-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A row of one dismissal is labelled by nothing, so it is not aligned with the
+ * labels: it sits at the trailing edge, where leaving belongs. */
+.llm-wiki-report-action-row.is-align-end {
+  justify-content: flex-end;
+}
+
+/* A label is laid out to its own content and wraps inside the button.
+ *
+ * `white-space: normal` with a `max-width` is the whole point: the previous
+ * version forced `nowrap` under a 180 px cap, so a 290 px localized label was
+ * cut and only a tooltip could recover the words. Wrapping never hides text, so
+ * no tooltip is needed and none is set. */
+.llm-wiki-report-action {
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+  /* Obsidian centres a one-line button and left-aligns nothing. In a grid of
+   * mixed-length labels, centring makes a short and a long button look like
+   * different controls, so the text starts at the same edge as the label above
+   * it. */
+  text-align: start;
+  padding: 6px 12px;
+  line-height: 1.35;
+  /* A long label on a narrow pane may not exceed the row. */
+  max-width: 100%;
+}
+
+/* Chinese and Thai labels run well past the width a footer row can spare, and
+ * an ellipsised label without a tooltip loses its meaning — `renderActions`
+ * sets `title` for that reason. */
+.llm-wiki-metric-detail {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.llm-wiki-report-section-note {
+  margin-top: 6px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* The lint report's summary sentence, above the findings. */
+.llm-wiki-report-lead {
+  margin: 0 0 8px 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.5;
+  flex-shrink: 0;
+  /* The lint summary is a full sentence and wraps to six or seven lines at
+   * 318px. Uncapped it competes with the findings for the modal's height. */
+  max-height: 4.5em;
+  overflow-y: auto;
+}
+
+/* Markdown rendered inside one report section.
+ *
+ * `MarkdownRenderer` emits reading-view elements: 1.6em headings, paragraph
+ * margins of a full line. Inside a modal band that out-shouts the section
+ * heading the shell just drew, and the spacing opens gaps between rows that
+ * belong together. The scale below keeps the text legible while making the
+ * section heading the loudest thing in the band.
+ *
+ * `is-nested` is the case where the section's own markdown carries headings
+ * (the hub-density intro and the crystallized-hub list), so those need to sit
+ * below the section title rather than beside it. */
+.llm-wiki-report-md {
+  /* `1em`, not `0.92em`: the findings are the reason the modal exists, and
+   * shrinking them below the app's own reading size to make room for chrome is
+   * backwards. The heading scale below keeps the hierarchy. */
+  font-size: 1em;
+  line-height: 1.5;
+  /* Long tokens — a wikilink with no spaces, a URL inside a quoted finding —
+   * would otherwise reach the body band's `overflow-x: hidden` and be cut with
+   * no marker. Wrapping is the better failure. */
+  overflow-wrap: anywhere;
+}
+
+.llm-wiki-report-md > :first-child {
+  margin-top: 0;
+}
+
+.llm-wiki-report-md > :last-child {
+  margin-bottom: 0;
+}
+
+.llm-wiki-report-md ul,
+.llm-wiki-report-md ol {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+
+.llm-wiki-report-md li {
+  margin: 2px 0;
+}
+
+.llm-wiki-report-md p {
+  margin: 4px 0;
+}
+
+.llm-wiki-report-md h1,
+.llm-wiki-report-md h2,
+.llm-wiki-report-md h3,
+.llm-wiki-report-md h4,
+.llm-wiki-report-md h5,
+.llm-wiki-report-md h6 {
+  margin: 10px 0 4px;
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--text-normal);
+  border: none;
+}
+
+.llm-wiki-report-md code {
+  font-family: var(--font-monospace);
+  font-size: 0.95em;
+}
+
+/* A fenced block or a table can be wider than the band. Give them their own
+ * scroll rather than letting the band's `overflow-x: hidden` cut them. */
+.llm-wiki-report-md pre {
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.llm-wiki-report-md table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.llm-wiki-report-md hr {
+  margin: 10px 0;
+  border: none;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.llm-wiki-report-md blockquote {
+  margin: 4px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--background-modifier-border);
+  color: var(--text-muted);
+}

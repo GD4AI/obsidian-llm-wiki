@@ -114,6 +114,18 @@ export function installObsidianDomHelpers(
     this.classList.add(cls);
     return this;
   };
+  // `empty()` is Obsidian's "drop every child" call. Production modals use it
+  // on every open (`contentEl.empty()`), so a renderer written against the real
+  // API throws here without it. `settings-scroll.test.ts` had been defining its
+  // own `empty` per test to work around this gap; declaring it once on the
+  // prototype removes that duplication.
+  elProto.empty = function empty(this: HTMLElement): void {
+    this.replaceChildren();
+  };
+  elProto.removeClass = function removeClass(this: HTMLElement, cls: string): HTMLElement {
+    this.classList.remove(cls);
+    return this;
+  };
 
   const docProto = win.Document.prototype;
 

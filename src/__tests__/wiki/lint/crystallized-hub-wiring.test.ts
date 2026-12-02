@@ -14,6 +14,8 @@ import { scanCrystallizedHubs } from '../../../wiki/lint/scanners';
 import { detectHubs } from '../../../core/hub-detection';
 import type { Graph } from '../../../core/build-graph';
 import { RETIREMENT_HUB_TOP_N } from '../../../constants';
+import { buildLintReportModel } from '../../../wiki/lint/report-builder';
+import { reportInput } from '../../__support__/lint-report-fixtures';
 
 const src = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 const PROGRAMMATIC = src('../../../wiki/lint/phases/programmatic.ts');
@@ -102,12 +104,17 @@ describe('#954 — crystallized hubs are reported, never acted on', () => {
 	});
 
 	it('prints no section when nothing crystallized', () => {
-		// An empty heading reads as a finding that fired and found nothing. The
-		// guard lives in the renderer, which is where the section is built.
-		const rendererIndex = REPORT.indexOf('function renderCrystallizedHubs');
-		expect(rendererIndex).toBeGreaterThan(-1);
-		const renderer = REPORT.slice(rendererIndex);
-		expect(renderer).toMatch(/if \(!hubs \|\| hubs\.length === 0\) return ''/);
+		// An empty heading reads as a finding that fired and found nothing. Guarded
+		// in the builder, and asserted twice: once on the source (the guard is a
+		// single early return, which no behaviour test can reach when the hub list
+		// is empty), and once on the model, which is what the modal renders from.
+		const builderIndex = REPORT.indexOf('function buildCrystallizedHubsSection');
+		expect(builderIndex).toBeGreaterThan(-1);
+		const builder = REPORT.slice(builderIndex);
+		expect(builder).toMatch(/if \(!hubs \|\| hubs\.length === 0\) return null/);
+
+		const model = buildLintReportModel(reportInput());
+		expect(model.sections.some(section => section.id === 'crystallizedHubs')).toBe(false);
 	});
 });
 

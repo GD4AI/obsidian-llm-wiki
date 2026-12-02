@@ -1,27 +1,62 @@
-// LintReportModal — displays a Markdown lint report with action buttons.
+// LintReportModal — the lint findings and the actions that fix them.
 //
-// The action buttons are organized into 4 layers:
-//   Layer 1: Pre-flight operations (alias completion, tag violation retag)
-//   Layer 1b: Polluted page fix (structural root cause)
-//   Layer 2: Causality-ordered fix buttons (duplicates → dead links → orphans → empty pages)
-//   Layer 3: Smart Fix All (batched all-in-one)
-//   Layer 4: Schema analysis (independent)
+// Issue #1058 D1 rebuilt the presentation on the shared skeleton in
+// `report-view.ts`, and moved the report from one markdown blob to a model.
 //
-// Extracted from the original `src/ui/modals.ts` god file (PR split).
-// No behavior change — pure code movement.
+// Three things the first pass got wrong, all fixed here:
+//
+// 1. It had no overview. The summary sentence carries every count, which was
+//    the reason for skipping a metrics strip — but that reason weighed the cost
+//    of translating eight new labels, not what the reader has to do. A sentence
+//    is read; a strip is scanned. `LintCounts` already holds all eight numbers,
+//    so the strip costs no extra computation, and each card jumps to the band
+//    it counts.
+// 2. The actions were one flat wrapped row. The four groups that exist in this
+//    file were invisible to anyone reading the modal, so the order that matters
+//    — duplicates before the links that merging them breaks — could only be
+//    found in the source. Each group now has a title.
+// 3. Buttons were capped at 180 px and ellipsised. A cap tuned for the ingest
+//    report's single short button cut eleven long localized labels.
 
 import { App, Modal, MarkdownRenderer, Component } from 'obsidian';
 import { TEXTS } from '../../texts';
 import type { LintFixCallbacks, LintCounts } from './types';
+import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
+import {
+  applyReportModalClass,
+  buildReportShell,
+  renderActions,
+  renderEmptyState,
+  renderMetrics,
+  renderSectionHeader,
+  scrollBodyTo,
+  type ReportAction,
+  type ReportActionGroup,
+  type ReportShell,
+} from './report-view';
+import {
+  buildLintMetrics,
+  isSingleEmptyState,
+  lintStatus,
+  orderSectionsForDisplay,
+  sectionBodyMarkdown,
+} from './lint-report-view';
 
 export class LintReportModal extends Modal {
-  report: string;
+  report: LintReportModel;
   fixCallbacks: LintFixCallbacks;
   counts: LintCounts;
   private language: string;
   private renderComponent: Component | null = null;
+  private readonly bodyBands = new Map<string, HTMLElement>();
 
-  constructor(app: App, report: string, fixCallbacks: LintFixCallbacks, counts: LintCounts, language: string = 'en') {
+  constructor(
+    app: App,
+    report: LintReportModel,
+    fixCallbacks: LintFixCallbacks,
+    counts: LintCounts,
+    language: string = 'en',
+  ) {
     super(app);
     this.report = report;
     this.fixCallbacks = fixCallbacks;
@@ -35,138 +70,166 @@ export class LintReportModal extends Modal {
     this.renderComponent.load();
 
     const t = TEXTS[this.language as keyof typeof TEXTS] || TEXTS.en;
+    applyReportModalClass(this.modalEl, contentEl);
 
-    const reportDiv = contentEl.createDiv({
-      attr: { style: 'max-height: 50vh; overflow-y: auto; padding: 8px 0;' }
-    });
-    void MarkdownRenderer.render(this.app, this.report, reportDiv, '', this.renderComponent);
-
-    // Reference to persisted log entry
-    if (t.lintLogReference) {
-      contentEl.createEl('p', {
-        text: `📋 ${t.lintLogReference}`,
-        attr: { style: 'font-size: 0.85em; color: var(--text-muted); margin: 4px 0 0 0;' }
-      });
-    }
-
-    // Action buttons — organized by operation logic
-    // Layer 1: Pre-flight operations (improve detection quality)
-    // Layer 2: Root cause fixes → downstream fixes (causality order)
-    // Layer 3: Smart all-in-one
-    // Layer 4: Analysis
-
-    const actionSection = contentEl.createDiv({
-      attr: { style: 'margin-top: 16px; border-top: 1px solid var(--background-modifier-border); padding-top: 12px;' }
+    const status = lintStatus(this.counts);
+    const shell = buildReportShell(contentEl, {
+      title: this.report.title,
+      status,
+      badge: t.lintLogReference ? `📋 ${t.lintLogReference}` : undefined,
+      // The summary sentence stays as prose alongside the strip rather than
+      // becoming one. The strip answers "how much"; the sentence answers
+      // "what kind of run was this", and the log keeps it either way.
+      lead: this.report.summary,
+      statusLabel: t[lintStatusKey(status)],
     });
 
-    actionSection.createEl('p', {
-      text: t.lintModalActionsTitle,
-      attr: { style: 'font-weight: bold; margin-bottom: 10px;' }
+    this.renderOverview(shell, t);
+    this.renderFindings(shell);
+    renderActions(shell.footer, this.buildActionGroups(t));
+  }
+
+  /**
+   * The eight counts as cards, each one jumping to its band.
+   *
+   * Every count is shown, including the zeros: a card that disappears when it
+   * reaches zero turns the strip into a different shape after every run, and
+   * "duplicates 0" is information — it says the run checked and found none.
+   */
+  private renderOverview(shell: ReportShell, t: (typeof TEXTS)[keyof typeof TEXTS]): void {
+    renderMetrics(shell.metrics, buildLintMetrics(this.counts, t));
+    for (const card of Array.from(shell.metrics.querySelectorAll<HTMLElement>('[data-anchor]'))) {
+      const anchor = card.getAttribute('data-anchor');
+      if (anchor === null) continue;
+      card.addEventListener('click', () => { scrollBodyTo(shell.body, anchor); });
+    }
+  }
+
+  private renderFindings(shell: ReportShell): void {
+    if (isSingleEmptyState(this.report)) {
+      renderEmptyState(shell.body, this.report.sections[0].markdown.trim());
+      return;
+    }
+    // Display order, not log order: severity first, and the generator's order
+    // kept inside each severity band. The model is untouched, so `log.md` keeps
+    // the byte-identical sequence the format fixtures pin.
+    for (const section of orderSectionsForDisplay(this.report.sections)) {
+      this.renderReportSection(shell.body, section);
+    }
+  }
+
+  /** One findings group: heading, severity bar, then its markdown. */
+  private renderReportSection(body: HTMLElement, section: LintReportSection): void {
+    if (section.heading === null) {
+      // A prose part other than the empty state (there is none today, but the
+      // model allows one): render it as a note rather than inventing a heading.
+      const div = body.createDiv({ cls: 'llm-wiki-report-section-note' });
+      void MarkdownRenderer.render(this.app, section.markdown, div, '', this.renderComponent as Component);
+      return;
+    }
+
+    // The heading is drawn as DOM and the section's markdown underneath it, so
+    // the band, the severity bar and the anchor become scannable while the
+    // findings keep their own formatting.
+    // No count badge: every lint heading already carries its count in its own
+    // text ("Pages missing aliases [12]"), so a badge printed the number twice.
+    const wrap = renderSectionHeader(body, {
+      title: section.heading,
+      tone: section.tone,
+      id: section.id,
     });
+    this.bodyBands.set(section.id, wrap);
+    const mdHost = wrap.createDiv({ cls: 'llm-wiki-report-md' });
+    void MarkdownRenderer.render(
+      this.app,
+      sectionBodyMarkdown(section),
+      mdHost,
+      '',
+      this.renderComponent as Component,
+    );
+  }
 
-    // Button-row builder: default style (no `mod-cta`) for per-fix
-    // buttons, optional `mod-cta` for the highlight action. Keeps the
-    // modal visually calm — the user's eyes go to "Smart Fix All" without
-    // every secondary button competing for attention.
-    const makeButton = (
-      parent: HTMLElement,
-      text: string,
-      cta: boolean,
-      click: () => void,
-    ): HTMLButtonElement => {
-      const btn = parent.createEl('button', { text });
-      if (cta) btn.classList.add('mod-cta');
-      btn.addEventListener('click', () => {
-        click();
-        this.close();
-      });
-      return btn;
-    };
-    const rowStyle = 'display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;';
+  /**
+   * The actions, grouped by what a click does.
+   *
+   * Each group maps to one decision the reader makes: is the vault ready
+   * (preparation), which kind of problem do I fix, or do I hand the whole run
+   * to the plugin. Closing is not a group — it needs no title.
+   */
+  private buildActionGroups(t: (typeof TEXTS)[keyof typeof TEXTS]): ReportActionGroup[] {
+    const close = (fn: () => void) => { fn(); this.close(); };
+    const action = (
+      label: string,
+      icon: string,
+      cb: (() => void) | undefined,
+      extra?: { primary?: boolean; destructive?: boolean },
+    ): ReportAction | null => (cb === undefined
+      ? null
+      : { label, icon, onClick: () => close(cb), ...extra });
 
-    // === Layer 1: Pre-flight row (alias completion + tag retag share one row) ===
-    const preflightCount =
-      (this.counts.pagesMissingAliases > 0 ? 1 : 0) +
-      (this.counts.tagViolations > 0 ? 1 : 0);
-    if (preflightCount > 0) {
-      const preflightRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      if (this.counts.pagesMissingAliases > 0 && this.fixCallbacks.onCompleteAliases) {
-        makeButton(
-          preflightRow,
-          t.lintAliasesCompleteBtn.replace('{count}', String(this.counts.pagesMissingAliases)),
-          false,
-          () => this.fixCallbacks.onCompleteAliases?.(),
-        );
-      }
-      if (this.counts.tagViolations > 0 && this.fixCallbacks.onRetagViolations) {
-        makeButton(
-          preflightRow,
-          t.lintTagViolationRetagBtn.replace('{count}', String(this.counts.tagViolations)),
-          false,
-          () => this.fixCallbacks.onRetagViolations?.(),
-        );
-      }
-    }
+    const preparation = [
+      // Retag first: it repairs the vocabulary the other fixes read.
+      action(t.lintTagViolationRetagBtn.replace('{count}', String(this.counts.tagViolations)),
+        '🏷️', this.counts.tagViolations > 0 ? this.fixCallbacks.onRetagViolations : undefined),
+      action(t.lintAliasesCompleteBtn.replace('{count}', String(this.counts.pagesMissingAliases)),
+        '✍️', this.counts.pagesMissingAliases > 0 ? this.fixCallbacks.onCompleteAliases : undefined),
+      // The structural cause behind the tag findings, so it sits with them.
+      action(t.lintModalFixPolluted.replace('{count}', String(this.counts.pollutedPages)),
+        '🧹', this.counts.pollutedPages > 0 ? this.fixCallbacks.onFixPollutedPages : undefined),
+    ];
 
-    // === Layer 1b: Polluted page fix (structural root cause, optional own row) ===
-    if (this.counts.pollutedPages > 0 && this.fixCallbacks.onFixPollutedPages) {
-      const pollutedRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      makeButton(
-        pollutedRow,
-        t.lintModalFixPolluted.replace('{count}', String(this.counts.pollutedPages)),
-        false,
-        () => this.fixCallbacks.onFixPollutedPages?.(),
-      );
-    }
+    // Causality order: duplicates before the links that merging them breaks,
+    // dead links before the orphans they create, and the empty pages last
+    // because the earlier fixes can empty a page.
+    const fixes = [
+      action(t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
+        '🔀', this.counts.duplicates > 0 ? this.fixCallbacks.onMergeDuplicates : undefined),
+      action(t.lintModalFixDeadLinks.replace('{count}', String(this.counts.deadLinks)),
+        '🔗', this.counts.deadLinks > 0 ? this.fixCallbacks.onFixDeadLinks : undefined),
+      action(t.lintModalLinkOrphans.replace('{count}', String(this.counts.orphans)),
+        '🧭', this.counts.orphans > 0 ? this.fixCallbacks.onLinkOrphans : undefined),
+      action(t.lintModalExpandEmpty.replace('{count}', String(this.counts.emptyPages)),
+        '🌱', this.counts.emptyPages > 0 ? this.fixCallbacks.onFillEmptyPages : undefined),
+      // Destructive: it removes pages rather than rewriting them.
+      action(t.lintModalDeleteEmpty.replace('{count}', String(this.counts.emptyPages)),
+        '🗑️', this.counts.emptyPages > 0 ? this.fixCallbacks.onDeleteEmptyStubs : undefined,
+        { destructive: true }),
+    ];
 
-    // === Layer 2: Causality-ordered fix buttons (duplicates → dead links → orphans → empty pages) ===
-    const fixableItems = [
-      { count: this.counts.duplicates, cb: this.fixCallbacks.onMergeDuplicates, text: t.lintModalMergeDuplicates },
-      { count: this.counts.deadLinks, cb: this.fixCallbacks.onFixDeadLinks, text: t.lintModalFixDeadLinks },
-      { count: this.counts.orphans, cb: this.fixCallbacks.onLinkOrphans, text: t.lintModalLinkOrphans },
-      { count: this.counts.emptyPages, cb: this.fixCallbacks.onFillEmptyPages, text: t.lintModalExpandEmpty },
-      { count: this.counts.emptyPages, cb: this.fixCallbacks.onDeleteEmptyStubs, text: t.lintModalDeleteEmpty },
-    ].filter(item => item.count > 0 && item.cb);
+    const totalFixable = this.counts.deadLinks + this.counts.emptyPages
+      + this.counts.orphans + this.counts.duplicates + this.counts.pagesMissingAliases;
+    // Both act on the whole vault at once, so they are one row: the report's
+    // own bulk repair, and the analysis that says whether the bulk repair is
+    // worth running.
+    const bulk = [
+      action(t.lintModalFixAll.replace('{count}', String(totalFixable)),
+        '⚡', totalFixable > 0 ? this.fixCallbacks.onFixAll : undefined, { primary: true }),
+      action(t.lintModalAnalyzeSchema, '🔬', this.fixCallbacks.onAnalyzeSchema),
+    ];
 
-    if (fixableItems.length > 0) {
-      const fixRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      for (const item of fixableItems) {
-        makeButton(
-          fixRow,
-          item.text.replace('{count}', String(item.count)),
-          false,
-          () => item.cb?.(),
-        );
-      }
-    }
+    const compact = (list: readonly (ReportAction | null)[]): ReportAction[] =>
+      list.filter((item): item is ReportAction => item !== null);
 
-    // === Layer 3 + 4 (combined row): Smart Fix All (highlight) + Analyze Schema ===
-    const totalFixable = this.counts.deadLinks + this.counts.emptyPages + this.counts.orphans + this.counts.duplicates + this.counts.pagesMissingAliases;
-    const hasFixAll = totalFixable > 0 && this.fixCallbacks.onFixAll;
-    const hasAnalyzeSchema = !!this.fixCallbacks.onAnalyzeSchema;
-    if (hasFixAll || hasAnalyzeSchema) {
-      const summaryRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      if (hasFixAll) {
-        makeButton(
-          summaryRow,
-          t.lintModalFixAll.replace('{count}', String(totalFixable)),
-          true, // mod-cta — this is the highlight action
-          () => this.fixCallbacks.onFixAll?.(),
-        );
-      }
-      if (hasAnalyzeSchema) {
-        makeButton(
-          summaryRow,
-          t.lintModalAnalyzeSchema,
-          false,
-          () => this.fixCallbacks.onAnalyzeSchema?.(),
-        );
-      }
-    }
+    return [
+      { title: t.reportGroupPreparation, actions: compact(preparation) },
+      { title: t.reportGroupFixes, actions: compact(fixes) },
+      { title: t.reportGroupBulk, actions: compact(bulk) },
+      // Closing is not a thing to do to the vault, so it is not in the list of
+      // things to do to the vault: its own row, trailing edge.
+      { align: 'end', actions: [{ label: t.ingestReportClose, onClick: () => { this.close(); } }] },
+    ];
   }
 
   onClose() {
+    this.bodyBands.clear();
     this.renderComponent?.unload();
     this.contentEl.empty();
   }
+}
+
+/** The i18n keys for the outcome announced to assistive tech. */
+function lintStatusKey(status: ReturnType<typeof lintStatus>): 'reportStatusSuccess' | 'reportStatusPartial' | 'reportStatusFailed' {
+  if (status === 'failure') return 'reportStatusFailed';
+  if (status === 'partial') return 'reportStatusPartial';
+  return 'reportStatusSuccess';
 }
