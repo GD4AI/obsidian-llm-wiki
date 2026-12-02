@@ -24,6 +24,7 @@ import {
   renderSection,
 } from './report-view';
 import { buildIngestReportView } from './ingest-report-view';
+import type { ReportStatus } from './report-view';
 
 export class IngestReportModal extends Modal {
   private report: IngestReport;
@@ -60,6 +61,7 @@ export class IngestReportModal extends Modal {
       title: this.t('ingestReportTitle'),
       status: view.status,
       badge: view.badge,
+      statusLabel: this.t(statusKeyOf(view.status)),
     });
 
     renderMetrics(shell.metrics, view.metrics);
@@ -75,4 +77,11 @@ export class IngestReportModal extends Modal {
   onClose() {
     this.contentEl.empty();
   }
+}
+
+/** The i18n key for the outcome announced to assistive tech. */
+function statusKeyOf(status: ReportStatus): string {
+  if (status === 'failure') return 'reportStatusFailed';
+  if (status === 'partial') return 'reportStatusPartial';
+  return 'reportStatusSuccess';
 }

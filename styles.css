@@ -1401,6 +1401,10 @@
   align-items: baseline;
   gap: 8px;
   padding-bottom: 8px;
+  /* Obsidian floats `.modal-close-button` over the content pane's top-right
+   * corner. Without room reserved here the badge — and a long title — run
+   * underneath it. */
+  padding-inline-end: 28px;
   border-bottom: 1px solid var(--background-modifier-border);
   flex-shrink: 0;
 }
@@ -1432,7 +1436,12 @@
  * narrow. No count is hard-coded into the layout. */
 .llm-wiki-metrics-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  /* 140px, not 96px: at 96 a phone-width pane gets three columns of ~77px of
+   * text, and a single long label cannot break inside a word — Dutch
+   * "Tegenstrijdigheden" and German "Fehlgeschlagen" spilled across the card
+   * border. At 140 the same pane gets two columns, which is what a four-card
+   * strip should reflow to. */
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
   margin: 12px 0;
   flex-shrink: 0;
@@ -1450,7 +1459,12 @@
   gap: 2px;
   padding: 8px 12px;
   border: 1px solid var(--background-modifier-border);
-  border-radius: 6px;
+  /* A 3px bar carries the severity with no contrast budget, echoing the
+   * section band. Colouring the number instead spends the theme's *highlight*
+   * tokens on text: those are tuned for fills, and a third-party theme that
+   * picks a pale mint sets the number below 3:1 on its own card. */
+  border-inline-start: 3px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
   background: var(--background-secondary);
 }
 
@@ -1465,20 +1479,23 @@
 .llm-wiki-metric-label {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
-  /* Uppercase and tracking are Latin typographic devices: they read as a label
-   * there and do nothing visible in 中文 / 日本語 / ไทย, where the letterspacing
-   * only makes the glyphs look loose. `:lang()` would need every locale named,
-   * so the transform stays and the tracking goes — the size and colour already
-   * separate the label from the number. */
+  /* No uppercase and no letterspacing: both are Latin typographic devices. They
+   * read as a label in English and do nothing visible in 中文 / 日本語 / ไทย,
+   * where the tracking only loosens the glyphs. Size and colour already separate
+   * the label from the number.
+   *
+   * `overflow-wrap: anywhere` because a metric label is one word and some are
+   * longer than a phone-width card. */
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
-/* Tone is a colour on the number only. A filled card in the danger colour
- * reads as an error state for the whole modal, which overstates a single
- * failed item. */
-.llm-wiki-metric-stat.is-success .llm-wiki-metric-value { color: var(--color-green); }
-.llm-wiki-metric-stat.is-warning .llm-wiki-metric-value { color: var(--color-orange); }
-.llm-wiki-metric-stat.is-danger  .llm-wiki-metric-value { color: var(--color-red); }
+/* Tone lives on the bar, not on the number. A filled card in the danger colour
+ * reads as an error state for the whole modal, which overstates a single failed
+ * item, and a coloured number spends the theme's highlight tokens on text. */
+.llm-wiki-metric-stat.is-success { border-inline-start-color: var(--color-green); }
+.llm-wiki-metric-stat.is-warning { border-inline-start-color: var(--color-orange); }
+.llm-wiki-metric-stat.is-danger  { border-inline-start-color: var(--color-red); }
 
 /* ── body ───────────────────────────────────────────────────────────────── */
 
@@ -1530,16 +1547,26 @@
   align-items: baseline;
   gap: 8px;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   line-height: 1.4;
 }
 
-/* Hover feedback for a row that carries no link. A row whose label opens a page
- * gets its feedback on the label instead — see below — because a fill behind an
- * accent-coloured label is the combination that read badly in review: the theme
- * paints `button:hover` with `--interactive-hover`, and green-on-grey is a
- * contrast failure in both the light and the dark theme. */
-.llm-wiki-report-item:not(.is-link-row):hover {
+/* Row severity. The tone class was already emitted on every row and asserted in
+ * tests, but nothing styled it, so a failed item looked exactly like a created
+ * one and the only cue was the section's bar. */
+.llm-wiki-report-item.is-danger .llm-wiki-report-item-label { color: var(--text-error); }
+.llm-wiki-report-item.is-warning .llm-wiki-report-item-label { color: var(--text-warning); }
+.llm-wiki-report-item.is-success .llm-wiki-report-item-label { color: var(--text-success); }
+
+/* Hover feedback belongs to the rows that respond to a click. Painting the
+ * others made the static rows look interactive and the clickable one look
+ * static.
+ *
+ * The label drops to `--text-normal` while the fill is under it: the theme
+ * paints `button:hover` with `--interactive-hover`, and accent-green on that
+ * grey is the contrast failure the first version shipped. Normal text on a
+ * subtle fill is safe in both themes, and the underline keeps it a link. */
+.llm-wiki-report-item.is-link-row:hover {
   background: var(--background-modifier-hover);
 }
 
@@ -1586,7 +1613,7 @@
 }
 
 .llm-wiki-report-item-label.is-target:hover {
-  color: var(--text-accent-hover);
+  color: var(--text-normal);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -1594,7 +1621,7 @@
 .llm-wiki-report-item-label.is-target:focus-visible {
   outline: 2px solid var(--interactive-accent);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-s);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -1637,6 +1664,14 @@
   margin-top: 4px;
   border-top: 1px solid var(--background-modifier-border);
   flex-shrink: 0;
+  /* The lint report can offer eleven actions. At a phone-width pane each one
+   * takes its own row and the stack alone is taller than the whole modal, which
+   * pushed the last children — Smart Fix All and Close — out of the clipped
+   * pane. A ceiling plus its own scroll keeps every action reachable. */
+  max-height: 45%;
+  overflow-y: auto;
+  min-height: 0;
+  align-content: flex-start;
 }
 
 /* Chinese and Thai labels run well past the width a footer row can spare, and
@@ -1664,11 +1699,15 @@
 
 /* The lint report's summary sentence, above the findings. */
 .llm-wiki-report-lead {
-  margin: 0 0 10px 0;
+  margin: 0 0 8px 0;
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
   line-height: 1.5;
   flex-shrink: 0;
+  /* The lint summary is a full sentence and wraps to six or seven lines at
+   * 318px. Uncapped it competes with the findings for the modal's height. */
+  max-height: 4.5em;
+  overflow-y: auto;
 }
 
 /* Markdown rendered inside one report section.
@@ -1683,8 +1722,15 @@
  * (the hub-density intro and the crystallized-hub list), so those need to sit
  * below the section title rather than beside it. */
 .llm-wiki-report-md {
-  font-size: 0.92em;
+  /* `1em`, not `0.92em`: the findings are the reason the modal exists, and
+   * shrinking them below the app's own reading size to make room for chrome is
+   * backwards. The heading scale below keeps the hierarchy. */
+  font-size: 1em;
   line-height: 1.5;
+  /* Long tokens — a wikilink with no spaces, a URL inside a quoted finding —
+   * would otherwise reach the body band's `overflow-x: hidden` and be cut with
+   * no marker. Wrapping is the better failure. */
+  overflow-wrap: anywhere;
 }
 
 .llm-wiki-report-md > :first-child {
@@ -1712,7 +1758,9 @@
 .llm-wiki-report-md h1,
 .llm-wiki-report-md h2,
 .llm-wiki-report-md h3,
-.llm-wiki-report-md h4 {
+.llm-wiki-report-md h4,
+.llm-wiki-report-md h5,
+.llm-wiki-report-md h6 {
   margin: 10px 0 4px;
   font-size: 0.95em;
   font-weight: 600;
@@ -1722,7 +1770,27 @@
 
 .llm-wiki-report-md code {
   font-family: var(--font-monospace);
-  font-size: 0.92em;
+  font-size: 0.95em;
+}
+
+/* A fenced block or a table can be wider than the band. Give them their own
+ * scroll rather than letting the band's `overflow-x: hidden` cut them. */
+.llm-wiki-report-md pre {
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.llm-wiki-report-md table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 6px 0;
+}
+
+.llm-wiki-report-md hr {
+  margin: 10px 0;
+  border: none;
+  border-top: 1px solid var(--background-modifier-border);
 }
 
 .llm-wiki-report-md blockquote {

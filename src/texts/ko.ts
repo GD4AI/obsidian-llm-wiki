@@ -772,6 +772,10 @@ export const KO_TEXTS = {
     ingestReportCreated: '생성됨',
     ingestReportUpdated: '업데이트됨',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Report modal header: the outcome announced to assistive tech.
+    reportStatusSuccess: '완료',
+    reportStatusPartial: '문제가 있는 채로 완료',
+    reportStatusFailed: '실패',
     reportMetricContradictions: '모순',
     reportMetricFailed: '실패',
     ingestReportContradictions: '모순 발견',

@@ -702,6 +702,10 @@ export const ZH_TEXTS = {
     ingestReportCreated: '已创建',
     ingestReportUpdated: '已更新',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Report modal header: the outcome announced to assistive tech.
+    reportStatusSuccess: '已完成',
+    reportStatusPartial: '已完成，但有问题',
+    reportStatusFailed: '失败',
     reportMetricContradictions: '矛盾',
     reportMetricFailed: '失败',
     ingestReportContradictions: '发现矛盾',

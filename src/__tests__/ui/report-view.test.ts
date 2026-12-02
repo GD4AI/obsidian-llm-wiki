@@ -14,6 +14,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import {
   buildReportShell,
+  renderSectionHeader,
   renderMetrics,
   renderSection,
   renderEmptyState,
@@ -59,6 +60,29 @@ describe('report-view — the skeleton', () => {
     expect(shell.footer).toBe(content.children[3]);
   });
 
+  it('puts the lead line above the body, not after the footer', () => {
+    // The lint modal passes a summary sentence. The bands are flex children, so
+    // a caller that appends after `buildReportShell` returns puts its line
+    // *below the footer* — the lint modal did exactly that on its first pass.
+    const content = host();
+    buildReportShell(content, { title: 'Lint report', status: 'partial', lead: 'Two duplicates.' });
+    const bands = Array.from(content.children).map(el => el.className.split(' ')[0]);
+    expect(bands).toEqual([
+      'llm-wiki-report-header',
+      'llm-wiki-metrics-strip',
+      'llm-wiki-report-lead',
+      'llm-wiki-report-body',
+      'llm-wiki-report-footer',
+    ]);
+    expect((content.children[2] as HTMLElement).textContent).toBe('Two duplicates.');
+  });
+
+  it('starts the metrics strip collapsed, so a metrics-less modal reserves no band', () => {
+    const content = host();
+    const shell = buildReportShell(content, { title: 'Lint report' });
+    expect(shell.metrics.className).toContain('is-empty');
+  });
+
   it('marks the header with the tone the status implies', () => {
     const cases = [
       ['success', 'is-success', '✅'],
@@ -73,12 +97,14 @@ describe('report-view — the skeleton', () => {
     }
   });
 
-  it('hides the status icon from assistive tech', () => {
-    // The tone and the title already say what happened; announcing
-    // "white heavy check mark" adds noise, not information.
+  it('hides the status icon from assistive tech but names the outcome', () => {
+    // A spoken "white heavy check mark" is noise, and the visible title is the
+    // report's name rather than its outcome — so the outcome has to be said on
+    // the header or not at all.
     const content = host();
-    buildReportShell(content, { title: 'T', status: 'success' });
+    buildReportShell(content, { title: 'T', status: 'failure', statusLabel: 'Failed' });
     expect(content.querySelector('.llm-wiki-report-status-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect(content.querySelector('.llm-wiki-report-header')?.getAttribute('aria-label')).toBe('Failed');
   });
 
   it('renders a badge only when one is given', () => {
@@ -152,6 +178,37 @@ describe('report-view — sections', () => {
     expect(body.querySelector('.llm-wiki-report-section-title')?.textContent).toBe('Created pages');
     expect(body.querySelector('.llm-wiki-report-section-count')?.textContent).toBe('2');
     expect(body.querySelectorAll('.llm-wiki-report-item').length).toBe(2);
+  });
+
+  it('renders a section that has a note but no rows', () => {
+    // The P0 the UI review found: `renderSection` returned early on an empty
+    // row list, and the note is drawn twenty lines below that return. So the
+    // three note-only sections the ingest report builds — the failure reason,
+    // the batch skip count, the image diagnostics — rendered nothing at all,
+    // and a failed ingest could not say why it failed.
+    const body = host();
+    const rendered = renderSection(body, {
+      title: 'Error detail',
+      tone: 'danger',
+      items: [],
+      note: 'HTTP 429 from the provider',
+    });
+    expect(rendered).toBe(true);
+    expect(body.querySelector('.llm-wiki-report-section-title')?.textContent).toBe('Error detail');
+    expect(body.querySelector('.llm-wiki-report-section-note')?.textContent).toBe('HTTP 429 from the provider');
+  });
+
+  it('draws no count badge when the heading already carries the number', () => {
+    // Every lint heading ends in its own count — "Pages missing aliases [12]" —
+    // so a badge beside it printed the number twice on every lint section. The
+    // badged form stays for the ingest report, whose titles carry no count.
+    const withCount = host();
+    renderSectionHeader(withCount, { title: 'Created', count: 2 });
+    expect(withCount.querySelector('.llm-wiki-report-section-count')?.textContent).toBe('2');
+
+    const withoutCount = host();
+    renderSectionHeader(withoutCount, { title: 'Pages missing aliases [12]' });
+    expect(withoutCount.querySelector('.llm-wiki-report-section-count')).toBeNull();
   });
 
   it('renders nothing for an empty section', () => {

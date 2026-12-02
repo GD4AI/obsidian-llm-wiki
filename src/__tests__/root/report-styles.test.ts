@@ -43,17 +43,27 @@ function rulesFor(selector: string): string[] {
 }
 
 describe('report modals — the link row must not sit on a theme fill', () => {
-  it('scopes the row hover fill to rows that are not links', () => {
-    const rule = rulesFor('.llm-wiki-report-item:not(.is-link-row):hover');
-    expect(rule.length).toBe(1);
-    expect(rule[0]).toContain('background');
+  it('gives the hover fill to the rows that respond to a click', () => {
+    // The fill used to sit on the non-interactive rows, which made the static
+    // ones look clickable and the clickable one look static.
+    const linkRow = rulesFor('.llm-wiki-report-item.is-link-row:hover');
+    expect(linkRow.length).toBe(1);
+    expect(linkRow[0]).toContain('background');
   });
 
-  it('never paints a fill on the row of a link', () => {
-    // A blanket `.llm-wiki-report-item:hover` would match the link row too and
-    // reproduce the grey-behind-green combination.
-    const blanket = rulesFor('.llm-wiki-report-item:hover');
-    expect(blanket.length).toBe(0);
+  it('paints no fill on a row that does nothing', () => {
+    // `.llm-wiki-report-item:hover` would match both kinds; the scoped
+    // `:not()` form would light up the static rows again.
+    expect(rulesFor('.llm-wiki-report-item:hover').length).toBe(0);
+    expect(rulesFor('.llm-wiki-report-item:not(.is-link-row):hover').length).toBe(0);
+  });
+
+  it('moves the label off the accent colour while the fill is under it', () => {
+    // Accent on the theme's hover fill is the contrast failure review found.
+    const hover = rulesFor('.llm-wiki-report-item-label.is-target:hover');
+    expect(hover.length).toBeGreaterThan(0);
+    expect(hover.some(body => body.includes('color: var(--text-normal)'))).toBe(true);
+    expect(hover.some(body => body.includes('--text-accent-hover'))).toBe(false);
   });
 
   it('resets the background on the hover state of the label itself', () => {
@@ -126,10 +136,61 @@ describe('report modals — the pinned footer', () => {
 });
 
 describe('report modals — the metrics strip reflows without a media query', () => {
-  it('uses auto-fit so a narrow pane gets two columns, not a squeezed four', () => {
+  it('uses auto-fit with a minimum wide enough for a long label', () => {
     const strip = rulesFor('.llm-wiki-metrics-strip');
     expect(strip.length).toBe(1);
     expect(strip[0]).toContain('auto-fit');
+    // 96px gave three columns of ~77px of text at phone width; a single long
+    // word could not break and spilled over the card border.
+    expect(strip[0]).toContain('minmax(140px, 1fr)');
+  });
+
+  it('lets a metric label break inside a long word', () => {
+    const label = rulesFor('.llm-wiki-metric-label');
+    expect(label[0]).toContain('overflow-wrap: anywhere');
+  });
+
+  it('starts the strip collapsed, so a modal without metrics reserves no band', () => {
+    // The lint modal never calls renderMetrics; without `is-empty` from the
+    // start it kept an empty grid and its 12px margin as a blank band.
+    const empty = rulesFor('.llm-wiki-metrics-strip.is-empty');
+    expect(empty.length).toBe(1);
+    expect(empty[0]).toContain('display: none');
+  });
+
+  it('caps the footer so eleven actions cannot push Close off-screen', () => {
+    const footer = rulesFor('.llm-wiki-report-footer');
+    expect(footer[0]).toContain('max-height: 45%');
+    expect(footer[0]).toContain('overflow-y: auto');
+  });
+
+  it('caps the lead line so a long summary cannot crowd out the findings', () => {
+    const lead = rulesFor('.llm-wiki-report-lead');
+    expect(lead[0]).toContain('max-height');
+  });
+
+  it('keeps the header clear of the floating close button', () => {
+    const header = rulesFor('.llm-wiki-report-header');
+    expect(header[0]).toContain('padding-inline-end: 28px');
+  });
+
+  it('surfaces the tone on a metric card without colouring text', () => {
+    // A coloured number spends the theme's highlight tokens on text; a bar
+    // carries severity with no contrast budget.
+    const card = rulesFor('.llm-wiki-metric-stat');
+    expect(card[0]).toContain('border-inline-start');
+    for (const tone of ['is-success', 'is-warning', 'is-danger']) {
+      const rule = rulesFor(`.llm-wiki-metric-stat.${tone}`);
+      expect(rule.some(body => body.includes('border-inline-start-color'))).toBe(true);
+    }
+    expect(rulesFor('.llm-wiki-metric-stat.is-danger .llm-wiki-metric-value').length).toBe(0);
+  });
+
+  it('gives a row its severity cue', () => {
+    for (const tone of ['is-danger', 'is-warning', 'is-success']) {
+      const rule = rulesFor(`.llm-wiki-report-item.${tone} .llm-wiki-report-item-label`);
+      expect(rule.length).toBe(1);
+    }
   });
 
   it('collapses the strip when it holds no statistics', () => {

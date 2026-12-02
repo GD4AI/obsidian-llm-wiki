@@ -769,6 +769,10 @@ export const PT_TEXTS = {
     ingestReportCreated: 'Criadas',
     ingestReportUpdated: 'Atualizadas',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Report modal header: the outcome announced to assistive tech.
+    reportStatusSuccess: 'Concluído',
+    reportStatusPartial: 'Concluído com problemas',
+    reportStatusFailed: 'Falhou',
     reportMetricContradictions: 'Contradições',
     reportMetricFailed: 'Falhas',
     ingestReportContradictions: 'Contradições encontradas',

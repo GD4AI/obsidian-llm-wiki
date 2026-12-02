@@ -1,4 +1,6 @@
-// Shared structure for the three report modals (Ingest, Lint, Fix).
+// Shared structure for the report modals. Two classes use it today, Ingest and
+// Lint; the Fix modal it was written for turned out to have no construction site
+// and was deleted in the same change.
 //
 // Issue #1058 D1. Before this module each modal built its own heading, its own
 // statistic lines and its own button row, so the same idea — "twelve pages
@@ -79,6 +81,12 @@ export interface ReportAction {
    * the visible text is ellipsised and this carries the whole string.
    */
   readonly title?: string;
+  /**
+   * The action removes something. Obsidian's `mod-warning` marks it so it does
+   * not read as one more safe button — the lint footer offers "Expand empty
+   * pages" and "Delete empty stubs" side by side, from the same count.
+   */
+  readonly destructive?: boolean;
 }
 
 /** Which of the three states the run ended in. Drives the header icon. */
@@ -91,6 +99,13 @@ const STATUS_ICON: Record<ReportStatus, string> = {
   success: '✅',
   partial: '⚠️',
   failure: '❌',
+};
+
+/** Fallback only: every caller passes a localized label. */
+const STATUS_LABEL_EN: Record<ReportStatus, string> = {
+  success: 'Completed',
+  partial: 'Completed with problems',
+  failure: 'Failed',
 };
 
 const STATUS_TONE: Record<ReportStatus, ReportTone> = {
@@ -134,16 +149,22 @@ export function buildReportShell(
      * *below the footer*, which is what the lint modal did on its first pass.
      */
     readonly lead?: string;
+    /** Localized outcome, announced to assistive tech. */
+    readonly statusLabel?: string;
   },
 ): ReportShell {
   const status = opts.status ?? 'success';
 
-  const header = contentEl.createDiv({ cls: `llm-wiki-report-header${toneClass(STATUS_TONE[status])}` });
+  const header = contentEl.createDiv({
+    cls: `llm-wiki-report-header${toneClass(STATUS_TONE[status])}`,
+    // The icon is hidden from assistive tech because a spoken "white heavy check
+    // mark" is noise, and the visible title is the report's name rather than the
+    // outcome — so the outcome itself has to be said here or not at all.
+    attr: { 'aria-label': opts.statusLabel ?? STATUS_LABEL_EN[status] },
+  });
   header.createSpan({
     cls: 'llm-wiki-report-status-icon',
     text: STATUS_ICON[status],
-    // Decorative: the title text and the tone class already carry the state,
-    // and a screen reader announcing "white heavy check mark" helps nobody.
     attr: { 'aria-hidden': 'true' },
   });
   header.createEl('h2', { cls: 'llm-wiki-report-title', text: opts.title });
@@ -151,7 +172,10 @@ export function buildReportShell(
     header.createSpan({ cls: 'llm-wiki-report-badge', text: opts.badge });
   }
 
-  const metrics = contentEl.createDiv({ cls: 'llm-wiki-metrics-strip' });
+  // Created collapsed: `renderMetrics` removes `is-empty` when it has something
+  // to show. Without this, a modal that never calls it — the lint report — keeps
+  // an empty grid contributing its margin as a blank band under the header.
+  const metrics = contentEl.createDiv({ cls: 'llm-wiki-metrics-strip is-empty' });
   if (opts.lead !== undefined && opts.lead.length > 0) {
     contentEl.createEl('p', { cls: 'llm-wiki-report-lead', text: opts.lead });
   }
@@ -196,12 +220,17 @@ export function renderMetrics(host: HTMLElement, stats: readonly MetricStat[]): 
  */
 export function renderSectionHeader(
   body: HTMLElement,
-  section: { readonly title: string; readonly tone?: ReportTone; readonly count: number },
+  section: { readonly title: string; readonly tone?: ReportTone; readonly count?: number },
 ): HTMLElement {
   const wrap = body.createDiv({ cls: `llm-wiki-report-section${toneClass(section.tone)}` });
   const head = wrap.createDiv({ cls: 'llm-wiki-report-section-head' });
   head.createSpan({ cls: 'llm-wiki-report-section-title', text: section.title });
-  head.createSpan({ cls: 'llm-wiki-report-section-count', text: String(section.count) });
+  // Optional because several headings already carry the number in their own
+  // text — the whole lint report is built that way — and a badge beside
+  // "Pages missing aliases [12]" printed "12" twice on every lint heading.
+  if (section.count !== undefined) {
+    head.createSpan({ cls: 'llm-wiki-report-section-count', text: String(section.count) });
+  }
   return wrap;
 }
 
@@ -210,7 +239,11 @@ export function renderSection(
   section: ReportSection,
   onOpenTarget?: (target: string) => void,
 ): boolean {
-  if (section.items.length === 0) return false;
+  // A section with no rows is not necessarily empty: three of the ingest
+  // report's sections carry only a note. Returning here drew nothing for them,
+  // so a failed ingest showed a ❌ header and no reason at all.
+  const hasNote = section.note !== undefined && section.note.length > 0;
+  if (section.items.length === 0 && !hasNote) return false;
 
   const wrap = renderSectionHeader(body, {
     title: section.title,
@@ -242,7 +275,10 @@ export function renderSection(
       const label = row.createEl('button', {
         cls: 'llm-wiki-report-item-label is-target',
         text: item.label,
-        attr: { type: 'button' },
+        // The label is ellipsised when the row is narrow, and CSS truncation
+        // does not change the accessible name — but a sighted reader loses the
+        // words, so the full string travels in the tooltip.
+        attr: { type: 'button', title: item.label },
       });
       label.addEventListener('click', () => { open(target); });
     } else {
@@ -257,6 +293,7 @@ export function renderSection(
       row.createSpan({
         cls: `llm-wiki-report-item-detail${looksLikePath ? ' is-path' : ''}`,
         text: item.detail,
+        attr: { title: item.detail },
       });
     }
   }
@@ -311,8 +348,9 @@ function labelWidth(label: string): number {
  */
 export function renderActions(footer: HTMLElement, actions: readonly ReportAction[]): void {
   for (const action of actions) {
+    const emphasis = action.primary === true ? ' mod-cta' : action.destructive === true ? ' mod-warning' : '';
     const btn = footer.createEl('button', {
-      cls: `llm-wiki-report-action llm-wiki-btn-ellipsis${action.primary === true ? ' mod-cta' : ''}`,
+      cls: `llm-wiki-btn-ellipsis${emphasis}`,
       text: action.label,
       attr: { type: 'button' },
     });

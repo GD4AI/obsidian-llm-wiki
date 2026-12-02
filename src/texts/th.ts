@@ -759,6 +759,10 @@ export const TH_TEXTS = {
     ingestReportCreated: 'สร้าง',
     ingestReportUpdated: 'อัปเดต',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Report modal header: the outcome announced to assistive tech.
+    reportStatusSuccess: 'เสร็จสิ้น',
+    reportStatusPartial: 'เสร็จสิ้นแต่มีปัญหา',
+    reportStatusFailed: 'ล้มเหลว',
     reportMetricContradictions: 'ข้อขัดแย้ง',
     reportMetricFailed: 'ล้มเหลว',
     ingestReportContradictions: 'ข้อขัดแย้งที่พบ',

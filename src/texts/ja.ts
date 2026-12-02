@@ -696,6 +696,10 @@ export const JA_TEXTS = {
     ingestReportCreated: '作成',
     ingestReportUpdated: '更新',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Report modal header: the outcome announced to assistive tech.
+    reportStatusSuccess: '完了',
+    reportStatusPartial: '問題ありで完了',
+    reportStatusFailed: '失敗',
     reportMetricContradictions: '矛盾',
     reportMetricFailed: '失敗',
     ingestReportContradictions: '矛盾を発見',

@@ -71,6 +71,7 @@ export class LintReportModal extends Modal {
       // locale. It goes through the shell so it sits above the findings rather
       // than after the footer.
       lead: this.report.summary,
+      statusLabel: t[lintStatusKey(lintStatus(this.counts))],
     });
 
     if (isSingleEmptyState(this.report)) {
@@ -97,10 +98,12 @@ export class LintReportModal extends Modal {
     // The heading is drawn as DOM, and the section's markdown is rendered
     // underneath it: the findings keep their own formatting while the band, the
     // count badge and the severity bar become scannable.
+    // No count badge: every lint heading already carries its count in its own
+    // text ("Pages missing aliases [12]"), so a badge beside it printed the
+    // number twice.
     const wrap = renderSectionHeader(body, {
       title: section.heading,
       tone: section.tone,
-      count: section.count,
     });
     // One class for every section body. An earlier version added an `is-nested`
     // variant for markdown that carried its own `##` headings; no section can,
@@ -138,17 +141,18 @@ export class LintReportModal extends Modal {
     // Layer 2: causality order — duplicates before the links they break, dead
     // links before the orphans they create.
     const fixable = [
-      { count: this.counts.duplicates, cb: this.fixCallbacks.onMergeDuplicates, text: t.lintModalMergeDuplicates },
-      { count: this.counts.deadLinks, cb: this.fixCallbacks.onFixDeadLinks, text: t.lintModalFixDeadLinks },
-      { count: this.counts.orphans, cb: this.fixCallbacks.onLinkOrphans, text: t.lintModalLinkOrphans },
-      { count: this.counts.emptyPages, cb: this.fixCallbacks.onFillEmptyPages, text: t.lintModalExpandEmpty },
-      { count: this.counts.emptyPages, cb: this.fixCallbacks.onDeleteEmptyStubs, text: t.lintModalDeleteEmpty },
+      { count: this.counts.duplicates, cb: this.fixCallbacks.onMergeDuplicates, text: t.lintModalMergeDuplicates, destructive: false },
+      { count: this.counts.deadLinks, cb: this.fixCallbacks.onFixDeadLinks, text: t.lintModalFixDeadLinks, destructive: false },
+      { count: this.counts.orphans, cb: this.fixCallbacks.onLinkOrphans, text: t.lintModalLinkOrphans, destructive: false },
+      { count: this.counts.emptyPages, cb: this.fixCallbacks.onFillEmptyPages, text: t.lintModalExpandEmpty, destructive: false },
+      // Destructive: it removes pages rather than rewriting them.
+      { count: this.counts.emptyPages, cb: this.fixCallbacks.onDeleteEmptyStubs, text: t.lintModalDeleteEmpty, destructive: true },
     ];
     for (const item of fixable) {
       if (item.count <= 0 || !item.cb) continue;
       const label = item.text.replace('{count}', String(item.count));
       const cb = item.cb;
-      actions.push({ label, title: label, onClick: () => close(() => cb()) });
+      actions.push({ label, title: label, destructive: item.destructive, onClick: () => close(() => cb()) });
     }
 
     // Layer 3 + 4: the highlight action, then the independent analysis
@@ -174,4 +178,11 @@ export class LintReportModal extends Modal {
     this.renderComponent?.unload();
     this.contentEl.empty();
   }
+}
+
+/** The i18n keys for the outcome announced to assistive tech. */
+function lintStatusKey(status: ReturnType<typeof lintStatus>): 'reportStatusSuccess' | 'reportStatusPartial' | 'reportStatusFailed' {
+  if (status === 'failure') return 'reportStatusFailed';
+  if (status === 'partial') return 'reportStatusPartial';
+  return 'reportStatusSuccess';
 }

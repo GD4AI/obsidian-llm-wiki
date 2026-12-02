@@ -759,6 +759,10 @@ export const NL_TEXTS = {
     ingestReportCreated: 'Gemaakt',
     ingestReportUpdated: 'Bijgewerkt',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Report modal header: the outcome announced to assistive tech.
+    reportStatusSuccess: 'Voltooid',
+    reportStatusPartial: 'Voltooid met problemen',
+    reportStatusFailed: 'Mislukt',
     reportMetricContradictions: 'Tegenstrijdigheden',
     reportMetricFailed: 'Mislukt',
     ingestReportContradictions: 'Gevonden tegenstrijdigheden',
