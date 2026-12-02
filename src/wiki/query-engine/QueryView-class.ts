@@ -19,6 +19,7 @@ import { ItemView, WorkspaceLeaf, Notice, MarkdownRenderer, Component } from 'ob
 // Type-only: `main.ts` owns this view, so a value import closes a cycle (#930).
 import type LLMWikiPlugin from '../../main';
 import { TEXTS } from '../../texts';
+import { applyComposerMode, buildComposer } from './composer';
 import { PROMPTS } from '../../prompts';
 import { parseJsonResponse } from '../../core/json';
 import { renderTemplate } from '../../core/template-renderer';
@@ -278,22 +279,38 @@ export class QueryView extends ItemView {
       cls: 'llm-wiki-query-input-container'
     });
 
-    this.inputArea = inputContainer.createEl('textarea', {
-      attr: {
-        placeholder: texts.queryModalPlaceholder,
-        rows: '3'
-      },
-      cls: 'llm-wiki-query-textarea'
-    });
-
     // v1.23.0 P2: Unified Ctrl+Enter across all platforms (Mac/Win/Linux).
-    // Previous design used Cmd+Enter on Mac (Platform.isMacOS), but
-    // Electron's global menu intercepts Cmd+Enter on macOS before the
-    // textarea keydown fires. Accepting both metaKey+ctrlKey OR-ed
-    // caused inconsistent UX (some users only Ctrl, some only Cmd).
-    // Unifying on Ctrl+Enter is the simplest cross-platform contract
-    // and matches Obsidian's own send-message shortcuts.
+    // Electron's global menu intercepts Cmd+Enter on macOS before the textarea
+    // keydown fires, so accepting both modifiers gave inconsistent behaviour
+    // depending on which one a user happened to try. One contract, everywhere,
+    // matching Obsidian's own send-message shortcut.
     const modKey = 'Ctrl';
+
+    // The field, its send button and the history actions live in
+    // `composer.ts`: they are structure, and structure inside `onOpen()` cannot
+    // be asserted by a test that cannot construct this class.
+    const composer = buildComposer(inputContainer, {
+      placeholder: texts.queryModalPlaceholder,
+      sendLabel: texts.queryModalSendButton,
+      shortcutHint: `${modKey}+Enter`,
+      saveLabel: texts.queryModalSaveButton,
+      clearLabel: texts.queryModalClearButton,
+      onActivate: () => {
+        if (this.isStreaming) {
+          this.stopGeneration();
+        } else if (this.inputArea.value.trim()) {
+          void this.sendMessage(this.inputArea.value).catch((error: unknown) => {
+            this.reportQueryFailure(error);
+          });
+        }
+      },
+      onSave: () => {
+        if (this.history.messages.length > 0) void this.saveToWiki();
+      },
+      onClear: () => { void this.clearHistory(); },
+    });
+    this.inputArea = composer.inputArea;
+    this.sendBtn = composer.sendBtn;
 
     this.inputArea.addEventListener('keydown', (evt) => {
       if (evt.key === 'Enter' && evt.ctrlKey) {
@@ -309,52 +326,14 @@ export class QueryView extends ItemView {
     });
 
     // v1.24.0 UX: Sync the Send button's disabled state with the input.
-    // Empty / whitespace-only input visually disables Send (the click
-    // handler also early-returns, so this is defence in depth).
-    // The listener is registered BEFORE `sendBtn` exists so we can hook the
-    // input event early; the call into `updateSendDisabledState` short-
-    // circuits when `sendBtn` is still null (constructor placeholder).
+    // Empty / whitespace-only input visually disables Send (the click handler
+    // also early-returns, so this is defence in depth).
     const updateSendDisabledState = () => {
       if (!this.sendBtn) return;
       this.sendBtn.disabled = !this.isStreaming && this.inputArea.value.trim().length === 0;
     };
     this.inputArea.addEventListener('input', updateSendDisabledState);
-
-    const buttonRow = inputContainer.createDiv({
-      cls: 'llm-wiki-query-button-row'
-    });
-
-    this.sendBtn = buttonRow.createEl('button', {
-      text: `${texts.queryModalSendButton} (${modKey}+Enter)`,
-      cls: 'llm-wiki-query-send-btn mod-cta'
-    });
-    // Now that sendBtn exists, sync the initial disabled state.
     updateSendDisabledState();
-    this.sendBtn.addEventListener('click', () => {
-      if (this.isStreaming) {
-        this.stopGeneration();
-      } else if (this.inputArea.value.trim()) {
-        void this.sendMessage(this.inputArea.value).catch((error: unknown) => {
-          this.reportQueryFailure(error);
-        });
-      }
-    });
-
-    buttonRow.createEl('button', {
-      text: texts.queryModalSaveButton,
-      cls: 'llm-wiki-query-save-btn'
-    }).addEventListener('click', () => {
-      if (this.history.messages.length > 0) {
-        void this.saveToWiki();
-      }
-    });
-
-    buttonRow.createEl('button', {
-      text: texts.queryModalClearButton,
-      cls: 'llm-wiki-query-clear-btn'
-    }).addEventListener('click', () => {
-      void this.clearHistory();
-    });
 
     // v1.24.0 #251: Custom Query Instructions collapsible panel.
     // Lives between the button row and the history-count display so the
@@ -509,8 +488,7 @@ export class QueryView extends ItemView {
     this.aborted = false;
     this.pendingInput = '';
     this.inputArea.value = '';
-    this.sendBtn.setText(texts.queryModalStopButton);
-    this.sendBtn.className = 'llm-wiki-query-stop-btn';
+    applyComposerMode(this.sendBtn, 'stop', texts.queryModalStopButton, 'Ctrl+Enter');
 
     // ChatGPT-style flat layout: full-width message div
     const assistantTurnIdx = Math.floor((this.history.messages.length - 1) / 2);
@@ -860,8 +838,7 @@ export class QueryView extends ItemView {
   private finishGeneration(texts: Record<string, string>) {
     this.isStreaming = false;
     this.currentResponseDiv = null;
-    this.sendBtn.setText(`${texts.queryModalSendButton} (Ctrl+Enter)`);
-    this.sendBtn.className = 'llm-wiki-query-send-btn mod-cta';
+    applyComposerMode(this.sendBtn, 'send', texts.queryModalSendButton, 'Ctrl+Enter');
     // After generation: input area may be empty (consumed by send) OR have
     // pending input restored. Re-sync the disabled state in both cases.
     this.sendBtn.disabled = this.inputArea.value.trim().length === 0;
