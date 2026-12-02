@@ -167,6 +167,16 @@ describe('report modals — the metrics strip reflows without a media query', ()
     expect(footer[0]).toContain('flex-direction: column');
   });
 
+  it('right-aligns only the row that carries a dismissal', () => {
+    const end = rulesFor('.llm-wiki-report-action-row.is-align-end');
+    expect(end.length).toBe(1);
+    expect(end[0]).toContain('justify-content: flex-end');
+    // The base row must not inherit it, or every group would end at the edge
+    // while its title stayed at the start.
+    const base = rulesFor('.llm-wiki-report-action-row');
+    expect(base[0]).not.toContain('justify-content');
+  });
+
   it('lets a button label wrap instead of clipping it', () => {
     // The 180 px cap went with the tooltip that excused it.
     const action = rulesFor('.llm-wiki-report-action');

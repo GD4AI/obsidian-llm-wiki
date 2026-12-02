@@ -78,7 +78,9 @@ export class IngestReportModal extends Modal {
     }
 
     renderActions(shell.footer, [
-      { actions: [{ label: this.t('ingestReportClose'), onClick: () => { this.close(); }, primary: true }] },
+      // Same position as in the lint report: a dismissal sits at the trailing
+      // edge whether it is the only action or the eleventh.
+      { align: 'end', actions: [{ label: this.t('ingestReportClose'), onClick: () => { this.close(); }, primary: true }] },
     ]);
   }
 

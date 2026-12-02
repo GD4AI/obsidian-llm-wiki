@@ -375,6 +375,20 @@ describe('report-view — empty state and the action area', () => {
     expect(Array.from(rows[1].querySelectorAll('button')).map(b => b.textContent)).toEqual(['three']);
   });
 
+  it('pushes a trailing-edge row to the end, and leaves a titled row at the start', () => {
+    // A lone Close reads as one more item in the list of things to do when it
+    // is left-aligned under the group titles. At the trailing edge it reads as
+    // leaving.
+    const footer = host();
+    renderActions(footer, [
+      { title: 'All at once', actions: [{ label: 'Smart fix all', onClick: () => {} }] },
+      { align: 'end', actions: [{ label: 'Close', onClick: () => {} }] },
+    ]);
+    const rows = Array.from(footer.querySelectorAll('.llm-wiki-report-action-row'));
+    expect(rows[0].classList.contains('is-align-end')).toBe(false);
+    expect(rows[1].classList.contains('is-align-end')).toBe(true);
+  });
+
   it('prefixes the icon from the render layer, so a translation cannot lose it', () => {
     // Two of eleven labels used to carry an emoji because the emoji was typed
     // into the i18n string; the other nine never had one. The icon is now part

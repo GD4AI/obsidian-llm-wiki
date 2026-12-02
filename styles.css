@@ -1765,6 +1765,12 @@
   gap: 8px;
 }
 
+/* A row of one dismissal is labelled by nothing, so it is not aligned with the
+ * labels: it sits at the trailing edge, where leaving belongs. */
+.llm-wiki-report-action-row.is-align-end {
+  justify-content: flex-end;
+}
+
 /* A label is laid out to its own content and wraps inside the button.
  *
  * `white-space: normal` with a `max-width` is the whole point: the previous

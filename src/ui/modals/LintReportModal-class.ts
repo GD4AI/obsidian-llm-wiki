@@ -189,14 +189,13 @@ export class LintReportModal extends Modal {
 
     const totalFixable = this.counts.deadLinks + this.counts.emptyPages
       + this.counts.orphans + this.counts.duplicates + this.counts.pagesMissingAliases;
+    // Both act on the whole vault at once, so they are one row: the report's
+    // own bulk repair, and the analysis that says whether the bulk repair is
+    // worth running.
     const bulk = [
       action(t.lintModalFixAll.replace('{count}', String(totalFixable)),
         '⚡', totalFixable > 0 ? this.fixCallbacks.onFixAll : undefined, { primary: true }),
-    ];
-
-    const other = [
       action(t.lintModalAnalyzeSchema, '🔬', this.fixCallbacks.onAnalyzeSchema),
-      { label: t.ingestReportClose, onClick: () => { this.close(); } },
     ];
 
     const compact = (list: readonly (ReportAction | null)[]): ReportAction[] =>
@@ -206,7 +205,9 @@ export class LintReportModal extends Modal {
       { title: t.reportGroupPreparation, actions: compact(preparation) },
       { title: t.reportGroupFixes, actions: compact(fixes) },
       { title: t.reportGroupBulk, actions: compact(bulk) },
-      { actions: compact(other) },
+      // Closing is not a thing to do to the vault, so it is not in the list of
+      // things to do to the vault: its own row, trailing edge.
+      { align: 'end', actions: [{ label: t.ingestReportClose, onClick: () => { this.close(); } }] },
     ];
   }
 

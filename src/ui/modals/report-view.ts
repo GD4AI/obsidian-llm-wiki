@@ -126,6 +126,15 @@ export interface ReportActionGroup {
   /** Omitted for the trailing group, which needs no explanation. */
   readonly title?: string;
   readonly actions: readonly ReportAction[];
+  /**
+   * `end` pushes the row to the trailing edge.
+   *
+   * Group rows start at the same edge as their title, because the title labels
+   * them. A row of one dismissal is not labelled by anything, and a lone
+   * left-aligned Close reads as one more item in the list of things to do; at
+   * the trailing edge it reads as leaving.
+   */
+  readonly align?: 'start' | 'end';
 }
 
 /** Which of the three states the run ended in. Drives the header icon. */
@@ -437,7 +446,9 @@ export function renderActions(footer: HTMLElement, groups: readonly ReportAction
     if (group.title !== undefined) {
       section.createDiv({ cls: 'llm-wiki-report-action-group-title', text: group.title });
     }
-    const row = section.createDiv({ cls: 'llm-wiki-report-action-row' });
+    const row = section.createDiv({
+      cls: `llm-wiki-report-action-row${group.align === 'end' ? ' is-align-end' : ''}`,
+    });
     for (const action of group.actions) {
       const emphasis = action.primary === true ? ' mod-cta' : action.destructive === true ? ' mod-warning' : '';
       const btn = row.createEl('button', {
