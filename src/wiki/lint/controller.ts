@@ -32,7 +32,7 @@ import { runPreparationPhase } from './phases/preparation';
 import { runProgrammaticPhase } from './phases/programmatic';
 import { runDedupPhase } from './llm-phases/dedup-phase';
 import { runContradictionPhase } from './llm-phases/contradiction-phase';
-import { buildLintReport } from './report-builder';
+import { buildLintReportModel, renderLintMarkdown } from './report-builder';
 import { LintContext, LintPhaseContext, ProgrammaticFindings } from './types';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 import { SchemaTask } from '../../schema/schema-manager';
@@ -188,9 +188,12 @@ function buildLintRunReport(
   ctx: LintContext,
   scan: LintScanResult,
   lintStartTime: number,
-): { fullReport: ReturnType<typeof buildLintReport>; counts: LintCounts } {
+): { model: ReturnType<typeof buildLintReportModel>; fullReport: string; counts: LintCounts } {
   const elapsedSeconds = Math.max(1, Math.round((Date.now() - lintStartTime) / 1000));
-  const fullReport = buildLintReport({
+  // Issue #1058 D1: the modal reads the model and the log reads the serialized
+  // string. One builder, so the two cannot drift — the string is the serializer
+  // applied to the same model the modal renders.
+  const model = buildLintReportModel({
     settings: ctx.settings,
     findings: scan.findingsWithEmpty,
     duplicates: scan.duplicates,
@@ -198,6 +201,7 @@ function buildLintRunReport(
     elapsedSeconds,
     totalPages: scan.prep.wikiFiles.length,
   });
+  const fullReport = renderLintMarkdown(model);
   const counts: LintCounts = {
     deadLinks: scan.findings.deadLinks.length,
     emptyPages: scan.emptyPages.length,
@@ -208,7 +212,7 @@ function buildLintRunReport(
     tagViolations: scan.findings.tagViolations.length,
     ungroundedQuotes: scan.findings.ungroundedQuotes.length,
   };
-  return { fullReport, counts };
+  return { model, fullReport, counts };
 }
 
 interface FixAllDeps {
@@ -720,7 +724,7 @@ export async function runLintWiki(
     const t = TEXTS[ctx.settings.language];
 
     // ---- 5. Build the full report (delegated to report-builder) ----
-    const { fullReport, counts } = buildLintRunReport(ctx, scan, lintStartTime);
+    const { model, fullReport, counts } = buildLintRunReport(ctx, scan, lintStartTime);
 
     // v1.24.0: removed the v1.18.0-era "Missing Concept Pages tracker" TODO
     // (24 lines of design notes that had been parked here since 2026-07 and
@@ -764,7 +768,7 @@ export async function runLintWiki(
         );
       }
     } else {
-      new LintReportModal(ctx.app, fullReport, fixCallbacks, counts, ctx.settings.language).open();
+      new LintReportModal(ctx.app, model, fixCallbacks, counts, ctx.settings.language).open();
     }
     await ctx.wikiEngine.generateIndexFromEngine();
     new Notice(TEXTS[ctx.settings.language].lintWikiComplete);

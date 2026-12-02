@@ -122,7 +122,19 @@ export interface ReportShell {
  */
 export function buildReportShell(
   contentEl: HTMLElement,
-  opts: { readonly title: string; readonly status?: ReportStatus; readonly badge?: string },
+  opts: {
+    readonly title: string;
+    readonly status?: ReportStatus;
+    readonly badge?: string;
+    /**
+     * One line of context between the metrics and the findings.
+     *
+     * Passed in here rather than appended by the caller because the bands are
+     * flex children: a caller that appends after this function returns lands
+     * *below the footer*, which is what the lint modal did on its first pass.
+     */
+    readonly lead?: string;
+  },
 ): ReportShell {
   const status = opts.status ?? 'success';
 
@@ -140,6 +152,9 @@ export function buildReportShell(
   }
 
   const metrics = contentEl.createDiv({ cls: 'llm-wiki-metrics-strip' });
+  if (opts.lead !== undefined && opts.lead.length > 0) {
+    contentEl.createEl('p', { cls: 'llm-wiki-report-lead', text: opts.lead });
+  }
   const body = contentEl.createDiv({ cls: 'llm-wiki-report-body' });
   const footer = contentEl.createDiv({ cls: 'llm-wiki-report-footer' });
 
@@ -179,6 +194,17 @@ export function renderMetrics(host: HTMLElement, stats: readonly MetricStat[]): 
  * An empty heading with no rows under it was a defect of the previous layout:
  * it told the user "Orphans" and then showed nothing.
  */
+export function renderSectionHeader(
+  body: HTMLElement,
+  section: { readonly title: string; readonly tone?: ReportTone; readonly count: number },
+): HTMLElement {
+  const wrap = body.createDiv({ cls: `llm-wiki-report-section${toneClass(section.tone)}` });
+  const head = wrap.createDiv({ cls: 'llm-wiki-report-section-head' });
+  head.createSpan({ cls: 'llm-wiki-report-section-title', text: section.title });
+  head.createSpan({ cls: 'llm-wiki-report-section-count', text: String(section.count) });
+  return wrap;
+}
+
 export function renderSection(
   body: HTMLElement,
   section: ReportSection,
@@ -186,10 +212,11 @@ export function renderSection(
 ): boolean {
   if (section.items.length === 0) return false;
 
-  const wrap = body.createDiv({ cls: `llm-wiki-report-section${toneClass(section.tone)}` });
-  const head = wrap.createDiv({ cls: 'llm-wiki-report-section-head' });
-  head.createSpan({ cls: 'llm-wiki-report-section-title', text: section.title });
-  head.createSpan({ cls: 'llm-wiki-report-section-count', text: String(section.items.length) });
+  const wrap = renderSectionHeader(body, {
+    title: section.title,
+    tone: section.tone,
+    count: section.items.length,
+  });
 
   const list = wrap.createEl('ul', { cls: 'llm-wiki-report-items', attr: { role: 'list' } });
   for (const item of section.items) {

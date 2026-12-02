@@ -1643,3 +1643,79 @@
   color: var(--text-muted);
   line-height: 1.45;
 }
+
+/* The lint report's summary sentence, above the findings. */
+.llm-wiki-report-lead {
+  margin: 0 0 10px 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+/* Markdown rendered inside one report section.
+ *
+ * `MarkdownRenderer` emits reading-view elements: 1.6em headings, paragraph
+ * margins of a full line. Inside a modal band that out-shouts the section
+ * heading the shell just drew, and the spacing opens gaps between rows that
+ * belong together. The scale below keeps the text legible while making the
+ * section heading the loudest thing in the band.
+ *
+ * `is-nested` is the case where the section's own markdown carries headings
+ * (the hub-density intro and the crystallized-hub list), so those need to sit
+ * below the section title rather than beside it. */
+.llm-wiki-report-md {
+  font-size: 0.92em;
+  line-height: 1.5;
+}
+
+.llm-wiki-report-md > :first-child {
+  margin-top: 0;
+}
+
+.llm-wiki-report-md > :last-child {
+  margin-bottom: 0;
+}
+
+.llm-wiki-report-md ul,
+.llm-wiki-report-md ol {
+  margin: 4px 0;
+  padding-inline-start: 20px;
+}
+
+.llm-wiki-report-md li {
+  margin: 2px 0;
+}
+
+.llm-wiki-report-md p {
+  margin: 4px 0;
+}
+
+.llm-wiki-report-md h1,
+.llm-wiki-report-md h2,
+.llm-wiki-report-md h3,
+.llm-wiki-report-md h4 {
+  margin: 10px 0 4px;
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--text-normal);
+  border: none;
+}
+
+.llm-wiki-report-md.is-nested h2,
+.llm-wiki-report-md.is-nested h3 {
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
+
+.llm-wiki-report-md code {
+  font-family: var(--font-monospace);
+  font-size: 0.92em;
+}
+
+.llm-wiki-report-md blockquote {
+  margin: 4px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--background-modifier-border);
+  color: var(--text-muted);
+}

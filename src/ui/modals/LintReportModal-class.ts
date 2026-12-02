@@ -1,27 +1,51 @@
-// LintReportModal — displays a Markdown lint report with action buttons.
+// LintReportModal — the lint findings and the actions that fix them.
 //
-// The action buttons are organized into 4 layers:
-//   Layer 1: Pre-flight operations (alias completion, tag violation retag)
-//   Layer 1b: Polluted page fix (structural root cause)
-//   Layer 2: Causality-ordered fix buttons (duplicates → dead links → orphans → empty pages)
-//   Layer 3: Smart Fix All (batched all-in-one)
-//   Layer 4: Schema analysis (independent)
+// Issue #1058 D1 rebuilt the presentation on the shared skeleton in
+// `report-view.ts`, and moved the report from one markdown blob to a model.
 //
-// Extracted from the original `src/ui/modals.ts` god file (PR split).
-// No behavior change — pure code movement.
+// Before: `MarkdownRenderer` got `# title` + a summary line + eleven `##`
+// sections as one string, inside a 50vh scroller. That rendered as Obsidian's
+// reading view — big bold headings, plain bullets, no count badges, no severity
+// marks — and the actions sat in a stack of unstyled button rows below it.
+//
+// Now: the title becomes the header, the summary becomes a lead line, and each
+// section becomes its own band with a count badge and a severity bar, with its
+// markdown rendered inside that band. The markdown per section is untouched, so
+// the findings still read as written — what changed is that a section can now be
+// found at a glance instead of scanned for.
+//
+// The actions keep their four-layer order: pre-flight (aliases, retag), the
+// structural cause (polluted pages), the causality-ordered fixes (duplicates →
+// dead links → orphans → empty pages), then Smart Fix All and schema analysis.
 
 import { App, Modal, MarkdownRenderer, Component } from 'obsidian';
 import { TEXTS } from '../../texts';
 import type { LintFixCallbacks, LintCounts } from './types';
+import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
+import {
+  applyReportModalClass,
+  buildReportShell,
+  renderActions,
+  renderEmptyState,
+  renderSectionHeader,
+  type ReportAction,
+} from './report-view';
+import { isSingleEmptyState, lintStatus, sectionBodyMarkdown } from './lint-report-view';
 
 export class LintReportModal extends Modal {
-  report: string;
+  report: LintReportModel;
   fixCallbacks: LintFixCallbacks;
   counts: LintCounts;
   private language: string;
   private renderComponent: Component | null = null;
 
-  constructor(app: App, report: string, fixCallbacks: LintFixCallbacks, counts: LintCounts, language: string = 'en') {
+  constructor(
+    app: App,
+    report: LintReportModel,
+    fixCallbacks: LintFixCallbacks,
+    counts: LintCounts,
+    language: string = 'en',
+  ) {
     super(app);
     this.report = report;
     this.fixCallbacks = fixCallbacks;
@@ -35,134 +59,122 @@ export class LintReportModal extends Modal {
     this.renderComponent.load();
 
     const t = TEXTS[this.language as keyof typeof TEXTS] || TEXTS.en;
+    applyReportModalClass(this.modalEl, contentEl);
 
-    const reportDiv = contentEl.createDiv({
-      attr: { style: 'max-height: 50vh; overflow-y: auto; padding: 8px 0;' }
-    });
-    void MarkdownRenderer.render(this.app, this.report, reportDiv, '', this.renderComponent);
-
-    // Reference to persisted log entry
-    if (t.lintLogReference) {
-      contentEl.createEl('p', {
-        text: `📋 ${t.lintLogReference}`,
-        attr: { style: 'font-size: 0.85em; color: var(--text-muted); margin: 4px 0 0 0;' }
-      });
-    }
-
-    // Action buttons — organized by operation logic
-    // Layer 1: Pre-flight operations (improve detection quality)
-    // Layer 2: Root cause fixes → downstream fixes (causality order)
-    // Layer 3: Smart all-in-one
-    // Layer 4: Analysis
-
-    const actionSection = contentEl.createDiv({
-      attr: { style: 'margin-top: 16px; border-top: 1px solid var(--background-modifier-border); padding-top: 12px;' }
+    const shell = buildReportShell(contentEl, {
+      title: this.report.title,
+      status: lintStatus(this.counts),
+      badge: t.lintLogReference ? `📋 ${t.lintLogReference}` : undefined,
+      // The summary sentence stays as prose rather than becoming a metrics
+      // strip: it is already localized in fourteen languages and carries every
+      // count, so a strip would either repeat it or need eight new labels per
+      // locale. It goes through the shell so it sits above the findings rather
+      // than after the footer.
+      lead: this.report.summary,
     });
 
-    actionSection.createEl('p', {
-      text: t.lintModalActionsTitle,
-      attr: { style: 'font-weight: bold; margin-bottom: 10px;' }
-    });
-
-    // Button-row builder: default style (no `mod-cta`) for per-fix
-    // buttons, optional `mod-cta` for the highlight action. Keeps the
-    // modal visually calm — the user's eyes go to "Smart Fix All" without
-    // every secondary button competing for attention.
-    const makeButton = (
-      parent: HTMLElement,
-      text: string,
-      cta: boolean,
-      click: () => void,
-    ): HTMLButtonElement => {
-      const btn = parent.createEl('button', { text });
-      if (cta) btn.classList.add('mod-cta');
-      btn.addEventListener('click', () => {
-        click();
-        this.close();
-      });
-      return btn;
-    };
-    const rowStyle = 'display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;';
-
-    // === Layer 1: Pre-flight row (alias completion + tag retag share one row) ===
-    const preflightCount =
-      (this.counts.pagesMissingAliases > 0 ? 1 : 0) +
-      (this.counts.tagViolations > 0 ? 1 : 0);
-    if (preflightCount > 0) {
-      const preflightRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      if (this.counts.pagesMissingAliases > 0 && this.fixCallbacks.onCompleteAliases) {
-        makeButton(
-          preflightRow,
-          t.lintAliasesCompleteBtn.replace('{count}', String(this.counts.pagesMissingAliases)),
-          false,
-          () => this.fixCallbacks.onCompleteAliases?.(),
-        );
-      }
-      if (this.counts.tagViolations > 0 && this.fixCallbacks.onRetagViolations) {
-        makeButton(
-          preflightRow,
-          t.lintTagViolationRetagBtn.replace('{count}', String(this.counts.tagViolations)),
-          false,
-          () => this.fixCallbacks.onRetagViolations?.(),
-        );
+    if (isSingleEmptyState(this.report)) {
+      renderEmptyState(shell.body, this.report.sections[0].markdown.trim());
+    } else {
+      for (const section of this.report.sections) {
+        this.renderReportSection(shell.body, section);
       }
     }
 
-    // === Layer 1b: Polluted page fix (structural root cause, optional own row) ===
+    renderActions(shell.footer, this.buildActions(t));
+  }
+
+  /** One findings group: heading, count badge, severity bar, then its markdown. */
+  private renderReportSection(body: HTMLElement, section: LintReportSection): void {
+    if (section.heading === null) {
+      // A prose part other than the empty state (there is none today, but the
+      // model allows one): render it as a note rather than inventing a heading.
+      const div = body.createDiv({ cls: 'llm-wiki-report-section-note' });
+      void MarkdownRenderer.render(this.app, section.markdown, div, '', this.renderComponent as Component);
+      return;
+    }
+
+    // The heading is drawn as DOM, and the section's markdown is rendered
+    // underneath it: the findings keep their own formatting while the band, the
+    // count badge and the severity bar become scannable.
+    const wrap = renderSectionHeader(body, {
+      title: section.heading,
+      tone: section.tone,
+      count: section.count,
+    });
+    const mdHost = wrap.createDiv({ cls: this.bodyClassOf(section) });
+    void MarkdownRenderer.render(
+      this.app,
+      sectionBodyMarkdown(section),
+      mdHost,
+      '',
+      this.renderComponent as Component,
+    );
+  }
+
+  /**
+   * Markdown that arrived with its own `##` headings needs a smaller scale than
+   * a bare paragraph would: `MarkdownRenderer` emits them at reading-view size,
+   * which would out-shout the section heading the shell just drew.
+   */
+  private bodyClassOf(section: LintReportSection): string {
+    const hasOwnHeadings = section.markdown.includes('\n## ');
+    return `llm-wiki-report-md${hasOwnHeadings ? ' is-nested' : ''}`;
+  }
+
+  private buildActions(t: (typeof TEXTS)[keyof typeof TEXTS]): ReportAction[] {
+    const actions: ReportAction[] = [];
+    const close = (fn: () => void) => { fn(); this.close(); };
+
+    // Layer 1: pre-flight operations, in one group
+    if (this.counts.pagesMissingAliases > 0 && this.fixCallbacks.onCompleteAliases) {
+      const label = t.lintAliasesCompleteBtn.replace('{count}', String(this.counts.pagesMissingAliases));
+      actions.push({ label, title: label, onClick: () => close(() => this.fixCallbacks.onCompleteAliases?.()) });
+    }
+    if (this.counts.tagViolations > 0 && this.fixCallbacks.onRetagViolations) {
+      const label = t.lintTagViolationRetagBtn.replace('{count}', String(this.counts.tagViolations));
+      actions.push({ label, title: label, onClick: () => close(() => this.fixCallbacks.onRetagViolations?.()) });
+    }
+
+    // Layer 1b: the structural cause
     if (this.counts.pollutedPages > 0 && this.fixCallbacks.onFixPollutedPages) {
-      const pollutedRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      makeButton(
-        pollutedRow,
-        t.lintModalFixPolluted.replace('{count}', String(this.counts.pollutedPages)),
-        false,
-        () => this.fixCallbacks.onFixPollutedPages?.(),
-      );
+      const label = t.lintModalFixPolluted.replace('{count}', String(this.counts.pollutedPages));
+      actions.push({ label, title: label, onClick: () => close(() => this.fixCallbacks.onFixPollutedPages?.()) });
     }
 
-    // === Layer 2: Causality-ordered fix buttons (duplicates → dead links → orphans → empty pages) ===
-    const fixableItems = [
+    // Layer 2: causality order — duplicates before the links they break, dead
+    // links before the orphans they create.
+    const fixable = [
       { count: this.counts.duplicates, cb: this.fixCallbacks.onMergeDuplicates, text: t.lintModalMergeDuplicates },
       { count: this.counts.deadLinks, cb: this.fixCallbacks.onFixDeadLinks, text: t.lintModalFixDeadLinks },
       { count: this.counts.orphans, cb: this.fixCallbacks.onLinkOrphans, text: t.lintModalLinkOrphans },
       { count: this.counts.emptyPages, cb: this.fixCallbacks.onFillEmptyPages, text: t.lintModalExpandEmpty },
       { count: this.counts.emptyPages, cb: this.fixCallbacks.onDeleteEmptyStubs, text: t.lintModalDeleteEmpty },
-    ].filter(item => item.count > 0 && item.cb);
-
-    if (fixableItems.length > 0) {
-      const fixRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      for (const item of fixableItems) {
-        makeButton(
-          fixRow,
-          item.text.replace('{count}', String(item.count)),
-          false,
-          () => item.cb?.(),
-        );
-      }
+    ];
+    for (const item of fixable) {
+      if (item.count <= 0 || !item.cb) continue;
+      const label = item.text.replace('{count}', String(item.count));
+      const cb = item.cb;
+      actions.push({ label, title: label, onClick: () => close(() => cb()) });
     }
 
-    // === Layer 3 + 4 (combined row): Smart Fix All (highlight) + Analyze Schema ===
-    const totalFixable = this.counts.deadLinks + this.counts.emptyPages + this.counts.orphans + this.counts.duplicates + this.counts.pagesMissingAliases;
-    const hasFixAll = totalFixable > 0 && this.fixCallbacks.onFixAll;
-    const hasAnalyzeSchema = !!this.fixCallbacks.onAnalyzeSchema;
-    if (hasFixAll || hasAnalyzeSchema) {
-      const summaryRow = actionSection.createDiv({ attr: { style: rowStyle } });
-      if (hasFixAll) {
-        makeButton(
-          summaryRow,
-          t.lintModalFixAll.replace('{count}', String(totalFixable)),
-          true, // mod-cta — this is the highlight action
-          () => this.fixCallbacks.onFixAll?.(),
-        );
-      }
-      if (hasAnalyzeSchema) {
-        makeButton(
-          summaryRow,
-          t.lintModalAnalyzeSchema,
-          false,
-          () => this.fixCallbacks.onAnalyzeSchema?.(),
-        );
-      }
+    // Layer 3 + 4: the highlight action, then the independent analysis
+    const totalFixable = this.counts.deadLinks + this.counts.emptyPages
+      + this.counts.orphans + this.counts.duplicates + this.counts.pagesMissingAliases;
+    if (totalFixable > 0 && this.fixCallbacks.onFixAll) {
+      const label = t.lintModalFixAll.replace('{count}', String(totalFixable));
+      actions.push({ label, title: label, primary: true, onClick: () => close(() => this.fixCallbacks.onFixAll?.()) });
     }
+    if (this.fixCallbacks.onAnalyzeSchema) {
+      actions.push({
+        label: t.lintModalAnalyzeSchema,
+        onClick: () => close(() => this.fixCallbacks.onAnalyzeSchema?.()),
+      });
+    }
+
+    // Closing without acting is always available, and sits last.
+    actions.push({ label: t.ingestReportClose, onClick: () => { this.close(); } });
+    return actions;
   }
 
   onClose() {
