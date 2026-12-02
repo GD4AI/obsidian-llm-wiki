@@ -271,7 +271,9 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
     id: 'aliases',
     rows: aliasDeficientPages,
     heading: t.lintAliasesSection.replace('{count}', String(aliasDeficientPages.length)),
-    tone: 'warning',
+    // Neutral: a page with no aliases still resolves by its title. Nothing
+    // breaks, so nothing here should read as urgently as a dead link.
+    tone: 'neutral',
     renderRow: p => t.lintAliasesItem.replace('{page}', rel(p.path)) + '\n',
   }));
 
@@ -292,7 +294,9 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
     id: 'deadLinks',
     rows: deadLinks,
     heading: t.lintDeadLinkSection.replace('{count}', String(deadLinks.length)),
-    tone: 'warning',
+    // Danger, not warning: a dead link is a wall the reader walks into. Every
+    // other finding is something they can read past.
+    tone: 'danger',
     renderRow: (dl) => {
       const sourcePath = `${folder}/${dl.source}.md`;
       const targetPath = `${folder}/${dl.target}.md`;
@@ -335,7 +339,8 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
     id: 'tagViolations',
     rows: tagViolations,
     heading: t.lintTagViolationSection.replace('{count}', String(tagViolations.length)),
-    tone: 'warning',
+    // Neutral: an out-of-vocabulary tag is tidy-up. The page reads correctly.
+    tone: 'neutral',
     renderRow: v => t.lintTagViolationItem
       .replace('{path}', rel(v.path))
       .replace('{tags}', v.invalidTags.join(', ')) + '\n',
@@ -346,7 +351,9 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
     id: 'pollutedPages',
     rows: pollutedPages,
     heading: t.lintPollutedSection.replace('{count}', String(pollutedPages.length)),
-    tone: 'warning',
+    // Danger: a polluted page propagates through every merge it takes part in,
+    // which is why its fix is offered before the per-kind fixes.
+    tone: 'danger',
     renderRow: pp => t.lintPollutedItem
       .replace('{page}', rel(pp.path))
       .replace('{clean}', pp.cleanTitle) + '\n',
@@ -390,7 +397,9 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
     id: 'hubLinkDensity',
     rows: actionableHubs,
     heading: t.lintHubLinkDensitySection.replace('{count}', String(actionableHubs.length)),
-    tone: 'warning',
+    // Neutral: a hub that links too densely still works. This one is a
+    // structural hint, not a defect the reader hits.
+    tone: 'neutral',
     // #1025: the reader is standing here when this list and the crystallized list
     // disagree, so the distinction belongs here rather than in either section's
     // heading. The two measure different properties — out-links versus neighbour

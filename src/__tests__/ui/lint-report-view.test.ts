@@ -8,10 +8,12 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  buildLintMetrics,
   lintStatus,
   sectionBodyMarkdown,
   isSingleEmptyState,
 } from '../../ui/modals/lint-report-view';
+import { TEXTS } from '../../texts';
 import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
 import type { LintCounts } from '../../ui/modals/types';
 
@@ -127,5 +129,51 @@ describe('lint modal — the empty state', () => {
       contradictionsMarkdown: '',
     };
     expect(isSingleEmptyState(model)).toBe(false);
+  });
+});
+
+describe('lint report — the overview strip', () => {
+  // Real English strings, so a wrong wiring fails on a sentence rather than on
+  // a key name — the same reason `ingest-report-view.test.ts` does it this way.
+  const texts = TEXTS.en;
+  const allCounts = {
+    deadLinks: 41, duplicates: 3, orphans: 7, emptyPages: 2,
+    pagesMissingAliases: 12, pollutedPages: 1, tagViolations: 5, ungroundedQuotes: 4,
+  };
+
+  it('shows every count, in the order the fixes should run', () => {
+    // All eight appear, zero included: a card that vanishes at zero reshapes
+    // the strip after every run, and "duplicates 0" is a finding — the run
+    // looked and found none.
+    const metrics = buildLintMetrics(allCounts, texts);
+    expect(metrics.length).toBe(8);
+    expect(metrics.map(m => m.value)).toEqual([41, 3, 1, 2, 7, 4, 5, 12]);
+    expect(metrics[0].label).toBe('Dead links');
+  });
+
+  it('gives every card the anchor of the band it counts', () => {
+    // Without an anchor the strip is decoration: it states a number and then
+    // makes the reader hunt for the band that explains it.
+    const metrics = buildLintMetrics(allCounts, texts);
+    expect(metrics.map(m => m.anchor)).toEqual([
+      'deadLinks', 'duplicates', 'pollutedPages', 'emptyPages',
+      'orphans', 'ungroundedQuotes', 'tagViolations', 'aliases',
+    ]);
+  });
+
+  it('tones each card the way its own band is toned', () => {
+    // A card claiming danger over a warning band is one report disagreeing
+    // with itself.
+    const byAnchor = new Map(buildLintMetrics(allCounts, texts).map(m => [m.anchor, m.tone]));
+    expect(byAnchor.get('deadLinks')).toBe('danger');
+    expect(byAnchor.get('pollutedPages')).toBe('danger');
+    expect(byAnchor.get('aliases')).toBe('neutral');
+    expect(byAnchor.get('orphans')).toBe('warning');
+  });
+
+  it('keeps a zero visible instead of dropping the card', () => {
+    const empty = { ...allCounts, duplicates: 0 };
+    const duplicates = buildLintMetrics(empty, texts).find(m => m.anchor === 'duplicates');
+    expect(duplicates?.value).toBe(0);
   });
 });

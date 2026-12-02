@@ -28,7 +28,8 @@ const EN: Record<string, string> = {
   ingestReportRejectedFiles: 'Rejected files',
   ingestReportSkippedFiles: 'Skipped files',
   ingestReportEmbeddedImageSkipped: 'Embedded images skipped',
-  ingestReportErrorDetail: 'Error detail',
+  ingestReportWhyFailed: 'Why it failed',
+  ingestReportCopyError: 'Copy the reason',
   ingestReportEntityType: 'Entity',
   ingestReportConceptType: 'Concept',
   ingestReportFailedGuidance: 'These items could not be automatically created.',
@@ -176,18 +177,52 @@ describe('ingest report — the sections', () => {
     });
   });
 
-  it('renders the error detail as a danger section with no rows', () => {
+  it('states the failure once, in a band at the top', () => {
+    // Three bands used to say it in fragments — "Error detail" held the message,
+    // "Skipped files" a bare ratio, the failed-items band the guidance — and the
+    // reader had to assemble the reason from three places.
     const view = buildIngestReportView(report({ success: false, errorMessage: 'HTTP 429' }), t);
-    const err = view.sections.find(s => s.title === 'Error detail');
-    expect(err?.tone).toBe('danger');
-    expect(err?.items).toEqual([]);
-    expect(err?.note).toBe('HTTP 429');
+    const why = view.sections.find(s => s.title === 'Why it failed');
+    expect(why?.tone).toBe('danger');
+    expect(why?.items).toEqual([]);
+    expect(why?.note).toBe('HTTP 429');
+    // First thing under the strip, because that is the question a failed run
+    // raises.
+    expect(view.sections[0].title).toBe('Why it failed');
+    expect(view.sections.some(s => s.title === 'Error detail')).toBe(false);
   });
 
-  it('leaves an empty error message out entirely', () => {
-    // `errorMessage: ''` is the normal success value; an empty heading would
-    // read as a failure that says nothing.
-    expect(titlesOf(report({ errorMessage: '' }))).not.toContain('Error detail');
+  it('offers to copy the reason, because that is what the user takes away', () => {
+    const view = buildIngestReportView(report({ success: false, errorMessage: 'HTTP 429' }), t);
+    const why = view.sections.find(s => s.title === 'Why it failed');
+    expect(why?.action?.label).toBe('Copy the reason');
+  });
+
+  it('adds the failed-page count to the reason when both are known', () => {
+    const view = buildIngestReportView(report({
+      success: false,
+      errorMessage: 'HTTP 429',
+      failedItems: [{ name: 'Klotho', type: 'entity', reason: 'empty' }],
+    }), t);
+    const why = view.sections.find(s => s.title === 'Why it failed');
+    expect(why?.note).toContain('HTTP 429');
+    expect(why?.note).toContain('Failed: 1');
+  });
+
+  it('shows no failure band on a clean run', () => {
+    // A band that appears at zero would report a problem that does not exist.
+    expect(titlesOf(report({ errorMessage: '' }))).not.toContain('Why it failed');
+  });
+
+  it('shows no failure band when only a file was refused', () => {
+    // A refused source is not a broken run: the file was rejected for a stated
+    // reason, and its own band lists the reasons. Calling that "why it failed"
+    // would misdescribe a run that finished.
+    const view = buildIngestReportView(report({
+      errorMessage: '',
+      rejectedFiles: [{ path: 'a.pdf', reason: 'duplicate' }],
+    }), t);
+    expect(view.sections.some(s => s.title === 'Why it failed')).toBe(false);
   });
 });
 

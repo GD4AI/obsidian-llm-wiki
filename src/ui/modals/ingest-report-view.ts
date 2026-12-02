@@ -106,6 +106,16 @@ function buildMetrics(report: IngestReport, t: ReportTranslator): MetricStat[] {
 function buildSections(report: IngestReport, t: ReportTranslator): ReportSection[] {
   const sections: ReportSection[] = [];
 
+  // Why the run did not finish, as one band at the top.
+  //
+  // Three separate bands used to say it in fragments — "Error detail" carried
+  // the message, "Skipped files" carried a bare ratio, and the failed-items
+  // band carried guidance — so a reader had to assemble the reason from three
+  // places that were not next to each other. One band, and it is the first
+  // thing under the strip, because that is the question a failed run raises.
+  const whyFailed = buildWhyFailed(report, t);
+  if (whyFailed !== null) sections.push(whyFailed);
+
   sections.push({
     title: t('ingestReportSourceFile'),
     items: [pageItem(report.sourceFile)],
@@ -150,6 +160,8 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
 
   const diagnostics = buildDiagnostics(report, t);
   if (diagnostics !== null) sections.push(diagnostics);
+  // The skipped count is not a failure, so it stays its own muted band rather
+  // than joining the reason above — and only when something was skipped.
   if (report.skippedFiles !== undefined && report.skippedFiles > 0) {
     sections.push({
       title: t('ingestReportSkippedFiles'),
@@ -157,15 +169,58 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
       note: `${report.skippedFiles}/${report.totalFilesInFolder || report.skippedFiles}`,
     });
   }
-  if (report.errorMessage !== undefined && report.errorMessage.length > 0) {
-    sections.push({
-      title: t('ingestReportErrorDetail'),
-      tone: 'danger',
-      items: [],
-      note: report.errorMessage,
-    });
-  }
   return sections;
+}
+
+/**
+ * The failure, in one band: the message when the run carried one, otherwise the
+ * counts that explain it.
+ *
+ * Returns `null` on a clean run, so the band cannot appear to report a problem
+ * that does not exist.
+ */
+function buildWhyFailed(report: IngestReport, t: ReportTranslator): ReportSection | null {
+  const message = report.errorMessage?.trim() ?? '';
+  const failed = report.failedItems.length;
+  const refused = report.rejectedFiles?.length ?? 0;
+  const skipped = report.skippedFiles ?? 0;
+  if (message.length === 0 && failed === 0 && refused === 0) return null;
+  // A refused file is not a broken run: the source note was rejected for a
+  // stated reason, and its own band lists them. Only an explicit message or
+  // failed items make this "why it failed".
+  if (message.length === 0 && failed === 0) return null;
+
+  const parts: string[] = [];
+  if (message.length > 0) parts.push(message);
+  if (failed > 0) parts.push(`${t('reportMetricFailed')}: ${failed}`);
+  if (skipped > 0) parts.push(`${skipped}/${report.totalFilesInFolder || skipped}`);
+  const reason = parts.join(' · ');
+  return {
+    title: t('ingestReportWhyFailed'),
+    tone: 'danger',
+    items: [],
+    note: reason,
+    // The reason is the one thing a user takes away from a failed run — to a
+    // bug report, to the provider's console, to a search. A selection handle is
+    // not the same thing: the message is inside a non-selectable band.
+    action: { label: t('ingestReportCopyError'), onActivate: () => { void copyText(reason); } },
+  };
+}
+
+/**
+ * Copy to the clipboard, ignoring failure.
+ *
+ * Obsidian desktop grants `clipboard-write` to the app window, so the only
+ * realistic failure is a hardened environment. Reporting that failure needs a
+ * sentence in fourteen languages; not reporting it costs a click that did
+ * nothing, which the user can see for themselves.
+ */
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Deliberately silent — see above.
+  }
 }
 
 /** The embedded-image pass, when it ran. Counts as a note, skips as rows. */

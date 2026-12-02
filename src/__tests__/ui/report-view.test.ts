@@ -14,6 +14,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import {
   buildReportShell,
+  scrollBodyTo,
   renderSectionHeader,
   renderMetrics,
   renderSection,
@@ -307,7 +308,7 @@ describe('report-view — sections', () => {
   });
 });
 
-describe('report-view — empty state and footer', () => {
+describe('report-view — empty state and the action area', () => {
   it('renders the empty state as one muted line', () => {
     const body = host();
     renderEmptyState(body, 'No problems found.');
@@ -319,8 +320,8 @@ describe('report-view — empty state and footer', () => {
     const first = vi.fn();
     const second = vi.fn();
     renderActions(footer, [
-      { label: 'Close', onClick: first },
-      { label: 'Smart Fix All', onClick: second, primary: true },
+      { actions: [{ label: 'Close', onClick: first }] },
+      { actions: [{ label: 'Smart Fix All', onClick: second, primary: true }] },
     ]);
     const buttons = Array.from(footer.querySelectorAll('button'));
     expect(buttons.length).toBe(2);
@@ -331,63 +332,198 @@ describe('report-view — empty state and footer', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it('marks the primary action with mod-cta and ellipsises long labels', () => {
+  it('lays every label out to its own content instead of capping it', () => {
+    // The label that started this: 290 px wide, delivered clipped at 180 px,
+    // then given a tooltip so the clipped words could be recovered by hover.
+    // A control that must be hovered to be read is not a control.
+    const footer = host();
+    const longLabel = '用 LLM 重新打标签（43 个页面）';
+    renderActions(footer, [{ actions: [{ label: longLabel, onClick: () => {} }] }]);
+    const button = footer.querySelector('button');
+    expect(button?.textContent).toBe(longLabel);
+    // No cap, no ellipsis class, and no tooltip to compensate for either.
+    expect(button?.className).not.toContain('ellipsis');
+    expect(button?.hasAttribute('title')).toBe(false);
+  });
+
+  it('separates the groups with a title, and drops a group that is empty', () => {
     const footer = host();
     renderActions(footer, [
-      { label: 'Smart Fix All', onClick: () => {}, primary: true },
-      { label: 'Close', onClick: () => {} },
+      { title: 'Preparation', actions: [{ label: 'Retag', onClick: () => {} }] },
+      // An all-empty group must vanish: a title over nothing reads as a broken
+      // feature, which is the defect the empty-section guard exists for.
+      { title: 'Fixes', actions: [] },
+      { title: 'All at once', actions: [{ label: 'Smart fix all', onClick: () => {}, primary: true }] },
     ]);
-    const buttons = Array.from(footer.querySelectorAll('button'));
-    expect(buttons[0].className).toContain('mod-cta');
-    expect(buttons[1].className).not.toContain('mod-cta');
-    // Every action carries the ellipsis class; the CSS caps it at 180 px.
-    expect(buttons.every(b => b.className.includes('llm-wiki-btn-ellipsis'))).toBe(true);
+    const groups = Array.from(footer.querySelectorAll('.llm-wiki-report-action-group'));
+    expect(groups.length).toBe(2);
+    const titles = groups.map(g => g.querySelector('.llm-wiki-report-action-group-title')?.textContent);
+    expect(titles).toEqual(['Preparation', 'All at once']);
   });
 
-  it('gives a long label a tooltip, because the ellipsis hides its meaning', () => {
-    const footer = host();
-    const longLabel = '为整个 wiki 智能修复全部问题并重新扫描';
-    renderActions(footer, [{ label: longLabel, onClick: () => {} }]);
-    expect(footer.querySelector('button')?.getAttribute('title')).toBe(longLabel);
-  });
-
-  it('counts a CJK glyph as two Latin advances, so the threshold lands where the CSS clips', () => {
-    // The first version compared `label.length`. Twelve Chinese characters are
-    // 12 by that count and 24 by rendered width — the same width as the 24
-    // Latin characters the threshold was picked for — so the label ran past the
-    // 180 px cap with no tooltip to recover the clipped text.
-    // Built by `repeat` so the glyph count is exact rather than hand-counted.
-    const twelveCjk = '智'.repeat(12);
-    const thirteenCjk = '智'.repeat(13);
-    const latinAtThreshold = 'S'.repeat(24);
+  it('keeps each group in its own row, in the order given', () => {
+    // The order is a decision (duplicates before the links merging them
+    // breaks), so a group must not be merged into its neighbour's row.
     const footer = host();
     renderActions(footer, [
-      { label: twelveCjk, onClick: () => {} },
-      { label: thirteenCjk, onClick: () => {} },
-      { label: latinAtThreshold, onClick: () => {} },
+      { title: 'A', actions: [{ label: 'one', onClick: () => {} }, { label: 'two', onClick: () => {} }] },
+      { title: 'B', actions: [{ label: 'three', onClick: () => {} }] },
     ]);
-    const buttons = Array.from(footer.querySelectorAll('button'));
-    expect(twelveCjk.length).toBeLessThan(latinAtThreshold.length);
-    // At the threshold: no tooltip. One glyph over: tooltip. The two labels
-    // that differ by a single glyph sit on opposite sides of one decision.
-    expect(buttons[0].hasAttribute('title')).toBe(false);
-    expect(buttons[1].getAttribute('title')).toBe(thirteenCjk);
-    expect(buttons[2].hasAttribute('title')).toBe(false);
+    const rows = Array.from(footer.querySelectorAll('.llm-wiki-report-action-row'));
+    expect(rows.length).toBe(2);
+    expect(Array.from(rows[0].querySelectorAll('button')).map(b => b.textContent)).toEqual(['one', 'two']);
+    expect(Array.from(rows[1].querySelectorAll('button')).map(b => b.textContent)).toEqual(['three']);
   });
 
-  it('leaves a short label without a redundant tooltip', () => {
+  it('prefixes the icon from the render layer, so a translation cannot lose it', () => {
+    // Two of eleven labels used to carry an emoji because the emoji was typed
+    // into the i18n string; the other nine never had one. The icon is now part
+    // of the action, not part of the message.
     const footer = host();
-    renderActions(footer, [{ label: 'Close', onClick: () => {} }]);
-    expect(footer.querySelector('button')?.hasAttribute('title')).toBe(false);
+    renderActions(footer, [{ actions: [{ label: 'Retag 43 pages', icon: '🏷️', onClick: () => {} }] }]);
+    expect(footer.querySelector('button')?.textContent).toBe('🏷️ Retag 43 pages');
   });
 
-  it('prefers an explicit title over the derived one', () => {
+  it('sets a label as text, never as markup', () => {
+    const footer = host();
+    renderActions(footer, [{ actions: [{ label: '<img src=x onerror=alert(1)>', onClick: () => {} }] }]);
+    expect(footer.querySelector('img')).toBeNull();
+    expect(footer.querySelector('button')?.textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('marks the primary and the destructive action, and neither on a plain one', () => {
     const footer = host();
     renderActions(footer, [{
-      label: '为整个 wiki 智能修复全部问题并重新扫描',
-      title: 'Smart fix all',
-      onClick: () => {},
+      actions: [
+        { label: 'Smart fix all', onClick: () => {}, primary: true },
+        { label: 'Delete empty stubs', onClick: () => {}, destructive: true },
+        { label: 'Close', onClick: () => {} },
+      ],
     }]);
-    expect(footer.querySelector('button')?.getAttribute('title')).toBe('Smart fix all');
+    const buttons = Array.from(footer.querySelectorAll('button'));
+    expect(buttons[0].className).toContain('mod-cta');
+    expect(buttons[1].className).toContain('mod-warning');
+    expect(buttons[2].className).not.toContain('mod-cta');
+    expect(buttons[2].className).not.toContain('mod-warning');
+  });
+});
+
+describe('report-view — the overview strip', () => {
+  it('makes a card with an anchor a button carrying that anchor', () => {
+    // A card that jumps is a control: Tab has to reach it and Enter fires it.
+    const metrics = host();
+    renderMetrics(metrics, [
+      { label: 'Dead links', value: 41, tone: 'danger', anchor: 'deadLinks' },
+      { label: 'Created', value: 12 },
+    ]);
+    const nav = metrics.querySelector('[data-anchor="deadLinks"]');
+    expect(nav?.tagName).toBe('BUTTON');
+    expect(nav?.classList.contains('is-nav')).toBe(true);
+    expect(nav?.classList.contains('is-danger')).toBe(true);
+    // A card with nowhere to go is not a button.
+    const plain = metrics.querySelectorAll('.llm-wiki-metric-stat')[1];
+    expect(plain.tagName).toBe('DIV');
+  });
+
+  it('scrolls the body to the band the card counts', () => {
+    const body = host();
+    renderSectionHeader(body, { title: 'Dead links [41]', id: 'deadLinks' });
+    renderSectionHeader(body, { title: 'Empty pages [3]', id: 'emptyPages' });
+    // jsdom ignores writes to `scrollTop` — there is no layout box — so the
+    // assignment is captured instead of read back. Asserting the read value
+    // here would pass at 0 for a function that never scrolled.
+    const target = body.querySelector('[data-section="emptyPages"]') as HTMLElement;
+    Object.defineProperty(target, 'offsetTop', { value: 240, configurable: true });
+    let written = -1;
+    Object.defineProperty(body, 'scrollTop', {
+      set: (v: number) => { written = v; },
+      get: () => written,
+      configurable: true,
+    });
+    expect(scrollBodyTo(body, 'emptyPages')).toBe(true);
+    expect(written).toBe(240);
+  });
+
+  it('reports that it did not scroll when the band is not there', () => {
+    const body = host();
+    let written = false;
+    Object.defineProperty(body, 'scrollTop', {
+      set: () => { written = true; },
+      get: () => 0,
+      configurable: true,
+    });
+    expect(scrollBodyTo(body, 'nope')).toBe(false);
+    expect(written).toBe(false);
+  });
+});
+
+describe('report-view — a section that carries its own action', () => {
+  it('renders the action inside the band, under the note it acts on', () => {
+    const body = host();
+    const onActivate = vi.fn();
+    renderSection(body, {
+      title: 'Why it failed',
+      tone: 'danger',
+      items: [],
+      note: 'HTTP 429',
+      action: { label: 'Copy the reason', onActivate },
+    });
+    const button = body.querySelector('.llm-wiki-report-section-action');
+    expect(button?.textContent).toBe('Copy the reason');
+    (button as HTMLButtonElement).click();
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    // Under the note, not above it: the button acts on the sentence.
+    const wrap = body.querySelector('.llm-wiki-report-section') as HTMLElement;
+    const order = Array.from(wrap.children).map(el => el.className.split(' ')[0]);
+    expect(order).toEqual([
+      'llm-wiki-report-section-head',
+      'llm-wiki-report-items',
+      'llm-wiki-report-section-note',
+      'llm-wiki-report-section-action',
+    ]);
+  });
+
+  it('adds no button when the section has no action', () => {
+    const body = host();
+    renderSection(body, { title: 'Created', items: [{ label: 'Klotho' }] });
+    expect(body.querySelector('.llm-wiki-report-section-action')).toBeNull();
+  });
+});
+
+describe('report-view — collapsing a long list', () => {
+  const items = Array.from({ length: 25 }, (_, i) => ({ label: `page-${i}` }));
+
+  it('hides the rows past the threshold and says how many', () => {
+    const body = host();
+    renderSection(body, { title: 'Created', items }, undefined, {
+      initial: 20,
+      moreLabel: n => `${n} more`,
+    });
+    const rows = Array.from(body.querySelectorAll('.llm-wiki-report-item'));
+    expect(rows.length).toBe(25);
+    expect(rows.filter(r => r.classList.contains('is-collapsed')).length).toBe(5);
+    expect(body.querySelector('.llm-wiki-report-more')?.textContent).toBe('5 more');
+  });
+
+  it('reveals every row and removes the toggle', () => {
+    const body = host();
+    renderSection(body, { title: 'Created', items }, undefined, {
+      initial: 20,
+      moreLabel: n => `${n} more`,
+    });
+    (body.querySelector('.llm-wiki-report-more') as HTMLButtonElement).click();
+    const rows = Array.from(body.querySelectorAll('.llm-wiki-report-item'));
+    expect(rows.every(r => !r.classList.contains('is-collapsed'))).toBe(true);
+    expect(body.querySelector('.llm-wiki-report-more')).toBeNull();
+  });
+
+  it('adds no toggle to a list that fits', () => {
+    const body = host();
+    renderSection(body, { title: 'Created', items: items.slice(0, 3) }, undefined, {
+      initial: 20,
+      moreLabel: n => `${n} more`,
+    });
+    expect(body.querySelector('.llm-wiki-report-more')).toBeNull();
+    expect(body.querySelectorAll('.is-collapsed').length).toBe(0);
   });
 });

@@ -40,6 +40,13 @@ export interface MetricStat {
    * have been a regression, so it rides here instead of being lost.
    */
   readonly detail?: string;
+  /**
+   * Scrolls the body to the section this number counts.
+   *
+   * Without it the strip is decoration: it tells the reader "41 dead links" and
+   * then makes them hunt through eleven bands for the one that says so.
+   */
+  readonly anchor?: string;
 }
 
 /** One row inside a section. */
@@ -68,25 +75,57 @@ export interface ReportSection {
    * row that would render with a bullet-less empty label.
    */
   readonly note?: string;
+  /**
+   * One action that belongs to the section rather than to the modal — copying a
+   * failure reason, for instance. It sits inside the band because that is where
+   * the text it acts on is; a footer button would put the copy far from the
+   * thing being copied.
+   */
+  readonly action?: { readonly label: string; readonly onActivate: () => void };
 }
 
-/** One button in the pinned footer. */
+/**
+ * One button in the action area.
+ *
+ * There is no `title` field any more. A label was the only thing that needed
+ * one, because it was capped at 180 px and ellipsised; labels are now laid out
+ * to their own content and wrap inside the button, so there is nothing left to
+ * reveal on hover.
+ */
 export interface ReportAction {
   readonly label: string;
   readonly onClick: () => void;
-  /** Renders with Obsidian's `mod-cta` emphasis. At most one per footer. */
-  readonly primary?: boolean;
   /**
-   * Full label for the tooltip. Chinese and Thai labels overflow 180 px, so
-   * the visible text is ellipsised and this carries the whole string.
+   * A glyph shown before the label. Kept out of the i18n strings on purpose:
+   * an emoji is not translatable text, and baking it into fourteen message
+   * files means the next translator who retypes a line silently drops it —
+   * which is what happened when two of eleven labels carried one and nine did
+   * not.
    */
-  readonly title?: string;
+  readonly icon?: string;
+  /** Renders with Obsidian's `mod-cta` emphasis. At most one per group. */
+  readonly primary?: boolean;
   /**
    * The action removes something. Obsidian's `mod-warning` marks it so it does
    * not read as one more safe button — the lint footer offers "Expand empty
    * pages" and "Delete empty stubs" side by side, from the same count.
    */
   readonly destructive?: boolean;
+}
+
+/**
+ * One titled row of the action area.
+ *
+ * The lint report offers up to eleven actions. Written as one flat wrapped row,
+ * four groups of intent — pre-flight, structural cause, causality-ordered
+ * fixes, bulk — became an undifferentiated block, and the order that matters
+ * (duplicates before the links merging them breaks) was invisible. A titled
+ * group makes the order readable instead of merely true.
+ */
+export interface ReportActionGroup {
+  /** Omitted for the trailing group, which needs no explanation. */
+  readonly title?: string;
+  readonly actions: readonly ReportAction[];
 }
 
 /** Which of the three states the run ended in. Drives the header icon. */
@@ -201,13 +240,41 @@ export function renderMetrics(host: HTMLElement, stats: readonly MetricStat[]): 
   }
   host.removeClass('is-empty');
   for (const stat of stats) {
-    const cell = host.createDiv({ cls: `llm-wiki-metric-stat${toneClass(stat.tone)}` });
+    const anchor = stat.anchor;
+    // A card that jumps somewhere is a control, so it is a button and not a div
+    // with a handler: Tab has to reach it and Enter has to fire it.
+    const cell = anchor === undefined
+      ? host.createDiv({ cls: `llm-wiki-metric-stat${toneClass(stat.tone)}` })
+      : host.createEl('button', {
+          cls: `llm-wiki-metric-stat is-nav${toneClass(stat.tone)}`,
+          attr: { type: 'button', 'data-anchor': anchor },
+        });
     cell.createSpan({ cls: 'llm-wiki-metric-value', text: String(stat.value) });
     cell.createSpan({ cls: 'llm-wiki-metric-label', text: stat.label });
     if (stat.detail !== undefined && stat.detail.length > 0) {
       cell.createSpan({ cls: 'llm-wiki-metric-detail', text: stat.detail });
     }
   }
+}
+
+/**
+ * Scroll the body so one section starts at the top of the band.
+ *
+ * `scrollIntoView` is not used: it scrolls every scrollable ancestor, including
+ * the modal frame, so on a short viewport the header moves instead of the body.
+ */
+export function scrollBodyTo(body: HTMLElement, anchor: string): boolean {
+  // `querySelector<HTMLElement>` narrows without a runtime test. An
+  // `instanceof HTMLElement` here tripped `obsidianmd/prefer-instanceof`, whose
+  // suggested `.instanceOf()` exists only on Obsidian's patched prototypes — so
+  // the fix is not to patch the test DOM but to not need the check.
+  const target = body.querySelector<HTMLElement>(`[data-section="${anchor}"]`);
+  if (target === null) return false;
+  body.scrollTop = target.offsetTop - body.offsetTop;
+  // The return value is what makes this testable: jsdom reports every offset as
+  // 0 and ignores the assignment, so a test can only assert that the band was
+  // resolved — claiming a pixel moved there would be a false green.
+  return true;
 }
 
 /**
@@ -220,9 +287,12 @@ export function renderMetrics(host: HTMLElement, stats: readonly MetricStat[]): 
  */
 export function renderSectionHeader(
   body: HTMLElement,
-  section: { readonly title: string; readonly tone?: ReportTone; readonly count?: number },
+  section: { readonly title: string; readonly tone?: ReportTone; readonly count?: number; readonly id?: string },
 ): HTMLElement {
-  const wrap = body.createDiv({ cls: `llm-wiki-report-section${toneClass(section.tone)}` });
+  const wrap = body.createDiv({
+    cls: `llm-wiki-report-section${toneClass(section.tone)}`,
+    attr: section.id === undefined ? {} : { 'data-section': section.id },
+  });
   const head = wrap.createDiv({ cls: 'llm-wiki-report-section-head' });
   head.createSpan({ cls: 'llm-wiki-report-section-title', text: section.title });
   // Optional because several headings already carry the number in their own
@@ -234,10 +304,18 @@ export function renderSectionHeader(
   return wrap;
 }
 
+export interface CollapseOptions {
+  /** Rows shown before the toggle appears. */
+  readonly initial: number;
+  /** Label for the toggle, given how many rows it would reveal. */
+  readonly moreLabel: (remaining: number) => string;
+}
+
 export function renderSection(
   body: HTMLElement,
   section: ReportSection,
   onOpenTarget?: (target: string) => void,
+  collapse?: CollapseOptions,
 ): boolean {
   // A section with no rows is not necessarily empty: three of the ingest
   // report's sections carry only a note. Returning here drew nothing for them,
@@ -252,7 +330,14 @@ export function renderSection(
   });
 
   const list = wrap.createEl('ul', { cls: 'llm-wiki-report-items', attr: { role: 'list' } });
-  for (const item of section.items) {
+  // A 200-page ingest is 200 rows in one scroller, and the four bands under it
+  // are then unreachable without a long scroll. Past the threshold the extra
+  // rows start hidden behind one toggle; nothing is lost, and the band above
+  // stays visible.
+  const hiddenFrom = collapse === undefined || section.items.length <= collapse.initial
+    ? Number.POSITIVE_INFINITY
+    : collapse.initial;
+  for (const [index, item] of section.items.entries()) {
     // Destructured into locals so TypeScript narrows both without an
     // assertion: a compound condition on `item.target` does not narrow the
     // property inside the branch, and casting to silence that hides the check.
@@ -267,6 +352,9 @@ export function renderSection(
       cls: `llm-wiki-report-item${toneClass(item.tone ?? section.tone)}${isLinkRow ? ' is-link-row' : ''}`,
       attr: { role: 'listitem' },
     });
+    // Hidden by CSS, not removed: the toggle reveals rows without re-rendering,
+    // and a link row keeps its handler when it comes back.
+    if (index >= hiddenFrom) row.addClass('is-collapsed');
 
     if (isLinkRow) {
       // A button, not a span with a click handler: this row has to be
@@ -298,8 +386,30 @@ export function renderSection(
     }
   }
 
+  if (hiddenFrom !== Number.POSITIVE_INFINITY) {
+    const remaining = section.items.length - hiddenFrom;
+    const toggle = wrap.createEl('button', {
+      cls: 'llm-wiki-report-more',
+      text: collapse === undefined ? '' : collapse.moreLabel(remaining),
+      attr: { type: 'button' },
+    });
+    toggle.addEventListener('click', () => {
+      for (const row of Array.from(list.children)) row.removeClass('is-collapsed');
+      toggle.remove();
+    });
+  }
+
   if (section.note !== undefined && section.note.length > 0) {
     wrap.createDiv({ cls: 'llm-wiki-report-section-note', text: section.note });
+  }
+  const action = section.action;
+  if (action !== undefined) {
+    const button = wrap.createEl('button', {
+      cls: 'llm-wiki-report-section-action',
+      text: action.label,
+      attr: { type: 'button' },
+    });
+    button.addEventListener('click', () => { action.onActivate(); });
   }
   return true;
 }
@@ -309,55 +419,36 @@ export function renderEmptyState(body: HTMLElement, text: string): void {
   body.createDiv({ cls: 'llm-wiki-report-empty', text });
 }
 
-/** Width at which the footer label starts to ellipsise, in Latin characters. */
-const TOOLTIP_WIDTH_THRESHOLD = 24;
-
 /**
- * Rough rendered width of a label, in Latin-character units.
+ * Render the action area as titled groups.
  *
- * Counting code points is not enough: a CJK or Hangul glyph occupies about two
- * Latin advances, and a Thai glyph carries vowels and tone marks that do not
- * add code points but do add width. The first version of this function compared
- * `label.length` and therefore gave no tooltip to a 21-character Chinese button
- * label that is roughly twice as wide as the 24 Latin characters the threshold
- * was picked for. This approximation is what makes the tooltip follow the same
- * decision the CSS makes.
+ * Every label is laid out to its own content and wraps inside the button. The
+ * previous version capped a button at 180 px and ellipsised past it — a cap
+ * tuned for the ingest report's single short button, then applied to eleven
+ * long localized labels, one of which (`🏷️ 用 LLM 重新打标签（43 个页面）`) is
+ * about 290 px wide. It arrived clipped, and the `title` tooltip added
+ * afterwards patched a self-inflicted cut: a control that must be hovered to be
+ * read is not a control.
  */
-function labelWidth(label: string): number {
-  let width = 0;
-  for (const ch of label) {
-    const code = ch.codePointAt(0) ?? 0;
-    const wide =
-      (code >= 0x1100 && code <= 0x115f) ||   // Hangul Jamo
-      (code >= 0x2e80 && code <= 0xa4cf) ||   // CJK radicals … Yi
-      (code >= 0xac00 && code <= 0xd7a3) ||   // Hangul syllables
-      (code >= 0xf900 && code <= 0xfaff) ||   // CJK compatibility ideographs
-      (code >= 0xfe30 && code <= 0xfe6f) ||   // CJK compatibility forms
-      (code >= 0xff00 && code <= 0xff60) ||   // Fullwidth forms
-      (code >= 0xffe0 && code <= 0xffe6) ||
-      (code >= 0x0e00 && code <= 0x0e7f);     // Thai
-    width += wide ? 2 : 1;
-  }
-  return width;
-}
-
-/**
- * Render the pinned action row. The label is ellipsised past 180 px because a
- * Chinese or Thai label runs far past it, and `title` carries the full string
- * so the meaning survives the truncation.
- */
-export function renderActions(footer: HTMLElement, actions: readonly ReportAction[]): void {
-  for (const action of actions) {
-    const emphasis = action.primary === true ? ' mod-cta' : action.destructive === true ? ' mod-warning' : '';
-    const btn = footer.createEl('button', {
-      cls: `llm-wiki-btn-ellipsis${emphasis}`,
-      text: action.label,
-      attr: { type: 'button' },
-    });
-    btn.addEventListener('click', () => { action.onClick(); });
-    const tooltip = action.title
-      ?? (labelWidth(action.label) > TOOLTIP_WIDTH_THRESHOLD ? action.label : undefined);
-    if (tooltip !== undefined) btn.setAttribute('title', tooltip);
+export function renderActions(footer: HTMLElement, groups: readonly ReportActionGroup[]): void {
+  for (const group of groups) {
+    if (group.actions.length === 0) continue;
+    const section = footer.createDiv({ cls: 'llm-wiki-report-action-group' });
+    if (group.title !== undefined) {
+      section.createDiv({ cls: 'llm-wiki-report-action-group-title', text: group.title });
+    }
+    const row = section.createDiv({ cls: 'llm-wiki-report-action-row' });
+    for (const action of group.actions) {
+      const emphasis = action.primary === true ? ' mod-cta' : action.destructive === true ? ' mod-warning' : '';
+      const btn = row.createEl('button', {
+        cls: `llm-wiki-report-action${emphasis}`,
+        attr: { type: 'button' },
+      });
+      // Set as text, never as markup: the label comes from a translation file,
+      // and a stray angle bracket must not become HTML.
+      btn.setText(action.icon === undefined ? action.label : `${action.icon} ${action.label}`);
+      btn.addEventListener('click', () => { action.onClick(); });
+    }
   }
 }
 

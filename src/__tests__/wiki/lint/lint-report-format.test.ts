@@ -97,7 +97,27 @@ describe('lint report — the model and the serializer cannot disagree', () => {
     const model = buildLintReportModel(input(FULL));
     const tone = (id: string) => model.sections.find(s => s.id === id)?.tone;
     expect(tone('duplicates')).toBe('danger');
-    expect(tone('deadLinks')).toBe('warning');
+    expect(tone('deadLinks')).toBe('danger');
+    expect(tone('pollutedPages')).toBe('danger');
+    expect(tone('orphans')).toBe('warning');
+    expect(tone('aliases')).toBe('neutral');
     expect(tone('sourcesNormalized')).toBe('neutral');
+  });
+
+  it('spreads the tones over what a reader must act on, not one value everywhere', () => {
+    // The first version assigned `warning` to twelve of thirteen sections. A
+    // bar that is always the same colour carries no information, and the
+    // reader learns to stop looking at it — which is why the modal read as a
+    // flat list despite having a severity channel.
+    const model = buildLintReportModel(input(FULL));
+    const tones = model.sections.map(s => s.tone);
+    const count = (tone: string) => tones.filter(t => t === tone).length;
+    expect(count('danger')).toBeGreaterThanOrEqual(2);
+    expect(count('warning')).toBeGreaterThanOrEqual(1);
+    expect(count('neutral')).toBeGreaterThanOrEqual(1);
+    // No single tone may hold the majority of the bands.
+    for (const tone of ['danger', 'warning', 'neutral']) {
+      expect(count(tone)).toBeLessThan(Math.ceil(tones.length / 2) + 1);
+    }
   });
 });

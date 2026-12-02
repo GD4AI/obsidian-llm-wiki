@@ -100,14 +100,16 @@ describe('report modals — truncation', () => {
   it('does the same for the label, so a long file name shortens', () => {
     const label = rulesFor('.llm-wiki-report-item-label');
     expect(label.length).toBe(1);
-    expect(label[0]).toContain('min-width: 0');
+    // 6em rather than 0: see the "qualifier gives way before the name" case in
+    // the action-area block. Truncation still engages below 6em.
+    expect(label[0]).toContain('min-width: 6em');
+    expect(label[0]).toContain('text-overflow: ellipsis');
   });
 
-  it('caps footer labels and keeps the tooltip recoverable', () => {
-    const ellipsis = rulesFor('.llm-wiki-btn-ellipsis');
-    expect(ellipsis.length).toBe(1);
-    expect(ellipsis[0]).toContain('max-width: 180px');
-    expect(ellipsis[0]).toContain('text-overflow: ellipsis');
+  it('caps nothing in the footer, because nothing is ellipsised there', () => {
+    // The 180 px cap was the defect: it cut an 11-label localized footer, and
+    // the tooltip that followed compensated for the cut instead of removing it.
+    expect(rulesFor('.llm-wiki-btn-ellipsis').length).toBe(0);
   });
 });
 
@@ -156,6 +158,41 @@ describe('report modals — the metrics strip reflows without a media query', ()
     const empty = rulesFor('.llm-wiki-metrics-strip.is-empty');
     expect(empty.length).toBe(1);
     expect(empty[0]).toContain('display: none');
+  });
+
+  it('lays the action area out as a column of titled groups', () => {
+    // A wrapped flex row interleaved two groups, and the order inside a group
+    // is a claim about causality (duplicates before the links merging breaks).
+    const footer = rulesFor('.llm-wiki-report-footer');
+    expect(footer[0]).toContain('flex-direction: column');
+  });
+
+  it('lets a button label wrap instead of clipping it', () => {
+    // The 180 px cap went with the tooltip that excused it.
+    const action = rulesFor('.llm-wiki-report-action');
+    expect(action.length).toBe(1);
+    expect(action[0]).toContain('white-space: normal');
+    expect(action[0]).not.toContain('text-overflow');
+    expect(rulesFor('.llm-wiki-btn-ellipsis').length).toBe(0);
+  });
+
+  it('resets the theme button box on a metric card that acts as one', () => {
+    const nav = rulesFor('.llm-wiki-metric-stat.is-nav');
+    expect(nav[0]).toContain('font: inherit');
+    expect(nav[0]).toContain('text-align: start');
+    expect(rulesFor('.llm-wiki-metric-stat.is-nav:focus-visible').length).toBe(1);
+  });
+
+  it('hides a collapsed row without removing it', () => {
+    const collapsed = rulesFor('.llm-wiki-report-item.is-collapsed');
+    expect(collapsed[0]).toContain('display: none');
+  });
+
+  it('makes the qualifier give way before the name', () => {
+    // Both halves shrank to zero, so the row read `Klo…` while the path kept
+    // its space. The name is the content; the path is the qualifier.
+    const label = rulesFor('.llm-wiki-report-item-label');
+    expect(label[0]).toContain('min-width: 6em');
   });
 
   it('caps the footer so eleven actions cannot push Close off-screen', () => {

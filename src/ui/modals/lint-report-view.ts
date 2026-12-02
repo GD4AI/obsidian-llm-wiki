@@ -8,7 +8,10 @@
 
 import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
 import type { LintCounts } from './types';
-import type { ReportStatus } from './report-view';
+import type { MetricStat, ReportStatus } from './report-view';
+import type { TEXTS } from '../../texts';
+
+type Texts = (typeof TEXTS)[keyof typeof TEXTS];
 
 /**
  * Clean is success; anything else is partial, and duplicates alone say "partial".
@@ -48,4 +51,28 @@ export function sectionBodyMarkdown(section: LintReportSection): string {
  */
 export function isSingleEmptyState(model: LintReportModel): boolean {
   return model.sections.length === 1 && model.sections[0].id === 'noIssues';
+}
+
+/**
+ * The eight counts as the cards of the overview strip, in the order the fixes
+ * should run rather than the order the report prints them.
+ *
+ * Every card carries an `anchor`, so a click scrolls to the band that holds the
+ * findings. The tone matches that band's tone, because a card claiming danger
+ * and a band claiming warning would be one report disagreeing with itself.
+ *
+ * All eight appear even at zero. A card that vanishes at zero reshapes the
+ * strip after every run, and "duplicates 0" is a finding: the run looked.
+ */
+export function buildLintMetrics(counts: LintCounts, t: Texts): MetricStat[] {
+  return [
+    { label: t.lintMetricDeadLinks, value: counts.deadLinks, tone: 'danger', anchor: 'deadLinks' },
+    { label: t.lintMetricDuplicates, value: counts.duplicates, tone: 'danger', anchor: 'duplicates' },
+    { label: t.lintMetricPolluted, value: counts.pollutedPages, tone: 'danger', anchor: 'pollutedPages' },
+    { label: t.lintMetricEmptyPages, value: counts.emptyPages, tone: 'warning', anchor: 'emptyPages' },
+    { label: t.lintMetricOrphans, value: counts.orphans, tone: 'warning', anchor: 'orphans' },
+    { label: t.lintMetricQuotes, value: counts.ungroundedQuotes, tone: 'warning', anchor: 'ungroundedQuotes' },
+    { label: t.lintMetricTags, value: counts.tagViolations, tone: 'neutral', anchor: 'tagViolations' },
+    { label: t.lintMetricAliases, value: counts.pagesMissingAliases, tone: 'neutral', anchor: 'aliases' },
+  ];
 }

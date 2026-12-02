@@ -26,6 +26,9 @@ import {
 import { buildIngestReportView } from './ingest-report-view';
 import type { ReportStatus } from './report-view';
 
+/** Rows shown per section before the "more" toggle appears. */
+const VISIBLE_ROWS = 20;
+
 export class IngestReportModal extends Modal {
   private report: IngestReport;
   private language: string;
@@ -65,12 +68,17 @@ export class IngestReportModal extends Modal {
     });
 
     renderMetrics(shell.metrics, view.metrics);
+    const more = (remaining: number) => this.t('reportMoreItems').replace('{count}', String(remaining));
     for (const section of view.sections) {
-      renderSection(shell.body, section, target => { this.openTarget(target); });
+      // Every section collapses past the same threshold: a page list from one
+      // note is short, but an ingest can create two hundred, and the bands
+      // below it would then sit past a long scroll.
+      renderSection(shell.body, section, target => { this.openTarget(target); },
+        { initial: VISIBLE_ROWS, moreLabel: more });
     }
 
     renderActions(shell.footer, [
-      { label: this.t('ingestReportClose'), onClick: () => { this.close(); }, primary: true },
+      { actions: [{ label: this.t('ingestReportClose'), onClick: () => { this.close(); }, primary: true }] },
     ]);
   }
 

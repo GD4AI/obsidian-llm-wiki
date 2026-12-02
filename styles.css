@@ -1490,6 +1490,30 @@
   overflow-wrap: anywhere;
 }
 
+/* A metric card that jumps to its band. It is a `button` so Tab reaches it, so
+ * every button reset the theme applies has to be undone — otherwise the card
+ * arrives with Obsidian's own border, padding and hover fill on top of the
+ * design. */
+.llm-wiki-metric-stat.is-nav {
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  color: var(--text-normal);
+  box-shadow: none;
+  appearance: none;
+  height: auto;
+}
+
+.llm-wiki-metric-stat.is-nav:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover);
+}
+
+.llm-wiki-metric-stat.is-nav:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
 /* Tone lives on the bar, not on the number. A filled card in the danger colour
  * reads as an error state for the whole modal, which overstates a single failed
  * item, and a coloured number spends the theme's highlight tokens on text. */
@@ -1566,6 +1590,46 @@
  * paints `button:hover` with `--interactive-hover`, and accent-green on that
  * grey is the contrast failure the first version shipped. Normal text on a
  * subtle fill is safe in both themes, and the underline keeps it a link. */
+/* Hidden, not removed: the toggle reveals these without re-rendering, so a
+ * link row keeps the handler it was built with. */
+.llm-wiki-report-item.is-collapsed {
+  display: none;
+}
+
+/* An action that belongs to a section, not to the modal: it acts on the note
+ * above it, so it sits under that note rather than in the footer. */
+.llm-wiki-report-section-action {
+  margin-top: 6px;
+  font-size: var(--font-ui-smaller);
+  background: none;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  padding: 3px 10px;
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.llm-wiki-report-section-action:hover {
+  background: var(--background-modifier-hover);
+}
+
+.llm-wiki-report-more {
+  margin-top: 6px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-radius: var(--radius-s);
+}
+
+.llm-wiki-report-more:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
 .llm-wiki-report-item.is-link-row:hover {
   background: var(--background-modifier-hover);
 }
@@ -1578,9 +1642,15 @@
   font: inherit;
   text-align: left;
   /* Same trap on the label side: a long file name would otherwise push the
-   * path out of the row instead of shortening. */
+   * path out of the row instead of shortening.
+   *
+   * `min-width` is 6em and not 0: with both halves able to shrink to zero, a
+   * 60 px name and a 170 px path split the shortfall in proportion, so the row
+   * read `Klo…` while the path kept its space — the name is the content and the
+   * path is the qualifier, so the qualifier must give way first. Below 6em the
+   * name still truncates, which is what a genuinely long title needs. */
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 6em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1657,9 +1727,8 @@
 
 .llm-wiki-report-footer {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
   padding-top: 12px;
   margin-top: 4px;
   border-top: 1px solid var(--background-modifier-border);
@@ -1671,19 +1740,55 @@
   max-height: 45%;
   overflow-y: auto;
   min-height: 0;
-  align-content: flex-start;
+}
+
+/* One decision the reader makes, with its actions under one label. The groups
+ * are the reason the footer is a column: two groups sharing a wrapped flex row
+ * would interleave, and the order inside a group is a claim about causality. */
+.llm-wiki-report-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.llm-wiki-report-action-group-title {
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  color: var(--text-muted);
+  /* No uppercase and no tracking: both are Latin devices. See the metric label
+   * for the same reasoning. */
+}
+
+.llm-wiki-report-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A label is laid out to its own content and wraps inside the button.
+ *
+ * `white-space: normal` with a `max-width` is the whole point: the previous
+ * version forced `nowrap` under a 180 px cap, so a 290 px localized label was
+ * cut and only a tooltip could recover the words. Wrapping never hides text, so
+ * no tooltip is needed and none is set. */
+.llm-wiki-report-action {
+  white-space: normal;
+  height: auto;
+  min-height: 32px;
+  /* Obsidian centres a one-line button and left-aligns nothing. In a grid of
+   * mixed-length labels, centring makes a short and a long button look like
+   * different controls, so the text starts at the same edge as the label above
+   * it. */
+  text-align: start;
+  padding: 6px 12px;
+  line-height: 1.35;
+  /* A long label on a narrow pane may not exceed the row. */
+  max-width: 100%;
 }
 
 /* Chinese and Thai labels run well past the width a footer row can spare, and
  * an ellipsised label without a tooltip loses its meaning — `renderActions`
  * sets `title` for that reason. */
-.llm-wiki-btn-ellipsis {
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .llm-wiki-metric-detail {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
