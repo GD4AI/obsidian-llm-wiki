@@ -245,3 +245,53 @@ describe('report modals — the metrics strip reflows without a media query', ()
     expect(empty.some(body => body.includes('display: none'))).toBe(true);
   });
 });
+
+describe('query panel — the composer', () => {
+  it('anchors the send button inside the field, in the logical end corner', () => {
+    // `position: absolute` against the field wrapper is what makes the input read
+    // as one control. `inset-inline-end` and not `right`: in a right-to-left
+    // document the text starts at the right edge, so a physically-right button
+    // would sit on the first character.
+    const button = rulesFor('.llm-wiki-query-send-btn').concat(rulesFor('.llm-wiki-query-stop-btn'));
+    expect(button.length).toBeGreaterThan(0);
+    const all = button.join('\n');
+    expect(all).toContain('position: absolute');
+    expect(all).toContain('inset-inline-end: 8px');
+    expect(all).not.toContain('right:');
+    expect(all).toContain('border-radius: 50%');
+  });
+
+  it('reserves room in the field so text never runs under the button', () => {
+    const textarea = rulesFor('.llm-wiki-query-textarea');
+    expect(textarea[0]).toContain('padding-inline-end: 44px');
+  });
+
+  it('styles the history actions as ghost buttons, not as peers of Send', () => {
+    const ghost = rulesFor('.llm-wiki-query-ghost-btn');
+    expect(ghost.length).toBe(1);
+    expect(ghost[0]).toContain('background: none');
+    expect(ghost[0]).toContain('border: none');
+  });
+
+  it('has no leftover button row below the field', () => {
+    // The row the button used to sit in. A stray rule would re-create a gap
+    // under the composer with nothing in it.
+    expect(rulesFor('.llm-wiki-query-button-row').length).toBe(0);
+  });
+
+  it('takes its radii from the theme in both surfaces', () => {
+    // A literal radius wins over every theme that squares its corners.
+    const source = cssNoComments;
+    for (const match of source.matchAll(/border-radius: ([0-9]+px)/g)) {
+      // `50%` (a circle) and the speech-bubble corner pair are the two shapes a
+      // radius token cannot express.
+      throw new Error(`literal radius ${match[1]} at ${String(match.index)}`);
+    }
+  });
+
+  it('uses logical sides, so an accent bar follows the text in RTL', () => {
+    const source = cssNoComments;
+    expect(source).not.toMatch(/border-left:|border-right:/);
+    expect(source).not.toMatch(/padding-left:|padding-right:/);
+  });
+});
