@@ -769,6 +769,12 @@ export const PT_TEXTS = {
     ingestReportCreated: 'Criadas',
     ingestReportUpdated: 'Atualizadas',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: 'Renderizar o grafo do LLM Wiki configurado',
+    graphFilterApplied: 'Grafo filtrado para {folder}. Limpe «Pesquisar arquivos» nas configurações do grafo para ver todo o cofre.',
+    graphTagGroupsApplied: "{count} grupos de cor por etiqueta adicionados.",
+    graphPluginUnavailable: 'O plugin principal Grafo está desativado. Ative-o em Configurações → Plugins principais.',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'Links quebrados',
     lintMetricDuplicates: 'Duplicatas',

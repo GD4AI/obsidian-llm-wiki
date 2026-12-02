@@ -225,3 +225,42 @@ describe('incomingTypeTag with active domain vocabulary (S139)', () => {
     expect(incomingTypeTag(settings, 'concept', 'phenomenon', [])).toEqual(['phenomenon']);
   });
 });
+
+describe('tag-vocab — the mode gates the custom text', () => {
+  // The settings panel keeps whatever the user typed after they toggle back to
+  // Default, and it shows that text as inactive. If the gate were missing, the
+  // prompt would be injected with a vocabulary the panel says is not in force,
+  // and the pages would be tagged with something the settings screen denies.
+  const withCustom = {
+    tagVocabularyMode: 'default',
+    customEntityTags: 'paper, dataset',
+    customConceptTags: 'algorithm',
+  } as unknown as Parameters<typeof getActiveEntityTags>[0];
+
+  it('ignores the custom entity text while the mode is default', () => {
+    expect(getActiveEntityTags(withCustom)).not.toContain('paper');
+  });
+
+  it('ignores the custom concept text while the mode is default', () => {
+    expect(getActiveConceptTags(withCustom)).not.toContain('algorithm');
+  });
+
+  it('uses the custom text once the mode selects it', () => {
+    const custom = { ...withCustom, tagVocabularyMode: 'custom' } as typeof withCustom;
+    expect(getActiveEntityTags(custom)).toEqual(['paper', 'dataset']);
+    expect(getActiveConceptTags(custom)).toEqual(['algorithm']);
+  });
+
+  it('falls back to the defaults in custom mode with an empty field', () => {
+    // Toggling to Custom before typing anything must not leave the plugin with no
+    // vocabulary at all — an empty list would accept nothing and tag every page
+    // with the fallback.
+    const empty = {
+      tagVocabularyMode: 'custom',
+      customEntityTags: '   ',
+      customConceptTags: '',
+    } as unknown as Parameters<typeof getActiveEntityTags>[0];
+    expect(getActiveEntityTags(empty).length).toBeGreaterThan(0);
+    expect(getActiveConceptTags(empty).length).toBeGreaterThan(0);
+  });
+});

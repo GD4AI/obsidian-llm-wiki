@@ -702,6 +702,12 @@ export const ZH_TEXTS = {
     ingestReportCreated: '已创建',
     ingestReportUpdated: '已更新',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: '渲染当前已配置的 LLM Wiki 图',
+    graphFilterApplied: '图谱已筛选到 {folder}。要查看整个仓库，请清空图谱设置里的搜索文件。',
+    graphTagGroupsApplied: "已添加 {count} 个标签颜色分组。",
+    graphPluginUnavailable: '图谱核心插件已关闭。请在 设置 → 核心插件 中启用。',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: '断链',
     lintMetricDuplicates: '重复页面',

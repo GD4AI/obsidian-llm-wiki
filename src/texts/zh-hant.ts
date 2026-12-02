@@ -695,6 +695,12 @@ export const ZH_HANT_TEXTS = {
     ingestReportCreated: '已建立',
     ingestReportUpdated: '已更新',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: '繪製目前設定中的 LLM Wiki 圖',
+    graphFilterApplied: '圖譜已篩選到 {folder}。要查看整個儲存庫，請清空圖譜設定裡的搜尋檔案。',
+    graphTagGroupsApplied: "已新增 {count} 個標籤顏色分組。",
+    graphPluginUnavailable: '圖譜核心外掛已關閉。請在 設定 → 核心外掛 中啟用。',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: '斷鏈',
     lintMetricDuplicates: '重複頁面',

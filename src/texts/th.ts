@@ -759,6 +759,12 @@ export const TH_TEXTS = {
     ingestReportCreated: 'สร้าง',
     ingestReportUpdated: 'อัปเดต',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: 'แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้',
+    graphFilterApplied: 'กรองกราฟให้เหลือ {folder} แล้ว หากต้องการดูทั้งคลัง ให้ล้างช่องค้นหาไฟล์ในการตั้งค่ากราฟ',
+    graphTagGroupsApplied: "เพิ่มกลุ่มสีแท็ก {count} กลุ่มแล้ว",
+    graphPluginUnavailable: 'ปลั๊กอินหลักกราฟถูกปิดอยู่ เปิดได้ที่ การตั้งค่า → ปลั๊กอินหลัก',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'ลิงก์เสีย',
     lintMetricDuplicates: 'หน้าซ้ำ',

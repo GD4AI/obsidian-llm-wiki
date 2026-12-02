@@ -759,6 +759,12 @@ export const EN_TEXTS = {
     ingestReportCreated: 'Created',
     ingestReportUpdated: 'Updated',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: 'Render the configured LLM Wiki graph',
+    graphFilterApplied: "Graph view filtered to {folder}. Clear the graph's Search files field to see the whole vault.",
+    graphTagGroupsApplied: "Added {count} tag colour groups.",
+    graphPluginUnavailable: 'The Graph core plugin is disabled. Enable it in Settings → Core plugins.',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'Dead links',
     lintMetricDuplicates: 'Duplicates',
