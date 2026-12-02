@@ -49,6 +49,34 @@ export function sectionBodyMarkdown(section: LintReportSection): string {
  * The empty state is a centred line, not a section with a heading over blank
  * space — that shape is the defect the old layout had for every empty section.
  */
+/**
+ * Severity order for the screen: what costs the reader most comes first.
+ *
+ * The report's own order is scanner order, and that order is the log format —
+ * `log.md` entries are compared across releases, so the model must keep it. The
+ * screen is a different question: a reader opens the modal to find out what is
+ * broken, and "pages missing aliases" is not the answer to that question even
+ * though the aliases scanner happens to run first.
+ *
+ * So the split the maintainer chose: the model keeps scanner order for the
+ * serializer, and the modal sorts a copy for display.
+ */
+// `success` and `neutral` share a rank on purpose: `success` is only ever the
+// lone "no problems found" line, so its position relative to a housekeeping
+// section cannot be observed. Separating them would create a distinction no
+// test could defend, and the first version of this table did exactly that — a
+// mutation that swapped the two survived, because nothing could see it.
+const TONE_RANK: Record<string, number> = { danger: 0, warning: 1, neutral: 2, success: 2 };
+
+export function orderSectionsForDisplay(sections: readonly LintReportSection[]): LintReportSection[] {
+  // `sort` is stable in every engine this plugin runs on, so sections of one
+  // severity keep the generator's order — and that order is a claim about
+  // causality (duplicates before the links merging them breaks), which a second
+  // sort key would destroy.
+  return [...sections].sort((a, b) => (TONE_RANK[a.tone] ?? TONE_RANK.neutral)
+    - (TONE_RANK[b.tone] ?? TONE_RANK.neutral));
+}
+
 export function isSingleEmptyState(model: LintReportModel): boolean {
   return model.sections.length === 1 && model.sections[0].id === 'noIssues';
 }

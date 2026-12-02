@@ -34,7 +34,13 @@ import {
   type ReportActionGroup,
   type ReportShell,
 } from './report-view';
-import { buildLintMetrics, isSingleEmptyState, lintStatus, sectionBodyMarkdown } from './lint-report-view';
+import {
+  buildLintMetrics,
+  isSingleEmptyState,
+  lintStatus,
+  orderSectionsForDisplay,
+  sectionBodyMarkdown,
+} from './lint-report-view';
 
 export class LintReportModal extends Modal {
   report: LintReportModel;
@@ -104,7 +110,10 @@ export class LintReportModal extends Modal {
       renderEmptyState(shell.body, this.report.sections[0].markdown.trim());
       return;
     }
-    for (const section of this.report.sections) {
+    // Display order, not log order: severity first, and the generator's order
+    // kept inside each severity band. The model is untouched, so `log.md` keeps
+    // the byte-identical sequence the format fixtures pin.
+    for (const section of orderSectionsForDisplay(this.report.sections)) {
       this.renderReportSection(shell.body, section);
     }
   }

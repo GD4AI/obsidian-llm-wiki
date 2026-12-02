@@ -10,11 +10,12 @@ import { describe, it, expect } from 'vitest';
 import {
   buildLintMetrics,
   lintStatus,
+  orderSectionsForDisplay,
   sectionBodyMarkdown,
   isSingleEmptyState,
 } from '../../ui/modals/lint-report-view';
 import { TEXTS } from '../../texts';
-import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
+import type { LintReportModel, LintReportSection, LintSectionId } from '../../wiki/lint/report-builder';
 import type { LintCounts } from '../../ui/modals/types';
 
 function counts(over: Partial<LintCounts> = {}): LintCounts {
@@ -175,5 +176,53 @@ describe('lint report — the overview strip', () => {
     const empty = { ...allCounts, duplicates: 0 };
     const duplicates = buildLintMetrics(empty, texts).find(m => m.anchor === 'duplicates');
     expect(duplicates?.value).toBe(0);
+  });
+});
+
+describe('lint report — screen order versus log order', () => {
+  // The id union, not `string`: `orderSectionsForDisplay` is typed against the
+  // real ids, and widening here would let a test pass with a section id the
+  // report cannot produce.
+  const section = (id: LintSectionId, tone: LintReportSection['tone']): LintReportSection => ({
+    id, heading: id, count: 1, tone, markdown: `## ${id}\n\nrow\n`,
+  });
+
+  it('moves the sections that break something to the top', () => {
+    // The model's order is scanner order and it is the log format. The screen
+    // is a different question: a reader opens the modal to find what is broken,
+    // and "missing aliases" is not the answer even though its scanner runs
+    // first.
+    const ordered = orderSectionsForDisplay([
+      section('aliases', 'neutral'),
+      section('deadLinks', 'danger'),
+      section('orphans', 'warning'),
+    ]);
+    expect(ordered.map(s => s.id)).toEqual(['deadLinks', 'orphans', 'aliases']);
+  });
+
+  it('keeps the generator order inside one severity band', () => {
+    // That order is a claim about causality — duplicates before the links that
+    // merging them breaks — so the sort must not disturb it.
+    const ordered = orderSectionsForDisplay([
+      section('duplicates', 'danger'),
+      section('deadLinks', 'danger'),
+      section('pollutedPages', 'danger'),
+    ]);
+    expect(ordered.map(s => s.id)).toEqual(['duplicates', 'deadLinks', 'pollutedPages']);
+  });
+
+  it('leaves the model it was given untouched', () => {
+    // The serializer reads the same array. Sorting it in place would change
+    // `log.md` while appearing to change only the modal.
+    const input = [section('aliases', 'neutral'), section('deadLinks', 'danger')];
+    orderSectionsForDisplay(input);
+    expect(input.map(s => s.id)).toEqual(['aliases', 'deadLinks']);
+  });
+
+  it('puts the clean-run line last, not first', () => {
+    // `success` outranks `neutral` in reading order: a report that has findings
+    // and also says "no problems" puts the summary line at the bottom.
+    const ordered = orderSectionsForDisplay([section('noIssues', 'success'), section('orphans', 'warning')]);
+    expect(ordered.map(s => s.id)).toEqual(['orphans', 'noIssues']);
   });
 });
