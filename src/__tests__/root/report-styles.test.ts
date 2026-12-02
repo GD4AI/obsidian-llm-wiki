@@ -74,6 +74,33 @@ describe('report modals — the link row must not sit on a theme fill', () => {
   });
 });
 
+describe('report modals — truncation', () => {
+  it('lets a row detail shrink, so its ellipsis can engage', () => {
+    // A flex item defaults to `min-width: auto`, its content width, so
+    // `overflow: hidden` plus `text-overflow: ellipsis` never fire and the path
+    // is clipped by the body band instead of truncated with a marker. This is
+    // invisible in jsdom and in a narrow fixture, which is why it is asserted on
+    // the rule rather than on a rendered element.
+    const detail = rulesFor('.llm-wiki-report-item-detail');
+    expect(detail.length).toBe(1);
+    expect(detail[0]).toContain('min-width: 0');
+    expect(detail[0]).toContain('text-overflow: ellipsis');
+  });
+
+  it('does the same for the label, so a long file name shortens', () => {
+    const label = rulesFor('.llm-wiki-report-item-label');
+    expect(label.length).toBe(1);
+    expect(label[0]).toContain('min-width: 0');
+  });
+
+  it('caps footer labels and keeps the tooltip recoverable', () => {
+    const ellipsis = rulesFor('.llm-wiki-btn-ellipsis');
+    expect(ellipsis.length).toBe(1);
+    expect(ellipsis[0]).toContain('max-width: 180px');
+    expect(ellipsis[0]).toContain('text-overflow: ellipsis');
+  });
+});
+
 describe('report modals — the pinned footer', () => {
   it('keeps the body band shrinkable, which is what pins the footer', () => {
     // A flex child defaults to `min-height: auto` and refuses to shrink below

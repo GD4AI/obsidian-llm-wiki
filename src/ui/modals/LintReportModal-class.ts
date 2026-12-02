@@ -102,7 +102,10 @@ export class LintReportModal extends Modal {
       tone: section.tone,
       count: section.count,
     });
-    const mdHost = wrap.createDiv({ cls: this.bodyClassOf(section) });
+    // One class for every section body. An earlier version added an `is-nested`
+    // variant for markdown that carried its own `##` headings; no section can,
+    // because the heading is stripped before rendering, so the branch was dead.
+    const mdHost = wrap.createDiv({ cls: 'llm-wiki-report-md' });
     void MarkdownRenderer.render(
       this.app,
       sectionBodyMarkdown(section),
@@ -110,16 +113,6 @@ export class LintReportModal extends Modal {
       '',
       this.renderComponent as Component,
     );
-  }
-
-  /**
-   * Markdown that arrived with its own `##` headings needs a smaller scale than
-   * a bare paragraph would: `MarkdownRenderer` emits them at reading-view size,
-   * which would out-shout the section heading the shell just drew.
-   */
-  private bodyClassOf(section: LintReportSection): string {
-    const hasOwnHeadings = section.markdown.includes('\n## ');
-    return `llm-wiki-report-md${hasOwnHeadings ? ' is-nested' : ''}`;
   }
 
   private buildActions(t: (typeof TEXTS)[keyof typeof TEXTS]): ReportAction[] {

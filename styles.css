@@ -1448,7 +1448,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--background-modifier-border);
   border-radius: 6px;
   background: var(--background-secondary);
@@ -1465,8 +1465,12 @@
 .llm-wiki-metric-label {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  /* Uppercase and tracking are Latin typographic devices: they read as a label
+   * there and do nothing visible in 中文 / 日本語 / ไทย, where the letterspacing
+   * only makes the glyphs look loose. `:lang()` would need every locale named,
+   * so the transform stays and the tracking goes — the size and colour already
+   * separate the label from the number. */
+  font-weight: 500;
 }
 
 /* Tone is a colour on the number only. A filled card in the danger colour
@@ -1487,8 +1491,8 @@
 
 .llm-wiki-report-section {
   border-left: 3px solid var(--background-modifier-border);
-  padding-left: 10px;
-  margin-bottom: 14px;
+  padding-left: 12px;
+  margin-bottom: 12px;
 }
 
 .llm-wiki-report-section.is-success { border-left-color: var(--color-green); }
@@ -1525,7 +1529,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 3px 6px;
+  padding: 4px 8px;
   border-radius: 4px;
   line-height: 1.4;
 }
@@ -1546,6 +1550,13 @@
   padding: 0;
   font: inherit;
   text-align: left;
+  /* Same trap on the label side: a long file name would otherwise push the
+   * path out of the row instead of shortening. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Only a row with a `target` gets a button, so the affordance and the class
@@ -1594,6 +1605,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* A flex item defaults to `min-width: auto` — its own content width — so it
+   * refuses to shrink and the ellipsis above never engages: the row simply
+   * overflows, and the body band's `overflow-x: hidden` clips the path with no
+   * truncation marker. `min-width: 0` is what lets the text box get smaller than
+   * its content, which is the only condition `text-overflow` responds to. */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /* A vault path is read character by character; prose is read by word. Only the
@@ -1615,7 +1633,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 10px;
+  padding-top: 12px;
   margin-top: 4px;
   border-top: 1px solid var(--background-modifier-border);
   flex-shrink: 0;
@@ -1633,7 +1651,7 @@
 
 .llm-wiki-metric-detail {
   font-size: var(--font-ui-smaller);
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1700,12 +1718,6 @@
   font-weight: 600;
   color: var(--text-normal);
   border: none;
-}
-
-.llm-wiki-report-md.is-nested h2,
-.llm-wiki-report-md.is-nested h3 {
-  font-size: 0.9em;
-  color: var(--text-muted);
 }
 
 .llm-wiki-report-md code {
