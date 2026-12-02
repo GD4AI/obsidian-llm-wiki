@@ -31,8 +31,3 @@ export interface LintCounts {
   // Issue #126: quotes not found in source files
   ungroundedQuotes: number;
 }
-
-export interface FixReportPhase {
-  label: string;
-  detail: string;
-}
