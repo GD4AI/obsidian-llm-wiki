@@ -1530,7 +1530,12 @@
   line-height: 1.4;
 }
 
-.llm-wiki-report-item:hover {
+/* Hover feedback for a row that carries no link. A row whose label opens a page
+ * gets its feedback on the label instead — see below — because a fill behind an
+ * accent-coloured label is the combination that read badly in review: the theme
+ * paints `button:hover` with `--interactive-hover`, and green-on-grey is a
+ * contrast failure in both the light and the dark theme. */
+.llm-wiki-report-item:not(.is-link-row):hover {
   background: var(--background-modifier-hover);
 }
 
@@ -1544,7 +1549,25 @@
 }
 
 /* Only a row with a `target` gets a button, so the affordance and the class
- * stay in step: `is-target` means "this opens something". */
+ * stay in step: `is-target` means "this opens something".
+ *
+ * `background: transparent` is repeated on `:hover` and `:focus-visible` on
+ * purpose. Obsidian styles `button:hover` with a filled background, and
+ * `button:hover` (0,1,1) outranks `.llm-wiki-report-item-label` (0,1,0), so
+ * resetting the base rule alone leaves the fill appearing exactly when the
+ * pointer reaches the text. A transparent fill plus an accent colour plus a
+ * hover underline keeps the row readable and still obviously clickable. */
+.llm-wiki-report-item-label.is-target,
+.llm-wiki-report-item-label.is-target:hover,
+.llm-wiki-report-item-label.is-target:focus-visible {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+}
+
 .llm-wiki-report-item-label.is-target {
   cursor: pointer;
   color: var(--text-accent);
@@ -1552,13 +1575,17 @@
 }
 
 .llm-wiki-report-item-label.is-target:hover {
+  color: var(--text-accent-hover);
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .llm-wiki-report-item-label.is-target:focus-visible {
   outline: 2px solid var(--interactive-accent);
   outline-offset: 2px;
   border-radius: 2px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .llm-wiki-report-item-detail {

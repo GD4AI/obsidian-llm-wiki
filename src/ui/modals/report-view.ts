@@ -193,17 +193,22 @@ export function renderSection(
 
   const list = wrap.createEl('ul', { cls: 'llm-wiki-report-items', attr: { role: 'list' } });
   for (const item of section.items) {
-    const row = list.createEl('li', {
-      cls: `llm-wiki-report-item${toneClass(item.tone ?? section.tone)}`,
-      attr: { role: 'listitem' },
-    });
-
     // Destructured into locals so TypeScript narrows both without an
     // assertion: a compound condition on `item.target` does not narrow the
     // property inside the branch, and casting to silence that hides the check.
     const { target } = item;
     const open = onOpenTarget;
-    if (target !== undefined && open !== undefined) {
+    const isLinkRow = target !== undefined && open !== undefined;
+
+    // `is-link-row` is what keeps a theme fill from appearing behind an
+    // accent-coloured label: the row hover background is scoped to rows that
+    // are not links, and the label carries its own hover underline instead.
+    const row = list.createEl('li', {
+      cls: `llm-wiki-report-item${toneClass(item.tone ?? section.tone)}${isLinkRow ? ' is-link-row' : ''}`,
+      attr: { role: 'listitem' },
+    });
+
+    if (isLinkRow) {
       // A button, not a span with a click handler: this row has to be
       // reachable by Tab and activatable by Enter, and Obsidian's own list
       // rows do the same.

@@ -184,6 +184,35 @@ describe('report-view — sections', () => {
     expect(opened).toEqual(['wiki/entities/Klotho.md']);
   });
 
+  it('marks a link row, so a theme fill cannot land behind an accent label', () => {
+    // Review finding: the row hover fill painted grey under an accent-coloured
+    // page name, and green-on-grey fails contrast in both themes. The CSS
+    // scopes that fill to rows without `is-link-row`; without this class the
+    // fill prints under every label and the defect returns silently.
+    const body = host();
+    renderSection(body, {
+      title: 'Created',
+      items: [
+        { label: 'Klotho', target: 'wiki/entities/Klotho.md' },
+        { label: 'FGF23' },
+      ],
+    }, () => {});
+    const rows = Array.from(body.querySelectorAll('.llm-wiki-report-item'));
+    expect(rows[0].className).toContain('is-link-row');
+    expect(rows[1].className).not.toContain('is-link-row');
+  });
+
+  it('does not mark a row as a link when no handler is supplied', () => {
+    // The class has to follow the rendered affordance, not the intent: a row
+    // with a target but no handler renders plain text, so it keeps the fill.
+    const body = host();
+    renderSection(body, {
+      title: 'Created',
+      items: [{ label: 'Klotho', target: 'wiki/entities/Klotho.md' }],
+    });
+    expect(body.querySelector('.llm-wiki-report-item')?.className).not.toContain('is-link-row');
+  });
+
   it('does not render a dead button when no handler is supplied', () => {
     // A button that looks clickable and does nothing is worse than plain text.
     const body = host();
