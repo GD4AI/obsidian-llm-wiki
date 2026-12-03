@@ -50,22 +50,43 @@ export function renderHistoryMessage(
 }
 
 /**
- * Add a copy button to a message wrapper. Click invokes navigator.clipboard.writeText
- * with the body div's data-raw-content; UI feedback swaps the label to "Copied!"
- * for 1.5s then back. Failure path shows "Failed".
+ * The three labels the copy button renders, in the interface language (#1066).
+ *
+ * Required rather than optional: an optional parameter with an English default
+ * is how the button read `Copy` in all fourteen languages, and it lets the next
+ * caller reintroduce that defect and still compile. `tsc` now names every call
+ * site that does not say which language it is in.
  */
-export function addCopyButton(messageWrapper: HTMLElement, bodyDiv: HTMLElement): void {
+export interface CopyButtonText {
+  copy: string;
+  copied: string;
+  failed: string;
+}
+
+/**
+ * Add a copy button to a message wrapper. Click invokes navigator.clipboard.writeText
+ * with the body div's data-raw-content; UI feedback swaps the label to `copied`
+ * for 1.5s then back. Failure path shows `failed`.
+ */
+export function addCopyButton(
+  messageWrapper: HTMLElement,
+  bodyDiv: HTMLElement,
+  text: CopyButtonText,
+): void {
   const copyBtn = messageWrapper.createDiv({ cls: 'llm-wiki-query-copy-btn' });
-  copyBtn.setText('Copy');
+  copyBtn.setText(text.copy);
   copyBtn.addEventListener('click', (evt) => {
     evt.stopPropagation();
     const raw = bodyDiv.getAttribute('data-raw-content') || '';
     navigator.clipboard.writeText(raw).then(() => {
-      copyBtn.setText('Copied!');
-      window.setTimeout(() => copyBtn.setText('Copy'), 1500);
+      copyBtn.setText(text.copied);
+      // Restored to `text.copy`, not to the English word: a restore that fell
+      // back would show the defect for 1.5s at a time, which is the shape that
+      // survives a screenshot review.
+      window.setTimeout(() => copyBtn.setText(text.copy), 1500);
     }).catch(() => {
-      copyBtn.setText('Failed');
-      window.setTimeout(() => copyBtn.setText('Copy'), 1500);
+      copyBtn.setText(text.failed);
+      window.setTimeout(() => copyBtn.setText(text.copy), 1500);
     });
   });
 }

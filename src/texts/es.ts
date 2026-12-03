@@ -236,6 +236,9 @@ export const ES_TEXTS = {
     numberRangeClamped: 'Valor fuera del rango (1-500), automáticamente establecido a {}',
     // Query Modal UI
     queryModalTitle: 'Consultar Wiki - Consulta conversacional',
+    copyButtonCopy: 'Copiar',
+    copyButtonCopied: 'Copiado',
+    copyButtonFailed: 'Error',
     queryModalPlaceholder: 'Introduce una pregunta...',
     queryModalSendButton: 'Enviar',
     queryModalStopButton: 'Detener',
@@ -573,7 +576,7 @@ export const ES_TEXTS = {
     reingestConfirmNo: 'Omitir',
     lintDedupIncludeSourcesName: 'Incluir fuentes en deduplicación',
     lintDedupIncludeSourcesDesc: 'Activado por defecto. Cuando está activo, las fuentes con cuerpos idénticos se marcan como duplicados durante el lint. Desactívalo si tu corpus de fuentes genera falsos positivos.',
-    legacyScorerName: 'Clasificador de consultas antiguo',
+    legacyScorerName: 'Puntuador de consultas heredado',
     legacyScorerDesc: 'Desactivado por defecto. Cuando está activo, la ordenación de consultas usa el clasificador antiguo ajustado a mano en lugar del nuevo BM25F. Actívalo si los resultados de búsqueda empeoraron tras una actualización.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: 'Presupuesto de tokens del contexto',

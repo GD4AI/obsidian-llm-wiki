@@ -236,6 +236,9 @@ export const DE_TEXTS = {
     numberRangeClamped: 'Wert außerhalb des Bereichs (1-500), automatisch auf {} gesetzt',
     // Query Modal UI
     queryModalTitle: 'Wiki-Anfrage — Konversationelle Abfrage',
+    copyButtonCopy: 'Kopieren',
+    copyButtonCopied: 'Kopiert',
+    copyButtonFailed: 'Fehlgeschlagen',
     queryModalPlaceholder: 'Frage eingeben...',
     queryModalSendButton: 'Senden',
     queryModalStopButton: 'Stopp',

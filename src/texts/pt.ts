@@ -236,6 +236,9 @@ export const PT_TEXTS = {
     numberRangeClamped: 'Valor fora do intervalo (1-500), automaticamente definido como {}',
     // Query Modal UI
     queryModalTitle: 'Consultar Wiki — Consulta conversacional',
+    copyButtonCopy: 'Copiar',
+    copyButtonCopied: 'Copiado',
+    copyButtonFailed: 'Falhou',
     queryModalPlaceholder: 'Insira sua pergunta...',
     queryModalSendButton: 'Enviar',
     queryModalStopButton: 'Parar',

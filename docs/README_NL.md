@@ -425,7 +425,7 @@ Deze plug-in staat in de Obsidian Community Plugin Market en wordt automatisch b
 - 🚫 **Geen eigen backend, geen telemetrie, geen verzameling van gegevens.** Het is gewone lokale software die in Obsidian draait. De plug-in heeft geen server en meldt niets aan wie dan ook.
 - 🔐 **Netwerktoegang is optioneel en expliciet.** Die bestaat alleen om diensten te bereiken die je zelf instelt: je LLM-provider en, als je de MinerU-backend voor documenten aanzet, `mineru.net`. Dat tweede is de uitzondering die genoemd moet worden: het stuurt het document naar een rechtsgebied dat je niet hebt gekozen en waar geen bewaartermijn is gepubliceerd. [Waar je document wordt verwerkt](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) noemt elke route en waar het bestand heen gaat.
 - 📁 **Toegang tot bestanden in de kluis** wordt uitsluitend gebruikt voor het beheer van de wiki (notities lezen, pagina's maken onder `wiki/`, dode koppelingen zoeken, dubbelen herkennen). De plug-in past je bronbestanden nooit aan.
-- 📋 **Toegang tot het klembord** wordt alleen gebruikt door de knop "Copy" in het zijpaneel van Query Wiki, en alleen als je erop klikt.
+- 📋 **Toegang tot het klembord** wordt alleen gebruikt door de knop "Kopiëren" in het zijpaneel van Query Wiki, en alleen als je erop klikt.
 
 Wil je alles lokaal houden, gebruik dan **Ollama** of **LM Studio**. Met een lokale provider verlaat je data je machine nooit.
 

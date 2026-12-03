@@ -419,7 +419,7 @@ Este plugin está listado no Mercado de Plugins da Comunidade do Obsidian e pass
 - 🚫 **Sem backend próprio, sem telemetria, sem recolha de dados.** Software puramente local a correr dentro do Obsidian. O plugin não opera nenhum servidor e não envia nada a lado nenhum.
 - 🔐 **O acesso à rede é opcional e explícito.** Existe apenas para chegar aos serviços que você configura: o seu provedor LLM e — se ativar o backend de documentos MinerU — `mineru.net`. Esse segundo é a exceção que vale a pena nomear: carrega o documento para uma jurisdição que você não escolheu e que não publica qualquer declaração de retenção. [Onde o seu documento é processado](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) lista todos os caminhos e para onde vai o ficheiro.
 - 📁 **O acesso aos ficheiros do vault** serve exclusivamente para gerir a wiki (ler notas, gerar páginas em `wiki/`, procurar links quebrados, detetar duplicados). O plugin nunca modifica os seus ficheiros de origem.
-- 📋 **O acesso à área de transferência** é usado exclusivamente pelo botão "Copy" do painel de consulta — e só quando você clica nele.
+- 📋 **O acesso à área de transferência** é usado exclusivamente pelo botão "Copiar" do painel de consulta — e só quando você clica nele.
 
 Para que os dados fiquem totalmente no seu equipamento, use **Ollama** ou **LM Studio**. Com um provedor local, os seus dados nunca saem da sua máquina.
 

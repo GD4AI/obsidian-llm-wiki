@@ -256,6 +256,9 @@ export const RU_TEXTS = {
 
     // UI модального окна запросов
     queryModalTitle: 'Query Wiki — диалоговый запрос',
+    copyButtonCopy: 'Копировать',
+    copyButtonCopied: 'Скопировано',
+    copyButtonFailed: 'Ошибка',
     queryModalPlaceholder: 'Введите вопрос...',
     queryModalSendButton: 'Отправить',
     queryModalStopButton: 'Стоп',
@@ -849,7 +852,7 @@ export const RU_TEXTS = {
     reingestConfirmNo: 'Пропустить',
     lintDedupIncludeSourcesName: 'Включать источники в дедупликацию',
     lintDedupIncludeSourcesDesc: 'Включено по умолчанию. Если включено, источники с идентичным содержимым помечаются как дубликаты во время lint. Отключите, если ваш корпус источников даёт ложные срабатывания.',
-    legacyScorerName: 'Старый ранжирующий оценщик запросов',
+    legacyScorerName: 'Устаревший алгоритм оценки запросов',
     legacyScorerDesc: 'Выключено по умолчанию. Если включено, сортировка запросов использует старый оценщик с ручной настройкой вместо нового BM25F. Включите, если результаты поиска ухудшились после обновления.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: 'Бюджет токенов контекста',

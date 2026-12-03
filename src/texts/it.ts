@@ -248,6 +248,9 @@ export const IT_TEXTS = {
 
     // UI Modale Query
     queryModalTitle: 'Query Wiki - Query conversazionale',
+    copyButtonCopy: 'Copia',
+    copyButtonCopied: 'Copiato',
+    copyButtonFailed: 'Non riuscito',
     queryModalPlaceholder: 'Inserisci una domanda...',
     queryModalSendButton: 'Invia',
     queryModalStopButton: 'Ferma',

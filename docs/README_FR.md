@@ -425,7 +425,7 @@ Ce plugin est répertorié sur la marketplace des plugins communautaires Obsidia
 - 🚫 **Aucun backend propre, aucune télémétrie, aucune collecte de données.** Un logiciel purement local qui tourne dans Obsidian. Le plugin n'exploite aucun serveur et ne rapporte rien nulle part.
 - 🔐 **L'accès réseau est facultatif et explicite.** Il n'existe que pour joindre les services que *vous* configurez : votre fournisseur LLM et — si vous activez le backend documentaire MinerU — `mineru.net`. Le second est l'exception qu'il faut nommer : il envoie le document vers une juridiction que vous n'avez pas choisie et qui ne publie aucune politique de conservation. [Où votre document est traité](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) liste chaque voie et dit où va le fichier.
 - 📁 **L'accès aux fichiers du coffre** sert exclusivement à la gestion du wiki : lire des notes, générer des pages sous `wiki/`, repérer les liens morts, détecter les doublons. Le plugin ne modifie jamais vos fichiers sources.
-- 📋 **L'accès au presse-papiers** sert uniquement au bouton « Copy » du panneau de requête — et seulement quand vous le cliquez.
+- 📋 **L'accès au presse-papiers** sert uniquement au bouton « Copier » du panneau de requête — et seulement quand vous le cliquez.
 
 Pour des données qui restent chez vous, utilisez **Ollama** ou **LM Studio** : avec un fournisseur local, vos données ne quittent jamais votre machine.
 

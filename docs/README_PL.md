@@ -425,7 +425,7 @@ Ta wtyczka jest w Obsidian Community Plugin Market i przechodzi automatyczny prz
 - 🚫 **Bez własnego backendu, bez telemetrii, bez zbierania danych.** To zwykłe lokalne oprogramowanie działające w Obsidianie. Wtyczka nie prowadzi serwera i niczego nigdzie nie zgłasza.
 - 🔐 **Dostęp do sieci jest dobrowolny i jawny.** Istnieje tylko po to, by docierać do usług, które *ty* ustawiasz: twojego dostawcy LLM oraz — jeśli włączysz backend MinerU — `mineru.net`. Warto wymienić to drugie: wysyła dokument do jurysdykcji, której nie wybrałeś i która nie publikuje zasad przechowywania. [Gdzie przetwarzany jest twój dokument](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) wymienia każdą drogę i miejsce, do którego trafia plik.
 - 📁 **Dostęp do plików skarbca** służy wyłącznie zarządzaniu wiki: czytanie notatek, generowanie stron w `wiki/`, szukanie martwych odsyłaczy, wykrywanie duplikatów. Wtyczka nigdy nie zmienia twoich plików źródłowych.
-- 📋 **Dostęp do schowka** jest używany wyłącznie przez przycisk „Copy” w panelu pytań — i tylko gdy go klikniesz.
+- 📋 **Dostęp do schowka** jest używany wyłącznie przez przycisk „Kopiuj” w panelu pytań — i tylko gdy go klikniesz.
 
 Jeśli chcesz pełnej lokalności, użyj **Ollama** albo **LM Studio**. Z dostawcą lokalnym twoje dane nigdy nie opuszczają komputera.
 

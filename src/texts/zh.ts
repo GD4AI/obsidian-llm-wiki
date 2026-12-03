@@ -235,6 +235,9 @@ export const ZH_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki - 对话式查询',
+    copyButtonCopy: '复制',
+    copyButtonCopied: '已复制',
+    copyButtonFailed: '复制失败',
     queryModalPlaceholder: '输入问题...',
     queryModalSendButton: '发送',
     queryModalStopButton: '停止',
@@ -365,7 +368,7 @@ export const ZH_TEXTS = {
 
     // 知识提取
     extractionSectionTitle: '知识提取',
-    extractionGranularityName: '提取颗粒度',
+    extractionGranularityName: '提取粒度',
     extractionGranularityDesc: '控制每篇源文件提取的实体/概念数量。越高 = 生成页面越多，API消耗越大。\n精细：单篇深度。标准：日常笔记。粗放：快速概览。极简：批量100+文件（限制每篇条目数约5条，而非单条细节）。自定义：自行设定（最高500个）。\n提示：批量处理大量文件时，建议使用极简或粗放以节省时间和成本。',
     extractionGranularityFine: '精细 — 单篇深度分析（≤100个）',
     extractionGranularityStandard: '标准 — 日常笔记（≤50个）',
@@ -518,7 +521,7 @@ export const ZH_TEXTS = {
     rejectionReasonPdfUnsupported: '提供商无法读取 PDF',
     rejectionReasonMineruPageLimit: '超过 MinerU 页数上限',
     rejectionReasonMineruSizeLimit: '超过 MinerU 大小上限',
-    ingestReportFailedGuidance: '这些条目未能自动创建。您可手动创建对应页面，或降低提取颗粒度后重新摄入源文件。',
+    ingestReportFailedGuidance: '这些条目未能自动创建。您可手动创建对应页面，或降低提取粒度后重新摄入源文件。',
 
     // 命令名称（sentence case 遵循 Obsidian Bot 规则）
     cmdIngestSource: '摄入单个源文件',
