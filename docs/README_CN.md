@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.32.0
+- latest: v1.33.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.31.0 (MINOR — streaming ingest, a remembered output ceiling, and a smaller bundle)
-- last-updated: 2026-11-17
+- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
+- last-updated: 2026-12-03
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -156,6 +156,7 @@ your-vault/
 | 🛠️ **维护 Wiki** | `Cmd+P` / `Ctrl+P` → “维护 Wiki”——一次完整自检：重复页、断链、空洞页、孤立页、缺失别名、矛盾。 |
 | ⚡ **一键修复所有问题** | 在维护弹窗内——按因果顺序一步到位地修复，并给出每一阶段的报告。 |
 | 📋 **重新生成索引** | `Cmd+P` / `Ctrl+P` → “重新生成索引”——用当前页面与别名重建 `wiki/index.md`。 |
+| 🕸️ **渲染当前已配置的 LLM Wiki 图** | `Cmd+P` / `Ctrl+P` → “渲染当前已配置的 LLM Wiki 图”——打开 Obsidian 自带的图谱视图，只显示你的 Wiki 文件夹，并为每个已配置标签给出一组颜色。还有一种方式：🖱️ 点左侧图标栏的展开书本图标。 |
 | ⏹ **取消** | `Cmd+P` / `Ctrl+P` → “取消当前提取”，或点状态栏——在下一个批次边界安全停下。 |
 | 📊 **操作历史** | `Cmd+P` / `Ctrl+P` → “查看摄入历史”——可搜索的界面，回看过去的摄入、自检报告与维护运行记录。 |
 
@@ -220,6 +221,7 @@ your-vault/
 - 📏 **16,000 token 的答案预算** —— 预算用完时管线会明说，不会悄悄停下。上下文在拼装前先按页面数量裁剪，于是每次进提示词的都是计划好的 20 个页面，不是靠运气。
 - 🔖 **按学术格式排的引用** —— 每条结论都脚注到它出自的 Wiki 页面。输入框会随内容变高，“清空历史”确实会把记录清干净。
 - 🪟 **右侧停靠面板** —— 查询 Wiki 开在 Copilot 风格的右侧停靠面板里，不再是居中弹窗。
+- 🕸️ **按标签着色的图谱视图** —— 一条命令打开 Obsidian 自带的图谱视图，只保留你的 Wiki 文件夹，并为每个已配置标签给出一组颜色。每个标签的色相都不相同，所以标签超过十个时图例依然能读；你手工设置的颜色不会被重涂。`index.md` 与 `log.md` 被排除，因为节点大小等于链接数：一个链接到所有页面的索引会把图谱变成一颗毫无可看之处的星形。
 
 **维护与修复**
 
@@ -291,7 +293,7 @@ your-vault/
 插件能和你 Obsidian 里的其他工具配合——下面每个工具都能接进 `[[wiki-link]]` 图，不用改代码。
 
 - 📄 **[MinerU 多格式后端](https://mineru.net/apiManage/docs)** —— 过去要单独跑 CLI/UI 的一步，现在是一个插件开关；见 [文档 / PDF / 图片 摄入](#-文档--pdf--图片-摄入)。[MinerU 在线服务](https://mineru.net/OpenSourceTools/Extractor) 与 [自建 MinerU](https://github.com/opendatalab/mineru) 也都支持。
-- 🕸️ **Obsidian 图谱视图** —— 在任意 Wiki 页上打开原生图谱；每个 `[[wiki-link]]` 是一个节点，每条反向链接是一条边。内建，零额外体积。
+- 🕸️ **Obsidian 图谱视图** —— 在任意 Wiki 页上打开原生图谱；每个 `[[wiki-link]]` 是一个节点，每条反向链接是一条边。内建，零额外体积。“渲染当前已配置的 LLM Wiki 图”命令打开的是同一个视图，但已按你的 Wiki 文件夹过滤，并按标签着色。
 
   [![生成出来的 Wiki 在 Obsidian 原生图谱视图里的样子——源页、实体页与概念页连成一张图](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

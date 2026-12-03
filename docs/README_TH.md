@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.32.0
+- latest: v1.33.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.31.0 (MINOR — streaming ingest, a remembered output ceiling, and a smaller bundle)
-- last-updated: 2026-11-17
+- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
+- last-updated: 2026-12-03
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -156,6 +156,7 @@ your-vault/
 | 🛠️ **ตรวจวิกิ** | `Cmd+P` / `Ctrl+P` → "ตรวจวิกิ" — ตรวจทั้งระบบ: หน้าซ้ำ ลิงก์ตาย หน้าว่าง หน้าที่ไม่มีใครลิงก์ถึง alias ที่ขาด และข้อขัดแย้ง |
 | ⚡ **ซ่อมทั้งหมดอัตโนมัติ** | ในหน้าต่าง lint — ซ่อมทั้งหมดในคลิกเดียวตามลำดับเหตุและผล พร้อมรายงานแยกแต่ละขั้น |
 | 📋 **สร้างดัชนีใหม่** | `Cmd+P` / `Ctrl+P` → "สร้างดัชนีใหม่" — สร้าง `wiki/index.md` ใหม่จากหน้าและ alias ที่มีอยู่ |
+| 🕸️ **แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้** | `Cmd+P` / `Ctrl+P` → "แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้" — เปิดกราฟของ Obsidian เองโดยกรองเหลือโฟลเดอร์วิกิของคุณ พร้อมกลุ่มสีหนึ่งกลุ่มต่อแท็กที่กำหนดค่าไว้ อีกทางหนึ่ง: 🖱️ ไอคอนหนังสือเปิดบนแถบด้านข้าง |
 | ⏹ **หยุด** | `Cmd+P` / `Ctrl+P` → "หยุดการนำเข้าปัจจุบัน" หรือกดแถบสถานะ — หยุดอย่างเรียบร้อยที่ขอบรอบถัดไป |
 | 📊 **ประวัติ** | `Cmd+P` / `Ctrl+P` → "ดูประวัติการทำงาน" — ดูย้อนหลังได้ทั้งการนำเข้า รายงาน lint และงานดูแลระบบ |
 
@@ -220,6 +221,7 @@ your-vault/
 - 📏 **งบคำตอบ 16,000 โทเคน** — ไปป์ไลน์บอกชัดเมื่องบหมด แทนที่จะหยุดเงียบ ๆ บริบทถูกจัดให้พอดีงบจำนวนหน้าก่อนประกอบขึ้น หน้า 20 หน้าจึงอยู่ในพรอมต์ตามแผน ไม่ใช่ตามบังเอิญ
 - 🔖 **การอ้างอิงในรูปแบบวิชาการ** — ทุกข้อความอ้างอิงถึงหน้าวิกิที่มา ตัวประกอบคำตอบขยายตามเนื้อหา และการล้างประวัติก็ล้างบันทึกด้วย
 - 🪟 **แผงด้านขวา** — Query Wiki เปิดในแผงด้านขวาเหมือนผู้ช่วยข้างเคียง ไม่ใช่หน้าต่างกลางจอ
+- 🕸️ **มุมมองกราฟที่ลงสีตามแท็ก** — คำสั่งเดียวเปิดกราฟของ Obsidian เองโดยกรองเหลือโฟลเดอร์วิกิของคุณ พร้อมกลุ่มสีหนึ่งกลุ่มต่อแท็กที่กำหนดค่าไว้ แต่ละแท็กได้โทนสีต่างกัน คำอธิบายสีจึงยังอ่านได้แม้มีเกินสิบแท็ก และสีที่คุณตั้งเองจะไม่ถูกทับ `index.md` และ `log.md` ถูกตัดออก เพราะขนาดของโหนดคือจำนวนลิงก์ ดัชนีที่ลิงก์ไปทุกหน้าจะทำให้กราฟกลายเป็นรูปดาวที่ไม่มีอะไรน่าดู
 
 **งานดูแลและซ่อม**
 
@@ -291,7 +293,7 @@ your-vault/
 ปลั๊กอินทำงานร่วมกับส่วนอื่นในชุด Obsidian ของคุณ เครื่องมือแต่ละตัวด้านล่างต่อเข้ากับกราฟ `[[wiki-link]]` โดยไม่ต้องแก้โค้ด
 
 - 📄 **[MinerU สำหรับหลายรูปแบบ](https://mineru.net/apiManage/docs)** — สิ่งที่เคยเป็นขั้นแยกบนบรรทัดคำสั่งหรือหน้าเว็บ ตอนนี้เป็นสวิตช์ในปลั๊กอิน ดู [เอกสาร PDF และรูปภาพ](#-เอกสาร-pdf-และรูปภาพ) [บริการออนไลน์ของ MinerU](https://mineru.net/OpenSourceTools/Extractor) และ[ติดตั้ง MinerU เอง](https://github.com/opendatalab/mineru) ก็รองรับด้วย
-- 🕸️ **กราฟวิวของ Obsidian** — เปิดกราฟปกติบนหน้าวิกิใดก็ได้ ทุก `[[wiki-link]]` กลายเป็นโหนด และทุก backlink เป็นเส้นเชื่อม มีในตัว ไม่เพิ่มขนาดแพ็กเกจ
+- 🕸️ **กราฟวิวของ Obsidian** — เปิดกราฟปกติบนหน้าวิกิใดก็ได้ ทุก `[[wiki-link]]` กลายเป็นโหนด และทุก backlink เป็นเส้นเชื่อม มีในตัว ไม่เพิ่มขนาดแพ็กเกจ คำสั่ง **แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้** เปิดมุมมองเดียวกันโดยกรองเหลือโฟลเดอร์วิกิของคุณแล้ว และลงสีตามแท็ก
 
   [![กราฟวิวของ Obsidian บนวิกิที่สร้างขึ้น — หน้าต้นทาง เอนทิตี และแนวคิดเป็นกราฟเดียวที่เชื่อมกัน](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 
