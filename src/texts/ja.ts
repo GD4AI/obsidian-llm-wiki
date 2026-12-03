@@ -696,6 +696,12 @@ export const JA_TEXTS = {
     ingestReportCreated: '作成',
     ingestReportUpdated: '更新',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: '設定済みの LLM Wiki グラフを描画',
+    graphFilterApplied: 'グラフを {folder} に絞り込みました。保管庫全体を表示するには、グラフ設定の「ファイルを検索」を空にしてください。',
+    graphTagGroupsApplied: "{count} 個のタグ色グループを追加しました。",
+    graphPluginUnavailable: 'グラフのコアプラグインが無効です。設定 → コアプラグイン で有効にしてください。',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'リンク切れ',
     lintMetricDuplicates: '重複ページ',

@@ -735,6 +735,12 @@ export const RU_TEXTS = {
     ingestReportCreated: 'Создано',
     ingestReportUpdated: 'Обновлено',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: 'Отобразить граф настроенной LLM Wiki',
+    graphFilterApplied: 'Граф отфильтрован по {folder}. Очистите «Поиск файлов» в настройках графа, чтобы увидеть всё хранилище.',
+    graphTagGroupsApplied: "Добавлено групп цвета по тегам: {count}.",
+    graphPluginUnavailable: 'Основной плагин «Граф» отключён. Включите его в Настройки → Основные плагины.',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'Битые ссылки',
     lintMetricDuplicates: 'Дубликаты',

@@ -759,6 +759,12 @@ export const PL_TEXTS = {
     ingestReportCreated: 'Utworzone',
     ingestReportUpdated: 'Zaktualizowane',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: 'Wyświetl skonfigurowany graf LLM Wiki',
+    graphFilterApplied: 'Graf przefiltrowany do {folder}. Wyczyść „Szukaj plików” w ustawieniach grafu, aby zobaczyć cały skarbiec.',
+    graphTagGroupsApplied: "Dodano grupy kolorów tagów: {count}.",
+    graphPluginUnavailable: 'Wbudowana wtyczka Graf jest wyłączona. Włącz ją w Ustawienia → Wbudowane wtyczki.',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'Martwe linki',
     lintMetricDuplicates: 'Duplikaty',

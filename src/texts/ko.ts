@@ -772,6 +772,12 @@ export const KO_TEXTS = {
     ingestReportCreated: '생성됨',
     ingestReportUpdated: '업데이트됨',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: '설정된 LLM Wiki 그래프 렌더링',
+    graphFilterApplied: '그래프를 {folder}(으)로 필터링했습니다. 보관소 전체를 보려면 그래프 설정의 파일 검색을 비우세요.',
+    graphTagGroupsApplied: "태그 색상 그룹 {count}개를 추가했습니다.",
+    graphPluginUnavailable: '그래프 코어 플러그인이 꺼져 있습니다. 설정 → 코어 플러그인에서 켜세요.',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: '끊긴 링크',
     lintMetricDuplicates: '중복 문서',

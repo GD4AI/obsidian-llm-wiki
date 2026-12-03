@@ -20,14 +20,15 @@ import { getText } from '../core/i18n';
 import { buildIngestStatusBarText, composeStatusBarUpdate } from '../core/status-bar';
 import { TEXTS } from '../texts';
 import { HistoryModal } from '../ui/history-modal';
+import { registerWikiGraph } from './graph-commands';
 import { LLMWikiSettingTab } from '../ui/settings';
 
 /** Minimal host interface — only what registerWikiCommands touches. */
 export interface CommandRegistryHost extends Plugin {
-  settings: {
-    language: string;
-    wikiFolder?: string;
-  };
+  // The whole settings object, not a narrowed view of it: the graph command reads
+  // the tag vocabulary from the same place the settings panel writes it, and a
+  // narrowed host would force a second, parallel definition of "the settings".
+  settings: import('../types').LLMWikiSettings;
   wikiEngine: import('../wiki/wiki-engine').WikiEngine;
   autoMaintainManager: AutoMaintainManager;
   ingestQueue: IngestQueue;
@@ -41,6 +42,23 @@ export interface CommandRegistryHost extends Plugin {
   lintWiki(trigger?: 'auto' | 'manual'): void;
   clearPdfCache(): Promise<void>;
   migrateApiKeyToSettings(): Promise<void>;
+}
+
+/**
+ * The three actions worth a permanent button.
+ *
+ * Ingest and Query were already here. The graph button earns its place because
+ * Obsidian's own graph icon opens the whole vault: narrowing it means opening
+ * the graph settings and typing a path filter by hand, which is the step this
+ * button removes.
+ */
+function registerRibbonIcons(
+  plugin: CommandRegistryHost,
+  t: Record<string, string>,
+): void {
+  plugin.addRibbonIcon('sticker', t.cmdIngestActiveFile, () => { plugin.ingestActiveFile(); });
+  plugin.addRibbonIcon('message-circle', t.cmdQueryWiki, () => { plugin.queryWiki(); });
+  registerWikiGraph(plugin, t.cmdOpenWikiGraph);
 }
 
 export function registerWikiCommands(plugin: CommandRegistryHost): void {
@@ -141,13 +159,7 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
     callback: () => { void plugin.migrateApiKeyToSettings(); },
   });
 
-  plugin.addRibbonIcon('sticker', t.cmdIngestActiveFile, () => {
-    plugin.ingestActiveFile();
-  });
-
-  plugin.addRibbonIcon('message-circle', t.cmdQueryWiki, () => {
-    plugin.queryWiki();
-  });
+  registerRibbonIcons(plugin, t);
 
   plugin.ingestStatusBar = plugin.addStatusBarItem();
   plugin.ingestStatusBar.addClass('llm-wiki-status-bar');

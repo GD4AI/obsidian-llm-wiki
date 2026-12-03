@@ -759,6 +759,12 @@ export const NL_TEXTS = {
     ingestReportCreated: 'Gemaakt',
     ingestReportUpdated: 'Bijgewerkt',
     // Report modals (Issue #1058 D1): plain labels for the metrics strip.
+    // Native graph view, filtered to the configured wiki folder.
+    cmdOpenWikiGraph: 'Geconfigureerde LLM Wiki-graaf weergeven',
+    graphFilterApplied: 'Graaf gefilterd op {folder}. Maak ‘Bestanden zoeken’ leeg in de graafinstellingen om de hele kluis te zien.',
+    graphTagGroupsApplied: "{count} tagkleurgroepen toegevoegd.",
+    graphPluginUnavailable: 'De kernplug-in Graaf is uitgeschakeld. Schakel hem in via Instellingen → Kernplug-ins.',
+
     // Report modal: overview cards, action groups, and the ingest failure block.
     lintMetricDeadLinks: 'Dode links',
     lintMetricDuplicates: 'Duplicaten',
