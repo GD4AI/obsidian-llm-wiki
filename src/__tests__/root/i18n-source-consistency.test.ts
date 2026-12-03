@@ -50,24 +50,31 @@ describe('#1067 — the Custom extraction ceiling the code enforces', () => {
   });
 });
 
-describe('#1067 — the German file is German', () => {
-  // `startupCheckDesc` carried 低级 — Chinese for "low-grade" — inside a
-  // German sentence.
+describe('#1067 — a locale file is written in its own script', () => {
+  // `startupCheckDesc` carried 低级 — Chinese for "low-grade" — inside a German
+  // sentence. The same string was carried into the Korean file, which the issue
+  // did not name: the defect is "a Han character in a language that has no use
+  // for one", so the guard covers every locale whose script is not Han.
   //
-  // The language names are exempt: a picker that offers "中文" and "日本語"
-  // names them in their own script, in every locale. English holds the same
-  // three values, so this is the language name rather than untranslated
-  // prose.
+  // Japanese is excluded because kanji are Japanese. Chinese is excluded because
+  // it is the source of the words. The three language-name values are exempt:
+  // a picker that offers 中文 and 日本語 names them in their own script in every
+  // locale, and English holds the same three values.
   const LANGUAGE_NAME_KEYS = ['languageZh', 'languageZhHant', 'languageJa'];
+  const NON_HAN: Array<keyof typeof TEXTS> = ['en', 'de', 'fr', 'es', 'pt', 'it', 'ru', 'nl', 'pl', 'th', 'ko'];
+  // Han characters only, not CJK punctuation. 「」 in Korean is a separate
+  // question about quoting that no rule here answers, and folding the two
+  // together would make this guard fail for a reason its name does not state.
+  const HAN = /[\u3400-\u4dbf\u4e00-\u9fff]/u;
 
-  it('holds no Chinese characters in any value', () => {
-    const texts = TEXTS.de as unknown as Record<string, string>;
+  it.each(NON_HAN)('locale "%s" holds no Han characters in any value', (locale) => {
+    const texts = TEXTS[locale] as unknown as Record<string, string>;
     const offenders = Object.entries(texts)
       .filter(([key, value]) =>
         typeof value === 'string'
         && !LANGUAGE_NAME_KEYS.includes(key)
-        && /[　-鿿＀-￯]/u.test(value));
-    expect(offenders, `de.ts holds Chinese characters in: ${offenders.map(([k]) => k).join(', ')}`).toEqual([]);
+        && HAN.test(value));
+    expect(offenders, `${locale}.ts holds Han characters in: ${offenders.map(([k]) => k).join(', ')}`).toEqual([]);
   });
 
   // Eighty German strings address the reader as "Sie" and two as "Du". One
@@ -130,5 +137,52 @@ describe('#1067 — a menu path that reaches the section the panel renders', () 
       texts.logHeaderSubtitle,
       `${locale} does not name the panel as "${title}" in logHeaderSubtitle`,
     ).toContain(title);
+  });
+});
+
+describe('#1067 — one word for the wiki’s condition (Thai)', () => {
+  // `lintAnalyzingLLM` and `wikiHealthStats` called the wiki's condition
+  // `สุขภาพ`, the word for a body's health, while `workflow3Desc` in the same file
+  // said `สภาพดี`. Two words for one idea makes the reader wonder whether the
+  // panel is talking about two different checks.
+  const KEYS = ['lintAnalyzingLLM', 'wikiHealthStats', 'workflow3Desc'] as const;
+
+  it('uses one word for the condition, not two', () => {
+    const texts = TEXTS.th as unknown as Record<string, string>;
+    const joined = KEYS.map((key) => texts[key]).join('\n');
+    const bodyMetaphor = joined.includes('สุขภาพ');
+    const condition = joined.includes('สภาพ');
+    expect(
+      bodyMetaphor && condition,
+      'th.ts says both สุขภาพ and สภาพ for the wiki’s condition',
+    ).toBe(false);
+  });
+});
+
+describe('#1067 — one name for one action (Thai)', () => {
+  // The setting called the action `ซ่อมอัตโนมัติอัจฉริยะ` and the two buttons that
+  // perform the same action called it something else. A reader who looks for one
+  // name in the other place does not find it.
+  const NAMES = ['autoSmartFixName', 'autoSmartFixNotice', 'lintModalFixAll', 'lintFixAllComplete'] as const;
+  const ACTION = 'ซ่อมทั้งหมด';
+
+  it.each(NAMES)('%s names the action the same way', (key) => {
+    const texts = TEXTS.th as unknown as Record<string, string>;
+    expect(texts[key], `th.ts ${key} does not say ${ACTION}`).toContain(ACTION);
+  });
+});
+
+describe('#1067 — one word for the granularity setting (Chinese)', () => {
+  // `提取颗粒度` is not a term; the setting is `粒度`. The name sat one string
+  // above a guidance line that repeated it, so the two agreed with each other
+  // and disagreed with the rest of the file.
+  it('does not use the non-term 颗粒度', () => {
+    const joined = values('zh').join('\n');
+    expect(joined.includes('颗粒度'), 'zh.ts uses 颗粒度').toBe(false);
+  });
+
+  it('names the setting with 粒度', () => {
+    const texts = TEXTS.zh as unknown as Record<string, string>;
+    expect(texts.extractionGranularityName).toContain('粒度');
   });
 });
