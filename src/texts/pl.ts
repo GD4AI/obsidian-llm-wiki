@@ -247,6 +247,9 @@ export const PL_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki — rozmowa o twojej wiki',
+    copyButtonCopy: 'Kopiuj',
+    copyButtonCopied: 'Skopiowano',
+    copyButtonFailed: 'Niepowodzenie',
     queryModalPlaceholder: 'Zadaj pytanie...',
     queryModalSendButton: 'Wyślij',
     queryModalStopButton: 'Zatrzymaj',

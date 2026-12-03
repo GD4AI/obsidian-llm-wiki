@@ -247,6 +247,9 @@ export const EN_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki - Conversational Query',
+    copyButtonCopy: 'Copy',
+    copyButtonCopied: 'Copied!',
+    copyButtonFailed: 'Failed',
     queryModalPlaceholder: 'Enter question...',
     queryModalSendButton: 'Send',
     queryModalStopButton: 'Stop',

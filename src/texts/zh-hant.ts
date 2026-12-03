@@ -233,6 +233,9 @@ export const ZH_HANT_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki - 對話式查詢',
+    copyButtonCopy: '複製',
+    copyButtonCopied: '已複製',
+    copyButtonFailed: '複製失敗',
     queryModalPlaceholder: '輸入問題...',
     queryModalSendButton: '傳送',
     queryModalStopButton: '停止',

@@ -234,6 +234,9 @@ export const JA_TEXTS = {
     numberRangeClamped: '値が範囲外です（1-500）、自動的に {} に設定されました',
     // Query Modal UI
     queryModalTitle: 'Query Wiki - 対話型問い合わせ',
+    copyButtonCopy: 'コピー',
+    copyButtonCopied: 'コピーしました',
+    copyButtonFailed: '失敗',
     queryModalPlaceholder: '質問を入力...',
     queryModalSendButton: '送信',
     queryModalStopButton: '停止',

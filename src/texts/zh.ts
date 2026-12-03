@@ -235,6 +235,9 @@ export const ZH_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki - 对话式查询',
+    copyButtonCopy: '复制',
+    copyButtonCopied: '已复制',
+    copyButtonFailed: '复制失败',
     queryModalPlaceholder: '输入问题...',
     queryModalSendButton: '发送',
     queryModalStopButton: '停止',

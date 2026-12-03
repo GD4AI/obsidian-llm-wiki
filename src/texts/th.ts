@@ -247,6 +247,9 @@ export const TH_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki — สนทนากับวิกิ',
+    copyButtonCopy: 'คัดลอก',
+    copyButtonCopied: 'คัดลอกแล้ว',
+    copyButtonFailed: 'ล้มเหลว',
     queryModalPlaceholder: 'พิมพ์คำถาม...',
     queryModalSendButton: 'ส่ง',
     queryModalStopButton: 'หยุด',

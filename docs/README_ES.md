@@ -238,7 +238,7 @@ Seis rutas de entrada, conmutables en cada ingesta:
 - 🛡️ **Filtro previo a la ingesta** — las notas vacías, en blanco o con solo frontmatter se rechazan antes de cualquier llamada al LLM; la deduplicación por hash de contenido detecta archivos idénticos en rutas distintas.
 - 🚦 **Filtro de candidatos de ingesta** — opcional (`skipMentionOnlyCandidates`, desactivado por defecto). Un candidato que solo se nombra dentro de un paréntesis, una enumeración o un elemento de lista corto se descarta antes de costar una generación y una llamada de deduplicación. Solo se aplica a idiomas con un perfil medido: un idioma sin perfil nunca se filtra en silencio, y las notas multilingües tampoco.
 - 🚧 **El enlace se queda como está al corregir los enlaces rotos** — Mostrar ajustes avanzados → **Crear páginas de stub para enlaces sin resolver** (activado por defecto). Si lo desactivas, un enlace roto sigue visible en cada informe de Lint hasta que una fuente real lo defina, en lugar de convertirse en una página de marcador vacía.
-- 🔁 **Interruptor del motor de puntuación anterior** — Mostrar ajustes avanzados → **Clasificador de consultas antiguo** ejecuta la ordenación lineal anterior, ajustada a mano, en lugar del motor de puntuación BM25F por defecto.
+- 🔁 **Interruptor del motor de puntuación anterior** — Mostrar ajustes avanzados → **Puntuador de consultas heredado** ejecuta la ordenación lineal anterior, ajustada a mano, en lugar del motor de puntuación BM25F por defecto.
 
 **Ocho ajustes que condicionan una ejecución**
 

@@ -247,6 +247,9 @@ export const NL_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: 'Query Wiki — gesprek over je wiki',
+    copyButtonCopy: 'Kopiëren',
+    copyButtonCopied: 'Gekopieerd',
+    copyButtonFailed: 'Mislukt',
     queryModalPlaceholder: 'Stel je vraag...',
     queryModalSendButton: 'Versturen',
     queryModalStopButton: 'Stoppen',

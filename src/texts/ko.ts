@@ -235,6 +235,9 @@ export const KO_TEXTS = {
 
     // Query Modal UI
     queryModalTitle: '위키 질의 - 대화형 질의',
+    copyButtonCopy: '복사',
+    copyButtonCopied: '복사됨',
+    copyButtonFailed: '실패',
     queryModalPlaceholder: '질문을 입력하세요...',
     queryModalSendButton: '전송',
     queryModalStopButton: '중지',

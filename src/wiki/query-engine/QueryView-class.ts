@@ -34,7 +34,7 @@ import { extractThinkingPanel } from './renderers/thinking-extract';
 import { resolveModelForTask } from '../../core/model-resolver';
 import { bindWikiLinkClicks } from './renderers/wiki-link-clicks';
 import { normalizeMathDelimiters } from './math-delimiters';
-import { renderHistoryMessage as buildHistoryMessage, addCopyButton } from './renderers/history-message';
+import { renderHistoryMessage as buildHistoryMessage, addCopyButton, type CopyButtonText } from './renderers/history-message';
 import { QueryViewValueSchema } from '../../llm-sdk/output-schemas';
 import {
   scrollToBottom,
@@ -1044,13 +1044,29 @@ export class QueryView extends ItemView {
       if (bodyDiv) {
         bodyDiv.setAttribute('data-raw-content', content);
         this.renderMarkdownContent(content, bodyDiv);
-        addCopyButton(messageDiv, bodyDiv);
+        addCopyButton(messageDiv, bodyDiv, this.copyButtonText());
       }
     }
   }
 
+  /**
+   * The copy button's labels in the interface language (#1066).
+   *
+   * Read here rather than in the renderer so the renderer stays free of settings,
+   * and read at call time so a language change reaches the next message without
+   * reopening the view.
+   */
+  private copyButtonText(): CopyButtonText {
+    const t = TEXTS[this.plugin.settings.language];
+    return {
+      copy: t.copyButtonCopy,
+      copied: t.copyButtonCopied,
+      failed: t.copyButtonFailed,
+    };
+  }
+
   private addCopyButton(messageWrapper: HTMLElement, bodyDiv: HTMLElement) {
-    addCopyButton(messageWrapper, bodyDiv);
+    addCopyButton(messageWrapper, bodyDiv, this.copyButtonText());
   }
 
   /**

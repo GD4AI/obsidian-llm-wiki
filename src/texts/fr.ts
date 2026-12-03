@@ -236,6 +236,9 @@ export const FR_TEXTS = {
     numberRangeClamped: 'Valeur hors plage (1-500), automatiquement réglée sur {}',
     // Query Modal UI
     queryModalTitle: 'Interroger le wiki — Requête conversationnelle',
+    copyButtonCopy: 'Copier',
+    copyButtonCopied: 'Copié',
+    copyButtonFailed: 'Échec',
     queryModalPlaceholder: 'Saisir votre question...',
     queryModalSendButton: 'Envoyer',
     queryModalStopButton: 'Arrêter',

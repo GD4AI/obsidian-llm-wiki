@@ -154,3 +154,44 @@ describe('production wiring — QueryView', () => {
     }
   });
 });
+
+describe('the Copy button takes its labels from the locale (#1066)', () => {
+  // The renderer accepts the three labels, but a caller that hands it English
+  // literals reinstates the defect with a passing unit test. Both rendering paths
+  // go through the shared renderer, so this checks the import's call sites and
+  // the labels they hand it.
+  const lines = src.split('\n');
+
+  it('passes a third argument wherever the imported renderer is called', () => {
+    // `this.addCopyButton(...)` is the private wrapper, and its own body is
+    // checked by this same rule — so only direct calls to the import are counted
+    // here. Counting the wrapper as well would require it to duplicate the labels
+    // at the call site, which is the arrangement that produced the defect.
+    const offenders = lines
+      .map((line, index) => ({ line, index: index + 1 }))
+      .filter(({ line }) => /(^|[^.\w])addCopyButton\(/.test(line))
+      // A declaration, not a call: the parameter list has no labels to count.
+      .filter(({ line }) => !/\b(private|function)\b/.test(line))
+      .filter(({ line }) => (line.match(/,/g) ?? []).length < 2)
+      .map(({ index }) => `QueryView-class.ts:${index}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it('hands it the three locale keys, not literals', () => {
+    for (const key of ['copyButtonCopy', 'copyButtonCopied', 'copyButtonFailed']) {
+      expect(src, `QueryView does not read ${key}`).toContain(key);
+    }
+    // The literal that made the button read `Copy` in every language. Banned by
+    // text rather than by shape, because the shape it was written in is an
+    // ordinary `setText`.
+    expect(src).not.toContain("setText('Copy')");
+  });
+
+  it('finds the call sites this rule claims to cover', () => {
+    // A filter that matches nothing passes every assertion above it. This asserts
+    // the rule is looking at real code, so a rename cannot leave the guard green
+    // over an empty set.
+    const direct = lines.filter((line) => /(^|[^.\w])addCopyButton\(/.test(line) && !/\b(private|function)\b/.test(line));
+    expect(direct.length).toBeGreaterThanOrEqual(2);
+  });
+});
