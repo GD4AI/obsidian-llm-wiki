@@ -82,7 +82,13 @@ export const EXPERIMENTAL_FLAGS = {
 			'Nobody asks for the drop-on-dissent behaviour. The outcome table already measured equal to it over 1,153 items across three runs.',
 	},
 	createStubsForUnresolvableLinks: {
-		expiry: '1.33.0',
+		// 2026-12-03 — expiry moved 1.33.0 → 1.34.0 by the v1.33.0 release, which reached the
+		// date without the report it waits on. Reason: no user reported stub pages as worse than
+		// dead links this cycle. The flag is an opt-out that undoes a default, so the evidence it
+		// needs points the other way from the other three, and deleting a visible way back in a
+		// MINOR release is what makes `legacyScorer` a MAJOR trigger. Written down here, in
+		// docs/EXPERIMENTAL-FLAGS.md and in the CHANGELOG.
+		expiry: '1.34.0',
 		issue: 75,
 		retiresWhen:
 			'Users report stub pages as worse than dead links. This flag undoes a default, so the evidence it waits on points the other way from the other three.',

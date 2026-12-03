@@ -12,8 +12,8 @@ One file, indexed. Read the row you need. Do not read this file top to bottom.
 
 | Need | Where |
 |---|---|
-| What is true **today** — released, open, blocked, and the next action | [Current state — 2026-11-17](#current-state--2026-11-17) |
-| The rule for choosing what to work on, and the ranked queue it produces | [Work lists — the ROI rule](#work-lists--the-roi-rule-tier-tables-archived) → [ROADMAP §"The v1.33.0 order"](./ROADMAP.md#the-v1330-order--2026-11-17-ranked-by-what-the-guardrail-proves) |
+| What is true **today** — released, open, blocked, and the next action | [Current state — 2026-12-03](#current-state--2026-12-03) |
+| The rule for choosing what to work on, and the ranked queue it produces | [Work lists — the ROI rule](#work-lists--the-roi-rule-tier-tables-archived) → [ROADMAP §"The v1.34.0 window"](./ROADMAP.md#the-v1340-window--opened-2026-12-03-carrying-what-v1330-did-not-finish) |
 | Rules that bind any change | [Process invariants](#process-invariants-non-negotiable) |
 | The decision list — one line per decision, with pointers | [Key design decisions](#key-design-decisions-canonical-references) |
 | Invariants that must never change | [Architectural invariants](#architectural-invariants-write-once) |
@@ -25,14 +25,14 @@ One file, indexed. Read the row you need. Do not read this file top to bottom.
 Both are kept in this file so there is one artifact to index and one place to search. Neither
 is current state.
 
-## Current state — 2026-11-17
+## Current state — 2026-12-03
 
-**Released:** v1.32.0 MINOR (2026-11-17) — [release](https://github.com/GD4AI/obsidian-llm-wiki/releases/tag/1.32.0), tag `1.32.0`; docs sweep PR #1057 merged (signals / README lists corrected). The open plan is [ROADMAP.md](./ROADMAP.md); shipped history is [CHANGELOG.md](./CHANGELOG.md); the rules those older sessions produced are in §"Lessons learned".
+**Released:** v1.33.0 MINOR (2026-12-03) — [release](https://github.com/GD4AI/obsidian-llm-wiki/releases/tag/1.33.0), tag `1.33.0`; Ruleset `16884813` restored (`bypass_actors: []`, `can_bypass: never`) after each admin squash merge. The open plan is [ROADMAP.md](./ROADMAP.md); shipped history is [CHANGELOG.md](./CHANGELOG.md); the rules those older sessions produced are in §"Lessons learned".
 
 | Track | Where it stands |
 |---|---|
-| **Open PR** | none — v1.32.0 is released; `main` at `38ea8541`; tag `1.32.0`; Ruleset `16884813` restored (`bypass_actors: []`) after the admin squash merge |
-| **v1.33.0 MINOR** | seven open: #1054 (**decision recorded:** source-page quote budget raised 2,000 → 3,000 in `feat/1054-mentions-budget`), #1058 (report modal UI — structure + semantics, D3 couples with #668), #787 (source-lemma guarantee opt-out, confirmed), #668 (settings tabs, shares tab paradigm with #1058's D3), #729 Phase 2 (ranked cap — **mechanism decided:** gate-zero prune + co-citation comparator), #664 (migration — **decided:** two-track, new writes capped + legacy lint action with preview), #891 (what "interrupted" means — blocked on AI SDK alignment) |
+| **Open PR** | none. The three dependabot PRs (#1072, #1073, #1074) merged on 2026-12-03 **before** the release branch, so the release was validated on the final dependency tree instead of needing a second Gate 1 cycle |
+| **v1.34.0 MINOR** | six open, all moved out of the v1.33.0 window when it closed on what was complete: #668 (settings tabs) with #1058's D3; #1058 D2 (D2-8 costs M, not L — the six `ingestStage*` labels already exist in all fourteen locales; D2-11 is moot because `FixReportModal` is deleted); #729 Phase 2 (completion is a 15/20 sign test, not code); #664 (waits on Phase 2's ordering); #891 (blocked on what "interrupted" means); #1083 (MinerU images — four links, traced to `mineru-converter.ts:94`) |
 | **Blocked on a decision** | #873 (MAJOR — page-type taxonomy, now also the home of #902's Option B), #915 (math: render-time vs generate-time) |
 | **Refactor track** | #926 net, #927 ratchet and all five #928 modules settled: three deleted, one wired (#955), two moved out of `src/` (#959) |
 | **Found while fixing #957** | #961 — the periodic-lint baseline resets on every settings save, so a monthly user who saves twice a month never reaches the gate |
@@ -348,6 +348,8 @@ The two-stage expansion computes a history weight of 0.3, uses it to choose whic
 - **GitHub blocks self-approve on own PR.** Platform hard restriction: `gh pr review <N> --approve` on your own PR fails with `GraphQL: Review Can not approve your own pull request`. **Corrected 2026-10-12: `--admin` alone is NOT enough.** `gh pr merge <N> --admin --squash --delete-branch` is refused with `At least 1 approving review is required by reviewers with write access` **because the ruleset's `bypass_actors` is `[]`** (`current_user_can_bypass: never`), and admin bypass needs a bypass actor to exist. The working sequence is: add a temporary bypass actor for the maintainer's user id, merge with `--admin`, then **restore `bypass_actors: []` and re-read the ruleset as the proof** (§"The ruleset restore can fail, and only the re-read catches it"). A `COMMENTED` review event (`gh pr review <N> --comment --body-file`) is what lands the audit trail, because `--approve` is impossible; document the procedural miss there and do NOT rebase or amend. (`feedback_pr_merge_workflow`, `feedback_pr_review_vs_comment`)
 - **Architect-level contributor PRs do NOT need `--admin`.** `@DocTpoint` PRs (and any future architect-level Write-role contributor) can be merged via standard `gh pr merge <N> --squash --delete-branch` once a **cross-account** `--approve` lands — the approver simply must not be the PR author, and `--admin` is only for the own-PR case above. Habitually adding `--admin` to every merge creates branch protection audit noise. **Confirmed 2026-10-12 on #818** (DocTpoint's own PR, approved by the maintainer, merged with plain `--squash`). (`feedback_architect_pr_merge_no_bypass`)
 - **The squash merge author is `Greener-Dalii`, and AGENTS.md asks for lowercase `green-dalii`.** GitHub sets the squash commit's author from the account display name, so the canonical-lowercase rule cannot be satisfied through `gh pr merge`. **316 of main's commits carry `Greener-Dalii` against 708 `green-dalii`** (2026-10-12). The rule binds locally-authored commits; treat the squash-merge casing as an accepted platform artifact or amend the rule — do not re-litigate it per merge.
+- **A rebased dependabot lockfile is not a lockfile (2026-12-03).** `gh pr update-branch --rebase` replays a lockfile-only patch against a base whose lockfile has moved, and the result parses as `ERR_PNPM_BROKEN_LOCKFILE: duplicated mapping key` — on #1073 the whole `packages:` block appeared twice, 236 duplicated keys. Do not patch the duplicate: take `origin/main`'s lockfile, apply the one version change, and let pnpm write it (`pnpm update <pkg>@<ver> --lockfile-only`), then restore the importer `specifier:` to the declared range so `--frozen-lockfile` agrees with `package.json`. Verify with `pnpm install --frozen-lockfile` **and** `scripts/check-lockfile-sync.mjs` — they check different halves.
+- **A maintainer push to a dependabot branch produces no `synchronize` run (2026-12-03).** Pushing the rebuilt lockfile left the required check unattached, so the merge needed the documented bypass route. Get the evidence with `gh workflow run pr-ci.yml --ref <branch>` and read the run by head sha; the merge then proceeds with `--admin` and the temporary bypass actor.
 
 ### GraphQL stale-read & reply language
 

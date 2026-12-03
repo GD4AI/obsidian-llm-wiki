@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.32.0
+- latest: v1.33.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.31.0 (MINOR — streaming ingest, a remembered output ceiling, and a smaller bundle)
-- last-updated: 2026-11-17
+- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
+- last-updated: 2026-12-03
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -156,6 +156,7 @@ Dat is alles. **Inlezen** en **Wiki bevragen** staan allebei in de linkerzijlint
 | 🛠️ **Wiki controleren** | `Cmd+P` / `Ctrl+P` → "Wiki controleren" — volledige controle: dubbelen, dode koppelingen, lege pagina's, verweesde pagina's, ontbrekende aliassen, tegenstrijdigheden. |
 | ⚡ **Alles slim herstellen** | In het lintvenster — herstelt in één klik in de juiste volgorde, met een rapport per fase. |
 | 📋 **Index opnieuw maken** | `Cmd+P` / `Ctrl+P` → "Index opnieuw maken" — bouwt `wiki/index.md` opnieuw met de huidige pagina's en aliassen. |
+| 🕸️ **Geconfigureerde LLM Wiki-graaf weergeven** | `Cmd+P` / `Ctrl+P` → "Geconfigureerde LLM Wiki-graaf weergeven" — opent Obsidians eigen graaf, gefilterd op je wikimap, met één kleurgroep per geconfigureerde tag. Ook: 🖱️ opengeslagen boek op de lint. |
 | ⏹ **Stoppen** | `Cmd+P` / `Ctrl+P` → "Inlezen stoppen" of klik op de statusbalk — stopt netjes aan het begin van de volgende ronde. |
 | 📊 **Geschiedenis** | `Cmd+P` / `Ctrl+P` → "Geschiedenis van handelingen" — doorzoekbaar overzicht van eerdere inleesrondes, lintrapporten en onderhoud. |
 
@@ -220,6 +221,7 @@ Zes routes, per inleesronde te kiezen:
 - 📏 **Antwoordbudget van 16.000 tokens** — de pijplijn zegt expliciet wanneer het budget op is, in plaats van stilzwijgend te stoppen. De context wordt vóór het samenstellen op een paginabudget gepast, zodat er volgens plan 20 pagina's in de prompt staan en niet bij geluk.
 - 🔖 **Citaten in academische vorm** — elke bewering verwijst naar de wikipagina's waar hij vandaan komt. De composer groeit mee met je inhoud, en geschiedenis wissen wist ook het verslag.
 - 🪟 **Zijpaneel rechts** — Query Wiki opent in een paneel rechts, zoals een copiloot, in plaats van in een venster midden op het scherm.
+- 🕸️ **Graafweergave met kleur per tag** — één opdracht opent Obsidians eigen graaf, gefilterd op je wikimap, met een kleurgroep per geconfigureerde tag. Elke tag krijgt een eigen tint, zodat de legenda leesbaar blijft voorbij tien tags, en een kleur die je zelf hebt gezet wordt nooit overschilderd. `index.md` en `log.md` blijven buiten beeld omdat de grootte van een knoop het aantal koppelingen is: een index die naar elke pagina wijst maakt de graaf tot een ster waar niets aan te zien is.
 
 **Onderhoud en herstel**
 
@@ -291,7 +293,7 @@ Deze sleutels in je eigen notities veranderen wat de inname doet. Ze zijn allema
 De plug-in werkt samen met de rest van je Obsidian-opstelling — elk programma hieronder sluit aan op de graaf van `[[wiki-link]]`s zonder dat je code hoeft aan te passen.
 
 - 📄 **[MinerU voor meerdere formaten](https://mineru.net/apiManage/docs)** — wat eerst een aparte stap op de opdrachtregel of in een scherm was, is nu een schakelaar in de plug-in; zie [Documenten, PDF en afbeeldingen inlezen](#-documenten-pdf-en-afbeeldingen-inlezen). De [online dienst van MinerU](https://mineru.net/OpenSourceTools/Extractor) en [MinerU zelf gehost](https://github.com/opendatalab/mineru) worden ook ondersteund.
-- 🕸️ **Grafiekweergave van Obsidian** — open de gewone grafiek op elke wikipagina; elke `[[wiki-link]]` wordt een knooppunt en elke koppeling terug een verbinding. Ingebouwd, zonder extra omvang.
+- 🕸️ **Grafiekweergave van Obsidian** — open de gewone grafiek op elke wikipagina; elke `[[wiki-link]]` wordt een knooppunt en elke koppeling terug een verbinding. Ingebouwd, zonder extra omvang. De opdracht **Geconfigureerde LLM Wiki-graaf weergeven** opent dezelfde weergave, al gefilterd op je wikimap en gekleurd per tag.
 
   [![De grafiekweergave van Obsidian op een gegenereerde wiki — bron-, entiteits- en conceptpagina's als één samenhangende graaf](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

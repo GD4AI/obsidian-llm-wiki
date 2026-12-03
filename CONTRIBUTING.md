@@ -54,7 +54,7 @@ The composite alias `pnpm gate:1` runs all seven in the correct order. Two of th
 
 ## Project Structure
 
-**This map is curated, not exhaustive.** `src/` holds 317 modules outside `src/__tests__/`. The entries below name the ones a new contributor needs before reading code; the rest are found by the import graph or by `pnpm arch-check`.
+**This map is curated, not exhaustive.** `src/` holds 324 modules outside `src/__tests__/`. The entries below name the ones a new contributor needs before reading code; the rest are found by the import graph or by `pnpm arch-check`.
 
 ```
 src/
@@ -269,11 +269,11 @@ src/
 │   ├── history-modal/  # 5 files (v1.24.0 split)
 │   │   ├── HistoryModal-class.ts
 │   │   └── renderers/  # pure-function modules (entry, ingest-details, fix-details, etc.)
-│   ├── modals/          # 9 files: MultiFileSuggestModal, FolderSuggest, etc.
+│   ├── modals/          # 11 files. `report-view.ts` is the shared skeleton (header, metrics strip, scrolling body, pinned footer) that `ingest-report-view.ts` and `lint-report-view.ts` fill with plain data; the three `*-class.ts` modals render it. The rest are suggest/confirm modals
 │   ├── tag-chip-input.ts
 │   └── schema-diff-modal.ts
 ├── texts/               # i18n (14 locales: EN canonical + ZH/ZH-Hant/JA/KO/DE/FR/ES/PT/IT/RU/NL/PL/TH)
-└── __tests__/           # Unit tests (vitest, 5,654 tests / 413 files)
+└── __tests__/           # Unit tests (vitest, 5,964 tests / 423 files)
 
 tools/                  # Dev-only toolchain — NOT shipped (no `bin`, no user-facing script)
 └── dev-instrument/ # UPSTREAM DEV-ONLY INSTRUMENT — engine contributors only

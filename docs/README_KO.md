@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.32.0
+- latest: v1.33.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.31.0 (MINOR — streaming ingest, a remembered output ceiling, and a smaller bundle)
-- last-updated: 2026-11-17
+- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
+- last-updated: 2026-12-03
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -156,6 +156,7 @@ your-vault/
 | 🛠️ **위키 린트** | `Cmd+P` / `Ctrl+P` → "위키 린트" — 전체 점검: 중복, 데드 링크, 빈 페이지, 고아 페이지, 별칭 누락, 모순. |
 | ⚡ **스마트 전체 수정** | 린트 모달 안에서 — 한 번의 클릭으로 수리 순서를 지킵니다. 단계별 보고서도 함께 남깁니다. |
 | 📋 **인덱스 재생성** | `Cmd+P` / `Ctrl+P` → "인덱스 재생성" — 현재 페이지와 별칭으로 `wiki/index.md`를 다시 만듭니다. |
+| 🕸️ **설정된 LLM Wiki 그래프 렌더링** | `Cmd+P` / `Ctrl+P` → "설정된 LLM Wiki 그래프 렌더링" — Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 설정된 태그마다 색상 그룹을 하나씩 적용합니다. 또: 🖱️ 리본의 펼친 책 아이콘. |
 | ⏹ **취소** | `Cmd+P` / `Ctrl+P` → "현재 수집 취소" 또는 상태 표시줄 클릭 — 다음 배치 경계에서 깔끔하게 멈춥니다. |
 | 📊 **수집 이력** | `Cmd+P` / `Ctrl+P` → "수집 이력 보기" — 지난 수집, 린트 보고서, 유지보수 실행을 검색할 수 있는 화면. |
 
@@ -220,6 +221,7 @@ your-vault/
 - 📏 **16,000 토큰 답변 예산** — 예산이 다 쓰이면 파이프라인이 조용히 멈추지 않고 분명히 알려 줍니다. 문맥은 조립 전에 페이지 예산에 맞춰지므로 20 페이지가 우연히 들어가는 것이 아니라 계획대로 프롬프트에 들어갑니다.
 - 🔖 **학술 형식 인용** — 모든 주장이 근거가 된 위키 페이지에 각주로 붙습니다. 작성창은 내용에 따라 늘어나고, 기록을 지우면 기록도 지워집니다.
 - 🪟 **오른쪽 도킹 사이드 패널** — 위키 질의는 가운데 모달이 아니라 Copilot 스타일의 우측 사이드바 리프에서 열립니다.
+- 🕸️ **태그로 색을 입힌 그래프 뷰** — 명령 하나로 Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 설정된 태그마다 색상 그룹을 적용합니다. 태그마다 색상이 달라서 열 개를 넘어도 범례를 읽을 수 있고, 직접 지정한 색은 다시 덮지 않습니다. `index.md`와 `log.md`는 제외합니다. 노드 크기가 링크 수이므로, 모든 페이지로 이어지는 인덱스가 있으면 그래프가 볼 것이 없는 별 모양이 되기 때문입니다.
 
 **유지보수와 수리**
 
@@ -292,7 +294,7 @@ your-vault/
 
 - 📄 **[MinerU 멀티 포맷 백엔드](https://mineru.net/apiManage/docs)** — 따로 돌리던 CLI/UI 단계가 이제 플러그인 안의 스위치 하나입니다. [문서 / PDF / 이미지 수집](#-문서--pdf--이미지-수집)을 보세요. [MinerU 온라인 서비스](https://mineru.net/OpenSourceTools/Extractor)와 [셀프 호스팅 MinerU](https://github.com/opendatalab/mineru)도 지원합니다.
 
-- 🕸️ **Obsidian Graph View** — 어느 위키 페이지에서든 네이티브 그래프를 엽니다. `[[wiki-link]]`마다 노드가 되고, 역방향 링크마다 엣지가 됩니다. 내장 기능이고 번들 크기는 늘지 않습니다.
+- 🕸️ **Obsidian Graph View** — 어느 위키 페이지에서든 네이티브 그래프를 엽니다. `[[wiki-link]]`마다 노드가 되고, 역방향 링크마다 엣지가 됩니다. 내장 기능이고 번들 크기는 늘지 않습니다. "설정된 LLM Wiki 그래프 렌더링" 명령은 같은 뷰를 위키 폴더로 한정하고 태그로 색을 입혀 열어 줍니다.
 
   [![생성된 위키에 Obsidian 네이티브 Graph View를 연 화면 — 소스, 엔티티, 컨셉 페이지가 하나의 연결된 그래프로 보입니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

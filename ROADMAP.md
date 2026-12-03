@@ -2,8 +2,8 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.32.0 MINOR (2026-11-17, 5,654 tests / 413 files). See [CHANGELOG.md §1.32.0](./CHANGELOG.md#1320---2026-11-17) for the canonical composition record. | **Updated:** 2026-11-17 — v1.32.0 released (tag `1.32.0` @ `38ea8541`; Release Notes + Discussion #1056; 5,654 tests / 413 files)
-**Next MINOR candidate:** **v1.33.0 MINOR**, opened 2026-11-17. Six items are open, each with its evidence in a thread rather than a preference. The order is the table under §"The v1.33.0 order" below. Deferred with a reason each: **#873** (MAJOR trigger 1, needs a migration design, so it is not in this window) and **#880's second half** (a new defect, needs its own issue, not a row).
+**Latest shipped:** v1.33.0 MINOR (2026-12-03, 5,964 tests / 423 files). See [CHANGELOG.md §1.33.0](./CHANGELOG.md#1330---2026-12-03) for the canonical composition record. | **Updated:** 2026-12-03 — v1.33.0 released (tag `1.33.0`; 5,964 tests / 423 files)
+**Next MINOR candidate:** **v1.34.0 MINOR**, opened 2026-12-03. Six items moved here from the v1.33.0 window when it closed: the window released on what was complete, not on what its order table ranked. The table under §"The v1.34.0 window" states each item's state. Still deferred with a reason each: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
 **Milestone move (2026-10-26).** `v1.29.0 MINOR`'s open items moved to the new `v1.30.0 MINOR`: #895 #886 #781 #729 #787 #822 #873 #880 #896 #677 #668 #664 #568. The `v1.28.x PATCH` line's five open items moved to the new `v1.29.x PATCH`: #792 #816 #825 #891 #882. A released milestone may not carry unstarted work, and both moves happen before the release so the milestone state matches what the tag contains.
@@ -29,7 +29,9 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ---
 
-## v1.32.0 MINOR and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+## v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+
+**v1.33.0 — the surface cycle.** The wiki opens in the native graph view, filtered to the wiki folder and coloured by tag (#1081); the query panel's send button moved into the field and the plugin gained one radius scale (#1080); the three report modals share one skeleton, and the ingest report was rebuilt on it (#1058 part 1); a source note may opt out of the lemma guarantee with `sourceLemma: false` (#787); the verbatim-evidence budget is 3,000 (#1054); Gemini's catalogue is read from the surface that answers it (#1062); the Copy button speaks the interface language and the README review's translation defects are fixed across six locales (#1066, #1067); and `cross-spawn` is pinned past GHSA-ghv9-86vm-4v8m. Composition: [CHANGELOG §1.33.0](./CHANGELOG.md#1330---2026-12-03).
 
 **v1.32.0 — the relation-quality cycle.** The cross-source projection stopped counting same-note pairs (#1017), a rebuild can project again (#1018), a widely cited target stopped counting as evidence (#1028), the Related list respects a page budget (#664's two halves), the runtime-only settings list stopped reaching disk (#1016), a source page stopped carrying `sources:` (#1038), the hub-density scanner reads the headings this plugin writes (#1034), a moved page leaves a record in the log (#677), and three languages joined the interface, the wiki output and the READMEs (#1048). Composition: [CHANGELOG §1.32.0](./CHANGELOG.md#1320---2026-11-17).
 
@@ -59,13 +61,13 @@ carries only the planning decisions.
 
 This is the first section to read after a compact. Each row is a decision, not a task.
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
-`v1.33.0 MINOR`; nothing here blocks a release.
+`v1.34.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (updated 2026-11-29).** Three windows are open, and every open issue is assigned to one of them.
+**Milestone map (updated 2026-12-03).** Two windows are open, and every open issue is assigned to one of them.
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.33.0` | New capabilities, and the hardening that protects them |
+| `v1.34.0` | The six rows above, plus the research items that are not yet work |
 | `Architecture refactor` | The refactor track only, one issue per layer, per #925 |
 | `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation |
 
@@ -92,21 +94,18 @@ The rule behind those moves: *a released milestone may not carry unstarted work*
 **Waiting on someone else, not on a decision:** **#891** — four AI SDK packages must ship one `provider-utils` copy, and 7.0.142 collapsed the duplicate, so what is left is an upstream version to wait for rather than work to do.
 **Shipped, and where that record lives:** [CHANGELOG.md](./CHANGELOG.md). A "resolved since this queue was written" list used to sit here. It was removed on 2026-10-12: it had been frozen at 2026-10-03, and a frozen resolve list reads as current state long after it stops being true. The per-version composition record is canonical in CHANGELOG, and a second copy here is a second place to be wrong.
 
-### The v1.33.0 order — 2026-11-18, ranked by what the guardrail proves
+### The v1.34.0 window — opened 2026-12-03, carrying what v1.33.0 did not finish
 
-The ROI rule is [MEMORY.md §"Work lists — the ROI rule"](./MEMORY.md#work-lists--the-roi-rule-tier-tables-archived): impact, certainty, effort. The property it cannot see, and the one that decides this order, is **does the item replace a proxy with the thing the proxy stands in for?** The v1.32.0 order's first four rows and its sixth shipped (#664's two halves, #1038, #1028's two steps, #910), so this list is rebuilt from what is open, not carried. Two decisions from the 2026-11-17 review sweep are locked into this ordering: **#1054** raised `SOURCE_PAGE_MENTIONS_MAX_CHARS` 2,000 → 3,000 (decided outright, no sweep — the sweep remains a measurement if 3,000 proves insufficient on longer notes), and **#729 Phase 2 + #664** took their mechanisms to a comment on the issues (gate-zero pre-filter + co-citation comparator; two-track F-migration via a new lint action with preview).
+v1.33.0 shipped rows 1, 2 and 6 of the order it inherited, plus the three defect fixes that order named: #1054 → #1063, #787 → #1075, #1058 D1 → #1078, #1062 → #1071, #1066 and #1067 → #1084. Two items the order did not rank also shipped, #1081's graph command and #1080's panel, and both came from the maintainer's own review rather than from this table. The remaining rows moved here with their evidence intact.
 
-| # | Item | Why here |
+| # | Item | State |
 |---|---|---|
-| **1** | **#1054** — the source page's quote budget fills before the note runs out of values | Decision recorded 2026-11-17: raised to 3,000 on `feat/1054-mentions-budget`; shipped 2026-11-29 as #1063. The 2,000 guess was 25 % of a 4.9 KB note's values not surviving through the quote channel; the 4,000-band sweep remains the natural next measurement if 3,000 is insufficient |
-| **2** | **#787** — source-document notes may skip the lemma guarantee | Shipped 2026-12-01 as #1075, and the design moved: a per-note frontmatter key `sourceLemma: false` rather than a setting. The problem is a property of one note, so a vault-wide switch could only choose between the dead link and the unwanted page. No `data.json` field, no migration, read-only |
-| **3** | **#668** — nine sections into three tabs + **#1058** report-modal tabs | Last of the settings-shape items, and the largest locale surface. D3 (report tabs) ships in the same window as #668 — shared tab paradigm, one idiom in styles.css |
-| **4** | **#729 Phase 2** — the ranked cap that truncates a Related list | Mechanism is decided (comments on 2026-11-17): gate-zero prune for unresolvable/unanswered entries + co-citation comparator (rarest citing count → candidate degree → path) ascending, one pool for kept and new |
-| **5** | **#664** — the migration half | Two-track is decided (comments on 2026-11-17): new writes capped at write time; legacy pages pruned only via a new lint action with preview + confirm (precedent: #1038) |
-| **6** | **#1058** — report modal UI overhaul (D1 + D2) | Maintainer-approved structure and semantic work for v1.33.0; created 2026-11-17; D3 couples with #668 (tab paradigm). D1/D2 content per the issue body: metrics strip, clickable page names, empty state, pinned action footer, buttons with ellipsis, icon + colour band, ingest failure summary block, `ungroundedQuotes` wired, sections sorted by decision order, `FixReportModal` per-phase icon. User-visible copy in all 14 locales |
-| **7** | **#891** — align the four AI SDK packages | Blocked on semantics, not versions: what "interrupted" means decides the error branch |
-
-**The window's defect fixes, not ranked.** **#1062** — Gemini's model list, which the plugin cannot fetch: the path, the response shape and the id filter are each wrong. **#1066** and **#1067** — the interface labels and the i18n source strings the README review found wrong. All three are enumerated defects with no design question, so each can land whenever the window has room; they are named here rather than ranked above, because ranking is the maintainer's call.
+| **1** | **#668** — nine sections into three tabs, with **#1058 D3** | Same window: one tab paradigm, one idiom in `styles.css`. `display()` is already an orchestrator and every section renderer takes its container, so the nine modules do not change. The one trap: render all three containers eagerly, because `statusRefresh` is set by the status section and cleared at the start of `display()` |
+| **2** | **#1058 D2** — naming the step a run failed in, and showing a stage | D1 shipped. **D2-8 costs M, not L**: `IngestReport` carries `success` and `errorMessage` and no stage, and one shared catch receives the error from a single `try` — but the six `ingestStage*` labels already exist in all fourteen locales, so the block needs no new string. **D2-11 is moot**: `FixReportModal` had no construction site and is deleted |
+| **3** | **#729 Phase 2** — the ranked cap that truncates a Related list | Mechanism decided 2026-11-17 (gate-zero prune + co-citation comparator). The completion condition is a 15/20 sign test at p = 0.041, not a code change |
+| **4** | **#664** — the migration half | Two-track decided 2026-11-17: new writes capped, legacy pages pruned only by a lint action with preview and confirm (#1038 precedent). It waits on row 3's ordering, because "which entries rank lowest" is that decision, and the shared-source rank was withdrawn by its own author for keeping dead names |
+| **5** | **#891** — align the four AI SDK packages | Blocked on semantics, not versions: what "interrupted" means decides the error branch. A single-package upgrade already reddened `main` once (`a526644a` → #947) |
+| **6** | **#1083** — MinerU's images never reach the vault | New 2026-12-03, from a user report with counts. Four links: the archive filter keeps only `full.md` (`mineru-converter.ts:94`), the result carries no assets, the markdown keeps `images/<hash>.jpg`, and discovery resolves each to `missing`. Needs a per-image ceiling, a cache decision, and a folder choice |
 
 **Closed on the way (v1.32.0):** #1034 (the density scanner read headings no page carries — an 8-minor-old silent section), #1025 (sections measured, neither implies the other), #91 (nested tags delivered by #569/#673, confirmed against `domain-axis.ts:147`), #822 (**declined as a parser**: `constants.ts:35`/`:43` fix the accepted formats and `pdf-converter.ts:155` sends the file as `mediaType: 'application/pdf'`; nothing here parses PDF, so an EPUB has no media type to ride, and the boundary is a conversion recipe in the docs).
 
