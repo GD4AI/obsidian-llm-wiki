@@ -63,6 +63,28 @@ describe('Gate 1 reaches a Dependabot commit (#974)', () => {
 		expect(sync).toMatch(/if: steps\.push\.outputs\.pushed == 'true'/);
 	});
 
+	it('triggers on a Dependabot push, not on the event GitHub now refuses', () => {
+		const sync = read('dependabot-lockfile.yml');
+
+		// 2026-12-02: a default Actions policy refuses `pull_request_target` in
+		// public repositories unless the repository allows it, and a refused run
+		// fails at startup with no job at all. Every run here was a startup failure
+		// from 2026-12-03 onward while the pull request itself stayed green.
+		expect(sync).not.toMatch(/^\s{2}pull_request_target:/m);
+		expect(sync).toMatch(/^ {2}push:\n {4}branches:\n {6}- 'dependabot\/\*\*'$/m);
+	});
+
+	it('reads the pushed branch and commit, which is all a push event carries', () => {
+		const sync = read('dependabot-lockfile.yml');
+
+		// The old trigger carried a pull request payload; a push carries only a
+		// ref and a sha. A leftover `github.event.pull_request.*` expression
+		// evaluates to an empty string here, and the steps would push nowhere.
+		expect(sync).not.toContain('github.event.pull_request');
+		expect(sync).toContain('HEAD:${{ github.ref_name }}');
+		expect(sync).toContain('sha="${{ github.sha }}"');
+	});
+
 	it('grants the sync job the action permission its dispatch needs', () => {
 		const sync = read('dependabot-lockfile.yml');
 
