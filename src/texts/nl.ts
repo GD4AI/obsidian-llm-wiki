@@ -19,6 +19,23 @@ export const NL_TEXTS = {
     heroWhatsNewDesc: 'Bekijk recente updates en verbeteringen',
     heroSupport: 'Trakteer op een koffie',
     heroSupportDesc: 'Steun de verdere ontwikkeling van deze plugin',
+    heroUsageGuide: 'Handleiding',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Inlezen',
+    heroIconQuery: 'Bevragen',
+    heroIconGraph: 'Graaf',
+    usageGuideIntro: 'Open het opdrachtenpalet met {{mod}}+P en typ {{filter}} om alle opdrachten te zien; drie ervan hebben ook een pictogram links.',
+    usageGuideIngestActiveDesc: 'Verwerkt de notitie die open staat.',
+    usageGuideIngestSourceDesc: 'Kiest één notitie of pdf, waar dan ook.',
+    usageGuideIngestFolderDesc: 'Verwerkt een hele map; notities die al zijn ingelezen worden overgeslagen.',
+    usageGuideIngestMultipleDesc: 'Kiest meerdere bestanden met de hand; elk kan apart worden geannuleerd.',
+    usageGuideQueryDesc: 'Stel je vraag in het rechterpaneel; het antwoord verwijst naar de gebruikte pagina’s.',
+    usageGuideGraphDesc: 'Toont de wiki in Obsidians eigen graafweergave, gekleurd per tag.',
+    usageGuideLintDesc: 'Vindt dode verwijzingen, dubbele en lege pagina’s en lost ze in één keer op.',
+    usageGuideFooter: 'Pagina’s komen in sources, entities en concepts onder {{folder}}. Je originele notities worden nooit gewijzigd.',
 
     // Features Section
     featuresTitle: 'Hoe het werkt',

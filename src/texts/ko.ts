@@ -19,6 +19,23 @@ export const KO_TEXTS = {
     heroWhatsNewDesc: '최근 업데이트와 개선 사항 보기',
     heroSupport: '커피 한 잔 사주기',
     heroSupportDesc: '이 플러그인의 지속적인 개발을 후원합니다',
+    heroUsageGuide: '사용법',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: '수집',
+    heroIconQuery: '질의',
+    heroIconGraph: '그래프',
+    usageGuideIntro: '{{mod}}+P 로 명령 팔레트를 열고 {{filter}}를 입력하면 모든 명령이 보입니다. 그중 세 개는 왼쪽 아이콘으로도 실행됩니다.',
+    usageGuideIngestActiveDesc: '열려 있는 노트를 처리합니다.',
+    usageGuideIngestSourceDesc: '아무 위치에서 노트나 PDF 하나를 고릅니다.',
+    usageGuideIngestFolderDesc: '폴더 전체를 한 번에 처리하고, 이미 수집한 노트는 건너뜁니다.',
+    usageGuideIngestMultipleDesc: '여러 파일을 직접 골라 처리하고, 하나씩 취소할 수 있습니다.',
+    usageGuideQueryDesc: '오른쪽 패널에서 질문하면 답변이 사용한 페이지로 연결됩니다.',
+    usageGuideGraphDesc: 'Obsidian 기본 Graph View 로 위키를 보여 주고 태그로 색칠합니다.',
+    usageGuideLintDesc: '끊긴 링크, 중복 페이지, 빈 페이지를 찾아 한 번에 고칩니다.',
+    usageGuideFooter: '페이지는 {{folder}} 아래 sources·entities·concepts 에 기록됩니다. 원본 노트는 수정되지 않습니다.',
 
     // Features Section
     featuresTitle: '작동 방식',

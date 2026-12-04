@@ -19,6 +19,23 @@ export const PT_TEXTS = {
     heroWhatsNewDesc: 'Ver as atualizações e melhorias recentes',
     heroSupport: 'Paga-me um café',
     heroSupportDesc: 'Apoie o desenvolvimento contínuo deste plugin',
+    heroUsageGuide: 'Guia de uso',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Ingerir',
+    heroIconQuery: 'Consultar',
+    heroIconGraph: 'Grafo',
+    usageGuideIntro: 'Abra a paleta com {{mod}}+P e escreva {{filter}} para ver todos os comandos; três deles também têm ícone à esquerda.',
+    usageGuideIngestActiveDesc: 'Processa a nota que está aberta.',
+    usageGuideIngestSourceDesc: 'Escolhe uma nota ou um PDF de qualquer local.',
+    usageGuideIngestFolderDesc: 'Processa uma pasta inteira; as notas já ingeridas são ignoradas.',
+    usageGuideIngestMultipleDesc: 'Escolhe vários ficheiros à mão; cada um pode ser cancelado individualmente.',
+    usageGuideQueryDesc: 'Pergunte no painel da direita; a resposta liga às páginas que usou.',
+    usageGuideGraphDesc: 'Mostra o wiki na vista de Grafo nativa do Obsidian, colorida por etiqueta.',
+    usageGuideLintDesc: 'Encontra ligações mortas, páginas duplicadas e páginas vazias, e corrige-as de uma vez.',
+    usageGuideFooter: 'As páginas ficam em sources, entities e concepts dentro de {{folder}}. As suas notas originais nunca são alteradas.',
 
     // Features Section
     featuresTitle: 'Como funciona',

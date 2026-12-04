@@ -19,6 +19,23 @@ export const EN_TEXTS = {
     heroWhatsNewDesc: 'See recent updates and improvements',
     heroSupport: 'Buy me a coffee',
     heroSupportDesc: 'Support the continued development of this plugin',
+    heroUsageGuide: 'Usage guide',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Ingest',
+    heroIconQuery: 'Query',
+    heroIconGraph: 'Graph',
+    usageGuideIntro: 'Press {{filter}} in the command palette ({{mod}}+P) to see every command; three of them also have a ribbon icon on the left.',
+    usageGuideIngestActiveDesc: 'Works on the note you have open.',
+    usageGuideIngestSourceDesc: 'Pick one note or PDF from anywhere.',
+    usageGuideIngestFolderDesc: 'Runs a whole folder at once; notes already ingested are skipped.',
+    usageGuideIngestMultipleDesc: 'Choose several files by hand, and cancel any of them individually.',
+    usageGuideQueryDesc: 'Ask in the right-hand panel; the answer links back to the pages it used.',
+    usageGuideGraphDesc: 'Shows your wiki in Obsidian own Graph View, coloured by tag.',
+    usageGuideLintDesc: 'Finds dead links, duplicate pages and empty pages, and fixes them in one pass.',
+    usageGuideFooter: 'Pages go into sources, entities and concepts under {{folder}}. Your original notes are never modified.',
 
     // Features Section
     featuresTitle: 'How It Works',

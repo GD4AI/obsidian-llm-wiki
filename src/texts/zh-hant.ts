@@ -19,6 +19,23 @@ export const ZH_HANT_TEXTS = {
     heroWhatsNewDesc: '查看最近的更新與改進',
     heroSupport: '請我喝杯咖啡',
     heroSupportDesc: '支持這個外掛的持續開發',
+    heroUsageGuide: '使用說明',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: '攝入',
+    heroIconQuery: '查詢',
+    heroIconGraph: '圖視圖',
+    usageGuideIntro: '按 {{mod}}+P 開啟命令面板，輸入 {{filter}} 即可看到全部命令；其中三條在左側側邊欄也有圖示。',
+    usageGuideIngestActiveDesc: '處理目前開啟的筆記。',
+    usageGuideIngestSourceDesc: '從任意位置選一條筆記或 PDF。',
+    usageGuideIngestFolderDesc: '整個資料夾批次處理，已攝入的跳過。',
+    usageGuideIngestMultipleDesc: '手動挑選若干檔案，可逐條取消。',
+    usageGuideQueryDesc: '在右側面板提問，答案帶連結指回頁面。',
+    usageGuideGraphDesc: '用 Obsidian 原生 Graph View 呈現 Wiki，按標籤著色。',
+    usageGuideLintDesc: '查死鏈、重複頁、空頁，可一鍵修復。',
+    usageGuideFooter: '頁面寫入 {{folder}} 下的 sources、entities、concepts；原筆記不會被修改。',
 
     // 功能部分
     featuresTitle: '使用方式',

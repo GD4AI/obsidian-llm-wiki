@@ -21,7 +21,8 @@ import { renderTestConnectionSection } from './settings-sections/test-connection
 import { renderWikiConfigSection } from './settings-sections/wiki-config-section';
 import { renderAutoMaintainSection } from './settings-sections/auto-maintain-section';
 import { renderAdvancedSettingsSection } from './settings-sections/advanced-settings-section';
-import { renderSettingsHero } from './settings-sections/settings-hero';
+import { commandModifier, renderSettingsHero } from './settings-sections/settings-hero';
+import { UsageGuideModal } from './modals/UsageGuideModal-class';
 import {
   applyActiveSettingsTab,
   createSettingsTabs,
@@ -720,6 +721,19 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     renderAdvancedSettingsSection(this, panels.advanced);
 
     containerEl.scrollTop = restoredScrollTop;
+  }
+
+  /**
+   * Open the usage guide (#668). The modal needs the app, the interface language,
+   * the plugin name and the configured wiki folder, and all four live here.
+   */
+  openUsageGuide(): void {
+    new UsageGuideModal(this.app, {
+      language: this.tempSettings.language,
+      pluginName: this.plugin.manifest.name,
+      wikiFolder: this.tempSettings.wikiFolder || 'wiki',
+      modifier: commandModifier(),
+    }).open();
   }
 
   /** Panel per tab key, so each renderer receives a named target. */

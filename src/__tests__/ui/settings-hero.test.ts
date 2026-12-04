@@ -51,6 +51,7 @@ function mount(locale: Locale = 'en', ribbonEntries: RibbonEntry[] = RIBBON) {
 	);
 	const container = dom.window.document.querySelector('div')! as HTMLElement;
 	const openExternal = vi.fn();
+	const openUsageGuide = vi.fn();
 	const host = {
 		getText: (key: keyof (typeof TEXTS)['en']) => TEXTS[locale][key],
 			plugin: {
@@ -58,9 +59,10 @@ function mount(locale: Locale = 'en', ribbonEntries: RibbonEntry[] = RIBBON) {
 			manifest: { name: 'Karpathy LLM Wiki' },
 			ribbonEntries,
 		},
+		openUsageGuide,
 	};
 	renderSettingsHero(host as never, container);
-	return { container, openExternal };
+	return { container, openExternal, openUsageGuide };
 }
 
 function buttonByText(container: HTMLElement, text: string): HTMLButtonElement {
@@ -85,7 +87,7 @@ describe('settings hero (#668) — what it shows', () => {
 		expect(container.querySelector('.llm-wiki-settings-hero-start')?.textContent).toBe(
 			TEXTS.en.heroStart,
 		);
-		expect(container.querySelectorAll('button')).toHaveLength(2);
+		expect(container.querySelectorAll('button')).toHaveLength(3);
 	});
 
 	it('carries no per-capability rows and no icons of its own', () => {
@@ -98,14 +100,25 @@ describe('settings hero (#668) — what it shows', () => {
 		expect(hero.querySelectorAll('svg')).toHaveLength(0);
 	});
 
-	it('draws the icons the ribbon actually registered, labelled with their titles', () => {
+	it('draws each ribbon icon followed by its short name, not a tooltip', () => {
 		const { container } = mount();
 		const icons = Array.from(
 			container.querySelectorAll<HTMLElement>('.llm-wiki-settings-hero-icon'),
 		);
 
 		expect(icons.map((i) => i.dataset.icon)).toEqual(RIBBON.map((r) => r.icon));
-		expect(icons.map((i) => i.getAttribute('aria-label'))).toEqual(RIBBON.map((r) => r.title));
+		expect(icons.map((i) => i.querySelector('.llm-wiki-settings-hero-icon-name')?.textContent))
+			.toEqual(['Ingest', 'Query', 'Graph']);
+		expect(icons.map((i) => i.getAttribute('title'))).toEqual([null, null, null]);
+	});
+
+	it('names each icon in the interface language', () => {
+		const { container } = mount('zh');
+		const names = Array.from(
+			container.querySelectorAll('.llm-wiki-settings-hero-icon-name'),
+		).map((n) => n.textContent);
+
+		expect(names).toEqual(['摄入', '查询', '图视图']);
 	});
 
 	it('follows the ribbon rather than a list of its own', () => {
@@ -118,7 +131,8 @@ describe('settings hero (#668) — what it shows', () => {
 		);
 
 		expect(icons.map((i) => i.dataset.icon)).toEqual(['star', 'sticker']);
-		expect(icons[0].getAttribute('title')).toBe('Something new');
+		expect(icons.map((i) => i.querySelector('.llm-wiki-settings-hero-icon-name')?.textContent))
+			.toEqual(['Ingest', 'Query']);
 		expect(icons, 'a registration with no icons renders no icon').toHaveLength(2);
 	});
 
@@ -185,6 +199,37 @@ describe('settings hero (#668) — what it shows', () => {
 });
 
 describe('settings hero (#668) — the anti-drift guards', () => {
+	it('keeps one short name per ribbon icon', () => {
+		// The pairing is by index, so a length mismatch would leave the fourth icon
+		// unlabelled instead of failing.
+		const hero = readFileSync(
+			join(process.cwd(), 'src/ui/settings-sections/settings-hero.ts'),
+			'utf-8',
+		);
+		const keys = hero.match(/RIBBON_SHORT_NAME_KEYS = \[([^\]]+)\]/)?.[1] ?? '';
+		expect(keys.split(',').filter((part) => part.trim().length > 0)).toHaveLength(RIBBON.length);
+	});
+
+	it('continues the hint paragraph with the what-to-do-first sentence', () => {
+		const { container } = mount();
+		const hint = container.querySelector('.llm-wiki-settings-hero-hint')!;
+
+		expect(hint.querySelector('.llm-wiki-settings-hero-start')?.textContent).toBe(
+			TEXTS.en.heroStart,
+		);
+	});
+
+	it('opens the usage guide from the hero', () => {
+		const { container, openUsageGuide } = mount();
+		const guide = Array.from(container.querySelectorAll('button')).find((b) =>
+			(b.textContent ?? '').includes(TEXTS.en.heroUsageGuide),
+		)!;
+
+		guide.click();
+
+		expect(openUsageGuide).toHaveBeenCalledTimes(1);
+	});
+
 	it('keeps both hint tokens present in all fourteen locales', () => {
 		// A translator who drops a token silently loses the palette filter or the
 		// modifier key, and the sentence still reads fine in their language.

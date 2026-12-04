@@ -49,6 +49,8 @@ export interface SettingsHeroHost {
 		manifest: { name: string };
 		ribbonEntries: readonly RibbonEntry[];
 	};
+	/** Opens the usage guide modal. Owned by the settings tab, which has the app. */
+	openUsageGuide(): void;
 }
 
 /**
@@ -69,13 +71,29 @@ export function commandModifier(): string {
 	return Platform?.isMacOS === true ? 'Cmd' : 'Ctrl';
 }
 
-/** Draw one ribbon icon inline, labelled with the title the sidebar shows. */
-function renderInlineIcon(parentEl: HTMLElement, entry: RibbonEntry): void {
-	const iconEl = parentEl.createSpan({ cls: 'llm-wiki-settings-hero-icon' });
-	iconEl.dataset.icon = entry.icon;
-	iconEl.setAttribute('aria-label', entry.title);
-	iconEl.setAttribute('title', entry.title);
-	setIcon(iconEl, entry.icon);
+/**
+ * Short names for the ribbon icons, in registration order. Paired with
+ * `ribbonEntries` by index, and a test checks the two lists have the same
+ * length — a fourth ribbon icon fails that test rather than silently arriving
+ * without a name.
+ */
+const RIBBON_SHORT_NAME_KEYS = ['heroIconIngest', 'heroIconQuery', 'heroIconGraph'] as const;
+
+/** Draw one ribbon icon inline, followed by its short name. */
+function renderInlineIcon(
+	parentEl: HTMLElement,
+	entry: RibbonEntry,
+	shortName: string | undefined,
+): void {
+	const wrap = parentEl.createSpan({ cls: 'llm-wiki-settings-hero-icon' });
+	wrap.dataset.icon = entry.icon;
+	// The visible name replaces a tooltip: what the icon means should not need a
+	// hover to discover.
+	const glyph = wrap.createSpan({ cls: 'llm-wiki-settings-hero-icon-glyph' });
+	setIcon(glyph, entry.icon);
+	if (shortName !== undefined) {
+		wrap.createSpan({ cls: 'llm-wiki-settings-hero-icon-name', text: shortName });
+	}
 }
 
 /**
@@ -86,13 +104,16 @@ function renderHint(
 	parentEl: HTMLElement,
 	template: string,
 	icons: readonly RibbonEntry[],
+	shortNames: readonly string[],
 	filter: string,
 	modifier: string,
 ): void {
 	const parts = template.split(/(\{\{icons\}\}|\{\{filter\}\}|\{\{mod\}\})/);
 	for (const part of parts) {
 		if (part === ICONS_TOKEN) {
-			for (const entry of icons) renderInlineIcon(parentEl, entry);
+			for (const [index, entry] of icons.entries()) {
+				renderInlineIcon(parentEl, entry, shortNames[index]);
+			}
 		} else if (part === FILTER_TOKEN) {
 			parentEl.createEl('code', { text: filter });
 		} else if (part === MODIFIER_TOKEN) {
@@ -140,13 +161,24 @@ export function renderSettingsHero(tab: SettingsHeroHost, parentEl: HTMLElement)
 		hint,
 		tab.getText('heroHint'),
 		tab.plugin.ribbonEntries,
+		RIBBON_SHORT_NAME_KEYS.map((key) => tab.getText(key)),
 		paletteFilterFor(tab.plugin.manifest.name),
 		commandModifier(),
 	);
-
-	hero.createDiv({ cls: 'llm-wiki-settings-hero-start', text: tab.getText('heroStart') });
+	// The "what to do first" sentence continues the same paragraph: it answers the
+	// same question, and a separate block made the hint look like two facts.
+	hint.createSpan({ cls: 'llm-wiki-settings-hero-start', text: tab.getText('heroStart') });
 
 	const actions = hero.createDiv({ cls: 'llm-wiki-settings-hero-actions' });
+	// Read the guide before the two exits: it is the only action that stays inside
+	// the plugin.
+	const guide = actions.createEl('button', { cls: 'llm-wiki-settings-hero-action' });
+	const guideIcon = guide.createSpan({ cls: 'llm-wiki-settings-hero-action-icon' });
+	setIcon(guideIcon, 'help-circle');
+	guide.createSpan({ cls: 'llm-wiki-settings-hero-action-label', text: tab.getText('heroUsageGuide') });
+	guide.addEventListener('click', () => {
+		tab.openUsageGuide();
+	});
 	renderAction(
 		actions,
 		'sparkles',

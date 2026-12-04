@@ -19,6 +19,23 @@ export const FR_TEXTS = {
     heroWhatsNewDesc: 'Voir les mises à jour et améliorations récentes',
     heroSupport: 'Offrez-moi un café',
     heroSupportDesc: 'Soutenir le développement continu de ce plugin',
+    heroUsageGuide: 'Guide d’utilisation',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Importer',
+    heroIconQuery: 'Interroger',
+    heroIconGraph: 'Graphe',
+    usageGuideIntro: 'Ouvrez la palette avec {{mod}}+P et saisissez {{filter}} pour voir toutes les commandes ; trois d’entre elles ont aussi une icône à gauche.',
+    usageGuideIngestActiveDesc: 'Traite la note ouverte.',
+    usageGuideIngestSourceDesc: 'Choisit une note ou un PDF, où qu’il soit.',
+    usageGuideIngestFolderDesc: 'Traite un dossier entier ; les notes déjà importées sont ignorées.',
+    usageGuideIngestMultipleDesc: 'Choisit plusieurs fichiers à la main ; chacun peut être annulé séparément.',
+    usageGuideQueryDesc: 'Posez la question dans le panneau de droite ; la réponse renvoie aux pages utilisées.',
+    usageGuideGraphDesc: 'Affiche le wiki dans la vue Graphe native d’Obsidian, colorée par tag.',
+    usageGuideLintDesc: 'Trouve les liens morts, les pages en double et les pages vides, puis les corrige en une passe.',
+    usageGuideFooter: 'Les pages vont dans sources, entities et concepts sous {{folder}}. Vos notes d’origine ne sont jamais modifiées.',
 
     // Features Section
     featuresTitle: 'Fonctionnement',

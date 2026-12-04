@@ -19,6 +19,23 @@ export const TH_TEXTS = {
     heroWhatsNewDesc: 'ดูการอัปเดตและปรับปรุงล่าสุด',
     heroSupport: 'เลี้ยงกาแฟ',
     heroSupportDesc: 'สนับสนุนการพัฒนาปลั๊กอินนี้อย่างต่อเนื่อง',
+    heroUsageGuide: 'วิธีใช้',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'นำเข้า',
+    heroIconQuery: 'ถามตอบ',
+    heroIconGraph: 'กราฟ',
+    usageGuideIntro: 'เปิดแผงคำสั่งด้วย {{mod}}+P แล้วพิมพ์ {{filter}} เพื่อดูคำสั่งทั้งหมด สามคำสั่งมีไอคอนทางซ้ายด้วย',
+    usageGuideIngestActiveDesc: 'ทำงานกับโน้ตที่เปิดอยู่',
+    usageGuideIngestSourceDesc: 'เลือกโน้ตหรือ PDF หนึ่งรายการจากที่ใดก็ได้',
+    usageGuideIngestFolderDesc: 'ประมวลผลทั้งโฟลเดอร์ โน้ตที่นำเข้าแล้วจะถูกข้าม',
+    usageGuideIngestMultipleDesc: 'เลือกหลายไฟล์ด้วยตัวเอง ยกเลิกแต่ละไฟล์ได้',
+    usageGuideQueryDesc: 'ถามในแผงด้านขวา คำตอบจะลิงก์กลับไปยังหน้าที่ใช้',
+    usageGuideGraphDesc: 'แสดงวิกิใน Graph View ดั้งเดิมของ Obsidian ระบายสีตามแท็ก',
+    usageGuideLintDesc: 'ค้นหาลิงก์เสีย หน้าซ้ำ และหน้าว่าง แล้วแก้ให้ในครั้งเดียว',
+    usageGuideFooter: 'หน้าเขียนลง sources, entities และ concepts ใต้ {{folder}} โน้ตต้นฉบับไม่ถูกแก้ไข',
 
     // Features Section
     featuresTitle: 'ขั้นตอนการทำงาน',

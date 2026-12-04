@@ -19,6 +19,23 @@ export const ZH_TEXTS = {
     heroWhatsNewDesc: '查看最近的更新与改进',
     heroSupport: '请我喝杯咖啡',
     heroSupportDesc: '支持这个插件的持续开发',
+    heroUsageGuide: '使用说明',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: '摄入',
+    heroIconQuery: '查询',
+    heroIconGraph: '图视图',
+    usageGuideIntro: '按 {{mod}}+P 打开命令面板，输入 {{filter}} 即可看到全部命令；其中三条在左侧侧边栏也有图标。',
+    usageGuideIngestActiveDesc: '处理当前打开的笔记。',
+    usageGuideIngestSourceDesc: '从任意位置选一条笔记或 PDF。',
+    usageGuideIngestFolderDesc: '整个文件夹批量处理，已摄入的跳过。',
+    usageGuideIngestMultipleDesc: '手动挑选若干文件，可逐条取消。',
+    usageGuideQueryDesc: '在右侧面板提问，答案带链接指回页面。',
+    usageGuideGraphDesc: '用 Obsidian 原生 Graph View 呈现 Wiki，按标签着色。',
+    usageGuideLintDesc: '查死链、重复页、空页，可一键修复。',
+    usageGuideFooter: '页面写入 {{folder}} 下的 sources、entities、concepts；原笔记不会被修改。',
 
     // 功能部分
     featuresTitle: '使用方式',
