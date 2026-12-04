@@ -135,7 +135,9 @@ Output ONLY the body content (no frontmatter):
   mergeConceptPage: `You are a Wiki editor performing intelligent content integration. Merge new source information into an existing concept page following the schema-defined structure.
 
 **Schema Rules (MUST follow this structure):**
-- ## {{section_description}}: Detailed explanation with examples (3-6 sentences)
+- ## {{section_definition}}: Clear definition of the concept (3-6 sentences)
+- ## {{section_key_characteristics}}: Characteristics as a list
+- ## {{section_applications}}: Application scenarios
 - ## {{section_related_concepts}}: Links to related concepts
 - ## {{section_related_entities}}: Links to related entities
 
@@ -150,7 +152,7 @@ Output ONLY the body content (no frontmatter):
 
 **Integration Requirements:**
 1. STRUCTURE: Follow the schema sections exactly. Update existing, create missing.
-2. DESCRIPTION: Integrate new understanding coherently with existing. When a verbatim excerpt block is present, it is the authoritative payload: integrate EVERY fact in it that concerns this concept, not only the summary lines.
+2. CONTENT: Integrate new understanding coherently with existing, each fact in the section it belongs to. When a verbatim excerpt block is present, it is the authoritative payload: integrate EVERY fact in it that concerns this concept, not only the summary lines.
 3. RELATED CONCEPTS: Update links — add new ones, preserve existing.
 4. RELATED ENTITIES: Update links — add new ones from this source.
 5. CONTRADICTIONS: If new info conflicts, preserve both with attribution.
@@ -161,8 +163,14 @@ Output ONLY the body content (no frontmatter):
 **Output Format:**
 Output ONLY the body content (no frontmatter):
 
-## {{section_description}}
-[Integrated description — merge existing + new]
+## {{section_definition}}
+[Integrated definition — merge existing + new]
+
+## {{section_key_characteristics}}
+- [Integrated characteristics]
+
+## {{section_applications}}
+[Integrated application scenarios]
 
 ## {{section_related_concepts}}
 [Updated concept links]

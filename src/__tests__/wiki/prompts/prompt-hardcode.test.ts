@@ -51,12 +51,33 @@ describe('Prompt templates — merge.ts section headers (#188)', () => {
     const tpl = MERGE_PROMPTS.mergeConceptPage;
     expect(tpl).toContain('{{section_related_entities}}');
     expect(tpl).toContain('{{section_related_concepts}}');
-    expect(tpl).toContain('{{section_description}}');
+    expect(tpl).toContain('{{section_definition}}');
+    // A concept page has no Description section. Asking for one lets the model
+    // drop Definition / Key Characteristics / Applications, guardBodyRewrite
+    // (#618) restores them below, and the page carries two skeletons.
+    expect(tpl).not.toContain('{{section_description}}');
     // #258: Concept pages never had a Basic Information block — keep it that way.
     expect(tpl).not.toContain('{{section_basic_information}}');
     // #244: Mentions in Source is now written programmatically.
     expect(tpl).not.toContain('{{section_mentions_in_source}}');
   });
+
+  // Each merge prompt asks for exactly the sections its generation prompt
+  // creates, in the same order, so the two cannot drift apart again.
+  const outputSections = (tpl: string): string[] => {
+    const body = tpl.slice(tpl.lastIndexOf('**Output Format:**'));
+    return [...body.matchAll(/^## \{\{(section_[a-z_]+)\}\}/gm)].map(m => m[1]);
+  };
+  for (const [merge, generate] of [
+    ['mergeEntityPage', 'generateEntityPage'],
+    ['mergeConceptPage', 'generateConceptPage'],
+  ] as const) {
+    it(`${merge} asks for exactly the sections ${generate} writes`, () => {
+      const generated = outputSections(GENERATION_PROMPTS[generate]);
+      expect(generated.length).toBeGreaterThan(0);
+      expect(outputSections(MERGE_PROMPTS[merge])).toEqual(generated);
+    });
+  }
 });
 
 // #258: entity page-creation prompts must not embed a "Basic Information"
