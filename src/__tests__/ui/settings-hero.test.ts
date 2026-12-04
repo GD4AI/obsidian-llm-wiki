@@ -208,6 +208,17 @@ describe('settings hero (#668) — the anti-drift guards', () => {
 		expect(keys.split(',').filter((part) => part.trim().length > 0)).toHaveLength(RIBBON.length);
 	});
 
+	it('lets the card show through the global row instead of a second surface', () => {
+		// Core paints `.setting-item` with the panel colour; the card is
+		// `--background-secondary`, so that fill read as a dark rectangle inside a
+		// lighter card. The row has to be transparent, not merely border-free.
+		const css = readFileSync(new URL('../../../styles.css', import.meta.url), 'utf-8');
+		const rule = /\.llm-wiki-settings-hero-global[^{]*\{([^}]*)\}/.exec(css);
+
+		expect(rule, 'no rule for the global slot').not.toBeNull();
+		expect(rule![1]).toMatch(/background:\s*transparent/);
+	});
+
 	it('offers a global slot between the hint and the actions', () => {
 		// The interface language is a whole-panel setting, so it belongs in the card
 		// rather than in a tab; the hero only provides the place for it.

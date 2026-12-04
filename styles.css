@@ -132,10 +132,18 @@
 
 /* Global settings inside the card (the interface language). The row is an
    Obsidian Setting, so the card neutralises the divider the panel-level rule
-   gives every setting item, and keeps the row tight. */
-.llm-wiki-settings-hero-global .setting-item {
+   gives every setting item, and keeps the row tight.
+
+   The background is forced transparent because core paints `.setting-item` with
+   the panel colour. The card is `--background-secondary`, so that fill reads as
+   a dark rectangle inside a lighter card — the row must show the card, not a
+   second surface. The doubled class raises specificity past a theme's own
+   `.setting-item` rule, which is the only way to do it without a force flag. */
+.llm-wiki-settings-hero-global .setting-item.setting-item {
   padding: 4px 0;
   border: none;
+  background: transparent;
+  box-shadow: none;
 }
 
 .llm-wiki-settings-hero-global .setting-item-name {
