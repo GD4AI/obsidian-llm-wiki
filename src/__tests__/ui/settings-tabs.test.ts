@@ -30,6 +30,9 @@ vi.mock('../../ui/settings-sections/language-section', () => ({
 	renderLanguageSection: (_tab: unknown, container: HTMLElement) => {
 		marker(container, 'language');
 	},
+	renderInterfaceLanguageRow: (_tab: unknown, container: HTMLElement) => {
+		marker(container, 'interface-language');
+	},
 }));
 vi.mock('../../ui/settings-sections/status-section', () => ({
 	renderStatusSection: (_tab: unknown, container: HTMLElement) => {
@@ -185,11 +188,14 @@ describe('#668 — three tabs over the nine sections', () => {
 		]);
 		expect(markersIn(panelFor(tab, 'wiki'))).toEqual(['language', 'wiki-config', 'auto-maintain']);
 		expect(markersIn(panelFor(tab, 'advanced'))).toEqual(['advanced-settings']);
+		// The interface-language row is rendered from the hero (#668), so it is in the
+		// call list but in no panel.
 		expect(h.calls.slice().sort()).toEqual(
 			[
 				'advanced',
 				'advanced-settings',
 				'auto-maintain',
+				'interface-language',
 				'language',
 				'model',
 				'provider',
@@ -239,6 +245,17 @@ describe('#668 — three tabs over the nine sections', () => {
 
 		expect(visibleTabs(tab)).toEqual(['wiki']);
 		expect(tabs(tab).map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+	});
+
+	it('renders the interface language in the hero card, not in a tab panel', () => {
+		const tab = createTab();
+
+		tab.display();
+
+		const hero = tab.containerEl.querySelector('.llm-wiki-settings-hero')!;
+		const slot = hero.querySelector('.llm-wiki-settings-hero-global')!;
+		expect(markersIn(slot as HTMLElement)).toEqual(['interface-language']);
+		expect(visibleTabs(tab), 'the language row must not take a panel').toEqual(['llm']);
 	});
 
 	it('puts the single Save action in the tab row, after the last tab', () => {

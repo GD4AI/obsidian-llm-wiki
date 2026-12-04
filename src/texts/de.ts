@@ -14,7 +14,6 @@ export const DE_TEXTS = {
     // this names a version.
     heroLead: 'Ihre Notizen werden zu einem Wiki: Personen, Ideen und Quellen darin bekommen eigene Seiten, die aufeinander verweisen. Stellen Sie eine Frage, und die Antwort nennt ihre Quellen.',
     heroHint: 'Beginnen Sie mit den drei Symbolen{{icons}} in der linken Leiste, oder geben Sie {{filter}} in der Befehlspalette ({{mod}}+P) ein.',
-    heroStart: 'Öffnen Sie eine Notiz, um sie aufzunehmen; fragen Sie das Wiki, wenn Sie etwas wissen wollen.',
     heroWhatsNew: 'Neues',
     heroWhatsNewDesc: 'Aktuelle Updates und Verbesserungen ansehen',
     heroSupport: 'Kaffee spendieren',

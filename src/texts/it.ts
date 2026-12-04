@@ -14,7 +14,6 @@ export const IT_TEXTS = {
     // this names a version.
     heroLead: 'Le tue note diventano un wiki: le persone, le idee e le fonti che citano hanno una pagina propria e si collegano tra loro. Fai una domanda e la risposta cita le fonti.',
     heroHint: 'Parti dalle tre icone{{icons}} della barra laterale sinistra, oppure digita {{filter}} nella tavolozza dei comandi ({{mod}}+P).',
-    heroStart: 'Apri una nota per iniziare l’acquisizione, poi chiedi al wiki ciò che ti serve.',
     heroWhatsNew: 'Novità',
     heroWhatsNewDesc: 'Vedi aggiornamenti e miglioramenti recenti',
     heroSupport: 'Offrimi un caffè',

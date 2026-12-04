@@ -130,12 +130,21 @@
   color: var(--text-muted);
 }
 
-/* The "what to do first" sentence continues the hint paragraph, on a new line
-   only when the text wraps there naturally. */
-.llm-wiki-settings-hero-start {
-  display: block;
-  margin-block-start: 3px;
-  color: var(--text-muted);
+/* Global settings inside the card (the interface language). The row is an
+   Obsidian Setting, so the card neutralises the divider the panel-level rule
+   gives every setting item, and keeps the row tight. */
+.llm-wiki-settings-hero-global .setting-item {
+  padding: 4px 0;
+  border: none;
+}
+
+.llm-wiki-settings-hero-global .setting-item-name {
+  font-size: var(--font-ui-smaller);
+}
+
+.llm-wiki-settings-hero-global .setting-item-description {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
 }
 
 /* The two things a reader has to act on: what to type, and which key. */

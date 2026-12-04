@@ -14,7 +14,6 @@ export const NL_TEXTS = {
     // this names a version.
     heroLead: 'Je notities worden een wiki: de personen, ideeën en bronnen die erin voorkomen krijgen een eigen pagina en verwijzen naar elkaar. Stel een vraag en het antwoord noemt zijn bronnen.',
     heroHint: 'Begin bij de drie pictogrammen{{icons}} in de linkerzijbalk, of typ {{filter}} in het opdrachtenpalet ({{mod}}+P).',
-    heroStart: 'Open een notitie om deze in te lezen en stel daarna je vraag aan het wiki.',
     heroWhatsNew: 'Nieuw',
     heroWhatsNewDesc: 'Bekijk recente updates en verbeteringen',
     heroSupport: 'Trakteer op een koffie',

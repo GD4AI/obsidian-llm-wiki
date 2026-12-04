@@ -44,10 +44,20 @@ function toUiLanguage(value: string): keyof typeof TEXTS {
   return keys.includes(value as keyof typeof TEXTS) ? (value as keyof typeof TEXTS) : 'en';
 }
 
-export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+/**
+ * The interface language row.
+ *
+ * Issue #668: this is a global setting — it changes the language of the whole
+ * panel, not of one tab — so it renders in the hero, above the hero's actions,
+ * rather than inside the Wiki tab. The output language for generated pages stays
+ * in the Wiki tab, because that one *is* about the wiki's content.
+ */
+export function renderInterfaceLanguageRow(
+  tab: LLMWikiSettingTab,
+  containerEl: HTMLElement,
+): void {
   const { tempSettings } = tab;
 
-  // 1. Language Settings: dropdown + Save button.
   new Setting(containerEl)
     .setName(tab.getText('languageTitle'))
     .setDesc(tab.getText('languageDesc'))
@@ -61,11 +71,16 @@ export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLE
         tab.display();
       });
     });
-  // Issue #668: the Save action moved to the tab bar, so it is reachable from
-  // every tab instead of only from the one that happens to hold this row. The
-  // flush-failure rule moved with it — see `saveFromTabBar` in settings.ts.
+}
 
-  // 2. Wiki Output Language: heading + dropdown + optional custom input.
+export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+  const { tempSettings } = tab;
+
+  // Issue #668: the interface-language row moved to the hero (it is global), and
+  // the Save action moved to the tab bar. What remains here is the output
+  // language for generated pages.
+
+  // 1. Wiki Output Language: heading + dropdown + optional custom input.
   new Setting(containerEl).setName(tab.getText('wikiLanguageName')).setHeading();
 
   new Setting(containerEl)

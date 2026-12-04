@@ -14,7 +14,6 @@ export const KO_TEXTS = {
     // this names a version.
     heroLead: '노트가 언급된 인물·아이디어·출처를 각각의 페이지로 가진 위키가 됩니다. 페이지는 서로 연결되고, 질문에는 출처와 함께 답합니다.',
     heroHint: '왼쪽 아이콘 3개{{icons}}에서 시작하거나, 명령 팔레트({{mod}}+P)에서 {{filter}}를 입력해 명령을 필터링합니다.',
-    heroStart: '노트를 열면 수집이 시작됩니다. 질문은 위키에 그대로 물어보세요.',
     heroWhatsNew: '새 소식',
     heroWhatsNewDesc: '최근 업데이트와 개선 사항 보기',
     heroSupport: '커피 한 잔 사주기',

@@ -30,7 +30,6 @@ const LOCALES = Object.keys(TEXTS) as Locale[];
 const HERO_KEYS = [
 	'heroLead',
 	'heroHint',
-	'heroStart',
 	'heroWhatsNew',
 	'heroWhatsNewDesc',
 	'heroSupport',
@@ -84,9 +83,8 @@ describe('settings hero (#668) — what it shows', () => {
 			TEXTS.en.heroLead,
 		);
 		expect(container.querySelectorAll('.llm-wiki-settings-hero-hint')).toHaveLength(1);
-		expect(container.querySelector('.llm-wiki-settings-hero-start')?.textContent).toBe(
-			TEXTS.en.heroStart,
-		);
+		expect(container.querySelector('.llm-wiki-settings-hero-global')).not.toBeNull();
+		expect(container.querySelector('.llm-wiki-settings-hero-start')).toBeNull();
 		expect(container.querySelectorAll('button')).toHaveLength(3);
 	});
 
@@ -210,12 +208,18 @@ describe('settings hero (#668) — the anti-drift guards', () => {
 		expect(keys.split(',').filter((part) => part.trim().length > 0)).toHaveLength(RIBBON.length);
 	});
 
-	it('continues the hint paragraph with the what-to-do-first sentence', () => {
+	it('offers a global slot between the hint and the actions', () => {
+		// The interface language is a whole-panel setting, so it belongs in the card
+		// rather than in a tab; the hero only provides the place for it.
 		const { container } = mount();
-		const hint = container.querySelector('.llm-wiki-settings-hero-hint')!;
+		const hero = container.querySelector('.llm-wiki-settings-hero')!;
+		const order = Array.from(hero.children).map((el) => el.className);
 
-		expect(hint.querySelector('.llm-wiki-settings-hero-start')?.textContent).toBe(
-			TEXTS.en.heroStart,
+		expect(order.indexOf('llm-wiki-settings-hero-hint')).toBeLessThan(
+			order.indexOf('llm-wiki-settings-hero-global'),
+		);
+		expect(order.indexOf('llm-wiki-settings-hero-global')).toBeLessThan(
+			order.indexOf('llm-wiki-settings-hero-actions'),
 		);
 	});
 

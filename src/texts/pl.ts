@@ -14,7 +14,6 @@ export const PL_TEXTS = {
     // this names a version.
     heroLead: 'Twoje notatki stają się wiki: osoby, idee i źródła, o których mówią, dostają własne strony i łączą się ze sobą. Zadaj pytanie, a odpowiedź wskaże źródła.',
     heroHint: 'Zacznij od trzech ikon{{icons}} na lewym pasku lub wpisz {{filter}} w palecie poleceń ({{mod}}+P).',
-    heroStart: 'Otwórz notatkę, aby rozpocząć wczytywanie, a potem zapytaj wiki o cokolwiek.',
     heroWhatsNew: 'Nowości',
     heroWhatsNewDesc: 'Zobacz najnowsze aktualizacje i usprawnienia',
     heroSupport: 'Postaw mi kawę',

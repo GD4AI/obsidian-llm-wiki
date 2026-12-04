@@ -145,8 +145,12 @@ function renderAction(
 	});
 }
 
-/** Render the hero into `parentEl`. */
-export function renderSettingsHero(tab: SettingsHeroHost, parentEl: HTMLElement): void {
+/**
+ * Render the hero into `parentEl`, and return the slot for global settings — the
+ * caller fills it between the hint and the actions, because those rows are
+ * Obsidian `Setting`s and this module does not import the settings tab.
+ */
+export function renderSettingsHero(tab: SettingsHeroHost, parentEl: HTMLElement): HTMLElement {
 	const openExternal = (url: string): void => {
 		tab.plugin.openExternal(url);
 	};
@@ -165,9 +169,9 @@ export function renderSettingsHero(tab: SettingsHeroHost, parentEl: HTMLElement)
 		paletteFilterFor(tab.plugin.manifest.name),
 		commandModifier(),
 	);
-	// The "what to do first" sentence continues the same paragraph: it answers the
-	// same question, and a separate block made the hint look like two facts.
-	hint.createSpan({ cls: 'llm-wiki-settings-hero-start', text: tab.getText('heroStart') });
+	// Global settings live in the card, above the actions: the interface language
+	// changes the whole panel, so it does not belong to any one tab.
+	const globalSlot = hero.createDiv({ cls: 'llm-wiki-settings-hero-global' });
 
 	const actions = hero.createDiv({ cls: 'llm-wiki-settings-hero-actions' });
 	// Read the guide before the two exits: it is the only action that stays inside
@@ -195,4 +199,6 @@ export function renderSettingsHero(tab: SettingsHeroHost, parentEl: HTMLElement)
 		HERO_SUPPORT_URL,
 		openExternal,
 	);
+
+	return globalSlot;
 }

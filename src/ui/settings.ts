@@ -12,7 +12,10 @@ import {
   shouldRenderModelDropdown,
   type ModelFieldKey,
 } from './settings-per-task-helpers';
-import { renderLanguageSection } from './settings-sections/language-section';
+import {
+  renderInterfaceLanguageRow,
+  renderLanguageSection,
+} from './settings-sections/language-section';
 import { renderStatusSection } from './settings-sections/status-section';
 import { renderProviderSection } from './settings-sections/provider-section';
 import { renderModelSection } from './settings-sections/model-section';
@@ -684,7 +687,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     if (this.tempSettings.provider === 'openai-codex') applyCodexModelPolicy(this.tempSettings);
 
     const header = containerEl.createDiv({ cls: 'llm-wiki-settings-header' });
-    renderSettingsHero(this, header);
+    const globalSlot = renderSettingsHero(this, header);
+    // The interface language is global, so it sits in the card and not in a tab.
+    renderInterfaceLanguageRow(this, globalSlot);
     const { entries: tabs, bar } = createSettingsTabs(
       header,
       containerEl,

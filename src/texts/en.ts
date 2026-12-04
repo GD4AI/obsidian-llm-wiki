@@ -14,7 +14,6 @@ export const EN_TEXTS = {
     // this names a version.
     heroLead: 'Your notes become a wiki of the people, ideas and sources they mention — linked to each other, and able to answer your questions with citations.',
     heroHint: 'Start from the three icons in the left ribbon {{icons}}, or type {{filter}} in the command palette ({{mod}}+P).',
-    heroStart: 'Open a note to start ingesting, then ask the wiki a question.',
     heroWhatsNew: "What's new",
     heroWhatsNewDesc: 'See recent updates and improvements',
     heroSupport: 'Buy me a coffee',

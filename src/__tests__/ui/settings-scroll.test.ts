@@ -4,7 +4,10 @@ import { installObsidianDomHelpers } from '../__support__/dom-helpers';
 import { DEFAULT_SETTINGS } from '../../types';
 import { LLMWikiSettingTab } from '../../ui/settings';
 
-vi.mock('../../ui/settings-sections/language-section', () => ({ renderLanguageSection: vi.fn() }));
+vi.mock('../../ui/settings-sections/language-section', () => ({
+  renderLanguageSection: vi.fn(),
+  renderInterfaceLanguageRow: vi.fn(),
+}));
 vi.mock('../../ui/settings-sections/status-section', () => ({ renderStatusSection: vi.fn() }));
 vi.mock('../../ui/settings-sections/provider-section', () => ({ renderProviderSection: vi.fn() }));
 vi.mock('../../ui/settings-sections/model-section', () => ({ renderModelSection: vi.fn() }));

@@ -14,7 +14,6 @@ export const ES_TEXTS = {
     // this names a version.
     heroLead: 'Tus notas se convierten en un wiki: las personas, ideas y fuentes que mencionan tienen su página propia y se enlazan entre sí. Pregunta y la respuesta cita sus fuentes.',
     heroHint: 'Empieza por los tres iconos{{icons}} de la barra lateral izquierda, o escribe {{filter}} en la paleta de comandos ({{mod}}+P).',
-    heroStart: 'Abre una nota para empezar a ingerirla y pregunta al wiki lo que necesites.',
     heroWhatsNew: 'Novedades',
     heroWhatsNewDesc: 'Ver las actualizaciones y mejoras recientes',
     heroSupport: 'Invítame a un café',
