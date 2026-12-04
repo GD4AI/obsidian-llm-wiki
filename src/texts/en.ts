@@ -10,6 +10,16 @@ export const EN_TEXTS = {
     settingsTabWiki: 'Wiki Settings',
     settingsTabAdvanced: 'Advanced settings',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Your notes become a wiki of the people, ideas and sources they mention — linked to each other, and able to answer your questions with citations.',
+    heroHint: 'Start from the three icons in the left ribbon {{icons}}, or type {{filter}} in the command palette ({{mod}}+P).',
+    heroStart: 'Open a note to start ingesting, then ask the wiki a question.',
+    heroWhatsNew: "What's new",
+    heroWhatsNewDesc: 'See recent updates and improvements',
+    heroSupport: 'Buy me a coffee',
+    heroSupportDesc: 'Support the continued development of this plugin',
+
     // Features Section
     featuresTitle: 'How It Works',
     workflow1Title: '1. Ingest',

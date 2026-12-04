@@ -10,6 +10,16 @@ export const ES_TEXTS = {
     settingsTabWiki: 'Ajustes del wiki',
     settingsTabAdvanced: 'Ajustes avanzados',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Tus notas se convierten en un wiki: las personas, ideas y fuentes que mencionan tienen su página propia y se enlazan entre sí. Pregunta y la respuesta cita sus fuentes.',
+    heroHint: 'Empieza por los tres iconos{{icons}} de la barra lateral izquierda, o escribe {{filter}} en la paleta de comandos ({{mod}}+P).',
+    heroStart: 'Abre una nota para empezar a ingerirla y pregunta al wiki lo que necesites.',
+    heroWhatsNew: 'Novedades',
+    heroWhatsNewDesc: 'Ver las actualizaciones y mejoras recientes',
+    heroSupport: 'Invítame a un café',
+    heroSupportDesc: 'Apoya el desarrollo continuo de este plugin',
+
     // Features Section
     featuresTitle: 'Cómo funciona',
     workflow1Title: '1. Ingestión',

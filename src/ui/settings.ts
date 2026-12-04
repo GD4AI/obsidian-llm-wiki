@@ -21,6 +21,7 @@ import { renderTestConnectionSection } from './settings-sections/test-connection
 import { renderWikiConfigSection } from './settings-sections/wiki-config-section';
 import { renderAutoMaintainSection } from './settings-sections/auto-maintain-section';
 import { renderAdvancedSettingsSection } from './settings-sections/advanced-settings-section';
+import { renderSettingsHero } from './settings-sections/settings-hero';
 import {
   applyActiveSettingsTab,
   createSettingsTabs,
@@ -681,7 +682,10 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     containerEl.empty();
     if (this.tempSettings.provider === 'openai-codex') applyCodexModelPolicy(this.tempSettings);
 
+    const header = containerEl.createDiv({ cls: 'llm-wiki-settings-header' });
+    renderSettingsHero(this, header);
     const tabs = createSettingsTabs(
+      header,
       containerEl,
       {
         llm: this.getText('settingsTabLlm'),

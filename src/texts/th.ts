@@ -10,6 +10,16 @@ export const TH_TEXTS = {
     settingsTabWiki: 'การตั้งค่า Wiki',
     settingsTabAdvanced: 'การตั้งค่าขั้นสูง',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'โน้ตของคุณกลายเป็นวิกิ: บุคคล แนวคิด และแหล่งอ้างอิงที่กล่าวถึงมีหน้าของตัวเองและเชื่อมโยงกัน ถามคำถามแล้วคำตอบจะอ้างอิงแหล่งที่มา',
+    heroHint: 'เริ่มจากไอคอนทั้งสาม{{icons}}ทางแถบด้านซ้าย หรือพิมพ์ {{filter}} ในแผงคำสั่ง ({{mod}}+P)',
+    heroStart: 'เปิดโน้ตเพื่อเริ่มนำเข้า แล้วถามวิกิได้ตามต้องการ',
+    heroWhatsNew: 'มีอะไรใหม่',
+    heroWhatsNewDesc: 'ดูการอัปเดตและปรับปรุงล่าสุด',
+    heroSupport: 'เลี้ยงกาแฟ',
+    heroSupportDesc: 'สนับสนุนการพัฒนาปลั๊กอินนี้อย่างต่อเนื่อง',
+
     // Features Section
     featuresTitle: 'ขั้นตอนการทำงาน',
     workflow1Title: '1. นำเข้า',

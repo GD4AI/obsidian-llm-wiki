@@ -97,7 +97,11 @@ function createTab(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): LLMWikiSet
 	// set by field initializers, and `Object.create` would skip them.
 	const tab = new LLMWikiSettingTab(
 		{} as ConstructorParameters<typeof LLMWikiSettingTab>[0],
-		{ settings } as ConstructorParameters<typeof LLMWikiSettingTab>[1],
+		// The hero renders the plugin name from the manifest, so the double must
+		// carry one — the real plugin always does.
+		{ settings, manifest: { name: 'Karpathy LLM Wiki' }, ribbonEntries: [] } as unknown as ConstructorParameters<
+			typeof LLMWikiSettingTab
+		>[1],
 	);
 	tab.tempSettings = settings;
 	tab.containerEl = dom.window.document.createElement('div');

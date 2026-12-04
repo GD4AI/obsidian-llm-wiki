@@ -14,6 +14,16 @@ export const RU_TEXTS = {
     settingsTabWiki: 'Настройки вики',
     settingsTabAdvanced: 'Расширенные настройки',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Ваши заметки становятся вики: люди, идеи и источники получают отдельные страницы и ссылаются друг на друга. Задайте вопрос — ответ укажет источники.',
+    heroHint: 'Начните с трёх значков{{icons}} на левой панели или введите {{filter}} в палитре команд ({{mod}}+P).',
+    heroStart: 'Откройте заметку, чтобы начать импорт, а затем задайте вики свой вопрос.',
+    heroWhatsNew: 'Что нового',
+    heroWhatsNewDesc: 'Посмотреть последние обновления и улучшения',
+    heroSupport: 'Угостить кофе',
+    heroSupportDesc: 'Поддержать дальнейшую разработку плагина',
+
     // Раздел возможностей
     featuresTitle: 'Как это работает',
     workflow1Title: '1. Импорт',

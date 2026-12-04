@@ -61,9 +61,117 @@
   cursor: pointer;
 }
 
-/* Issue #668 — three tabs over the nine settings sections.
-   The bar wraps because German and Russian labels are long, and the plugin
-   supports fourteen languages. No fixed width: a tab sizes to its label. */
+/* Issue #668 — the settings header holds the hero and the tab bar.
+   Deliberately NOT sticky: the first version pinned it, and the panel content
+   slid underneath a slab that never left. */
+.llm-wiki-settings-header {
+  padding-block-start: 4px;
+}
+
+/* Issue #668 — the hero card. Two shapes were tried and cut: sticky (a slab the
+   content slid under) and a per-capability list with icons (a feature sheet
+   inside a settings panel). What is left is a name, one sentence, one hint and
+   two actions — so hierarchy comes from size and colour, not from chrome. */
+.llm-wiki-settings-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block: 4px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l, 12px);
+  background: var(--background-secondary);
+}
+
+.llm-wiki-settings-hero-name {
+  color: var(--text-normal);
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold, 600);
+  line-height: 1.25;
+}
+
+.llm-wiki-settings-hero-lead {
+  max-width: 62ch;
+  margin-block-start: -2px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+}
+
+.llm-wiki-settings-hero-hint {
+  max-width: 72ch;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+}
+
+/* The ribbon icons, drawn inline where the hint names them. */
+.llm-wiki-settings-hero-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-inline: 3px;
+  color: var(--text-accent);
+  vertical-align: text-bottom;
+}
+
+.llm-wiki-settings-hero-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* The one line that says what to do first, so it reads as instruction rather
+   than as more explanation. */
+.llm-wiki-settings-hero-start {
+  max-width: 72ch;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+}
+
+/* The two things a reader has to act on: what to type, and which key. */
+.llm-wiki-settings-hero-hint code {
+  padding: 1px 4px;
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.llm-wiki-settings-hero-hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  box-shadow: none;
+  font-size: var(--font-ui-smaller);
+}
+
+.llm-wiki-settings-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--background-modifier-border);
+}
+
+.llm-wiki-settings-hero-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-m);
+  box-shadow: none;
+  font-size: var(--font-ui-smaller);
+  line-height: 1.2;
+}
+
+.llm-wiki-settings-hero-action-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
 .llm-wiki-settings-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -93,7 +201,7 @@
 .llm-wiki-settings-tab.is-active {
   background: var(--background-modifier-active-hover);
   color: var(--text-normal);
-  font-weight: var(--font-medium);
+  font-weight: var(--font-medium, 500);
 }
 
 /* A panel keeps its node while hidden, so an in-flight setting row is not

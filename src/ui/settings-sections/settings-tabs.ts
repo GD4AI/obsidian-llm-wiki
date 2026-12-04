@@ -34,18 +34,22 @@ const TAB_ID_PREFIX = 'llm-wiki-settings-tab-';
 const PANEL_ID_PREFIX = 'llm-wiki-settings-panel-';
 
 /**
- * Build the tab bar and its three panels, append both to `parentEl`, and apply
- * the initial visibility. Returns the entries in `SETTINGS_TAB_KEYS` order.
+ * Build the tab bar and its three panels, and apply the initial visibility.
+ *
+ * The bar and the panels take different parents: the bar belongs in the sticky
+ * header (so it stays reachable while a panel scrolls) and the panels belong in
+ * the scrolling container. Returns the entries in `SETTINGS_TAB_KEYS` order.
  *
  * No click wiring here: selecting a tab also moves the scroll offset, and that
  * state belongs to the tab object, so the caller binds clicks.
  */
 export function createSettingsTabs(
-	parentEl: HTMLElement,
+	barParentEl: HTMLElement,
+	panelParentEl: HTMLElement,
 	labels: Record<SettingsTabKey, string>,
 	active: SettingsTabKey,
 ): SettingsTabEntry[] {
-	const bar = parentEl.createDiv({ cls: 'llm-wiki-settings-tabs' });
+	const bar = barParentEl.createDiv({ cls: 'llm-wiki-settings-tabs' });
 	bar.setAttribute('role', 'tablist');
 
 	const entries = SETTINGS_TAB_KEYS.map((key): SettingsTabEntry => {
@@ -59,7 +63,7 @@ export function createSettingsTabs(
 				'aria-controls': `${PANEL_ID_PREFIX}${key}`,
 			},
 		});
-		const panel = parentEl.createDiv({ cls: 'llm-wiki-settings-panel' });
+		const panel = panelParentEl.createDiv({ cls: 'llm-wiki-settings-panel' });
 		panel.setAttribute('role', 'tabpanel');
 		panel.setAttribute('aria-labelledby', `${TAB_ID_PREFIX}${key}`);
 		panel.id = `${PANEL_ID_PREFIX}${key}`;

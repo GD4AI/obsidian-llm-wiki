@@ -10,6 +10,16 @@ export const ZH_HANT_TEXTS = {
     settingsTabWiki: 'Wiki 設定',
     settingsTabAdvanced: '進階設定',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: '你的筆記會變成一座 wiki：裡面提到的人物、想法與來源各自成頁，彼此連結；你可以直接向它提問，答案帶出處。',
+    heroHint: '從左邊的三個圖示{{icons}}開始，或在命令面板（{{mod}}+P）裡輸入 {{filter}} 過濾命令。',
+    heroStart: '開啟一篇筆記即可開始攝入；想問什麼，直接向 wiki 提問。',
+    heroWhatsNew: '新增內容',
+    heroWhatsNewDesc: '查看最近的更新與改進',
+    heroSupport: '請我喝杯咖啡',
+    heroSupportDesc: '支持這個外掛的持續開發',
+
     // 功能部分
     featuresTitle: '使用方式',
     workflow1Title: '1. 攝入 (Ingest)',

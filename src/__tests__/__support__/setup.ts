@@ -34,6 +34,9 @@ vi.mock('obsidian', () => ({
   // Basic exports
   normalizePath: (path: string) => path,
   Notice: NoticeMock,
+  // Standalone icon setter (Lucide glyph into an element). The hero uses it
+  // directly; `Setting.addButton().setIcon()` goes through a different path.
+  setIcon: () => {},
   // TFile/TFolder stubs
   TFile: class {
     path = '';

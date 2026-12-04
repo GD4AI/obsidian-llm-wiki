@@ -87,6 +87,12 @@ export class LLMWikiPlugin extends Plugin {
   private progressOpenedWith = '';
   ingestStatusBar: HTMLElement | null = null;
   batchProgress: BatchProgress | null = null;
+  /**
+   * Issue #668: every ribbon registration as it happened, icon and title.
+   * The settings hero draws these instead of keeping its own list, so a
+   * future icon appears there without anyone remembering to update it.
+   */
+  readonly ribbonEntries: Array<{ icon: string; title: string }> = [];
   async onload() {
     await this.loadSettings();
     this.codexCredentialStore = new CodexCredentialStore(this.app.secretStorage, this.settings.openAICodexSecretId);
@@ -170,6 +176,17 @@ export class LLMWikiPlugin extends Plugin {
       VIEW_TYPE_QUERY,
       (leaf) => new QueryView(leaf, this)
     );
+
+    // Issue #668: record what the ribbon registers, starting before the first
+    // registration so nothing is missed. No behaviour change — the call is
+    // forwarded untouched and its return value is returned as-is.
+    type AddRibbonIcon = LLMWikiPlugin['addRibbonIcon'];
+    const registeredAddRibbonIcon = this.addRibbonIcon.bind(this);
+    const recordAddRibbonIcon: AddRibbonIcon = (icon, title, callback) => {
+      this.ribbonEntries.push({ icon, title });
+      return registeredAddRibbonIcon(icon, title, callback);
+    };
+    this.addRibbonIcon = recordAddRibbonIcon;
 
     // v1.25.1 Phase C-PR3: command registration, ribbon icons, status
     // bar, and wiki-engine callbacks extracted to command-registry.ts.

@@ -10,6 +10,16 @@ export const ZH_TEXTS = {
     settingsTabWiki: 'Wiki 设置',
     settingsTabAdvanced: '高级设置',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: '你的笔记会变成一座 wiki：里面提到的人物、想法与来源各自成页，彼此链接；你可以直接向它提问，答案带出处。',
+    heroHint: '从左边的三个图标{{icons}}开始，或在命令面板（{{mod}}+P）里输入 {{filter}} 过滤命令。',
+    heroStart: '打开一篇笔记即可开始摄入；想问什么，直接向 wiki 提问。',
+    heroWhatsNew: '新增内容',
+    heroWhatsNewDesc: '查看最近的更新与改进',
+    heroSupport: '请我喝杯咖啡',
+    heroSupportDesc: '支持这个插件的持续开发',
+
     // 功能部分
     featuresTitle: '使用方式',
     workflow1Title: '1. 摄入 (Ingest)',

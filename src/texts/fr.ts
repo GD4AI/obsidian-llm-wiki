@@ -10,6 +10,16 @@ export const FR_TEXTS = {
     settingsTabWiki: 'Paramètres du wiki',
     settingsTabAdvanced: 'Paramètres avancés',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: "Vos notes deviennent un wiki : les personnes, idées et sources qu'elles citent ont chacune leur page, reliées entre elles. Posez une question, la réponse cite ses sources.",
+    heroHint: 'Partez des trois icônes{{icons}} de la barre latérale gauche, ou saisissez {{filter}} dans la palette de commandes ({{mod}}+P).',
+    heroStart: 'Ouvrez une note pour l’importer ; posez ensuite vos questions au wiki.',
+    heroWhatsNew: 'Nouveautés',
+    heroWhatsNewDesc: 'Voir les mises à jour et améliorations récentes',
+    heroSupport: 'Offrez-moi un café',
+    heroSupportDesc: 'Soutenir le développement continu de ce plugin',
+
     // Features Section
     featuresTitle: 'Fonctionnement',
     workflow1Title: '1. Importer',

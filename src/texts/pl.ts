@@ -10,6 +10,16 @@ export const PL_TEXTS = {
     settingsTabWiki: 'Ustawienia wiki',
     settingsTabAdvanced: 'Ustawienia zaawansowane',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Twoje notatki stają się wiki: osoby, idee i źródła, o których mówią, dostają własne strony i łączą się ze sobą. Zadaj pytanie, a odpowiedź wskaże źródła.',
+    heroHint: 'Zacznij od trzech ikon{{icons}} na lewym pasku lub wpisz {{filter}} w palecie poleceń ({{mod}}+P).',
+    heroStart: 'Otwórz notatkę, aby rozpocząć wczytywanie, a potem zapytaj wiki o cokolwiek.',
+    heroWhatsNew: 'Nowości',
+    heroWhatsNewDesc: 'Zobacz najnowsze aktualizacje i usprawnienia',
+    heroSupport: 'Postaw mi kawę',
+    heroSupportDesc: 'Wesprzyj dalszy rozwój tej wtyczki',
+
     // Features Section
     featuresTitle: 'Jak to działa',
     workflow1Title: '1. Wczytywanie',

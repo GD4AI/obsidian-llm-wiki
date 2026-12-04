@@ -10,6 +10,16 @@ export const JA_TEXTS = {
     settingsTabWiki: 'Wiki設定',
     settingsTabAdvanced: '詳細設定',
 
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'ノートが、登場する人物・アイデア・出典をそれぞれのページとして持つ Wiki になります。ページ同士はリンクし、質問には出典付きで答えます。',
+    heroHint: '左側の 3 つのアイコン{{icons}}から始めるか、コマンドパレット（{{mod}}+P）で {{filter}} と入力してコマンドを絞り込みます。',
+    heroStart: 'ノートを開けば取り込みが始まります。質問はそのまま Wiki に尋ねてください。',
+    heroWhatsNew: '新着情報',
+    heroWhatsNewDesc: '最近の更新と改善を見る',
+    heroSupport: 'コーヒーをおごる',
+    heroSupportDesc: 'このプラグインの継続的な開発を支援する',
+
     // Features Section
     featuresTitle: '仕組み',
     workflow1Title: '1. 取り込み',
