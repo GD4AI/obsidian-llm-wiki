@@ -4,6 +4,38 @@ export const NL_TEXTS = {
     pluginIntro: 'Deze plug-in zet het concept {{link}} om in Obsidian. Hij leest je notities, gebruikt AI om entiteiten en concepten te extraheren en bouwt een gestructureerde, onderling gekoppelde wiki in je kluis.',
     karpathyLinkText: 'LLM-wiki van Andrej Karpathy',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM-instellingen',
+    settingsTabWiki: 'Wiki-instellingen',
+    settingsTabAdvanced: 'Geavanceerde instellingen',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Je notities worden een wiki: de personen, ideeën en bronnen die erin voorkomen krijgen een eigen pagina en verwijzen naar elkaar. Stel een vraag en het antwoord noemt zijn bronnen.',
+    heroHint: 'Begin bij de drie pictogrammen{{icons}} in de linkerzijbalk, of typ {{filter}} in het opdrachtenpalet ({{mod}}+P).',
+    heroWhatsNew: 'Nieuw',
+    heroWhatsNewDesc: 'Bekijk recente updates en verbeteringen',
+    heroSupport: 'Trakteer op een koffie',
+    heroSupportDesc: 'Steun de verdere ontwikkeling van deze plugin',
+    heroUsageGuide: 'Handleiding',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Inlezen',
+    heroIconQuery: 'Bevragen',
+    heroIconGraph: 'Graaf',
+    usageGuideIntro: 'Open het opdrachtenpalet met {{mod}}+P en typ {{filter}} om alle opdrachten te zien; drie ervan hebben ook een pictogram links.',
+    usageGuideIngestActiveDesc: 'Verwerkt de notitie die open staat.',
+    usageGuideIngestSourceDesc: 'Kiest één notitie of pdf, waar dan ook.',
+    usageGuideIngestFolderDesc: 'Verwerkt een hele map; notities die al zijn ingelezen worden overgeslagen.',
+    usageGuideIngestMultipleDesc: 'Kiest meerdere bestanden met de hand; elk kan apart worden geannuleerd.',
+    usageGuideQueryDesc: 'Stel je vraag in het rechterpaneel; het antwoord verwijst naar de gebruikte pagina’s.',
+    usageGuideGraphDesc: 'Toont de wiki in Obsidians eigen graafweergave, gekleurd per tag.',
+    usageGuideLintDesc: 'Vindt dode verwijzingen, dubbele en lege pagina’s en lost ze in één keer op.',
+    usageGuideFooter: 'Pagina’s komen in sources, entities en concepts onder {{folder}}. Je originele notities worden nooit gewijzigd.',
+
     // Features Section
     featuresTitle: 'Hoe het werkt',
     workflow1Title: '1. Inlezen',

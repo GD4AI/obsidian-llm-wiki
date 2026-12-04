@@ -12,7 +12,10 @@ import {
   shouldRenderModelDropdown,
   type ModelFieldKey,
 } from './settings-per-task-helpers';
-import { renderLanguageSection } from './settings-sections/language-section';
+import {
+  renderInterfaceLanguageRow,
+  renderLanguageSection,
+} from './settings-sections/language-section';
 import { renderStatusSection } from './settings-sections/status-section';
 import { renderProviderSection } from './settings-sections/provider-section';
 import { renderModelSection } from './settings-sections/model-section';
@@ -21,11 +24,19 @@ import { renderTestConnectionSection } from './settings-sections/test-connection
 import { renderWikiConfigSection } from './settings-sections/wiki-config-section';
 import { renderAutoMaintainSection } from './settings-sections/auto-maintain-section';
 import { renderAdvancedSettingsSection } from './settings-sections/advanced-settings-section';
+import { commandModifier, renderSettingsHero } from './settings-sections/settings-hero';
+import { UsageGuideModal } from './modals/UsageGuideModal-class';
+import {
+  applyActiveSettingsTab,
+  createSettingsTabs,
+  type SettingsTabEntry,
+  type SettingsTabKey,
+} from './settings-sections/settings-tabs';
 import { copyCodexDeviceCode, runCodexDeviceAuth, runCodexModelRefresh, runCodexSignOut } from './openai-codex-auth-controls';
 import { copyBedrockUserCode, runBedrockDeviceAuth, runBedrockSignOut, type BedrockDevicePrompt } from './bedrock-auth-controls';
 import { applyCodexModelPolicy } from '../llm-sdk/openai-codex/model-policy';
 import type { CodexDevicePrompt } from './openai-codex-auth-controls';
-import { BEDROCK_DEFAULT_REGION, NOTICE_NORMAL, NOTICE_ERROR } from '../constants';
+import { BEDROCK_DEFAULT_REGION, NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT } from '../constants';
 import { ProviderSecretStore } from '../llm-sdk/provider-secret-store';
 
 // v1.25.5: getSettingDefinitions() implemented as a no-op stub for
@@ -44,6 +55,16 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    */
   private statusRefresh: (() => void) | null = null;
   private codexModelRefreshAttemptedAt = 0;
+  /**
+   * Issue #668: which of the three settings tabs is open, and where each tab was
+   * scrolled to last. Both live here rather than in the DOM because `display()`
+   * rebuilds every node, and it is re-invoked from 28 call sites — every toggle
+   * that reveals a dependent field. A tab held only in the DOM would be lost on
+   * the first checkbox, and one shared scroll offset would land a short tab at
+   * its bottom.
+   */
+  private activeSettingsTab: SettingsTabKey = 'llm';
+  private readonly settingsTabScrollTops = new Map<SettingsTabKey, number>();
   // #425 Bedrock Stage 2 — SSO login state + in-memory IAM key buffers
   // (flushed to SecretStorage once on tab close, mirroring flushApiKey).
   public bedrockAuthBusy = false;
@@ -647,34 +668,113 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     //   - delegates to the shared helpers on this class (renderModelField,
     //     cascadeUnifiedModelChange, etc.) which the section modules need.
     //
-    // Why orchestrator ordering matters:
-    //   - Status section (Section 2.5) must come BEFORE LLM Provider
-    //     (Section 3) so the user sees the ready indicator when reading
-    //     about provider config.
-    //   - Test Connection sits inside Section 3 right after the Advanced
-    //     block, NOT at the end of the tab - matching pre-PR2 layout
-    //     users have muscle memory for.
+    // Issue #668: the nine sections are grouped into three tabs. Grouping only —
+    // not reordering. The Model tab is sections 2-6, contiguous and in order, so
+    // the two promises below hold literally:
+    //   - Status section must come BEFORE LLM Provider so the user sees the
+    //     ready indicator when reading about provider config.
+    //   - Test Connection sits right after the Advanced block, NOT at the end of
+    //     the tab - matching pre-PR2 layout users have muscle memory for.
+    //
+    // All three panels are rendered on every call, and only two are hidden.
+    // Lazy rendering would leave `statusRefresh` unset whenever the Model tab had
+    // not been opened, and the readiness row would then never repaint.
     const { containerEl } = this;
-    const scrollTop = containerEl.scrollTop;
+    this.settingsTabScrollTops.set(this.activeSettingsTab, containerEl.scrollTop);
+    const restoredScrollTop = this.settingsTabScrollTops.get(this.activeSettingsTab) ?? 0;
     this.statusRefresh = null;
     containerEl.empty();
     if (this.tempSettings.provider === 'openai-codex') applyCodexModelPolicy(this.tempSettings);
 
-    renderLanguageSection(this, containerEl);
-    renderStatusSection(this, containerEl);
-    renderProviderSection(this, containerEl);
-    renderModelSection(this, containerEl);
-    renderAdvancedSection(this, containerEl);
-    renderTestConnectionSection(this, containerEl);
+    const header = containerEl.createDiv({ cls: 'llm-wiki-settings-header' });
+    const globalSlot = renderSettingsHero(this, header);
+    // The interface language is global, so it sits in the card and not in a tab.
+    renderInterfaceLanguageRow(this, globalSlot);
+    const { entries: tabs, bar } = createSettingsTabs(
+      header,
+      containerEl,
+      {
+        llm: this.getText('settingsTabLlm'),
+        wiki: this.getText('settingsTabWiki'),
+        advanced: this.getText('settingsTabAdvanced'),
+      },
+      this.activeSettingsTab,
+    );
+    // Issue #668: Save moved into the tab row. Every tab can edit settings, so a
+    // Save that lives in one tab is a button the other two do not have.
+    const saveButton = bar.createEl('button', {
+      cls: 'mod-cta llm-wiki-settings-tabbar-save',
+      text: this.getText('saveButton'),
+    });
+    saveButton.addEventListener('click', () => {
+      void this.saveFromTabBar();
+    });
+    const panels = this.panelsByKey(tabs);
+    for (const tab of tabs) {
+      tab.button.addEventListener('click', () => {
+        this.selectSettingsTab(tabs, tab.key);
+      });
+    }
+
+    renderStatusSection(this, panels.llm);
+    renderProviderSection(this, panels.llm);
+    renderModelSection(this, panels.llm);
+    renderAdvancedSection(this, panels.llm);
+    renderTestConnectionSection(this, panels.llm);
+
+    renderLanguageSection(this, panels.wiki);
     // The "Wiki Configuration" H2 heading is rendered INSIDE
     // renderWikiConfigSection (matches pre-PR2 layout - the heading
     // lived in the same Settings row block as the wiki folder input).
     // Avoid double-rendering the heading here.
-    renderWikiConfigSection(this, containerEl);
-    renderAutoMaintainSection(this, containerEl);
-    // v1.26.0 (#382 item 2): bottom-most section — generic advanced-user
-    // settings (lint thresholds, Welcome note) with a section-level toggle.
-    renderAdvancedSettingsSection(this, containerEl);
-    containerEl.scrollTop = scrollTop;
+    renderWikiConfigSection(this, panels.wiki);
+    renderAutoMaintainSection(this, panels.wiki);
+
+    // v1.26.0 (#382 item 2): the generic advanced-user settings (lint thresholds,
+    // Welcome note) keep their own section-level toggle, now in their own tab.
+    renderAdvancedSettingsSection(this, panels.advanced);
+
+    containerEl.scrollTop = restoredScrollTop;
+  }
+
+  /**
+   * Open the usage guide (#668). The modal needs the app, the interface language,
+   * the plugin name and the configured wiki folder, and all four live here.
+   */
+  openUsageGuide(): void {
+    new UsageGuideModal(this.app, {
+      language: this.tempSettings.language,
+      pluginName: this.plugin.manifest.name,
+      wikiFolder: this.tempSettings.wikiFolder || 'wiki',
+      modifier: commandModifier(),
+    }).open();
+  }
+
+  /**
+   * The one Save action, rendered in the tab bar so it exists whichever tab is
+   * open. The flush-failure rule is the reason this is a method rather than an
+   * inline handler: `commitTempSettings` owns the SecretStorage flush, and a
+   * failed flush must skip `saveSettings` so a typed key survives in
+   * `tempSettings` for retry (v1.25.8, mirrors `hide()`).
+   */
+  private async saveFromTabBar(): Promise<void> {
+    if (!this.commitTempSettings()) return;
+    await this.plugin.saveSettings();
+    new Notice(this.getText('savedNotice'), NOTICE_SHORT);
+  }
+
+  /** Panel per tab key, so each renderer receives a named target. */
+  private panelsByKey(tabs: readonly SettingsTabEntry[]): Record<SettingsTabKey, HTMLElement> {
+    const panels = {} as Record<SettingsTabKey, HTMLElement>;
+    for (const tab of tabs) panels[tab.key] = tab.panel;
+    return panels;
+  }
+
+  /** Reveal one tab and restore its own scroll offset. Used by the tab bar only. */
+  private selectSettingsTab(tabs: readonly SettingsTabEntry[], key: SettingsTabKey): void {
+    this.settingsTabScrollTops.set(this.activeSettingsTab, this.containerEl.scrollTop);
+    this.activeSettingsTab = key;
+    applyActiveSettingsTab(tabs, key);
+    this.containerEl.scrollTop = this.settingsTabScrollTops.get(key) ?? 0;
   }
 }

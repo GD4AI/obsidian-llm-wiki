@@ -4,6 +4,38 @@ export const PL_TEXTS = {
     pluginIntro: 'Ta wtyczka wprowadza do Obsidiana koncepcję {{link}}. Czyta twoje notatki, za pomocą AI wyodrębnia encje i pojęcia, a następnie buduje w twoim skarbcu uporządkowaną wiki z odsyłaczami.',
     karpathyLinkText: 'LLM Wiki Andreja Karpathy\'ego',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'Ustawienia LLM',
+    settingsTabWiki: 'Ustawienia wiki',
+    settingsTabAdvanced: 'Ustawienia zaawansowane',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Twoje notatki stają się wiki: osoby, idee i źródła, o których mówią, dostają własne strony i łączą się ze sobą. Zadaj pytanie, a odpowiedź wskaże źródła.',
+    heroHint: 'Zacznij od trzech ikon{{icons}} na lewym pasku lub wpisz {{filter}} w palecie poleceń ({{mod}}+P).',
+    heroWhatsNew: 'Nowości',
+    heroWhatsNewDesc: 'Zobacz najnowsze aktualizacje i usprawnienia',
+    heroSupport: 'Postaw mi kawę',
+    heroSupportDesc: 'Wesprzyj dalszy rozwój tej wtyczki',
+    heroUsageGuide: 'Jak używać',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Wczytywanie',
+    heroIconQuery: 'Pytania',
+    heroIconGraph: 'Graf',
+    usageGuideIntro: 'Otwórz paletę poleceń przez {{mod}}+P i wpisz {{filter}}, aby zobaczyć wszystkie polecenia; trzy z nich mają też ikonę po lewej.',
+    usageGuideIngestActiveDesc: 'Przetwarza otwartą notatkę.',
+    usageGuideIngestSourceDesc: 'Wybierz jedną notatkę lub PDF z dowolnego miejsca.',
+    usageGuideIngestFolderDesc: 'Przetwarza cały folder; już wczytane notatki są pomijane.',
+    usageGuideIngestMultipleDesc: 'Wybierz kilka plików ręcznie; każdy można anulować osobno.',
+    usageGuideQueryDesc: 'Zapytaj w panelu po prawej; odpowiedź odsyła do użytych stron.',
+    usageGuideGraphDesc: 'Pokazuje wiki w rodzimym widoku Grafu Obsidiana, kolorowanym według tagów.',
+    usageGuideLintDesc: 'Znajduje martwe odnośniki, zduplikowane i puste strony i naprawia je w jednym przebiegu.',
+    usageGuideFooter: 'Strony trafiają do sources, entities i concepts w {{folder}}. Oryginalne notatki nigdy nie są zmieniane.',
+
     // Features Section
     featuresTitle: 'Jak to działa',
     workflow1Title: '1. Wczytywanie',

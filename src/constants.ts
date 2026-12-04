@@ -162,6 +162,16 @@ export const MINERU_MAX_ARCHIVE_FILES = 10_000;
 export const MINERU_POLL_INTERVAL_MS = 3000;
 export const MINERU_TIMEOUT_MS = 30 * 60 * 1000;
 
+/** Issue #668 — the settings hero's two external destinations.
+ *
+ *  One constant per destination, and no version anywhere in either URL:
+ *  `releases/latest` lets GitHub resolve the version, so the panel cannot
+ *  advertise an old one. `HERO_SUPPORT_URL` is bound to `manifest.json`'s
+ *  `fundingUrl` by a test — the marketplace page and the in-panel button must
+ *  not point at two different pages. */
+export const HERO_WHATS_NEW_URL = 'https://github.com/GD4AI/obsidian-llm-wiki/releases/latest';
+export const HERO_SUPPORT_URL = 'https://ko-fi.com/greenerdalii';
+
 /** Minimum custom entity/concept limit per type. */
 export const CUSTOM_LIMIT_MIN = 1;
 

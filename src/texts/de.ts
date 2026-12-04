@@ -4,6 +4,38 @@ export const DE_TEXTS = {
     pluginIntro: 'Dieses Plugin setzt das {{link}}-Konzept für Obsidian um. Es liest Ihre Notizen, nutzt KI, um Entitäten, Konzepte und Zusammenhänge zu extrahieren, und erstellt ein strukturiertes, vernetztes Wiki in Ihrem Vault.',
     karpathyLinkText: 'Andrej Karpathys LLM-Wiki',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM-Einstellungen',
+    settingsTabWiki: 'Wiki-Einstellungen',
+    settingsTabAdvanced: 'Erweiterte Einstellungen',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Ihre Notizen werden zu einem Wiki: Personen, Ideen und Quellen darin bekommen eigene Seiten, die aufeinander verweisen. Stellen Sie eine Frage, und die Antwort nennt ihre Quellen.',
+    heroHint: 'Beginnen Sie mit den drei Symbolen{{icons}} in der linken Leiste, oder geben Sie {{filter}} in der Befehlspalette ({{mod}}+P) ein.',
+    heroWhatsNew: 'Neues',
+    heroWhatsNewDesc: 'Aktuelle Updates und Verbesserungen ansehen',
+    heroSupport: 'Kaffee spendieren',
+    heroSupportDesc: 'Die Weiterentwicklung dieses Plugins unterstützen',
+    heroUsageGuide: 'Anleitung',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Aufnehmen',
+    heroIconQuery: 'Anfragen',
+    heroIconGraph: 'Graph',
+    usageGuideIntro: 'Öffnen Sie mit {{mod}}+P die Befehlspalette und geben Sie {{filter}} ein, um alle Befehle zu sehen; drei davon haben auch ein Symbol links.',
+    usageGuideIngestActiveDesc: 'Verarbeitet die geöffnete Notiz.',
+    usageGuideIngestSourceDesc: 'Wählt eine Notiz oder ein PDF von beliebiger Stelle.',
+    usageGuideIngestFolderDesc: 'Verarbeitet einen ganzen Ordner; bereits aufgenommene Notizen werden übersprungen.',
+    usageGuideIngestMultipleDesc: 'Wählt mehrere Dateien von Hand; jede lässt sich einzeln abbrechen.',
+    usageGuideQueryDesc: 'Fragen Sie im rechten Bereich; die Antwort verlinkt die verwendeten Seiten.',
+    usageGuideGraphDesc: 'Zeigt das Wiki in Obsidians eigener Graph-Ansicht, nach Tags gefärbt.',
+    usageGuideLintDesc: 'Findet tote Links, doppelte und leere Seiten und behebt sie in einem Durchlauf.',
+    usageGuideFooter: 'Seiten landen in sources, entities und concepts unter {{folder}}. Ihre Originalnotizen werden nie verändert.',
+
     // Features Section
     featuresTitle: 'Funktionsweise',
     workflow1Title: '1. Aufnehmen',

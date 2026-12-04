@@ -4,6 +4,38 @@ export const JA_TEXTS = {
     pluginIntro: '本プラグインはObsidian用に{{link}}の概念を実装しています。ノートを読み込み、AIでエンティティと概念を抽出し、Vault内に構造化された相互リンクWikiを構築します。',
     karpathyLinkText: 'Andrej KarpathyのLLM Wiki',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM設定',
+    settingsTabWiki: 'Wiki設定',
+    settingsTabAdvanced: '詳細設定',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'ノートが、登場する人物・アイデア・出典をそれぞれのページとして持つ Wiki になります。ページ同士はリンクし、質問には出典付きで答えます。',
+    heroHint: '左側の 3 つのアイコン{{icons}}から始めるか、コマンドパレット（{{mod}}+P）で {{filter}} と入力してコマンドを絞り込みます。',
+    heroWhatsNew: '新着情報',
+    heroWhatsNewDesc: '最近の更新と改善を見る',
+    heroSupport: 'コーヒーをおごる',
+    heroSupportDesc: 'このプラグインの継続的な開発を支援する',
+    heroUsageGuide: '使い方',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: '取り込み',
+    heroIconQuery: '問い合わせ',
+    heroIconGraph: 'グラフ',
+    usageGuideIntro: '{{mod}}+P でコマンドパレットを開き {{filter}} と入力すると、すべてのコマンドが表示されます。うち 3 つは左側のアイコンからも実行できます。',
+    usageGuideIngestActiveDesc: '開いているノートを処理します。',
+    usageGuideIngestSourceDesc: '任意の場所からノートまたは PDF を 1 つ選びます。',
+    usageGuideIngestFolderDesc: 'フォルダ全体をまとめて処理し、取り込み済みは飛ばします。',
+    usageGuideIngestMultipleDesc: '複数ファイルを選んで処理し、1 件ずつ中止できます。',
+    usageGuideQueryDesc: '右側のパネルで質問すると、回答が使用したページにリンクします。',
+    usageGuideGraphDesc: 'Obsidian 標準の Graph View に Wiki を表示し、タグで色分けします。',
+    usageGuideLintDesc: 'リンク切れ、重複ページ、空ページを見つけ、まとめて修正します。',
+    usageGuideFooter: 'ページは {{folder}} の sources・entities・concepts に書き込まれます。元のノートは変更されません。',
+
     // Features Section
     featuresTitle: '仕組み',
     workflow1Title: '1. 取り込み',

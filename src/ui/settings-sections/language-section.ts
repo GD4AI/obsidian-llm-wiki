@@ -28,11 +28,10 @@
  *     language (avoids showing e.g. 'en' in the custom input by accident).
  */
 
-import { Setting, Notice } from 'obsidian';
+import { Setting } from 'obsidian';
 import type { LLMWikiSettingTab } from '../settings';
 import { WIKI_LANGUAGES } from '../../types';
 import type { TEXTS } from '../../texts';
-import { NOTICE_SHORT } from '../../constants';
 
 /**
  * The dropdown hands back `string`. Only a key of `WIKI_LANGUAGES` is a real
@@ -45,10 +44,20 @@ function toUiLanguage(value: string): keyof typeof TEXTS {
   return keys.includes(value as keyof typeof TEXTS) ? (value as keyof typeof TEXTS) : 'en';
 }
 
-export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+/**
+ * The interface language row.
+ *
+ * Issue #668: this is a global setting — it changes the language of the whole
+ * panel, not of one tab — so it renders in the hero, above the hero's actions,
+ * rather than inside the Wiki tab. The output language for generated pages stays
+ * in the Wiki tab, because that one *is* about the wiki's content.
+ */
+export function renderInterfaceLanguageRow(
+  tab: LLMWikiSettingTab,
+  containerEl: HTMLElement,
+): void {
   const { tempSettings } = tab;
 
-  // 1. Language Settings: dropdown + Save button.
   new Setting(containerEl)
     .setName(tab.getText('languageTitle'))
     .setDesc(tab.getText('languageDesc'))
@@ -61,19 +70,17 @@ export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLE
         tempSettings.language = toUiLanguage(value);
         tab.display();
       });
-    })
-    .addButton(button => button
-      .setButtonText(tab.getText('saveButton'))
-      .setCta()
-      .onClick(async () => {
-        // v1.25.8: skip saveSettings on flush failure so a typed key
-        // survives in tempSettings for retry (matches hide()).
-        if (!tab.commitTempSettings()) return;
-        await tab.plugin.saveSettings();
-        new Notice(tab.getText('savedNotice'), NOTICE_SHORT);
-      }));
+    });
+}
 
-  // 2. Wiki Output Language: heading + dropdown + optional custom input.
+export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+  const { tempSettings } = tab;
+
+  // Issue #668: the interface-language row moved to the hero (it is global), and
+  // the Save action moved to the tab bar. What remains here is the output
+  // language for generated pages.
+
+  // 1. Wiki Output Language: heading + dropdown + optional custom input.
   new Setting(containerEl).setName(tab.getText('wikiLanguageName')).setHeading();
 
   new Setting(containerEl)

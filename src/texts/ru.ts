@@ -8,6 +8,38 @@ export const RU_TEXTS = {
     pluginIntro: 'Этот плагин реализует концепцию {{link}} для Obsidian. Он читает ваши заметки, использует ИИ для извлечения сущностей и концепций и создаёт структурированную, взаимосвязанную Wiki в вашем хранилище.',
     karpathyLinkText: 'LLM Wiki Андрея Карпатого',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'Настройки LLM',
+    settingsTabWiki: 'Настройки вики',
+    settingsTabAdvanced: 'Расширенные настройки',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Ваши заметки становятся вики: люди, идеи и источники получают отдельные страницы и ссылаются друг на друга. Задайте вопрос — ответ укажет источники.',
+    heroHint: 'Начните с трёх значков{{icons}} на левой панели или введите {{filter}} в палитре команд ({{mod}}+P).',
+    heroWhatsNew: 'Что нового',
+    heroWhatsNewDesc: 'Посмотреть последние обновления и улучшения',
+    heroSupport: 'Угостить кофе',
+    heroSupportDesc: 'Поддержать дальнейшую разработку плагина',
+    heroUsageGuide: 'Как пользоваться',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Импорт',
+    heroIconQuery: 'Запрос',
+    heroIconGraph: 'Граф',
+    usageGuideIntro: 'Откройте палитру команд по {{mod}}+P и введите {{filter}}, чтобы увидеть все команды; три из них есть и на левой панели.',
+    usageGuideIngestActiveDesc: 'Обрабатывает открытую заметку.',
+    usageGuideIngestSourceDesc: 'Выбирает одну заметку или PDF в любом месте хранилища.',
+    usageGuideIngestFolderDesc: 'Обрабатывает всю папку; уже импортированные заметки пропускаются.',
+    usageGuideIngestMultipleDesc: 'Выбирает несколько файлов вручную; каждый можно отменить отдельно.',
+    usageGuideQueryDesc: 'Спросите в правой панели; ответ ссылается на использованные страницы.',
+    usageGuideGraphDesc: 'Показывает вики в родном виде Графа Obsidian, с раскраской по тегам.',
+    usageGuideLintDesc: 'Находит битые ссылки, дубли и пустые страницы и исправляет их за один проход.',
+    usageGuideFooter: 'Страницы пишутся в sources, entities и concepts внутри {{folder}}. Исходные заметки никогда не изменяются.',
+
     // Раздел возможностей
     featuresTitle: 'Как это работает',
     workflow1Title: '1. Импорт',

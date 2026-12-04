@@ -4,6 +4,38 @@ export const KO_TEXTS = {
     pluginIntro: '이 플러그인은 Obsidian에 {{link}} 개념을 구현합니다. 노트를 읽고 AI로 엔티티와 컨셉을 추출하여 볼트에 구조화된 위키를 구축합니다.',
     karpathyLinkText: 'Andrej Karpathy의 LLM Wiki',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM 설정',
+    settingsTabWiki: 'Wiki 설정',
+    settingsTabAdvanced: '고급 설정',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: '노트가 언급된 인물·아이디어·출처를 각각의 페이지로 가진 위키가 됩니다. 페이지는 서로 연결되고, 질문에는 출처와 함께 답합니다.',
+    heroHint: '왼쪽 아이콘 3개{{icons}}에서 시작하거나, 명령 팔레트({{mod}}+P)에서 {{filter}}를 입력해 명령을 필터링합니다.',
+    heroWhatsNew: '새 소식',
+    heroWhatsNewDesc: '최근 업데이트와 개선 사항 보기',
+    heroSupport: '커피 한 잔 사주기',
+    heroSupportDesc: '이 플러그인의 지속적인 개발을 후원합니다',
+    heroUsageGuide: '사용법',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: '수집',
+    heroIconQuery: '질의',
+    heroIconGraph: '그래프',
+    usageGuideIntro: '{{mod}}+P 로 명령 팔레트를 열고 {{filter}}를 입력하면 모든 명령이 보입니다. 그중 세 개는 왼쪽 아이콘으로도 실행됩니다.',
+    usageGuideIngestActiveDesc: '열려 있는 노트를 처리합니다.',
+    usageGuideIngestSourceDesc: '아무 위치에서 노트나 PDF 하나를 고릅니다.',
+    usageGuideIngestFolderDesc: '폴더 전체를 한 번에 처리하고, 이미 수집한 노트는 건너뜁니다.',
+    usageGuideIngestMultipleDesc: '여러 파일을 직접 골라 처리하고, 하나씩 취소할 수 있습니다.',
+    usageGuideQueryDesc: '오른쪽 패널에서 질문하면 답변이 사용한 페이지로 연결됩니다.',
+    usageGuideGraphDesc: 'Obsidian 기본 Graph View 로 위키를 보여 주고 태그로 색칠합니다.',
+    usageGuideLintDesc: '끊긴 링크, 중복 페이지, 빈 페이지를 찾아 한 번에 고칩니다.',
+    usageGuideFooter: '페이지는 {{folder}} 아래 sources·entities·concepts 에 기록됩니다. 원본 노트는 수정되지 않습니다.',
+
     // Features Section
     featuresTitle: '작동 방식',
     workflow1Title: '1. 수집',

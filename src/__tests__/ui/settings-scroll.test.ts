@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { installObsidianDomHelpers } from '../__support__/dom-helpers';
 import { DEFAULT_SETTINGS } from '../../types';
 import { LLMWikiSettingTab } from '../../ui/settings';
 
-vi.mock('../../ui/settings-sections/language-section', () => ({ renderLanguageSection: vi.fn() }));
+vi.mock('../../ui/settings-sections/language-section', () => ({
+  renderLanguageSection: vi.fn(),
+  renderInterfaceLanguageRow: vi.fn(),
+}));
 vi.mock('../../ui/settings-sections/status-section', () => ({ renderStatusSection: vi.fn() }));
 vi.mock('../../ui/settings-sections/provider-section', () => ({ renderProviderSection: vi.fn() }));
 vi.mock('../../ui/settings-sections/model-section', () => ({ renderModelSection: vi.fn() }));
@@ -20,9 +24,29 @@ vi.mock('../../ui/settings-sections/advanced-settings-section', () => ({
 }));
 
 function createTab(): LLMWikiSettingTab {
-  const tab = Object.create(LLMWikiSettingTab.prototype) as LLMWikiSettingTab;
-  tab.tempSettings = { ...DEFAULT_SETTINGS };
-  tab.containerEl = new JSDOM('<!DOCTYPE html><div></div>').window.document.querySelector('div')!;
+  const dom = new JSDOM('<!DOCTYPE html><div></div>');
+  installObsidianDomHelpers(
+    { HTMLElement: dom.window.HTMLElement, Document: dom.window.Document },
+    dom.window.document,
+  );
+  // The `obsidian` mock's PluginSettingTab base class builds its container from
+  // `activeDocument`, which the global setup aliases to `document` — undefined
+  // under the node environment this file runs in.
+  (globalThis as Record<string, unknown>).activeDocument = dom.window.document;
+  const settings = { ...DEFAULT_SETTINGS };
+  // Since #668 the tab carries the active tab key and one scroll offset per tab,
+  // both set by field initializers, so this constructs rather than using
+  // `Object.create` (which skips them).
+  const tab = new LLMWikiSettingTab(
+    {} as ConstructorParameters<typeof LLMWikiSettingTab>[0],
+    // The hero renders the plugin name from the manifest, so the double must
+    // carry one — the real plugin always does.
+    { settings, manifest: { name: 'Karpathy LLM Wiki' }, ribbonEntries: [] } as unknown as ConstructorParameters<
+      typeof LLMWikiSettingTab
+    >[1],
+  );
+  tab.tempSettings = settings;
+  tab.containerEl = dom.window.document.createElement('div');
   // jsdom has no layout: model the browser clamping an emptied scroller.
   tab.containerEl.empty = () => {
     tab.containerEl.replaceChildren();
@@ -38,7 +62,7 @@ describe('settings scroll position', () => {
     tab.display();
 
     expect(tab.containerEl.scrollTop).toBe(0);
-    expect(tab.containerEl.textContent).toBe('Settings');
+    expect(tab.containerEl.textContent).toContain('Settings');
   });
 
   it('preserves the current offset through repeated settings rebuilds', () => {
@@ -50,7 +74,7 @@ describe('settings scroll position', () => {
 
     tab.display();
 
-    expect(tab.containerEl.textContent).toBe('Expanded settings');
+    expect(tab.containerEl.textContent).toContain('Expanded settings');
     expect(originalContent?.parentNode).toBeNull();
     expect(tab.containerEl.scrollTop).toBe(640);
 
@@ -78,7 +102,8 @@ describe('settings scroll position', () => {
     tab.tempSettings.showAdvancedSettings = false;
     tab.display();
 
-    expect(tab.containerEl.textContent).toBe('Settings');
+    expect(tab.containerEl.textContent).toContain('Settings');
+    expect(tab.containerEl.textContent).not.toContain('Expanded settings');
     expect(tab.containerEl.scrollTop).toBe(200);
   });
 });

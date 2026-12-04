@@ -4,6 +4,38 @@ export const TH_TEXTS = {
     pluginIntro: 'ปลั๊กอินนี้ทำให้แนวคิด {{link}} ใช้ได้ใน Obsidian โดยอ่านโน้ตของคุณ ใช้ AI สกัดเอนทิตีและแนวคิด แล้วสร้างวิกิที่มีโครงสร้างและเชื่อมโยงกันไว้ใน vault ของคุณ',
     karpathyLinkText: 'LLM Wiki ของ Andrej Karpathy',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'การตั้งค่า LLM',
+    settingsTabWiki: 'การตั้งค่า Wiki',
+    settingsTabAdvanced: 'การตั้งค่าขั้นสูง',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'โน้ตของคุณกลายเป็นวิกิ: บุคคล แนวคิด และแหล่งอ้างอิงที่กล่าวถึงมีหน้าของตัวเองและเชื่อมโยงกัน ถามคำถามแล้วคำตอบจะอ้างอิงแหล่งที่มา',
+    heroHint: 'เริ่มจากไอคอนทั้งสาม{{icons}}ทางแถบด้านซ้าย หรือพิมพ์ {{filter}} ในแผงคำสั่ง ({{mod}}+P)',
+    heroWhatsNew: 'มีอะไรใหม่',
+    heroWhatsNewDesc: 'ดูการอัปเดตและปรับปรุงล่าสุด',
+    heroSupport: 'เลี้ยงกาแฟ',
+    heroSupportDesc: 'สนับสนุนการพัฒนาปลั๊กอินนี้อย่างต่อเนื่อง',
+    heroUsageGuide: 'วิธีใช้',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'นำเข้า',
+    heroIconQuery: 'ถามตอบ',
+    heroIconGraph: 'กราฟ',
+    usageGuideIntro: 'เปิดแผงคำสั่งด้วย {{mod}}+P แล้วพิมพ์ {{filter}} เพื่อดูคำสั่งทั้งหมด สามคำสั่งมีไอคอนทางซ้ายด้วย',
+    usageGuideIngestActiveDesc: 'ทำงานกับโน้ตที่เปิดอยู่',
+    usageGuideIngestSourceDesc: 'เลือกโน้ตหรือ PDF หนึ่งรายการจากที่ใดก็ได้',
+    usageGuideIngestFolderDesc: 'ประมวลผลทั้งโฟลเดอร์ โน้ตที่นำเข้าแล้วจะถูกข้าม',
+    usageGuideIngestMultipleDesc: 'เลือกหลายไฟล์ด้วยตัวเอง ยกเลิกแต่ละไฟล์ได้',
+    usageGuideQueryDesc: 'ถามในแผงด้านขวา คำตอบจะลิงก์กลับไปยังหน้าที่ใช้',
+    usageGuideGraphDesc: 'แสดงวิกิใน Graph View ดั้งเดิมของ Obsidian ระบายสีตามแท็ก',
+    usageGuideLintDesc: 'ค้นหาลิงก์เสีย หน้าซ้ำ และหน้าว่าง แล้วแก้ให้ในครั้งเดียว',
+    usageGuideFooter: 'หน้าเขียนลง sources, entities และ concepts ใต้ {{folder}} โน้ตต้นฉบับไม่ถูกแก้ไข',
+
     // Features Section
     featuresTitle: 'ขั้นตอนการทำงาน',
     workflow1Title: '1. นำเข้า',

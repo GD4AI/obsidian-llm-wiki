@@ -4,6 +4,38 @@ export const EN_TEXTS = {
     pluginIntro: 'This plugin implements {{link}} concept for Obsidian. It reads your notes, uses AI to extract entities and concepts, and builds a structured, interlinked Wiki in your vault.',
     karpathyLinkText: "Andrej Karpathy's LLM Wiki",
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM Settings',
+    settingsTabWiki: 'Wiki Settings',
+    settingsTabAdvanced: 'Advanced settings',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'Your notes become a wiki of the people, ideas and sources they mention — linked to each other, and able to answer your questions with citations.',
+    heroHint: 'Start from the three icons in the left ribbon {{icons}}, or type {{filter}} in the command palette ({{mod}}+P).',
+    heroWhatsNew: "What's new",
+    heroWhatsNewDesc: 'See recent updates and improvements',
+    heroSupport: 'Buy me a coffee',
+    heroSupportDesc: 'Support the continued development of this plugin',
+    heroUsageGuide: 'Usage guide',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Ingest',
+    heroIconQuery: 'Query',
+    heroIconGraph: 'Graph',
+    usageGuideIntro: 'Press {{filter}} in the command palette ({{mod}}+P) to see every command; three of them also have a ribbon icon on the left.',
+    usageGuideIngestActiveDesc: 'Works on the note you have open.',
+    usageGuideIngestSourceDesc: 'Pick one note or PDF from anywhere.',
+    usageGuideIngestFolderDesc: 'Runs a whole folder at once; notes already ingested are skipped.',
+    usageGuideIngestMultipleDesc: 'Choose several files by hand, and cancel any of them individually.',
+    usageGuideQueryDesc: 'Ask in the right-hand panel; the answer links back to the pages it used.',
+    usageGuideGraphDesc: 'Shows your wiki in Obsidian own Graph View, coloured by tag.',
+    usageGuideLintDesc: 'Finds dead links, duplicate pages and empty pages, and fixes them in one pass.',
+    usageGuideFooter: 'Pages go into sources, entities and concepts under {{folder}}. Your original notes are never modified.',
+
     // Features Section
     featuresTitle: 'How It Works',
     workflow1Title: '1. Ingest',

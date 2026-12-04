@@ -4,6 +4,38 @@ export const PT_TEXTS = {
     pluginIntro: 'Este plug-in implementa o conceito de {{link}} para o Obsidian. Ele lê suas notas, usa IA para extrair entidades, conceitos e relações, e constrói uma Wiki estruturada e interligada no seu vault.',
     karpathyLinkText: 'LLM Wiki de Andrej Karpathy',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'Configurações de LLM',
+    settingsTabWiki: 'Configurações do wiki',
+    settingsTabAdvanced: 'Configurações avançadas',
+
+    // Issue #668: the settings hero — see settings-hero.ts for why none of
+    // this names a version.
+    heroLead: 'As suas notas tornam-se num wiki: as pessoas, ideias e fontes que mencionam ganham página própria e ligam-se entre si. Faça uma pergunta e a resposta cita as fontes.',
+    heroHint: 'Comece pelos três ícones{{icons}} da barra lateral esquerda, ou escreva {{filter}} na paleta de comandos ({{mod}}+P).',
+    heroWhatsNew: 'Novidades',
+    heroWhatsNewDesc: 'Ver as atualizações e melhorias recentes',
+    heroSupport: 'Paga-me um café',
+    heroSupportDesc: 'Apoie o desenvolvimento contínuo deste plugin',
+    heroUsageGuide: 'Guia de uso',
+
+    // Issue #668: the usage guide modal. Row names come from the palette's own
+    // cmd* keys, so this file never holds a second copy of a command name.
+    // Short names for the ribbon icons the hero draws inline.
+    heroIconIngest: 'Ingerir',
+    heroIconQuery: 'Consultar',
+    heroIconGraph: 'Grafo',
+    usageGuideIntro: 'Abra a paleta com {{mod}}+P e escreva {{filter}} para ver todos os comandos; três deles também têm ícone à esquerda.',
+    usageGuideIngestActiveDesc: 'Processa a nota que está aberta.',
+    usageGuideIngestSourceDesc: 'Escolhe uma nota ou um PDF de qualquer local.',
+    usageGuideIngestFolderDesc: 'Processa uma pasta inteira; as notas já ingeridas são ignoradas.',
+    usageGuideIngestMultipleDesc: 'Escolhe vários ficheiros à mão; cada um pode ser cancelado individualmente.',
+    usageGuideQueryDesc: 'Pergunte no painel da direita; a resposta liga às páginas que usou.',
+    usageGuideGraphDesc: 'Mostra o wiki na vista de Grafo nativa do Obsidian, colorida por etiqueta.',
+    usageGuideLintDesc: 'Encontra ligações mortas, páginas duplicadas e páginas vazias, e corrige-as de uma vez.',
+    usageGuideFooter: 'As páginas ficam em sources, entities e concepts dentro de {{folder}}. As suas notas originais nunca são alteradas.',
+
     // Features Section
     featuresTitle: 'Como funciona',
     workflow1Title: '1. Ingerir',
