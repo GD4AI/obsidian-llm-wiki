@@ -185,6 +185,7 @@
 .llm-wiki-settings-tabs {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   margin: 8px 0 16px;
   padding-bottom: 4px;
@@ -212,6 +213,14 @@
   background: var(--background-modifier-active-hover);
   color: var(--text-normal);
   font-weight: var(--font-medium, 500);
+}
+
+/* Issue #668 — the Save action shares the tab row. `margin-inline-start: auto`
+   pushes it to the trailing edge without a spacer element, and works in RTL. */
+.llm-wiki-settings-tabbar-save {
+  margin-inline-start: auto;
+  padding: 4px 14px;
+  font-size: var(--font-ui-smaller);
 }
 
 /* A panel keeps its node while hidden, so an in-flight setting row is not

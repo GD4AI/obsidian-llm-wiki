@@ -28,11 +28,10 @@
  *     language (avoids showing e.g. 'en' in the custom input by accident).
  */
 
-import { Setting, Notice } from 'obsidian';
+import { Setting } from 'obsidian';
 import type { LLMWikiSettingTab } from '../settings';
 import { WIKI_LANGUAGES } from '../../types';
 import type { TEXTS } from '../../texts';
-import { NOTICE_SHORT } from '../../constants';
 
 /**
  * The dropdown hands back `string`. Only a key of `WIKI_LANGUAGES` is a real
@@ -61,17 +60,10 @@ export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLE
         tempSettings.language = toUiLanguage(value);
         tab.display();
       });
-    })
-    .addButton(button => button
-      .setButtonText(tab.getText('saveButton'))
-      .setCta()
-      .onClick(async () => {
-        // v1.25.8: skip saveSettings on flush failure so a typed key
-        // survives in tempSettings for retry (matches hide()).
-        if (!tab.commitTempSettings()) return;
-        await tab.plugin.saveSettings();
-        new Notice(tab.getText('savedNotice'), NOTICE_SHORT);
-      }));
+    });
+  // Issue #668: the Save action moved to the tab bar, so it is reachable from
+  // every tab instead of only from the one that happens to hold this row. The
+  // flush-failure rule moved with it — see `saveFromTabBar` in settings.ts.
 
   // 2. Wiki Output Language: heading + dropdown + optional custom input.
   new Setting(containerEl).setName(tab.getText('wikiLanguageName')).setHeading();

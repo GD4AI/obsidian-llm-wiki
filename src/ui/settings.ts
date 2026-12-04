@@ -33,7 +33,7 @@ import { copyCodexDeviceCode, runCodexDeviceAuth, runCodexModelRefresh, runCodex
 import { copyBedrockUserCode, runBedrockDeviceAuth, runBedrockSignOut, type BedrockDevicePrompt } from './bedrock-auth-controls';
 import { applyCodexModelPolicy } from '../llm-sdk/openai-codex/model-policy';
 import type { CodexDevicePrompt } from './openai-codex-auth-controls';
-import { BEDROCK_DEFAULT_REGION, NOTICE_NORMAL, NOTICE_ERROR } from '../constants';
+import { BEDROCK_DEFAULT_REGION, NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT } from '../constants';
 import { ProviderSecretStore } from '../llm-sdk/provider-secret-store';
 
 // v1.25.5: getSettingDefinitions() implemented as a no-op stub for
@@ -685,7 +685,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
 
     const header = containerEl.createDiv({ cls: 'llm-wiki-settings-header' });
     renderSettingsHero(this, header);
-    const tabs = createSettingsTabs(
+    const { entries: tabs, bar } = createSettingsTabs(
       header,
       containerEl,
       {
@@ -695,6 +695,15 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       },
       this.activeSettingsTab,
     );
+    // Issue #668: Save moved into the tab row. Every tab can edit settings, so a
+    // Save that lives in one tab is a button the other two do not have.
+    const saveButton = bar.createEl('button', {
+      cls: 'mod-cta llm-wiki-settings-tabbar-save',
+      text: this.getText('saveButton'),
+    });
+    saveButton.addEventListener('click', () => {
+      void this.saveFromTabBar();
+    });
     const panels = this.panelsByKey(tabs);
     for (const tab of tabs) {
       tab.button.addEventListener('click', () => {
@@ -734,6 +743,19 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       wikiFolder: this.tempSettings.wikiFolder || 'wiki',
       modifier: commandModifier(),
     }).open();
+  }
+
+  /**
+   * The one Save action, rendered in the tab bar so it exists whichever tab is
+   * open. The flush-failure rule is the reason this is a method rather than an
+   * inline handler: `commitTempSettings` owns the SecretStorage flush, and a
+   * failed flush must skip `saveSettings` so a typed key survives in
+   * `tempSettings` for retry (v1.25.8, mirrors `hide()`).
+   */
+  private async saveFromTabBar(): Promise<void> {
+    if (!this.commitTempSettings()) return;
+    await this.plugin.saveSettings();
+    new Notice(this.getText('savedNotice'), NOTICE_SHORT);
   }
 
   /** Panel per tab key, so each renderer receives a named target. */

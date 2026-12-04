@@ -30,6 +30,12 @@ export interface SettingsTabEntry {
 	panel: HTMLElement;
 }
 
+/** Built tabs plus the bar they sit in, so the caller can append to that row. */
+export interface SettingsTabsResult {
+	entries: SettingsTabEntry[];
+	bar: HTMLElement;
+}
+
 const TAB_ID_PREFIX = 'llm-wiki-settings-tab-';
 const PANEL_ID_PREFIX = 'llm-wiki-settings-panel-';
 
@@ -48,7 +54,7 @@ export function createSettingsTabs(
 	panelParentEl: HTMLElement,
 	labels: Record<SettingsTabKey, string>,
 	active: SettingsTabKey,
-): SettingsTabEntry[] {
+): SettingsTabsResult {
 	const bar = barParentEl.createDiv({ cls: 'llm-wiki-settings-tabs' });
 	bar.setAttribute('role', 'tablist');
 
@@ -72,7 +78,7 @@ export function createSettingsTabs(
 	});
 
 	applyActiveSettingsTab(entries, active);
-	return entries;
+	return { entries, bar };
 }
 
 /**

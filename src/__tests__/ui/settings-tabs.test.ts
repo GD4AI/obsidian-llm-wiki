@@ -105,6 +105,11 @@ function createTab(overrides: Partial<typeof DEFAULT_SETTINGS> = {}): LLMWikiSet
 	);
 	tab.tempSettings = settings;
 	tab.containerEl = dom.window.document.createElement('div');
+	// The Save action in the tab row calls both; the double records the order.
+	tab.commitTempSettings = vi.fn(() => true);
+	(tab.plugin as unknown as { saveSettings: () => Promise<void> }).saveSettings = vi.fn(
+		async () => undefined,
+	);
 	// jsdom has no layout, so `scrollTop` needs a backing store that behaves
 	// like a browser's: writes land, reads return what was written.
 	let offset = 0;
@@ -234,6 +239,51 @@ describe('#668 — three tabs over the nine sections', () => {
 
 		expect(visibleTabs(tab)).toEqual(['wiki']);
 		expect(tabs(tab).map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
+	});
+
+	it('puts the single Save action in the tab row, after the last tab', () => {
+		const tab = createTab();
+
+		tab.display();
+
+		const bar = tab.containerEl.querySelector('[role="tablist"]')!;
+		const save = bar.querySelector('.llm-wiki-settings-tabbar-save');
+		expect(save, 'no Save action in the tab row').not.toBeNull();
+		expect(save?.textContent).toBe('Save Settings');
+		expect(bar.lastElementChild).toBe(save);
+	});
+
+	it('saves only after the pending edits are committed', async () => {
+		const tab = createTab();
+		tab.display();
+		const save = tab.containerEl.querySelector<HTMLButtonElement>(
+			'.llm-wiki-settings-tabbar-save',
+		)!;
+
+		save.click();
+		await Promise.resolve();
+
+		expect(tab.commitTempSettings).toHaveBeenCalledTimes(1);
+		expect(
+			(tab.plugin as unknown as { saveSettings: () => Promise<void> }).saveSettings,
+		).toHaveBeenCalledTimes(1);
+	});
+
+	it('skips saving when the commit fails, so a typed key survives for retry', async () => {
+		const tab = createTab();
+		tab.commitTempSettings = vi.fn(() => false);
+		tab.display();
+		const save = tab.containerEl.querySelector<HTMLButtonElement>(
+			'.llm-wiki-settings-tabbar-save',
+		)!;
+
+		save.click();
+		await Promise.resolve();
+
+		expect(
+			(tab.plugin as unknown as { saveSettings: () => Promise<void> }).saveSettings,
+			'a failed flush must not save, or the typed key is lost',
+		).not.toHaveBeenCalled();
 	});
 
 	it('keeps the active tab across the rebuilds the 28 call sites trigger', () => {
