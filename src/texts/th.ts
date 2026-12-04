@@ -4,6 +4,12 @@ export const TH_TEXTS = {
     pluginIntro: 'ปลั๊กอินนี้ทำให้แนวคิด {{link}} ใช้ได้ใน Obsidian โดยอ่านโน้ตของคุณ ใช้ AI สกัดเอนทิตีและแนวคิด แล้วสร้างวิกิที่มีโครงสร้างและเชื่อมโยงกันไว้ใน vault ของคุณ',
     karpathyLinkText: 'LLM Wiki ของ Andrej Karpathy',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'การตั้งค่า LLM',
+    settingsTabWiki: 'การตั้งค่า Wiki',
+    settingsTabAdvanced: 'การตั้งค่าขั้นสูง',
+
     // Features Section
     featuresTitle: 'ขั้นตอนการทำงาน',
     workflow1Title: '1. นำเข้า',

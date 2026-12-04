@@ -4,6 +4,12 @@ export const PL_TEXTS = {
     pluginIntro: 'Ta wtyczka wprowadza do Obsidiana koncepcję {{link}}. Czyta twoje notatki, za pomocą AI wyodrębnia encje i pojęcia, a następnie buduje w twoim skarbcu uporządkowaną wiki z odsyłaczami.',
     karpathyLinkText: 'LLM Wiki Andreja Karpathy\'ego',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'Ustawienia LLM',
+    settingsTabWiki: 'Ustawienia wiki',
+    settingsTabAdvanced: 'Ustawienia zaawansowane',
+
     // Features Section
     featuresTitle: 'Jak to działa',
     workflow1Title: '1. Wczytywanie',

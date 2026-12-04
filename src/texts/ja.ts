@@ -4,6 +4,12 @@ export const JA_TEXTS = {
     pluginIntro: '本プラグインはObsidian用に{{link}}の概念を実装しています。ノートを読み込み、AIでエンティティと概念を抽出し、Vault内に構造化された相互リンクWikiを構築します。',
     karpathyLinkText: 'Andrej KarpathyのLLM Wiki',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM設定',
+    settingsTabWiki: 'Wiki設定',
+    settingsTabAdvanced: '詳細設定',
+
     // Features Section
     featuresTitle: '仕組み',
     workflow1Title: '1. 取り込み',

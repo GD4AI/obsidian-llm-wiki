@@ -8,6 +8,12 @@ export const RU_TEXTS = {
     pluginIntro: 'Этот плагин реализует концепцию {{link}} для Obsidian. Он читает ваши заметки, использует ИИ для извлечения сущностей и концепций и создаёт структурированную, взаимосвязанную Wiki в вашем хранилище.',
     karpathyLinkText: 'LLM Wiki Андрея Карпатого',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'Настройки LLM',
+    settingsTabWiki: 'Настройки вики',
+    settingsTabAdvanced: 'Расширенные настройки',
+
     // Раздел возможностей
     featuresTitle: 'Как это работает',
     workflow1Title: '1. Импорт',

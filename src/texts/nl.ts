@@ -4,6 +4,12 @@ export const NL_TEXTS = {
     pluginIntro: 'Deze plug-in zet het concept {{link}} om in Obsidian. Hij leest je notities, gebruikt AI om entiteiten en concepten te extraheren en bouwt een gestructureerde, onderling gekoppelde wiki in je kluis.',
     karpathyLinkText: 'LLM-wiki van Andrej Karpathy',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM-instellingen',
+    settingsTabWiki: 'Wiki-instellingen',
+    settingsTabAdvanced: 'Geavanceerde instellingen',
+
     // Features Section
     featuresTitle: 'Hoe het werkt',
     workflow1Title: '1. Inlezen',

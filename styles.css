@@ -61,6 +61,47 @@
   cursor: pointer;
 }
 
+/* Issue #668 — three tabs over the nine settings sections.
+   The bar wraps because German and Russian labels are long, and the plugin
+   supports fourteen languages. No fixed width: a tab sizes to its label. */
+.llm-wiki-settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 16px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.llm-wiki-settings-tab {
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--font-ui-small);
+  line-height: 1.2;
+  box-shadow: none;
+}
+
+.llm-wiki-settings-tab:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.llm-wiki-settings-tab.is-active {
+  background: var(--background-modifier-active-hover);
+  color: var(--text-normal);
+  font-weight: var(--font-medium);
+}
+
+/* A panel keeps its node while hidden, so an in-flight setting row is not
+   rebuilt on every tab switch. Only one panel lacks this class. */
+.llm-wiki-settings-panel--hidden {
+  display: none;
+}
+
 /* 设置面板样式 */
 .llm-wiki-settings .setting-item {
   border-bottom: 1px solid var(--background-modifier-border);

@@ -4,6 +4,12 @@ export const KO_TEXTS = {
     pluginIntro: '이 플러그인은 Obsidian에 {{link}} 개념을 구현합니다. 노트를 읽고 AI로 엔티티와 컨셉을 추출하여 볼트에 구조화된 위키를 구축합니다.',
     karpathyLinkText: 'Andrej Karpathy의 LLM Wiki',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM 설정',
+    settingsTabWiki: 'Wiki 설정',
+    settingsTabAdvanced: '고급 설정',
+
     // Features Section
     featuresTitle: '작동 방식',
     workflow1Title: '1. 수집',

@@ -4,6 +4,12 @@ export const ZH_TEXTS = {
     pluginIntro: '本插件为 Obsidian 实现了 {{link}} 概念。它读取你的笔记，用 AI 提取实体和概念，在 Vault 中构建结构化、互联的知识库。',
     karpathyLinkText: 'Andrej Karpathy 的 LLM Wiki',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'LLM 设置',
+    settingsTabWiki: 'Wiki 设置',
+    settingsTabAdvanced: '高级设置',
+
     // 功能部分
     featuresTitle: '使用方式',
     workflow1Title: '1. 摄入 (Ingest)',

@@ -4,6 +4,12 @@ export const PT_TEXTS = {
     pluginIntro: 'Este plug-in implementa o conceito de {{link}} para o Obsidian. Ele lê suas notas, usa IA para extrair entidades, conceitos e relações, e constrói uma Wiki estruturada e interligada no seu vault.',
     karpathyLinkText: 'LLM Wiki de Andrej Karpathy',
 
+    // Issue #668: the three settings tabs, named after the three things
+    // the plugin holds — the model, the wiki it builds, and the knobs behind both.
+    settingsTabLlm: 'Configurações de LLM',
+    settingsTabWiki: 'Configurações do wiki',
+    settingsTabAdvanced: 'Configurações avançadas',
+
     // Features Section
     featuresTitle: 'Como funciona',
     workflow1Title: '1. Ingerir',
