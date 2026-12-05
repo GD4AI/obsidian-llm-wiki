@@ -16,28 +16,40 @@ name: Dependabot lockfile sync
 # including #652, the drift that motivated the gate.
 #
 # So this workflow supplies the missing half: it regenerates the npm-side
-# lockfile on the PR branch, which lets the gate stay strict rather than being
-# weakened to accommodate a bot that cannot satisfy it.
+# lockfile on the Dependabot branch.
 #
-# `pull_request_target` is required, not incidental. A `pull_request` run
-# triggered by Dependabot receives a read-only `GITHUB_TOKEN` regardless of the
-# `permissions:` block, so it could not push the result. The trade is that this
-# runs with a write token in the base repository's context, which is why:
+# The trigger is `push` on `dependabot/**`, not `pull_request_target`.
+# `pull_request_target` was the only way to hold a write token here, and on
+# 2026-12-02 GitHub made it unavailable by default: a default policy refuses that
+# event in every public repository unless the repository has an Actions policy
+# that allows it, and a refused run fails at startup with no job at all. That is
+# what this workflow did on every pull request from 2026-12-03 onward (#1089
+# among them) while the pull request itself was green.
 #
-#   - the job only runs when the actor is Dependabot AND the head branch is in
-#     this repository (not a fork);
-#   - the workflow definition used is always this one, from the base branch —
-#     a pull request cannot edit the job that runs on it;
-#   - the only command executed is `npm install --package-lock-only`, which
-#     resolves the tree and writes one file. It downloads no packages and runs
-#     no lifecycle scripts, so nothing from the pull request is executed.
+# A push to a branch in this repository is a trusted event: the token carries the
+# `permissions:` block below, and the run can push its result back. Two things
+# follow, and both are why the guards in this file matter:
 #
-# The push is a no-op once the lockfile is correct, so the resulting
-# `synchronize` event re-enters this workflow and terminates there.
+#   - the workflow definition that runs is the one in the pushed commit, not the
+#     one on the base branch. Only `dependabot/**` is in scope, and only
+#     Dependabot pushes there;
+#   - a Dependabot-initiated run gets a read-only token by default. GitHub's docs
+#     say "by default" because the `permissions:` key can widen it, which is what
+#     `contents: write` below is for. This file has never run on the new trigger,
+#     so the first real Dependabot PR answers whether the widening holds. The
+#     `git push` step fails loudly if it does not, so that answer arrives as a red
+#     run rather than as silence.
+#
+# The only command executed is `npm install --package-lock-only`, which resolves
+# the tree and writes one file. It downloads no packages and runs no lifecycle
+# scripts, so no code from the Dependabot commit is executed.
+#
+# The push is a no-op once the lockfile is correct: the second run regenerates
+# nothing, pushes nothing, and takes the "no Gate 1 run needed" path below.
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - 'dependabot/**'
 
 permissions:
   contents: write
@@ -48,16 +60,17 @@ permissions:
 jobs:
   sync:
     name: Sync package-lock.json
-    if: >-
-      github.actor == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    # A push event has no pull request to inspect, so the actor is the guard. A
+    # maintainer pushing to a `dependabot/**` branch by hand does not need this
+    # job, and running it would rewrite the lockfile on a branch being edited.
+    if: github.actor == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          # Default for `pull_request_target` is the base branch; the lockfile
-          # has to be regenerated against the pull request's own package.json.
-          ref: ${{ github.event.pull_request.head.ref }}
+          # `github.ref_name` is the pushed branch itself. Stated explicitly
+          # because the lockfile must resolve against that branch's package.json.
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v7
         with:
@@ -84,7 +97,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add package-lock.json
           git commit -m 'chore(deps): sync package-lock.json with package.json'
-          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          git push origin "HEAD:${{ github.ref_name }}"
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       - name: Start Gate 1 on the commit this job just pushed
@@ -105,7 +118,7 @@ jobs:
         if: steps.push.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run pr-ci.yml --ref "${{ github.event.pull_request.head.ref }}"
+        run: gh workflow run pr-ci.yml --ref "${{ github.ref_name }}"
 
       - name: Fail when this commit has no Gate 1 run that can still pass
         # Issue #975. The step above starts a run only when it pushed. When it did
@@ -119,7 +132,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sha="${{ github.event.pull_request.head.sha }}"
+          sha="${{ github.sha }}"
           states=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$sha&per_page=50" \
             --jq '[.workflow_runs[] | select(.name == "Gate 1 (Five-Gate)") | "\(.status)/\(.conclusion // "-")"] | join(",")')
           echo "Gate 1 runs on $sha: ${states:-none}"
