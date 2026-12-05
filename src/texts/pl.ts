@@ -415,6 +415,12 @@ export const PL_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Wyodrębnianie',
+    granularityScopeName: 'Zakres szczegółowości',
+    granularityScopeDesc: 'Jedna szczegółowość dla wszystkich importów lub osobna dla każdego zadania. Import folderu obejmuje wiele plików naraz, więc zwykle wymaga grubszego poziomu niż plik wybrany celowo.',
+    granularityScopeUniform: 'Jedna szczegółowość dla wszystkich importów',
+    granularityScopePerMode: 'Wybierz szczegółowość dla zadania',
+    granularitySingleName: 'Szczegółowość dla pojedynczego pliku',
+    granularityBatchName: 'Szczegółowość dla folderu i wielu plików',
     extractionGranularityName: 'Ilość na źródło',
     extractionGranularityDesc: 'Określa, ile encji i pojęć wyodrębnia się z jednego pliku źródłowego. Więcej oznacza więcej stron i więcej tokenów API.\nDokładnie: głęboka analiza. Standardowo: codzienne notatki. Zgrubnie: szybki przegląd. Minimalnie: ponad 100 plików naraz (około 5 pozycji na źródło, bez szczegółów). Własne: ustaw własny limit (do 500).\nWskazówka: przy folderach z wieloma plikami wybierz Minimalnie lub Zgrubnie, żeby oszczędzić czas i koszty.',
     extractionGranularityFine: 'Dokładnie — głęboka analiza (≤100 pozycji)',

@@ -306,7 +306,9 @@ export class SourceAnalyzer {
       accumulation: createEmptyAccumulation(),
       staticPrefix: '',
       suffixTemplate: '',
-      granularityInstruction: getGranularityInstruction(this.ctx.settings),
+      // The engine resolved this for the run: single-file and folder ingests can
+      // now differ (#168).
+      granularityInstruction: getGranularityInstruction(this.ctx.settings, this.ctx.granularity),
       currentBatchSize: plan.limits.initialBatchSize,
       batchSizeHalved: false,
       retryingBatch: false,

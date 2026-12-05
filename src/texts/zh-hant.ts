@@ -398,6 +398,12 @@ export const ZH_HANT_TEXTS = {
 
     // 知识提取
     extractionSectionTitle: '知識提取',
+    granularityScopeName: '提取粒度作用範圍',
+    granularityScopeDesc: '所有攝入使用同一粒度，或單檔案與資料夾攝入各用一套。資料夾攝入一次處理很多檔案，通常比手動挑出的單檔案需要更粗的粒度。',
+    granularityScopeUniform: '所有攝入使用同一粒度',
+    granularityScopePerMode: '為不同任務選擇不同粒度',
+    granularitySingleName: '單檔案攝入粒度',
+    granularityBatchName: '資料夾與多檔案攝入粒度',
     extractionGranularityName: '提取顆粒度',
     extractionGranularityDesc: '控制每篇原始檔提取的實體/概念數量。越高 = 生成頁面越多，API消耗越大。\n精細：單篇深度。標準：日常筆記。粗放：快速概覽。極簡：批次100+檔案（限制每篇條目數約5條，而非單條細節）。自定義：自行設定（最高500個）。\n提示：批次處理大量檔案時，建議使用極簡或粗放以節省時間和成本。',
     extractionGranularityFine: '精細 — 單篇深度分析（≤100個）',

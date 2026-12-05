@@ -4,6 +4,7 @@
 import { LLMWikiSettings, WIKI_LANGUAGES, ExtractionGranularity } from '../types';
 import { CUSTOM_EXTRACTION_LIMIT_DEFAULT, EXTRACTION_LIMITS } from '../constants';
 import { getActiveEntityTags, getActiveConceptTags } from '../core/tag-vocab';
+import { resolveGranularity } from '../core/granularity';
 import type { VocabularyLists } from '../core/vocabulary';
 
 export function buildWikiLanguageDirective(settings: LLMWikiSettings): string {
@@ -237,8 +238,10 @@ const GRANULARITY_INSTRUCTIONS: Record<ExtractionGranularity, string> = {
 // (`EXTRACTION_LIMITS`, `CUSTOM_EXTRACTION_LIMIT_DEFAULT`) since #729 Phase 0.
 // They are read below by the two functions that used to own a private copy.
 
-export function getGranularityInstruction(settings: LLMWikiSettings): string {
-  const granularity = settings.extractionGranularity || 'standard';
+export function getGranularityInstruction(
+  settings: LLMWikiSettings,
+  granularity: ExtractionGranularity = settings.extractionGranularity || 'standard',
+): string {
   if (granularity === 'custom') {
     const entityLimit = settings.customEntityLimit ?? CUSTOM_EXTRACTION_LIMIT_DEFAULT;
     const conceptLimit = settings.customConceptLimit ?? CUSTOM_EXTRACTION_LIMIT_DEFAULT;
@@ -253,8 +256,10 @@ export function getGranularityInstruction(settings: LLMWikiSettings): string {
 // and getGranularityInstruction (source-analyzer ingest path) instead. Removed
 // in the audit phase-1 cleanup (dead code, 0 callers, 0 tests).
 
-export function getGranularityFixLimits(settings: LLMWikiSettings): { maxEntities: number; maxConcepts: number } {
-  const granularity = settings.extractionGranularity || 'standard';
+export function getGranularityFixLimits(
+  settings: LLMWikiSettings,
+  granularity: ExtractionGranularity = resolveGranularity(settings, 'single'),
+): { maxEntities: number; maxConcepts: number } {
   if (granularity === 'custom') {
     return {
       maxEntities: settings.customEntityLimit ?? CUSTOM_EXTRACTION_LIMIT_DEFAULT,

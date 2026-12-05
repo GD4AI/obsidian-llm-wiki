@@ -6,6 +6,7 @@
  * the LLM client can change when the user edits settings without a restart.
  */
 import type { App } from 'obsidian';
+import type { ExtractionGranularity } from '../constants';
 import type { ContradictionInfo, IngestReport, PageMove } from './ingest';
 import type { LLMClient } from './llm';
 import type { LLMWikiSettings } from './settings';
@@ -25,6 +26,13 @@ import type { WikiPageRef } from './write';
 export interface EngineContext {
   app: App;
   settings: LLMWikiSettings;
+  /**
+   * The granularity this run resolved to (#168), or undefined before a run
+   * starts. Readers that charge a budget by granularity use this rather than
+   * `settings.extractionGranularity`, so a folder ingest is priced by the folder
+   * setting and a single-file ingest by its own.
+   */
+  granularity?: ExtractionGranularity;
   getClient: () => LLMClient | null;
   /**
    * The legacy shorthand: the full gate (`FULL_WRITE_INTENT`). Its meaning is

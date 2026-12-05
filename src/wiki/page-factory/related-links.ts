@@ -13,6 +13,11 @@ import type { WikiPageRef } from '../../types';
 
 interface RelatedLinkCtx {
   settings: { wikiFolder: string; slugCase?: string; extractionGranularity?: ExtractionGranularity };
+  /**
+   * The granularity this run resolved to (#168). Present on the engine's own
+   * context; a caller that builds a narrower one falls back to the setting.
+   */
+  granularity?: ExtractionGranularity;
   /** The wiki page index, through the engine's own held copy (Issue #662). */
   getExistingWikiPages(): Promise<WikiPageRef[]>;
 }
@@ -56,7 +61,9 @@ export async function applyRelatedLinks(
     labels.related_concepts,
     vaultIndex,
   );
-  const budget = RELATED_BUDGET[ctx.settings.extractionGranularity ?? 'standard'];
+  // The run resolved this once (#168); the raw setting would price a folder
+  // ingest by the single-file dropdown.
+  const budget = RELATED_BUDGET[ctx.granularity ?? ctx.settings.extractionGranularity ?? 'standard'];
   const ceiling = budget.total;
   return renderRelatedSections(
     prefixed,

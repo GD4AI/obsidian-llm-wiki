@@ -401,6 +401,12 @@ export const DE_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extraktion',
+    granularityScopeName: 'Granularitätsumfang',
+    granularityScopeDesc: 'Eine Granularität für alle Importe oder eine je Aufgabe. Ein Ordnerimport umfasst viele Dateien auf einmal und braucht meist eine gröbere Stufe als eine einzelne Datei, die Sie bewusst gewählt haben.',
+    granularityScopeUniform: 'Eine Granularität für alle Importe',
+    granularityScopePerMode: 'Granularität je Aufgabe wählen',
+    granularitySingleName: 'Granularität für einzelne Dateien',
+    granularityBatchName: 'Granularität für Ordner und mehrere Dateien',
     extractionGranularityName: 'Extraktions-Granularität',
     extractionGranularityDesc: 'Steuert Extraktionen pro Quelldatei. Höher = mehr Seiten/API-Verbrauch.\nFein: Tiefenanalyse. Standard: Tägliche Notizen. Grob: Schnelle Übersicht. Minimal: 100+ Dateien stapeln (begrenzt Posten je Quelle, ~5 — nicht die Detailtiefe). Benutzerdefiniert: Eigene Limits (max 500).\nTipp: Verwenden Sie Minimal/Grob für Ordner mit vielen Dateien zur Zeit- und Kosteneinsparung.',
     extractionGranularityFine: 'Fein — Tiefenanalyse (≤100 Elemente)',
