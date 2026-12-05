@@ -10,6 +10,7 @@ import {
   ContradictionInfo,
   PageMove,
   IngestReport,
+  IngestStage,
   IngestOptions,
   BatchRequirementsContext,
   EngineContext,
@@ -169,6 +170,13 @@ export class WikiEngine {
   private onFileWrite: ((path: string) => void) | null;
   /** Sink for the merge triage's contradictions during one ingestSource run; null outside of one. */
   private triageContradictions: ContradictionInfo[] | null = null;
+  /**
+   * Which stage the current run is in (#1058 D2-8). Read when a run fails, so
+   * the report names the step instead of only the provider's message. Cleared at
+   * the start of every run and left unset on cancel: a cancelled run did not fail
+   * in a stage.
+   */
+  private ingestStage: IngestStage | undefined;
   /**
    * Pages a classification decision moved during the current run (#677).
    *
@@ -1563,6 +1571,11 @@ export class WikiEngine {
       batchDelayMs: batchDelay,
       checkCancelled: () => this.checkCancelled('ingest'),
       apiDelay: (ms: number) => this.apiDelay(ms),
+      onRetry: () => {
+        // A run that dies inside a retry is in 'retry', not in the stage that
+        // queued it (#1058 D2-8).
+        this.ingestStage = 'retry';
+      },
       onProgress: (_id) => {
         step++;
         const task = pageGenTasks[step - 1]?.payload;
@@ -1580,6 +1593,7 @@ export class WikiEngine {
         }
       },
       execute: async (task) => {
+        this.ingestStage = task.type === 'entity' ? 'entity' : 'concept';
         if (task.type === 'entity') {
           const entity = analysis.entities[task.index];
           try {
@@ -1652,6 +1666,7 @@ export class WikiEngine {
     totalSteps: number;
     step: number;
   }): Promise<{ elapsedMs: number; stepAfter: number }> {
+    this.ingestStage = 'save';
     const { analysis, file, sourceSlug, totalSteps } = args;
     let step = args.step;
     // Stage 4: Related Pages Update (same runner, different execute fn)
@@ -1874,6 +1889,7 @@ export class WikiEngine {
       contradictionsFound: triageContradictions.length,
       success: false,
       errorMessage: errorMsg,
+      failedStage: this.ingestStage,
       elapsedSeconds: Math.round((Date.now() - totalStartTime) / 1000),
       // v1.22.6 #204: Propagate trigger so completion can route UI.
       trigger: opts?.trigger,
@@ -1948,6 +1964,8 @@ export class WikiEngine {
     file: TFile,
     opts: IngestOptions | undefined,
   ): Promise<{ fileContent: string; totalStartTime: number; llmUsageAtStart: ReturnType<typeof snapshotTaskUsage> } | null> {
+    // A new run starts unlabelled; a stage marks itself when it begins.
+    this.ingestStage = undefined;
     // #164 pre-ingest requirements gate. Empty/type are hard skips; a duplicate
     // auto-skips, except interactive ingest prompts first.
     //
@@ -2059,6 +2077,7 @@ export class WikiEngine {
     opts: IngestOptions | undefined,
   ): Promise<{ analysis: SourceAnalysis; elapsedMs: number }> {
     // Stage 1: Source Analysis (contentOverride flows via opts)
+    this.ingestStage = 'analyze';
     const analysisStart = Date.now();
     const analysis = await this.sourceAnalyzer.analyzeSource(file, {
       ...(opts?.contentOverride !== undefined ? { contentOverride: opts.contentOverride } : {}),
@@ -2211,6 +2230,7 @@ export class WikiEngine {
   }
 
   async createSummaryPage(file: TFile, analysis: SourceAnalysis, plannedPaths: string[] = [], sourceSlug?: string, contentOverride?: string): Promise<string> {
+    this.ingestStage = 'summary';
     const preserveCase = this.settings.slugCase === 'preserve';
     const slug = sourceSlug ?? slugify(file.basename, preserveCase);
     const path = normalizePath(`${this.settings.wikiFolder}/sources/${slug}.md`);
@@ -2761,6 +2781,7 @@ export class WikiEngine {
   // conversation-ingest orchestrator, main.ts command) see no change.
 
   async generateIndexFromEngine() {
+    this.ingestStage = 'index';
     await this.ensureWikiStructure();
 
     // v1.25.1 Phase C-PR1.8 (Efficiency #2): one getMarkdownFiles() call
