@@ -11,11 +11,29 @@
 // This module deliberately imports no Obsidian API. It returns strings and
 // numbers; the modal turns them into DOM.
 
-import type { IngestReport, RejectionReason } from '../../types';
+import type { IngestReport, IngestStage, RejectionReason } from '../../types';
+import type { TEXTS } from '../../texts';
 import type { MetricStat, ReportItem, ReportSection, ReportStatus } from './report-view';
 
 /** Maps an i18n key to text in the selected language. */
 export type ReportTranslator = (key: string) => string;
+
+/**
+ * Stage label keys, one per `IngestStage` (#1058 D2-8).
+ *
+ * The keys already existed in all fourteen locales as status-bar copy and had no
+ * consumer. A `Record` over the union, so adding a stage to the type without a
+ * label is a compile error rather than a blank line in a failure report.
+ */
+export const STAGE_LABEL_KEYS: Record<IngestStage, keyof typeof TEXTS.en> = {
+	analyze: 'ingestStageAnalyze',
+	summary: 'ingestStageSummary',
+	entity: 'ingestStageEntity',
+	concept: 'ingestStageConcept',
+	retry: 'ingestStageRetry',
+	save: 'ingestStageSave',
+	index: 'ingestStageIndex',
+};
 
 export interface IngestReportView {
   readonly status: ReportStatus;
@@ -191,6 +209,9 @@ function buildWhyFailed(report: IngestReport, t: ReportTranslator): ReportSectio
   if (message.length === 0 && failed === 0) return null;
 
   const parts: string[] = [];
+  // Which step, then why, then how much: the reading order of a failed run.
+  // Absent on reports from before the field existed, and on cancel.
+  if (report.failedStage) parts.push(t(STAGE_LABEL_KEYS[report.failedStage]));
   if (message.length > 0) parts.push(message);
   if (failed > 0) parts.push(`${t('reportMetricFailed')}: ${failed}`);
   if (skipped > 0) parts.push(`${skipped}/${report.totalFilesInFolder || skipped}`);

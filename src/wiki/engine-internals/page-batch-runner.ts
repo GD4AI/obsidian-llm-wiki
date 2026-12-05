@@ -64,6 +64,15 @@ export interface BatchRunnerOptions<T> {
   /** Optional progress callback — receives a human-readable line per task. */
   onProgress?: (msg: string) => void;
 
+  /**
+   * Called immediately before the single retry attempt for a failed task.
+   *
+   * Exists so the caller can name the step a run is in when the retry itself
+   * throws (#1058 D2-8): without it, a run that dies inside a retry reports the
+   * stage that queued the retry, not the one it was in.
+   */
+  onRetry?: () => void;
+
   /** Throw abort signal — caller's checkCancelled() throws DOMException('AbortError'). */
   checkCancelled: () => void;
 
@@ -127,6 +136,7 @@ export async function runBatchedWithRetry<T>(
 
     // Single retry for failures.
     if (retryQueue.length > 0) {
+      opts.onRetry?.();
       await opts.apiDelay(apiDelayMs);
       const retryAttempt = await runBatch(
         retryQueue.map(r => r.task),

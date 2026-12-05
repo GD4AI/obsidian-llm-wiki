@@ -220,6 +220,22 @@ export interface WikiPage {
  */
 export type RejectionReason = 'empty' | 'incompatible-type' | 'duplicate' | 'injection' | 'unsupported-pdf' | 'mineru-page-limit' | 'mineru-size-limit';
 
+/**
+ * The ingest stage a failed run was in (#1058 D2-8).
+ *
+ * Names mirror the status-bar labels (`ingestStage*` in `TEXTS`). A stage is
+ * recorded while the run is inside it, so a failure names the step a user can
+ * point at instead of only the provider's message.
+ */
+export type IngestStage =
+  | 'analyze'
+  | 'summary'
+  | 'entity'
+  | 'concept'
+  | 'retry'
+  | 'save'
+  | 'index';
+
 export interface IngestReport {
   sourceFile: string;
   createdPages: string[];
@@ -230,6 +246,8 @@ export interface IngestReport {
   contradictionsFound: number;
   success: boolean;
   errorMessage?: string;
+  /** Which stage the run was in when it failed. Absent on success and on cancel. */
+  failedStage?: IngestStage;
   /**
    * v1.22.6 #204: Distinguishes watch-mode auto-ingest from manual ingest
    * so the completion callback can route to the right UI surface
