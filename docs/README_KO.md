@@ -296,7 +296,7 @@ your-vault/
 
 - 🕸️ **Obsidian Graph View** — 어느 위키 페이지에서든 네이티브 그래프를 엽니다. `[[wiki-link]]`마다 노드가 되고, 역방향 링크마다 엣지가 됩니다. 내장 기능이고 번들 크기는 늘지 않습니다. "설정된 LLM Wiki 그래프 렌더링" 명령은 같은 뷰를 위키 폴더로 한정하고 태그로 색을 입혀 열어 줍니다.
 
-  [![생성된 위키에 Obsidian 네이티브 Graph View를 연 화면 — 소스, 엔티티, 컨셉 페이지가 하나의 연결된 그래프로 보입니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
+  [![“설정된 LLM Wiki 그래프 렌더링” 명령으로 연 Obsidian 기본 그래프 뷰: 그래프가 위키 폴더로 필터링되고 태그마다 색상 그룹이 하나씩 있습니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 
 - ✂️ **[Obsidian Web Clipper](https://obsidian.md/clipper)** — 공식 브라우저 확장입니다. 웹 페이지(기사, 블로그 글, Reddit 스레드, Hacker News, 논문, YouTube 자막)를 볼트의 아무 폴더에나 저장한 뒤, **폴더에서 수집**을 실행해 엔티티와 컨셉을 한꺼번에 뽑습니다.
 - 📊 **[Dataview](https://github.com/blacksmithgu/obsidian-dataview)** — DQL(`LIST FROM "wiki/entities" WHERE contains(tags, "person")`)이나 JS API로 위키를 데이터베이스처럼 질의합니다. 플러그인이 모든 페이지에 표준 frontmatter(`tags:`, `type:`, `aliases:`)를 씁니다.

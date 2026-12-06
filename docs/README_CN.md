@@ -295,7 +295,7 @@ your-vault/
 - 📄 **[MinerU 多格式后端](https://mineru.net/apiManage/docs)** —— 过去要单独跑 CLI/UI 的一步，现在是一个插件开关；见 [文档 / PDF / 图片 摄入](#-文档--pdf--图片-摄入)。[MinerU 在线服务](https://mineru.net/OpenSourceTools/Extractor) 与 [自建 MinerU](https://github.com/opendatalab/mineru) 也都支持。
 - 🕸️ **Obsidian 图谱视图** —— 在任意 Wiki 页上打开原生图谱；每个 `[[wiki-link]]` 是一个节点，每条反向链接是一条边。内建，零额外体积。“渲染当前已配置的 LLM Wiki 图”命令打开的是同一个视图，但已按你的 Wiki 文件夹过滤，并按标签着色。
 
-  [![生成出来的 Wiki 在 Obsidian 原生图谱视图里的样子——源页、实体页与概念页连成一张图](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
+  [![「渲染当前已配置的 LLM Wiki 图」命令打开的 Obsidian 原生图谱视图：图谱已过滤到 Wiki 文件夹，每个标签各有一组颜色](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 
 - ✂️ **[Obsidian Web Clipper](https://obsidian.md/clipper)** —— 官方浏览器扩展。把网页（文章、博客、Reddit 帖、Hacker News、论文、YouTube 字幕）存进 vault 任意文件夹，再跑 **从文件夹摄入** 命令，批量抽出实体与概念。
 - 📊 **[Dataview](https://github.com/blacksmithgu/obsidian-dataview)** —— 用 DQL（`LIST FROM "wiki/entities" WHERE contains(tags, "person")`）或 JS API 把 Wiki 当数据库查。插件在每个页面都写标准 frontmatter（`tags:`、`type:`、`aliases:`）。
