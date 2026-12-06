@@ -19,6 +19,18 @@ import {
   rejectionReasonLabelKey,
 } from '../../ui/modals/ingest-report-view';
 
+/**
+ * The MinerU shape: 30 embeds discovered, 0 resolved, so `evidence` is empty and the analyzer
+ * still reports `evidenceSaved: true` because the user had the setting on.
+ */
+function emptyEvidenceReport(): NonNullable<IngestReport['embeddedImageAnalysis']> {
+  return {
+    sent: 0, discovered: 30, queued: 0, analyzed: 0, packages: 0,
+    convertedGifs: 0, failedPackages: 0, evidenceSaved: true, evidence: [],
+    skipped: Array.from({ length: 30 }, (_, i) => ({ path: `images/${i}.jpg`, reason: 'missing' })),
+  };
+}
+
 /** Real English strings for the keys the builder reads, so assertions read as sentences. */
 const EN: Record<string, string> = {
   ingestReportSourceFile: 'Source',
@@ -228,16 +240,34 @@ describe('ingest report — the sections', () => {
 
 describe('ingest report — diagnostics last', () => {
   it('renders the embedded-image counts once, as a note', () => {
+    // `evidence` must be non-empty for the "saved" claim to hold: the injector writes no
+    // section without it (#1083), so this assertion needs a run that produced something.
+    const evidence = Array.from({ length: 3 }, (_, i) => ({
+      index: i + 1, path: `assets/${i}.png`, contextBefore: '', contextAfter: '',
+      status: 'analyzed' as const,
+    }));
     const view = buildIngestReportView(report({
       embeddedImageAnalysis: {
         sent: 3, discovered: 5, queued: 4, analyzed: 3, packages: 2,
-        convertedGifs: 1, failedPackages: 0, evidence: [], evidenceSaved: true, skipped: [],
+        convertedGifs: 1, failedPackages: 0, evidence, evidenceSaved: true, skipped: [],
       },
     }), t);
     const diag = view.sections.find(s => s.title === 'Embedded images skipped');
     expect(diag?.note).toContain('3/5 analyzed');
     expect(diag?.note).toContain('Visual evidence saved');
     expect(diag?.items).toEqual([]);
+  });
+
+  it('does not claim evidence was saved when no image produced any (#1083)', () => {
+    // The analyzer sets `evidenceSaved` from `discovered > 0`, so a MinerU note whose
+    // `images/*.jpg` embeds point at files that were never written arrives here with
+    // `discovered: 30` and an empty `evidence` array. The page then carries no evidence
+    // block, and this note used to send the user looking for one.
+    const ev = emptyEvidenceReport();
+    const view = buildIngestReportView(report({ embeddedImageAnalysis: ev }), t);
+    const diag = view.sections.find(s => s.title === 'Embedded images skipped');
+    expect(diag?.note).toContain('0/30 analyzed');
+    expect(diag?.note).not.toContain('Visual evidence saved');
   });
 
   it('lists the skipped images with their reasons, and tones the section', () => {
