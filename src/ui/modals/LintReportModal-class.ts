@@ -18,7 +18,7 @@
 // 3. Buttons were capped at 180 px and ellipsised. A cap tuned for the ingest
 //    report's single short button cut eleven long localized labels.
 
-import { App, Modal, MarkdownRenderer, Component } from 'obsidian';
+import { App, Modal, MarkdownRenderer, Component, TFile } from 'obsidian';
 import { TEXTS } from '../../texts';
 import type { LintFixCallbacks, LintCounts } from './types';
 import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
@@ -39,8 +39,10 @@ import {
   isSingleEmptyState,
   lintStatus,
   orderSectionsForDisplay,
+  quoteTargetForLink,
   sectionBodyMarkdown,
 } from './lint-report-view';
+import { openQuoteInPage } from '../../core/quote-locator';
 
 export class LintReportModal extends Modal {
   report: LintReportModel;
@@ -140,6 +142,15 @@ export class LintReportModal extends Modal {
     });
     this.bodyBands.set(section.id, wrap);
     const mdHost = wrap.createDiv({ cls: 'llm-wiki-report-md' });
+    // #1058 item 9: a quote row prints its page as `[[…]]`, and Obsidian renders
+    // that to a real internal link — so opening the page already worked. What
+    // did not is landing on the quote, which needs the click to be ours. A
+    // delegated listener on the host rather than a button per row: a page can
+    // carry many ungrounded quotes, and a column of buttons is the visual noise
+    // this report was rebuilt to remove.
+    if (section.rowTargets !== undefined) {
+      mdHost.addEventListener('click', event => { this.onRowLinkClick(event, section.id); });
+    }
     void MarkdownRenderer.render(
       this.app,
       sectionBodyMarkdown(section),
@@ -147,6 +158,31 @@ export class LintReportModal extends Modal {
       '',
       this.renderComponent as Component,
     );
+  }
+
+  /**
+   * A click inside a section whose rows carry targets: land on the quote.
+   *
+   * `quoteTargetForLink` decides from the anchor's text whether this was a row
+   * link or some other link the row contains, and returns `null` for the latter
+   * so Obsidian's own handling runs. Nothing is prevented until a target is
+   * found, because a link inside the row may point somewhere the reader wants.
+   */
+  private onRowLinkClick(event: MouseEvent, sectionId: string): void {
+    const target = event.target;
+    const anchor = target instanceof Element ? target.closest('a.internal-link') : null;
+    if (anchor === null) return;
+    const row = quoteTargetForLink(
+      this.report.sections,
+      sectionId,
+      anchor.getAttribute('data-href') ?? anchor.getAttribute('href') ?? anchor.textContent ?? '',
+    );
+    if (row === null || row.quote === undefined) return;
+    event.preventDefault();
+    void openQuoteInPage(this.app, row.pagePath, row.quote, async path => {
+      const file = this.app.vault.getAbstractFileByPath(path);
+      return file instanceof TFile ? this.app.vault.cachedRead(file) : '';
+    });
   }
 
   /**

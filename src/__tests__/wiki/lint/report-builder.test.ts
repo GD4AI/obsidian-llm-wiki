@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildLintReport } from '../../../wiki/lint/report-builder';
+import { buildLintReport, buildLintReportModel } from '../../../wiki/lint/report-builder';
 import { LLMWikiSettings } from '../../../types';
 import { ProgrammaticFindings } from '../../../wiki/lint/types';
 
@@ -102,6 +102,46 @@ describe('buildLintReport', () => {
     });
     expect(report).toContain('Ungrounded quotes');
     expect(report).toContain('fabricated');
+  });
+
+  it('carries a navigation target per quote row, so a renderer can jump (#1058)', () => {
+    const model = buildLintReportModel({
+      settings: makeSettings(),
+      findings: makeFindings({
+        ungroundedQuotes: [
+          { pagePath: 'wiki/entities/Foo.md', quote: 'fabricated one', hasSourceLink: false },
+          { pagePath: 'wiki/entities/Bar.md', quote: 'fabricated two', sourcePath: 'notes/bar.md', hasSourceLink: true },
+        ],
+      }),
+      duplicates: [],
+      contradictionsReport: '',
+      elapsedSeconds: 1,
+      totalPages: 5,
+    });
+    const quotes = model.sections.find(s => s.id === 'ungroundedQuotes');
+    expect(quotes?.rowTargets).toEqual([
+      { pagePath: 'wiki/entities/Foo.md', quote: 'fabricated one' },
+      { pagePath: 'wiki/entities/Bar.md', quote: 'fabricated two' },
+    ]);
+  });
+
+  it('leaves rowTargets off a section whose rows have nowhere to go', () => {
+    const model = buildLintReportModel({
+      settings: makeSettings(),
+      findings: makeFindings({
+        // Orphans is the same shape as the quote section (rows of paths) and has no
+        // target to offer, so it proves `rowTargets` is absent rather than an array
+        // of nulls a renderer would have to filter.
+        orphans: ['wiki/entities/Orphan.md'],
+      }),
+      duplicates: [],
+      contradictionsReport: '',
+      elapsedSeconds: 1,
+      totalPages: 5,
+    });
+    const orphans = model.sections.find(s => s.id === 'orphans');
+    expect(orphans?.count).toBeGreaterThan(0);
+    expect(orphans?.rowTargets).toBeUndefined();
   });
 
   it('renders tag violations section', () => {
