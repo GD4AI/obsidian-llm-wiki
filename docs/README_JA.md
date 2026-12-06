@@ -295,7 +295,7 @@ your-vault/
 - 📄 **[MinerU マルチフォーマットバックエンド](https://mineru.net/apiManage/docs)** — 以前は別の CLI／UI の手順だったものが、プラグインのスイッチ 1 つになりました。経路の一覧は [ドキュメント / PDF / 画像の取り込み](#-ドキュメント--pdf--画像の取り込み) にあります。[MinerU のオンラインサービス](https://mineru.net/OpenSourceTools/Extractor) と [MinerU のセルフホスト](https://github.com/opendatalab/mineru) にも対応しています。
 - 🕸️ **Obsidian グラフビュー** — Wiki のどのページからでもネイティブのグラフを開けます。`[[wiki-link]]` はすべてノードに、バックリンクはすべてエッジになります。内蔵で、バンドルサイズは増えません。「設定済みの LLM Wiki グラフを描画」コマンドは同じビューを、Wiki フォルダに絞り、タグで色分けした状態で開きます。
 
-  [![生成された Wiki を Obsidian ネイティブのグラフビューで見たところ — ソース、エンティティ、概念のページが 1 つのグラフになっている](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
+  [![「設定済みの LLM Wiki グラフを描画」コマンドで開いた Obsidian 標準のグラフビュー：Wiki フォルダに絞り込まれ、タグごとに色グループが分かれている](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 
 - ✂️ **[Obsidian Web Clipper](https://obsidian.md/clipper)** — 公式のブラウザ拡張です。Web ページ（記事、ブログ、Reddit のスレッド、Hacker News、論文、YouTube 字幕）を vault の好きなフォルダに保存し、**フォルダーからの取り込み**を実行すれば、エンティティと概念をまとめて抽出できます。
 - 📊 **[Dataview](https://github.com/blacksmithgu/obsidian-dataview)** — DQL（`LIST FROM "wiki/entities" WHERE contains(tags, "person")`）や JS API で、Wiki をデータベースのように引けます。プラグインは全ページに標準の frontmatter（`tags:`、`type:`、`aliases:`）を書きます。
