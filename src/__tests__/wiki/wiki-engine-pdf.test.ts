@@ -775,3 +775,165 @@ describe('WikiEngine.ingestSource — coded MinerU limit rejections (#404 UX fol
     expect(messages.some(m => m.includes('{limit}'))).toBe(false);
   });
 });
+
+/**
+ * Issue #1083 stage 1 — the images a MinerU conversion carried reach the vault.
+ *
+ * The reported defect had two halves and this file covers the second: the archive
+ * filter kept them (#1083 stage 0's issue) and nothing wrote them. A reference in
+ * the markdown that resolves to no file is the `missing` row the user saw 30 of.
+ *
+ * The harness adapter is the assertion surface: `createBinary` is what the engine
+ * must call, because the vault API raises the event the metadata cache listens to
+ * and `adapter.writeBinary` does not — #603 slice 3 reached the same conclusion for
+ * text writes.
+ */
+describe('WikiEngine.ingestSource — conversion assets (#1083)', () => {
+  beforeEach(() => {
+    mockedConvert.mockReset();
+  });
+
+  it('writes each carried image and hands the ingest a markdown that points at it', async () => {
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Converted Paper\n\n![](images/hash1.jpg)\n\nBody text.',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+      assets: [
+        { archivePath: 'result/images/hash1.jpg', markdownTarget: 'images/hash1.jpg', bytes: new Uint8Array([1, 2, 3]) },
+      ],
+    });
+    const h = createWikiEngineHarness({
+      llmResponses: [JSON.stringify({
+        source_title: 'Paper', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+    const written: string[] = [];
+    const folders: string[] = [];
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async (path: string) => { written.push(path); };
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async (path: string) => { folders.push(path); };
+
+    await h.engine.ingestSource(pdfFile());
+
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatch(/^wiki\/assets\/paper-[^/]+\/hash1\.jpg$/);
+    expect(folders[0]).toMatch(/^wiki\/assets\/paper-[^/]+$/);
+  });
+
+  it('does not touch the vault when the conversion carried no images', async () => {
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Plain\n\nNo images.',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+    });
+    const h = createWikiEngineHarness({
+      llmResponses: [JSON.stringify({
+        source_title: 'Paper', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+    const binaries: string[] = [];
+    const folders: string[] = [];
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async (path: string) => { binaries.push(path); };
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async (path: string) => { folders.push(path); };
+
+    await h.engine.ingestSource(pdfFile());
+
+    // The engine creates folders for wiki pages as it writes them, so counting
+    // `createFolder` alone would measure the wrong thing. What matters is that no
+    // **binary** was created and no assets folder was made.
+    expect(binaries).toHaveLength(0);
+    expect(folders.filter(path => path.includes('/assets/'))).toHaveLength(0);
+  });
+
+  it('still ingests when a write fails, and leaves the reference alone', async () => {
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Converted\n\n![](images/hash1.jpg)\n\nBody.',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+      assets: [
+        { archivePath: 'result/images/hash1.jpg', markdownTarget: 'images/hash1.jpg', bytes: new Uint8Array([9]) },
+      ],
+    });
+    const h = createWikiEngineHarness({
+      llmResponses: [JSON.stringify({
+        source_title: 'Paper', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async () => { throw new Error('disk full'); };
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+
+    // A failed image write must not fail an ingest that already cost an upload.
+    await h.engine.ingestSource(pdfFile());
+    const pages = wikiPagesWritten(h.writtenPaths);
+    expect(pages.length).toBeGreaterThan(0);
+    // No page may point at the asset folder, because no file was written there.
+    // A rewrite would leave every such reference resolving to nothing, which is the
+    // `missing` row this issue exists to remove — so the assertion is on the absence
+    // of the rewritten path rather than on the presence of the original, because the
+    // generated source page does not mirror the note's image embeds at all.
+    const all = [...h.files.values()].join('\n');
+    expect(all).not.toContain('wiki/assets/');
+  });
+});
+
+/**
+ * The rewrite must reach **both** consumers, and neither was pinned before.
+ *
+ * The sidecar and the ingest run read the converted markdown twice, from two call
+ * sites. A mutant that left either one on the raw `conversionResult.markdown`
+ * survived the first version of these tests: the happy-path test asserted what was
+ * written to `wiki/assets/`, not what the page and the sidecar were given.
+ */
+describe('WikiEngine.ingestSource — the rewrite reaches both consumers (#1083)', () => {
+  beforeEach(() => {
+    mockedConvert.mockReset();
+  });
+
+  // `markdownTarget` is what the markdown carries: relative to `full.md`, so the
+  // `result/` archive prefix is not part of it.
+  const ASSET = {
+    archivePath: 'result/images/h1.jpg',
+    markdownTarget: 'images/h1.jpg',
+    bytes: new Uint8Array([4, 5]),
+  };
+
+  it('writes the rewritten markdown into the sidecar', async () => {
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+      assets: [ASSET],
+    });
+    const h = createWikiEngineHarness({
+      settings: { writePdfMarkdownToVault: true },
+      llmResponses: [JSON.stringify({
+        source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {};
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+
+    await h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+
+    const sidecar = h.files.get('sources/paper.pdf.md') ?? '';
+    expect(sidecar).toContain('wiki/assets/');
+    expect(sidecar).not.toContain('![](images/h1.jpg)');
+  });
+
+  it('hands the rewritten markdown to the ingest run, so the prompt sees a resolvable path', async () => {
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+      assets: [ASSET],
+    });
+    const h = createWikiEngineHarness({
+      llmResponses: [JSON.stringify({
+        source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {};
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+
+    await h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+
+    // The analysis prompt is built from the override; if the raw markdown reached
+    // it, the model reads a path that does not exist in the vault.
+    const prompts = h.llmRequests.map(request => JSON.stringify(request)).join('\n');
+    expect(prompts).toContain('wiki/assets/');
+  });
+});

@@ -36,6 +36,7 @@ import { addCoCitationPage, buildCoCitationGraph, coCitationCandidates, type CoC
 import { withAbortSignal } from '../core/llm-abort';
 import { isInSourceScope } from '../core/folder-scope';
 import { resolveSourceSlug } from '../core/source-slug';
+import { assetFolderFor, persistConversionAssets } from '../core/conversion-assets';
 import { parseFrontmatter, upsertFrontmatterField, mergeFrontmatterArrayField, replaceFrontmatterArrayField, extractBody, enforceFrontmatterConstraints } from '../core/frontmatter';
 import { setGenerationComplete } from '../core/incomplete-page-cleaner';
 import { convertPdfToMarkdown, UnsupportedProviderError, EncryptedPdfError } from './pdf-converter';
@@ -1034,6 +1035,47 @@ export class WikiEngine {
     // compute was pure waste. Native short reads (cache hit, fast
     // provider) never paid the normalizePath cost.
     let sidecarPath = '';
+    // Issue #1083 stage 1: the converter returns the images it carried, and they
+    // are persisted here rather than inside it — the converter holds no engine and
+    // a failed write must not fail a conversion that already cost an upload. The
+    // returned markdown is what everything downstream sees, including the sidecar
+    // and the ingest run, so a reference is rewritten exactly once.
+    let convertedMarkdown = conversionResult.markdown;
+    if (conversionResult.assets !== undefined && conversionResult.assets.length > 0) {
+      const preserveCase = this.settings.slugCase === 'preserve';
+      const slug = resolveSourceSlug(file.path, { preserveCase });
+      const persisted = await persistConversionAssets(
+        convertedMarkdown,
+        conversionResult.assets,
+        assetFolderFor(this.settings.wikiFolder, slug),
+        {
+          // `vault.createBinary`, not `vault.adapter.writeBinary`: the adapter sits
+          // below Obsidian's event layer, so nothing would learn the file exists and
+          // a later `getFirstLinkpathDest` in the same session could still answer
+          // null — the resolver lives on `metadataCache`. #603 slice 3 reached the
+          // same conclusion for text writes.
+          writeBinary: async (path, bytes) => {
+            await this.app.vault.createBinary(path, bytes.slice().buffer);
+          },
+          ensureFolder: async path => {
+            await this.app.vault.createFolder(path);
+          },
+        },
+        `${this.settings.wikiFolder}/assets`,
+      );
+      convertedMarkdown = persisted.markdown;
+      const dropped = conversionResult.assetsDropped ?? [];
+      console.debug(
+        `[conversion-assets] ${persisted.written} written, ${persisted.failed} failed, ${dropped.length} dropped`,
+      );
+      if (persisted.failed > 0) {
+        console.warn(
+          `[conversion-assets] ${persisted.failed} of ${conversionResult.assets.length} images could not be written; `
+          + 'their references were left as the converter wrote them',
+        );
+      }
+    }
+
     if (this.settings.writePdfMarkdownToVault === true) {
       const dir = file.parent?.path ?? '';
       const rawPath = dir ? `${dir}/${file.basename}.pdf.md` : `${file.basename}.pdf.md`;
@@ -1048,7 +1090,7 @@ export class WikiEngine {
       // markdown) and without the notification that could cascade into
       // auto-ingest. Routing it through the same helper also means the NFC/NFD
       // "already exists" recovery now applies here.
-      await this.writeFileWithIntent(sidecarPath, conversionResult.markdown, RAW_WRITE_INTENT);
+      await this.writeFileWithIntent(sidecarPath, convertedMarkdown, RAW_WRITE_INTENT);
     }
 
     // Altitude #3: duration-driven completion Notice. Below NOTICE_SHORT
@@ -1076,7 +1118,7 @@ export class WikiEngine {
     // virtual source body. The pipeline (analyzeSource → summary → entities
     // → concepts → related → index) runs unchanged — contentOverride flows
     // through IngestOptions into analyzeSource/createSummaryPage.
-    return this.ingestSource(file, { ...opts, contentOverride: conversionResult.markdown });
+    return this.ingestSource(file, { ...opts, contentOverride: convertedMarkdown });
   }
 
   async ingestSource(file: TFile, opts?: IngestOptions) {
