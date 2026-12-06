@@ -131,13 +131,18 @@ export function sectionIdentityKey(header: string, canonicalLabels: string[]): s
   return id ? (id.suffix === null ? id.label : `${id.label} (${id.suffix})`) : null;
 }
 
-export function canonicalizeSectionHeaders(content: string, canonicalLabels: string[]): string {
+export function canonicalizeSectionHeaders(
+  content: string,
+  canonicalLabels: string[],
+  renames: Record<string, string> = {},
+): string {
   const snap = (header: string): string | null => snapHeaderToCanonical(header, canonicalLabels);
   return content.split('\n').map(line => {
     const m = /^(##\s+)(.+?)\s*$/.exec(line);
     if (!m) return line;
     const target = snap(m[2]);
-    return target ? `${m[1]}${target}` : line;
+    if (!target) return line;
+    return `${m[1]}${renames[target] ?? target}`;
   }).join('\n');
 }
 

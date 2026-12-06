@@ -190,6 +190,44 @@ export function getSectionLabels(settings: LLMWikiSettings): Record<string, stri
   return SECTION_LABELS[lang] || SECTION_LABELS.en;
 }
 
+export type WikiPageType = 'entity' | 'concept';
+
+// Keep this order aligned with the generation prompt output. Mentions is
+// appended by the writer and is included here so body guards recognize it.
+export const PAGE_SECTION_KEYS: Record<WikiPageType, readonly string[]> = {
+  entity: ['description', 'related_entities', 'related_concepts', 'mentions_in_source'],
+  concept: [
+    'definition',
+    'key_characteristics',
+    'applications',
+    'related_concepts',
+    'related_entities',
+    'mentions_in_source',
+  ],
+};
+
+export interface PageSectionSchema {
+  labels: string[];
+  canonicalLabels: string[];
+  renames: Record<string, string>;
+}
+
+export function getPageSectionSchema(settings: LLMWikiSettings, pageType: WikiPageType): PageSectionSchema {
+  const allLabels = getSectionLabels(settings);
+  const labels = PAGE_SECTION_KEYS[pageType].map(key => allLabels[key]);
+  if (pageType === 'concept') {
+    // Pages merged before #1088 can still carry Description. Treat it as the
+    // identity of Definition while canonicalizing, then drop the old header
+    // from newly written output through `labels`.
+    return {
+      labels,
+      canonicalLabels: [...labels, allLabels.description],
+      renames: { [allLabels.description]: allLabels.definition },
+    };
+  }
+  return { labels, canonicalLabels: labels, renames: {} };
+}
+
 export interface SourcePageHeadLabels {
   /** H1 suffix: `# <title> - <summary>`. */
   summary: string;

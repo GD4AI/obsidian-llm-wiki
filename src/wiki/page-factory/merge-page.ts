@@ -52,7 +52,7 @@ import { describeDemotion } from './contradiction-gates';
 import { isStubPage, stripStubMarker } from './stub-page';
 import { injectMentionsSection } from '../../core/mentions-injector';
 import { renderTemplate } from '../../core/template-renderer';
-import { applySectionLabels, getSectionLabels } from '../system-prompts';
+import { applySectionLabels, getPageSectionSchema, getSectionLabels } from '../system-prompts';
 import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
 import { classifyMergeNeed, isSourceOwnPageLemma, type ComplementaryItem } from './merge-triage';
 import { assembleFinalContent } from './mentions-integration';
@@ -348,8 +348,13 @@ export async function mergePage(
     }
 
     // 3. Assemble final content (re-assert related-link types deterministically).
-    const canonicalizedBody = canonicalizeSectionHeaders(cleanedBody, Object.values(labels));
-    const prunedBody = stripUnknownSections(canonicalizedBody, Object.values(labels));
+    const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
+    const canonicalizedBody = canonicalizeSectionHeaders(
+      cleanedBody,
+      sectionSchema.canonicalLabels,
+      sectionSchema.renames,
+    );
+    const prunedBody = stripUnknownSections(canonicalizedBody, sectionSchema.labels);
     // Related links resolved against every page, sections written from the
     // lists with the page's earlier entries in front — see page-factory/related-links.ts.
     const correctedBody = await applyRelatedLinks(ctx, prunedBody, info, labels, relatedWriteOpts(pageType, { keepFrom: existingBody }, projected));
@@ -357,11 +362,16 @@ export async function mergePage(
     // dropped or collapsed come back (#618), footnoted paragraphs another source
     // owns come back, the H1 comes back (#419). The Mentions section is
     // re-attached by assembleFinalContent below.
-    const titledBody = guardBodyRewrite(
+    const existingForGuard = canonicalizeSectionHeaders(
       existingBody,
+      sectionSchema.canonicalLabels,
+      sectionSchema.renames,
+    );
+    const titledBody = guardBodyRewrite(
+      existingForGuard,
       correctedBody,
       sourceFile.basename,
-      Object.values(labels),
+      sectionSchema.labels,
       labels.mentions_in_source,
     );
     await ctx.createOrUpdateFile(
