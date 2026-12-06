@@ -28,6 +28,11 @@ export function injectEmbeddedImageEvidenceSection(
 ): string {
   const withoutPrevious = stripSection(content);
   if (!report?.evidenceSaved || !sectionLabel.trim()) return withoutPrevious;
+  // `evidenceSaved` answers "did the user ask to save this", not "is there anything to save".
+  // The analyzer sets it from `discovered > 0`, so a note whose embeds all resolve to
+  // `missing` arrives here with an empty `evidence` array and used to gain a `(0)` block —
+  // a report of a run that did nothing. The per-reason detail stays in the ingest report.
+  if (report.evidence.length === 0) return withoutPrevious;
 
   const entries = report.evidence.map(item => {
     const details = [

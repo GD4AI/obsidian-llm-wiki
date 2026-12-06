@@ -45,3 +45,41 @@ describe('embedded image evidence injector', () => {
     expect(injectEmbeddedImageEvidenceSection(second, undefined, 'Evidence')).not.toContain('embedded-image-evidence:start');
   });
 });
+
+/**
+ * #1083 stage 0. `evidenceSaved` answers "did the user ask for this", and the analyzer sets it
+ * from `discovered > 0`. Nothing is saved when nothing resolved, so a MinerU note whose
+ * `images/*.jpg` links point at files that were never written reached this injector with
+ * `evidence: []` and `skipped: [30 × missing]`, and the page gained a `(0)` block.
+ */
+describe('embedded image evidence injector — nothing to show', () => {
+  it('writes no section when no image produced evidence, even with saving enabled', () => {
+    const empty: EmbeddedImageAnalysisReport = {
+      discovered: 30, queued: 0, sent: 0, analyzed: 0, packages: 0, convertedGifs: 0, failedPackages: 0,
+      skipped: Array.from({ length: 30 }, (_, i) => ({ path: `images/${i}.jpg`, reason: 'missing' })),
+      evidenceSaved: true,
+      evidence: [],
+    };
+    const output = injectEmbeddedImageEvidenceSection('# Source\n\nBody text.', empty, 'Embedded Image Visual Evidence');
+    expect(output).not.toContain('embedded-image-evidence:start');
+    expect(output).not.toContain('(0)');
+    expect(output).toBe('# Source\n\nBody text.');
+  });
+
+  it('removes a section an earlier run wrote, so a re-ingest cleans the page', () => {
+    const stale = `${'# Source\n\nBody.'}\n\n<!-- embedded-image-evidence:start -->\n<details>\n<summary>Evidence (0)</summary>\n<details>\n</details>\n<!-- embedded-image-evidence:end -->`;
+    const empty: EmbeddedImageAnalysisReport = {
+      discovered: 3, queued: 0, sent: 0, analyzed: 0, packages: 0, convertedGifs: 0, failedPackages: 0,
+      skipped: [], evidenceSaved: true, evidence: [],
+    };
+    const output = injectEmbeddedImageEvidenceSection(stale, empty, 'Evidence');
+    expect(output).not.toContain('embedded-image-evidence:start');
+    expect(output).toBe('# Source\n\nBody.');
+  });
+
+  it('still writes the section when one image did produce evidence', () => {
+    const mixed = { ...report(true), skipped: [], evidence: [{ ...report(true).evidence[0], status: 'analyzed' as const }] };
+    const output = injectEmbeddedImageEvidenceSection('# Source', mixed, 'Evidence');
+    expect(output).toContain('<summary>Evidence (1)</summary>');
+  });
+});

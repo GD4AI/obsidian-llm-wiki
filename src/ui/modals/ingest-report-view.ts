@@ -257,7 +257,12 @@ function buildDiagnostics(report: IngestReport, t: ReportTranslator): ReportSect
     .replace('{packages}', String(analysis.packages))
     .replace('{gifs}', String(analysis.convertedGifs))
     .replace('{failed}', String(analysis.failedPackages));
-  const note = analysis.evidenceSaved
+  // `evidenceSaved` means "the user asked to save this", and the analyzer sets it from
+  // `discovered > 0`. Only the injector knows whether a section was actually written, and it
+  // writes none when nothing produced evidence (#1083). Say "saved" only when both hold, or
+  // this note sends the user looking for a block that is not there.
+  const saved = analysis.evidenceSaved && analysis.evidence.length > 0;
+  const note = saved
     ? `${counts} · ${t('ingestReportEmbeddedEvidenceSaved')}`
     : counts;
 
