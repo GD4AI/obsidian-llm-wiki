@@ -162,6 +162,24 @@ export const MINERU_MAX_ARCHIVE_FILES = 10_000;
 export const MINERU_POLL_INTERVAL_MS = 3000;
 export const MINERU_TIMEOUT_MS = 30 * 60 * 1000;
 
+/** Issue #1083 — ceilings on the images a MinerU result may carry into the vault.
+ *
+ *  These bound what is **extracted**, not what can be analysed. That order is the
+ *  whole point: the analysis pipeline refuses an image above
+ *  `EMBEDDED_IMAGE_MAX_BYTES` (10 MB), so carrying a larger one would write a file
+ *  the pipeline then rejects — the vault would gain a file and the page would gain
+ *  a `missing` row, which is the defect this change exists to remove.
+ *
+ *  The resume point for stage 2 is that these three numbers are **reasoned, not
+ *  measured**. They follow from the ceilings that already exist (10 MB per analysed
+ *  image, 10 000 archive entries) rather than from an observed MinerU archive. The
+ *  first real run logs the largest image and the document total, and these move to
+ *  what it logged if they disagree.
+ */
+export const CONVERSION_ASSET_MAX_BYTES = 5 * 1024 * 1024;
+export const CONVERSION_ASSET_TOTAL_MAX_BYTES = 50 * 1024 * 1024;
+export const CONVERSION_ASSET_MAX_COUNT = 50;
+
 /** Issue #668 — the settings hero's two external destinations.
  *
  *  One constant per destination, and no version anywhere in either URL:
