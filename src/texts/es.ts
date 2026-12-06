@@ -401,6 +401,12 @@ export const ES_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extracción',
+    granularityScopeName: 'Alcance de la granularidad',
+    granularityScopeDesc: 'Una granularidad para todas las importaciones o una por tarea. Una importación de carpeta abarca muchos archivos a la vez, así que suele pedir un nivel más grueso que un archivo elegido a propósito.',
+    granularityScopeUniform: 'Una granularidad para todas las importaciones',
+    granularityScopePerMode: 'Elegir granularidad por tarea',
+    granularitySingleName: 'Granularidad de un solo archivo',
+    granularityBatchName: 'Granularidad de carpeta y varios archivos',
     extractionGranularityName: 'Granularidad de extracción',
     extractionGranularityDesc: 'Controla extracciones por archivo fuente. Mayor = más páginas/tokens API.\nFina: análisis profundo. Estándar: notas diarias. Gruesa: visión rápida. Mínima: procesamiento 100+ archivos (limita elementos por fuente, ~5 — no el detalle por elemento). Personalizada: límites propios (hasta 500).\nConsejo: Use Mínima/Gruesa para carpetas con muchos archivos para ahorrar tiempo y costo.',
     extractionGranularityFine: 'Fina — análisis profundo (≤100 elementos)',

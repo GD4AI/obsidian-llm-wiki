@@ -415,6 +415,12 @@ export const NL_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extractie',
+    granularityScopeName: 'Granulariteitsbereik',
+    granularityScopeDesc: 'Eén granulariteit voor alle imports of één per taak. Een mapimport omvat veel bestanden tegelijk en vraagt meestal een grovere stand dan een bestand dat u bewust koos.',
+    granularityScopeUniform: 'Eén granulariteit voor alle imports',
+    granularityScopePerMode: 'Granulariteit per taak kiezen',
+    granularitySingleName: 'Granulariteit voor één bestand',
+    granularityBatchName: 'Granulariteit voor map en meerdere bestanden',
     extractionGranularityName: 'Hoeveelheid per bron',
     extractionGranularityDesc: 'Bepaalt hoeveel entiteiten en concepten er per bronbestand worden geëxtraheerd. Hoger betekent meer pagina\'s en meer API-tokens.\nFijn: diepe analyse. Standaard: dagelijkse notities. Grof: snel overzicht. Minimaal: 100+ bestanden in één keer (ongeveer 5 items per bron, dus geen detail per item). Eigen: stel je eigen grens in (tot 500).\nTip: gebruik Minimaal of Grof voor mappen met veel bestanden; dat scheelt tijd en kosten.',
     extractionGranularityFine: 'Fijn — diepe analyse (≤100 items)',

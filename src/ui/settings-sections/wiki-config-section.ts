@@ -33,10 +33,11 @@
 import { Setting, Notice, TFile, BaseComponent } from 'obsidian';
 import type { LLMWikiSettingTab } from '../settings';
 import { VALID_ENTITY_TAGS, VALID_CONCEPT_TAGS } from '../../types';
-import { NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT, CUSTOM_LIMIT_MAX, CUSTOM_LIMIT_MIN, MINERU_API_TOKEN_SECRET_ID } from '../../constants';
+import { NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT, MINERU_API_TOKEN_SECRET_ID } from '../../constants';
 import { HistoryModal } from '../history-modal';
 import { TagChipInputComponent } from '../tag-chip-input';
 import { setSettingsVisible } from '../settings-helpers';
+import { renderGranularitySection } from './granularity-section';
 
 export function renderWikiConfigSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
@@ -77,88 +78,8 @@ export function renderWikiConfigSection(tab: LLMWikiSettingTab, containerEl: HTM
       text.inputEl.type = 'password';
     });
   setSettingsVisible([mineruTokenSetting], tempSettings.markdownConversionBackend === 'mineru');
-  // Granularity + custom limits
-  let customEntitySetting: Setting | null = null;
-  let customConceptSetting: Setting | null = null;
-
-  new Setting(containerEl)
-    .setName(tab.getText('extractionGranularityName'))
-    .setDesc(tab.getText('extractionGranularityDesc'))
-    .addDropdown(dropdown => {
-      dropdown.addOption('fine', tab.getText('extractionGranularityFine'));
-      dropdown.addOption('standard', tab.getText('extractionGranularityStandard'));
-      dropdown.addOption('coarse', tab.getText('extractionGranularityCoarse'));
-      dropdown.addOption('minimal', tab.getText('extractionGranularityMinimal'));
-      dropdown.addOption('custom', tab.getText('extractionGranularityCustom'));
-      dropdown.setValue(tempSettings.extractionGranularity || 'standard');
-      dropdown.onChange((value: string) => {
-        tempSettings.extractionGranularity = value as 'fine' | 'standard' | 'coarse' | 'minimal' | 'custom';
-        setSettingsVisible([customEntitySetting, customConceptSetting], value === 'custom');
-      });
-    });
-
-  // Custom entity limit (shown only when granularity=custom).
-  // Inline clamp logic kept (not extracted to renderClampedNumberInput)
-  // because the placeholder and clamping UX here differ from
-  // auto-maintain's debounceMs — the helper would need an onSetting
-  // callback that obscures the per-site config.
-  customEntitySetting = new Setting(containerEl)
-    .setName(tab.getText('customEntityLimitName'))
-    .setDesc(tab.getText('customEntityLimitDesc'))
-    .addText(text => {
-      text
-        .setPlaceholder('5')
-        .setValue(String(tempSettings.customEntityLimit ?? 5))
-        .onChange((value) => {
-          const parsed = parseInt(value);
-          if (parsed > CUSTOM_LIMIT_MAX) {
-            tempSettings.customEntityLimit = CUSTOM_LIMIT_MAX;
-            text.setValue(String(CUSTOM_LIMIT_MAX));
-            new Notice(tab.getText('numberRangeClamped').replace('{}', String(CUSTOM_LIMIT_MAX)), NOTICE_SHORT);
-          } else if (parsed < CUSTOM_LIMIT_MIN) {
-            tempSettings.customEntityLimit = CUSTOM_LIMIT_MIN;
-            text.setValue(String(CUSTOM_LIMIT_MIN));
-            new Notice(tab.getText('numberRangeClamped').replace('{}', String(CUSTOM_LIMIT_MIN)), NOTICE_SHORT);
-          } else if (!isNaN(parsed)) {
-            tempSettings.customEntityLimit = parsed;
-          }
-        });
-      text.inputEl.type = 'number';
-      text.inputEl.min = String(CUSTOM_LIMIT_MIN);
-      text.inputEl.max = String(CUSTOM_LIMIT_MAX);
-      text.inputEl.classList.add('llm-wiki-number-input');
-    });
-  customEntitySetting.settingEl.style.display =
-    tempSettings.extractionGranularity === 'custom' ? 'flex' : 'none';
-
-  customConceptSetting = new Setting(containerEl)
-    .setName(tab.getText('customConceptLimitName'))
-    .setDesc(tab.getText('customConceptLimitDesc'))
-    .addText(text => {
-      text
-        .setPlaceholder('5')
-        .setValue(String(tempSettings.customConceptLimit ?? 5))
-        .onChange((value) => {
-          const parsed = parseInt(value);
-          if (parsed > CUSTOM_LIMIT_MAX) {
-            tempSettings.customConceptLimit = CUSTOM_LIMIT_MAX;
-            text.setValue(String(CUSTOM_LIMIT_MAX));
-            new Notice(tab.getText('numberRangeClamped').replace('{}', String(CUSTOM_LIMIT_MAX)), NOTICE_SHORT);
-          } else if (parsed < CUSTOM_LIMIT_MIN) {
-            tempSettings.customConceptLimit = CUSTOM_LIMIT_MIN;
-            text.setValue(String(CUSTOM_LIMIT_MIN));
-            new Notice(tab.getText('numberRangeClamped').replace('{}', String(CUSTOM_LIMIT_MIN)), NOTICE_SHORT);
-          } else if (!isNaN(parsed)) {
-            tempSettings.customConceptLimit = parsed;
-          }
-        });
-      text.inputEl.type = 'number';
-      text.inputEl.min = String(CUSTOM_LIMIT_MIN);
-      text.inputEl.max = String(CUSTOM_LIMIT_MAX);
-      text.inputEl.classList.add('llm-wiki-number-input');
-    });
-  customConceptSetting.settingEl.style.display =
-    tempSettings.extractionGranularity === 'custom' ? 'flex' : 'none';
+  // Granularity group, including the scope selector (#168).
+  renderGranularitySection(tab, containerEl);
 
   // Tag Vocabulary
   let customEntityTagsSetting: Setting | null;

@@ -5,6 +5,18 @@
  * `LLMWikiSettings`, because a setting and its default are one fact.
  */
 import type { ExtractionGranularity } from '../constants';
+
+/**
+ * Which setting decides the extraction granularity (#168).
+ *
+ * `uniform` — one dropdown decides every ingest. This is what the plugin shipped
+ * with, and it stays the default so an existing vault reads exactly as before.
+ * `per-mode` — a single-file ingest uses `singleFileGranularity`, and a folder or
+ * file-list ingest uses `batchGranularity`. The asymmetry is deliberate: a single
+ * file is pre-vetted by the user's choice and expects depth, while a folder run is
+ * bulk work and expects noise reduction.
+ */
+export type GranularityScope = 'uniform' | 'per-mode';
 import type { TaskPolicyMap } from './task-policy';
 import type { TEXTS } from '../texts';
 import type { OpenAICodexModelCatalogEntry } from './llm';
@@ -83,6 +95,16 @@ export interface LLMWikiSettings {
   customConceptTags: string;
 
   // Extraction
+  /**
+   * Whether one granularity serves every ingest, or each command picks its own
+   * (#168). `uniform` is the default and reads `extractionGranularity`, so an
+   * upgraded vault behaves exactly as it did.
+   */
+  granularityScope?: GranularityScope;
+  /** Used when `granularityScope` is `per-mode` and one file is ingested. */
+  singleFileGranularity?: ExtractionGranularity;
+  /** Used when `granularityScope` is `per-mode`; folder and file-list ingests. */
+  batchGranularity?: ExtractionGranularity;
   extractionGranularity: ExtractionGranularity;
   customEntityLimit?: number;
   customConceptLimit?: number;
@@ -518,6 +540,9 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   customConceptTags: '',
 
   // Extraction
+  granularityScope: 'uniform',
+  singleFileGranularity: 'standard',
+  batchGranularity: 'standard',
   extractionGranularity: 'standard',
 
   // Auto-maintenance

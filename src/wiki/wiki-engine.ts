@@ -42,6 +42,7 @@ import { convertPdfToMarkdown, UnsupportedProviderError, EncryptedPdfError } fro
 import { MineruPdfError, MINERU_PHASE_KEY } from '../core/mineru-converter';
 import { hashBody, checkContentRequirements } from '../core/source-requirements';
 import { linkReducedBody } from '../core/ingest-state';
+import { ingestModeOf, resolveGranularity } from '../core/granularity';
 import { resolveModelForTask } from '../core/model-resolver';
 import type { SourceRejection } from '../core/source-requirements';
 // v1.25.1 Phase C-PR1: detectRateLimitFailures is invoked exclusively by runBatchedWithRetry (engine-internals/page-batch-runner.ts).
@@ -1460,7 +1461,7 @@ export class WikiEngine {
         batchCtx,
         new Set(pages.map(p => relOf(p.path))),
       );
-      const crossSourceCap = RELATED_BUDGET[this.settings.extractionGranularity].crossSource;
+      const crossSourceCap = RELATED_BUDGET[this.ctx.granularity ?? this.settings.extractionGranularity].crossSource;
       const shaped = shapeRelatedLists(analysis, {
         resolve: name => {
           const rel = resolvePath(name);
@@ -1469,7 +1470,7 @@ export class WikiEngine {
         },
         willExist: [...noteTitles, ...stubPlan.map(s => s.item.name)],
         vocabulary: domainVocabulary,
-        granularity: this.settings.extractionGranularity,
+        granularity: this.ctx.granularity ?? this.settings.extractionGranularity,
         candidates: (self, exclude, placed) => {
           // `self` arrives as a name and the projection works in graph paths, so
           // this is the one place the two spaces meet.
@@ -1988,6 +1989,10 @@ export class WikiEngine {
 
     const totalStartTime = Date.now();
     const llmUsageAtStart = snapshotTaskUsage();
+    // Resolved once per run, so every reader charges the same granularity (#168).
+    // A batch context is what a folder or file-list ingest has; a single file is
+    // the command that hands one path to `ingestSource`.
+    this.ctx.granularity = resolveGranularity(this.settings, ingestModeOf(opts?.batchCtx));
 
     // Setup cancellation support
     // v1.25.0 PR3 follow-up #7 (Bug C): AbortController / onIngestionStart

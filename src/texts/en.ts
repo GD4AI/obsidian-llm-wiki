@@ -415,6 +415,12 @@ export const EN_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extraction',
+    granularityScopeName: 'Granularity Scope',
+    granularityScopeDesc: 'One granularity for every ingest, or one per task. A folder run covers many files at once, so it usually wants a coarser level than a single file you picked on purpose.',
+    granularityScopeUniform: 'One granularity for every ingest',
+    granularityScopePerMode: 'Choose granularity per task',
+    granularitySingleName: 'Single-file granularity',
+    granularityBatchName: 'Folder and multi-file granularity',
     extractionGranularityName: 'Extraction Granularity',
     extractionGranularityDesc: 'Controls entities/concepts extracted per source file. Higher = more pages, more API tokens.\nFine: deep analysis. Standard: daily notes. Coarse: quick overview. Minimal: batch 100+ files (caps items per source, ~5 — not detail per item). Custom: set your own (up to 500).\nTip: Use Minimal/Coarse for folders with many files to save time and cost.',
     extractionGranularityFine: 'Fine — deep analysis (≤100 items)',

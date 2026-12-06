@@ -400,6 +400,12 @@ export const ZH_TEXTS = {
 
     // 知识提取
     extractionSectionTitle: '知识提取',
+    granularityScopeName: '提取粒度作用范围',
+    granularityScopeDesc: '所有摄入使用同一粒度，或单文件与文件夹摄入各用一套。文件夹摄入一次处理很多文件，通常比手动挑出的单文件需要更粗的粒度。',
+    granularityScopeUniform: '所有摄入使用同一粒度',
+    granularityScopePerMode: '为不同任务选择不同粒度',
+    granularitySingleName: '单文件摄入粒度',
+    granularityBatchName: '文件夹与多文件摄入粒度',
     extractionGranularityName: '提取粒度',
     extractionGranularityDesc: '控制每篇源文件提取的实体/概念数量。越高 = 生成页面越多，API消耗越大。\n精细：单篇深度。标准：日常笔记。粗放：快速概览。极简：批量100+文件（限制每篇条目数约5条，而非单条细节）。自定义：自行设定（最高500个）。\n提示：批量处理大量文件时，建议使用极简或粗放以节省时间和成本。',
     extractionGranularityFine: '精细 — 单篇深度分析（≤100个）',
