@@ -124,6 +124,14 @@ export const PL_TEXTS = {
     contextWindowDesc: 'Ile tokenów model trzyma naraz, wejście i wyjście razem. Gdy ta wartość jest ustawiona, odejmowany jest od niej prompt, więc odpowiedź nigdy nie przekracza tego, co zostało. Auto zostawia limit bez ograniczenia.',
 
     // Issue #111: slug casing
+    canonicalFoldersName: 'Notatki, którym wiki ustępuje',
+    canonicalFoldersDesc: 'Foldery z Twoimi notatkami o tematach, o których pisze też wiki. Gdy ekstrakcja wskaże jedną z nich, wiki linkuje do Twojej notatki zamiast pisać drugą stronę. Porównywana jest nazwa pliku i aliasy notatki. Pozostaw puste, aby jak wcześniej pisać stronę dla każdego tematu.',
+    canonicalFoldersPlaceholder: 'notes/osoby, notes/firmy',
+    canonicalFoldersAdd: 'Dodaj folder',
+    canonicalFoldersEmpty: 'Brak folderów. Wiki pisze własną stronę dla każdego tematu.',
+    canonicalFoldersRemove: 'Usuń',
+    canonicalFoldersInvalid: 'To nie jest folder w tym sejfie: {{path}}',
+    canonicalFoldersCollision: 'Dwie notatki roszczą sobie tę samą nazwę: {{key}} — {{paths}}. Wygrywa pierwsza ścieżka.',
     slugCaseName: 'Wielkość liter w nazwach plików',
     slugCaseDesc: 'Decyduje, czy nazwy generowanych plików wiki są zapisywane małymi literami. "Zachowaj" jest zalecane w językach, w których małe litery zmieniają znaczenie, na przykład w rzeczownikach niemieckich.',
     slugCaseLower: 'Małe litery (domyślnie)',

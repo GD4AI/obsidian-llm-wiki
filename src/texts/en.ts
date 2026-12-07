@@ -124,6 +124,16 @@ export const EN_TEXTS = {
     contextWindowDesc: 'How many tokens the model holds at once — input and output together. When this is set the prompt is subtracted, so the answer is never asked to exceed what is left. Auto leaves the ceiling unclamped.',
 
     // Issue #111: slug casing
+    // #326 Track B — folders whose notes the wiki defers to, instead of
+    // writing a second page about the same subject.
+    canonicalFoldersName: 'Notes the wiki should defer to',
+    canonicalFoldersDesc: 'Folders holding your own notes about subjects the wiki also writes about. When an extraction names one of them, the wiki links to your note instead of writing a second page. The note\'s file name and its aliases are both matched. Leave empty to write a page for every subject, as before.',
+    canonicalFoldersPlaceholder: 'notes/people, notes/companies',
+    canonicalFoldersAdd: 'Add folder',
+    canonicalFoldersEmpty: 'No folder added. The wiki writes its own page for every subject.',
+    canonicalFoldersRemove: 'Remove',
+    canonicalFoldersInvalid: 'Not a folder in this vault: {{path}}',
+    canonicalFoldersCollision: 'Two notes claim the same name: {{key}} — {{paths}}. The first path wins.',
     slugCaseName: 'File Name Casing',
     slugCaseDesc: 'Controls whether generated wiki filenames are lowercased. "Preserve" is recommended for languages where lowercase changes meaning (e.g. German nouns).',
     slugCaseLower: 'Lowercase (default)',
