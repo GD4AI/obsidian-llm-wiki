@@ -524,7 +524,7 @@ See the **Architect-level contributors** row in [MEMORY.md §"Key design decisio
 **Cross-reference format:** `[section](./OTHER.md#anchor)` — keep one canonical source, link to it.
 
 **MEMORY.md takes no new dated section (rule added 2026-10-06).** Every session used to append `## Lessons learned (date — …)`. By 2026-10-06 that pattern had produced eight of them, 490 lines, plus two dated `## Work list` sections. The rules were fine; the filing was not. A reader had to know a date to find a rule. The dated state pointers ("State at handoff", open-PR lists, milestone counts) read as current long after they stopped being true.
-A new lesson **merges into an existing section** of MEMORY.md. If the incident needs more than a paragraph, it goes to [MEMORY.md Appendix B](./MEMORY.md#appendix-b--session-log-dated-blocks-verbatim), and MEMORY keeps the rule.
+A new lesson **merges into an existing section** of MEMORY.md. If the incident needs more than a paragraph, it goes to [MEMORY.md Appendix B](./MEMORY.md#appendix--shipped-designs-and-dated-sessions-compressed), and MEMORY keeps the rule.
 
 **MEMORY.md carries a `## Contents` index at its top** (rule added 2026-10-06). The index helps a reader — human or agent — find the right section without reading 2000 lines. **A section that cannot be described in one index row is two sections.** Adding a section means adding its row.
 This is also why the file is not split: one artifact to index, one place to search, no cross-file drift.
@@ -549,15 +549,15 @@ This section supplies that reason.
 **Deliverable:** every docs commit and PR body states the numbers — `docs: MEMORY.md net −1259 lines (added 78, removed 1337)`.
 A docs change that only adds lines says why the addition cannot be an edit to text already there.
 
-**Ceilings, so "under control" is measurable.** Re-measured 2026-11-06:
+**Ceilings, so "under control" is measurable.** Re-measured 2026-12-07:
 
-| File | Ceiling | Now (2026-11-06) | Over the ceiling |
+| File | Ceiling | Now (2026-12-07) | Headroom |
 |---|---|---|---|
-| `MEMORY.md` | **1500 lines** | 1462 | under, and rising — the pruning pass is part of the next change, not a follow-up |
-| `AGENTS.md` | **600 lines** | 556 | same |
-| `ROADMAP.md` | **500 lines** | 500 | **at the ceiling**: the next addition has to remove a line in the same commit |
-| `CONTRIBUTING.md` | **450 lines** | 384 | same |
-| `CHANGELOG.md` | **no ceiling** | 1372 | **append-only by design** — Keep a Changelog. Pruning it is the regression, not the fix |
+| `MEMORY.md` | **1000 lines** | 872 | 128. The ceiling was 1500 until 2026-12-07, when the file reached 1493 and the last 896 lines were history: four design records reproducing shipped work, and eight dated session blocks that had been the live state for a few days each |
+| `AGENTS.md` | **600 lines** | 572 | 28 |
+| `ROADMAP.md` | **500 lines** | 490 | 10 |
+| `CONTRIBUTING.md` | **450 lines** | 418 | 32 |
+| `CHANGELOG.md` | **no ceiling** | 1490 | **append-only by design** — Keep a Changelog. Pruning it is the regression, not the fix |
 | 14 READMEs | 13 H2 each, in step across locales | 14/14 ✓ | structural drift between locales is a defect, not a translation choice |
 
 **Where it is enforced:** `doc-review` (release Step 4b) checks the ceilings and the numbers, and `pre-release-gate` re-runs at release time.
