@@ -618,6 +618,13 @@ export class WikiEngine {
    * `ingestSource` as before.
    */
   async runExtractionOnly(file: TFile): Promise<SourceAnalysis | null> {
+    // The headless CLI never goes through `prepareIngestRun`, so it inherited nothing
+    // good and nothing bad: `ctx.granularity` was whatever the last run left, or
+    // undefined. Under `per-mode` that meant it extracted by the raw
+    // `extractionGranularity` while `getGranularityFixLimits` already fell back to
+    // `resolveGranularity(settings, 'single')` — two answers to one question
+    // (@DocTpoint). One file, one pass: resolve as `single`.
+    this.ctx.granularity = resolveGranularity(this.settings, 'single');
     return this.sourceAnalyzer.analyzeSource(file);
   }
 

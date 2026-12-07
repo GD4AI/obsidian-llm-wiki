@@ -167,3 +167,69 @@ describe('#168 — the custom caps follow the resolved granularity, not the raw 
 		expect(entityPages).toHaveLength(5);
 	});
 });
+
+/**
+ * @DocTpoint's second finding on #1092: `ctx.granularity` is set once and never
+ * cleared, so the **conversation** path inherited the last file ingest's value.
+ *
+ * The Related ceiling on a page saved from chat was `total` 5 after a `coarse`
+ * folder ingest and 12 after a `fine` single-file one, and nothing on the panel said
+ * which. That is the same class as the four readers, with run order added.
+ *
+ * A conversation is one source written in one pass, so it resolves as `single`.
+ */
+describe('#168 — the conversation path resolves its own granularity', () => {
+	it('does not inherit the previous file ingest\'s granularity', async () => {
+		const h = createWikiEngineHarness({
+			files: { [NOTE_PATH]: '# ACT\n\nBody text.' },
+			llmResponses: [
+				ANALYSIS,
+				// The conversation extraction.
+				JSON.stringify({ source_title: 'Chat', summary: 's', entities: [], concepts: [] }),
+			],
+			settings: {
+				granularityScope: 'per-mode' as const,
+				extractionGranularity: 'coarse' as const,
+				singleFileGranularity: 'minimal' as const,
+				batchGranularity: 'fine' as const,
+			},
+		});
+
+		// A batch ingest would leave `fine` on the shared context.
+		await h.engine.ingestSource(noteFile(), { batchCtx: h.engine.createBatchContext() });
+		const inherited = (h.engine as unknown as { ctx: { granularity?: string } }).ctx.granularity;
+		expect(inherited).toBe('fine');
+
+		await h.engine.ingestConversation({
+			messages: [{ role: 'user', content: 'Sample conversation', timestamp: Date.now() }],
+		});
+
+		// `minimal` is the single-file row, not the batch row that ran before it.
+		expect((h.engine as unknown as { ctx: { granularity?: string } }).ctx.granularity).toBe('minimal');
+	});
+});
+
+describe('#168 — the headless extraction path resolves its own granularity', () => {
+	it('does not extract by the raw field under per-mode', async () => {
+		const h = createWikiEngineHarness({
+			files: { [NOTE_PATH]: '# ACT\n\nBody text.' },
+			llmResponses: [ANALYSIS],
+			settings: {
+				granularityScope: 'per-mode' as const,
+				extractionGranularity: 'coarse' as const,
+				singleFileGranularity: 'fine' as const,
+				batchGranularity: 'minimal' as const,
+			},
+		});
+		(h.engine as unknown as { ctx: { granularity?: string } }).ctx.granularity = 'minimal';
+
+		await h.engine.runExtractionOnly(noteFile());
+
+		// One file, one pass: `fine`, not the `minimal` left behind and not the raw
+		// `coarse`.
+		expect((h.engine as unknown as { ctx: { granularity?: string } }).ctx.granularity).toBe('fine');
+		// And the prompt the analyzer actually built follows that value, which is what
+		// `getGranularityFixLimits` already assumed.
+		expect(extractionPrompt(h.llmRequests)).toContain('Extract ALL entities');
+	});
+});

@@ -10,6 +10,7 @@ import {
 import type { LLMClient } from '../types/llm';
 import { PROMPTS } from '../prompts';
 import { slugify } from '../core/slug';
+import { resolveGranularity } from '../core/granularity';
 import { parseJsonResponse } from '../core/json';
 import { cleanMarkdownResponse } from '../core/markdown';
 import { applySectionLabels } from './system-prompts';
@@ -227,6 +228,18 @@ CRITICAL RULES:
 
     this.ctx.onProgress?.(getText(this.ctx.settings.language, 'convCreatingSummary'));
     await this.orch.ensureWikiStructure();
+
+    // Resolve this run's granularity before any page is written (#168 follow-up).
+    //
+    // `ctx.granularity` is shared engine state, set by `prepareIngestRun` and never
+    // cleared. A conversation saved after a file ingest therefore inherited that
+    // run's value: the Related ceiling on a page built from chat was `total` 5 after
+    // a `coarse` folder ingest and 12 after a `fine` single-file one, and nothing on
+    // the panel said which — the same class of defect as the four readers, with run
+    // order added (@DocTpoint, post-merge review of #1092).
+    //
+    // A conversation is one source written in one pass, so it resolves as `single`.
+    this.ctx.granularity = resolveGranularity(this.ctx.settings, 'single');
 
     const preserveCase = this.ctx.settings.slugCase === 'preserve';
     const semanticSlug = slugify(parsed.source_title, preserveCase);
