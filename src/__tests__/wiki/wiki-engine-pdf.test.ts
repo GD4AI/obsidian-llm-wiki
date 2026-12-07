@@ -797,6 +797,7 @@ describe('WikiEngine.ingestSource — conversion assets (#1083)', () => {
     mockedConvert.mockResolvedValueOnce({
       markdown: '# Converted Paper\n\n![](images/hash1.jpg)\n\nBody text.',
       metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+      assetKey: 'abc12345',
       assets: [
         { archivePath: 'result/images/hash1.jpg', markdownTarget: 'images/hash1.jpg', bytes: new Uint8Array([1, 2, 3]) },
       ],
@@ -814,8 +815,10 @@ describe('WikiEngine.ingestSource — conversion assets (#1083)', () => {
     await h.engine.ingestSource(pdfFile());
 
     expect(written).toHaveLength(1);
-    expect(written[0]).toMatch(/^wiki\/assets\/paper-[^/]+\/hash1\.jpg$/);
-    expect(folders[0]).toMatch(/^wiki\/assets\/paper-[^/]+$/);
+    // The folder is the content key alone: no basename, because the basename is
+    // path-derived and a rename would then break the cache agreement.
+    expect(written[0]).toMatch(/^wiki\/assets\/[0-9a-z]+\/hash1\.jpg$/);
+    expect(folders[0]).toMatch(/^wiki\/assets\/[0-9a-z]+$/);
   });
 
   it('does not touch the vault when the conversion carried no images', async () => {
@@ -905,8 +908,10 @@ describe('WikiEngine.ingestSource — the rewrite reaches both consumers (#1083)
         source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [],
       })],
     });
-    (h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {};
-    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+    // The hit path rewrites only files it can prove exist, so the file from the first
+    // run has to be visible to `getAbstractFileByPath`.
+    (h.app.vault as unknown as Record<string, unknown>).getAbstractFileByPath = (path: string) =>
+      typeof path === 'string' && path.endsWith('/h1.jpg') ? { path } : null;
 
     await h.engine.ingestSource(pdfFile('sources/paper.pdf'));
 
@@ -967,8 +972,10 @@ describe('WikiEngine.ingestSource — a cache hit keeps the images (#1098)', () 
         source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [],
       })],
     });
-    (h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {};
-    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+    // The hit path rewrites only files it can prove exist, so the file from the first
+    // run has to be visible to `getAbstractFileByPath`.
+    (h.app.vault as unknown as Record<string, unknown>).getAbstractFileByPath = (path: string) =>
+      typeof path === 'string' && path.endsWith('/h1.jpg') ? { path } : null;
 
     await h.engine.ingestSource(pdfFile('sources/paper.pdf'));
 
@@ -1058,6 +1065,10 @@ describe('WikiEngine.ingestSource — the asset folder follows the content (#109
 
     // Second ingest: a hit (no assets) for the same content, from another folder.
     const second = harness();
+    // The first ingest's file is what the hit must find, so it is made visible under
+    // the key both paths derive.
+    (second.h.app.vault as unknown as Record<string, unknown>).getAbstractFileByPath =
+      (path: string) => (typeof path === 'string' && path.includes('/abc12345/h1.jpg') ? { path } : null);
     mockedConvert.mockResolvedValueOnce(CONVERSION('abc12345', false));
     await second.h.engine.ingestSource(pdfFile('archive/paper.pdf'));
     const sidecar = second.h.files.get('archive/paper.pdf.md') ?? '';
@@ -1115,5 +1126,104 @@ describe('WikiEngine.ingestSource — a revised PDF gets its own folder (#1098)'
     expect(original).not.toBe(revised);
     expect(original).toContain('aaaa1111');
     expect(revised).toContain('bbbb2222');
+  });
+});
+
+/**
+ * #1098 fourth round — the two cases that still ended in a reference pointing at
+ * nothing, both measured by @DocTpoint on the previous head:
+ *
+ * ```
+ * rename  sources/paper.pdf      → wiki/assets/paper-pdf-abc12345/h1.jpg       exists
+ *         sources/smith-2024.pdf → wiki/assets/smith-2024-pdf-abc12345/h1.jpg  missing
+ *
+ * failed  first run (createBinary throws) → images/h1.jpg
+ *         hit, same path                 → wiki/assets/paper-pdf-abc12345/h1.jpg  missing
+ * ```
+ *
+ * The rename case is why the folder has no basename at all. The failed-first-run case
+ * is why the hit path has to probe for the file instead of trusting the cache.
+ */
+describe('WikiEngine.ingestSource — the two cases a content key alone does not fix (#1098)', () => {
+  beforeEach(() => {
+    mockedConvert.mockReset();
+  });
+
+  function harnessWith(existing: string[] = []) {
+    const h = createWikiEngineHarness({
+      settings: { writePdfMarkdownToVault: true },
+      llmResponses: [
+        JSON.stringify({ source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [] }),
+        JSON.stringify({ source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [] }),
+      ],
+    });
+    const binaries: string[] = [];
+    const files = new Set(existing);
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async (path: string) => {
+      if (files.has(path)) throw new Error('File already exists.');
+      files.add(path);
+      binaries.push(path);
+    };
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+    (h.app.vault as unknown as Record<string, unknown>).getAbstractFileByPath = (path: string) =>
+      files.has(path) ? { path } : null;
+    return { h, binaries, files };
+  }
+
+  it('writes the same folder when the PDF is renamed, because the name has no basename', async () => {
+    const first = harnessWith();
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-07T00:00:00Z', converter: 'mineru/vlm' },
+      assetKey: 'abc12345',
+      assets: [{ archivePath: 'result/images/h1.jpg', markdownTarget: 'images/h1.jpg', bytes: new Uint8Array([1]) }],
+    });
+    await first.h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+    const written = first.binaries[0];
+
+    // Same content, renamed file, cache hit.
+    const second = harnessWith([written]);
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-07T00:00:00Z', converter: 'mineru/vlm' },
+      assetKey: 'abc12345',
+    });
+    await second.h.engine.ingestSource(pdfFile('sources/smith-2024.pdf'));
+
+    // `pdfFile` hardcodes `basename: 'paper'`, so the sidecar path follows that.
+    const sidecar = second.h.files.get('sources/paper.pdf.md') ?? '';
+    expect(sidecar).toContain(written);
+    expect(sidecar).not.toContain('![](images/h1.jpg)');
+  });
+
+  it('leaves the reference alone on a hit when the first run never wrote the file', async () => {
+    // First run: `createBinary` throws, so nothing lands. The cache entry is stored
+    // anyway — that is the converter's contract, the write is the engine's.
+    const first = harnessWith();
+    (first.h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {
+      throw new Error('disk full');
+    };
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-07T00:00:00Z', converter: 'mineru/vlm' },
+      assetKey: 'abc12345',
+      assets: [{ archivePath: 'result/images/h1.jpg', markdownTarget: 'images/h1.jpg', bytes: new Uint8Array([1]) }],
+    });
+    await first.h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+
+    // Hit, same path, nothing in the vault.
+    const second = harnessWith();
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-07T00:00:00Z', converter: 'mineru/vlm' },
+      assetKey: 'abc12345',
+    });
+    await second.h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+
+    const sidecar = second.h.files.get('sources/paper.pdf.md') ?? '';
+    // Honest: the reference stays as the converter wrote it. A rewrite here would make
+    // the page look resolved while the file does not exist.
+    expect(sidecar).toContain('![](images/h1.jpg)');
+    expect(sidecar).not.toContain('wiki/assets/');
   });
 });

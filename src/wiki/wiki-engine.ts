@@ -35,8 +35,8 @@ import { shapeRelatedLists, kindOf, nameKey } from '../core/related-shaping';
 import { addCoCitationPage, buildCoCitationGraph, coCitationCandidates, type CoCitationGraph } from '../core/co-citation';
 import { withAbortSignal } from '../core/llm-abort';
 import { isInSourceScope } from '../core/folder-scope';
-import { resolveSourceSlug, sourceBaseSlug } from '../core/source-slug';
-import { assetFolderFor, assetFolderSegment, persistConversionAssets, rewriteCachedAssetReferences } from '../core/conversion-assets';
+import { resolveSourceSlug } from '../core/source-slug';
+import { assetFolderFor, assetFolderSegment, imageTargetsIn, persistConversionAssets, rewriteCachedAssetReferences } from '../core/conversion-assets';
 import type { ConversionResult } from '../core/pdf-conversion-types';
 import { parseFrontmatter, upsertFrontmatterField, mergeFrontmatterArrayField, replaceFrontmatterArrayField, extractBody, enforceFrontmatterConstraints } from '../core/frontmatter';
 import { setGenerationComplete } from '../core/incomplete-page-cleaner';
@@ -1109,23 +1109,37 @@ export class WikiEngine {
     file: TFile,
     conversionResult: ConversionResult,
   ): Promise<string> {
-    // The folder segment is the basename plus the **content** hash, not the source
-    // path's slug. `resolveSourceSlug` fingerprints the full path, so a path-derived
-    // name gave the same PDF a different folder in a different location — and the
-    // cache, keyed by content, then served a hit that rewrote every reference to a
-    // folder nothing had written (@DocTpoint, third round on #1098).
-    const baseSlug = sourceBaseSlug(file.path, this.settings.slugCase === 'preserve');
+    // The folder segment is the **content** hash alone — no basename, no path slug.
+    // Any path-derived part breaks the same way: `resolveSourceSlug` fingerprints the
+    // full path, so a move took a new folder, and the basename is path-derived too, so
+    // a rename did as well. The cache key is content, so only a content-derived folder
+    // agrees with it by construction (@DocTpoint, third and fourth rounds on #1098).
     const folder = assetFolderFor(
       this.settings.wikiFolder,
-      assetFolderSegment(baseSlug, conversionResult.assetKey ?? 'unknown'),
+      assetFolderSegment(conversionResult.assetKey ?? 'unknown'),
     );
     const assets = conversionResult.assets;
     if (assets === undefined || assets.length === 0) {
       // A cache hit. The stored markdown is the raw `full.md` and still says
-      // `images/<hash>.jpg`; only the rewrite is missing.
-      return /images\//.test(conversionResult.markdown)
-        ? rewriteCachedAssetReferences(conversionResult.markdown, folder)
-        : conversionResult.markdown;
+      // `images/<hash>.jpg`, so the references need rewriting — but **only for files
+      // that are actually there**.
+      //
+      // The hit path cannot assume they are. A first run whose `createBinary` failed,
+      // or which wrote into the fallback folder, stored its cache entry all the same,
+      // so a hit derives the content folder and finds nothing. Rewriting then produces
+      // exactly the defect this issue exists for: a reference that looks resolved and
+      // points at nothing (@DocTpoint, fourth round). The probe is the same one the
+      // write path uses, so both halves answer "is the bytes there" the same way.
+      if (!/images\//.test(conversionResult.markdown)) return conversionResult.markdown;
+      const present = new Set<string>();
+      for (const target of imageTargetsIn(conversionResult.markdown)) {
+        const name = target.split('/').pop() ?? target;
+        // `getAbstractFileByPath` is synchronous in the Obsidian API, unlike the adapter.
+        if (this.app.vault.getAbstractFileByPath(`${folder}/${name}`) !== null) {
+          present.add(target);
+        }
+      }
+      return rewriteCachedAssetReferences(conversionResult.markdown, folder, present);
     }
 
     const persisted = await persistConversionAssets(

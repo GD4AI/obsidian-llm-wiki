@@ -62,20 +62,28 @@ export function assetFolderFor(wikiFolder: string, segment: string): string {
 }
 
 /**
- * The folder name for one converted document: its basename plus its content hash.
+ * The folder name for one converted document: its content hash, and nothing else.
  *
- * The readable half is for the user browsing the vault; the hash half is what makes
- * the name correct. A path-derived name — the previous choice — broke in two ways
- * that a content hash does not:
+ * A readable prefix was tried first and it is wrong, in a way only a rename shows. The
+ * folder was `<basename>-<assetKey>`, so a renamed PDF took a new folder: the cache —
+ * keyed by content, which a rename does not change — served a hit that rewrote every
+ * reference into a folder nothing had ever written. @DocTpoint measured it:
  *
- * - **The same PDF in another folder** took a new slug, so a cache hit rewrote every
- *   reference to a folder nothing had written and the page looked resolved while
- *   pointing at nothing.
- * - **A revised PDF under the same name** reused the folder and collided with the
- *   previous images.
+ * ```
+ * sources/paper.pdf      → wiki/assets/paper-pdf-abc12345/h1.jpg       exists
+ * sources/smith-2024.pdf → wiki/assets/smith-2024-pdf-abc12345/h1.jpg  missing
+ * ```
+ *
+ * The basename is path-derived and the cache key is not, so **any** part of the name
+ * that comes from the path reintroduces the same disagreement. Only the content hash is
+ * stable across a move, a copy and a rename, which is why it is the whole segment.
+ *
+ * The cost is readability: `wiki/assets/3f9a1c2d/` says less than a name. That is
+ * accepted because the alternative is a reference that looks resolved and points at
+ * nothing, and because the page that uses the images is what a reader navigates by.
  */
-export function assetFolderSegment(baseSlug: string, assetKey: string): string {
-  return `${baseSlug}-${assetKey}`;
+export function assetFolderSegment(assetKey: string): string {
+  return assetKey;
 }
 
 /**
@@ -125,17 +133,36 @@ export function rewriteAssetReferences(
  * last two segments (`images/<name>`), which is the form MinerU writes and the form
  * `extractMineruArchive` keeps.
  */
-export function rewriteCachedAssetReferences(markdown: string, folder: string): string {
+export function rewriteCachedAssetReferences(
+  markdown: string,
+  folder: string,
+  /**
+   * The image targets whose file is actually in the vault.
+   *
+   * Omitted means "rewrite every reference", which is only correct when the caller has
+   * already proved the files are there. The hit path cannot prove that: a first run
+   * whose write failed still stored its cache entry, so a hit derives the content
+   * folder and finds nothing — and rewriting anyway produces the reference that looks
+   * resolved and points at nothing, which is the defect this whole change exists for.
+   */
+  present?: ReadonlySet<string>,
+): string {
   const replacements = new Map<string, string>();
-  for (const match of markdown.matchAll(/!\[\[[^\]]*?(images\/[^\]|]+)/g)) {
-    const target = match[1].trim();
+  const consider = (target: string): void => {
+    if (present !== undefined && !present.has(target)) return;
     replacements.set(target, `${folder}/${target.split('/').pop() ?? target}`);
-  }
-  for (const match of markdown.matchAll(/!\[[^\]]*\]\(([^\s)]*?images\/[^\s)]+)\)/g)) {
-    const target = match[1].trim();
-    replacements.set(target, `${folder}/${target.split('/').pop() ?? target}`);
-  }
+  };
+  for (const match of markdown.matchAll(/!\[\[[^\]]*?(images\/[^\]|]+)/g)) consider(match[1].trim());
+  for (const match of markdown.matchAll(/!\[[^\]]*\]\(([^\s)]*?images\/[^\s)]+)\)/g)) consider(match[1].trim());
   return rewriteAssetReferences(markdown, replacements);
+}
+
+/** Every `images/<name>` target a markdown references, in document order, deduplicated. */
+export function imageTargetsIn(markdown: string): string[] {
+  const seen = new Set<string>();
+  for (const match of markdown.matchAll(/!\[\[[^\]]*?(images\/[^\]|]+)/g)) seen.add(match[1].trim());
+  for (const match of markdown.matchAll(/!\[[^\]]*\]\(([^\s)]*?images\/[^\s)]+)\)/g)) seen.add(match[1].trim());
+  return [...seen];
 }
 
 /**

@@ -344,12 +344,17 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
     ...(extracted.assets.length > 0 ? { assets: extracted.assets } : {}),
     ...(extracted.assetsDropped.length > 0 ? { assetsDropped: extracted.assetsDropped } : {}),
   };
-  // Image bytes are deliberately **not** cached: they are written to the vault as
-  // files, so a cached copy would double the disk cost for no benefit, and the
-  // vault is where they have to exist for a page to render them. A cache hit
-  // therefore returns markdown whose image references already resolve.
-  // `assetKey` is stored, the image bytes are not: the entry cap is 10 MB and the
-  // asset ceiling is 50 MB, so bytes would be silently rejected for a full carry.
+  // Image bytes are deliberately **not** cached: the vault is where they have to exist
+  // for a page to render them, so a cached copy would double the disk cost for no
+  // benefit. `assetKey` is a short string, and it is stored so a hit can derive the
+  // folder the miss wrote to — the entry cap is 10 MB against a 50 MB asset ceiling, so
+  // storing the bytes would be silently rejected for any full carry.
+  //
+  // What a hit gets back is therefore the **raw** `full.md`, with `images/<hash>.jpg`
+  // references untouched. An earlier version of this comment said the opposite — that a
+  // hit "returns markdown whose image references already resolve" — and a reader takes
+  // that as permission to trust the references. The engine rewrites those it can prove
+  // exist; the cache does not, and cannot.
   await cache.set(cacheKey, { markdown: entry.markdown, metadata: entry.metadata, assetKey });
   return entry;
 }
