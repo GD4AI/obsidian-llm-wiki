@@ -278,9 +278,17 @@ export class SourceAnalyzer {
    * entities — a run that succeeds while doing something the panel does not say
    * (@DocTpoint, post-merge review of #1092).
    *
-   * `ctx.granularity` is set once per run in `prepareIngestRun`. It is undefined
-   * only outside a run, so the fallback keeps the pre-#168 reading for that case
-   * rather than inventing a value.
+   * `ctx.granularity` is set on entry by every path that writes pages —
+   * `prepareIngestRun` for a file or folder run, `ingestConversation` and
+   * `runExtractionOnly` for the two that do not go through it. It is **not** cleared
+   * afterwards, so it keeps the last run's value for the rest of the session. An
+   * earlier version of this comment said "undefined only outside a run", which is
+   * wrong, and the wrongness was the defect: two paths inherited whatever ran before
+   * them (@DocTpoint).
+   *
+   * The fallback therefore covers exactly one case — a caller that reached the
+   * analyzer without stating a granularity, which is a programming error rather than
+   * a run mode. It keeps the pre-#168 reading instead of inventing a value.
    */
   private resolvedGranularity(): ExtractionGranularity {
     return this.ctx.granularity ?? (this.ctx.settings.extractionGranularity || 'standard');
