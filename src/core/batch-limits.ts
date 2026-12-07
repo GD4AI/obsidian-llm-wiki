@@ -131,13 +131,20 @@ export function adjustBatchSizeForResponse(
  * @returns Entity and concept caps (null if not custom mode)
  */
 export function getCustomTypeCaps(
+  /**
+   * The granularity **this run resolved to**, not the raw `extractionGranularity`
+   * field. Under `per-mode` the two differ, and reading the raw field here made the
+   * caps follow a value the panel no longer displays (#168 follow-up: a
+   * `per-mode` run whose rows said `standard` was cut to the custom 5 / 5 limit).
+   * The caller owns the resolution because it holds the mode.
+   */
+  granularity: string,
   settings: {
-    extractionGranularity: string;
     customEntityLimit?: number;
     customConceptLimit?: number;
   }
 ): { entityCap: number | null; conceptCap: number | null } {
-  if (settings.extractionGranularity !== 'custom') {
+  if (granularity !== 'custom') {
     return { entityCap: null, conceptCap: null };
   }
 
