@@ -246,52 +246,74 @@ describe('Batch Limits — Pure Functions', () => {
     });
   });
 
+  describe('getCustomTypeCaps — the granularity is a parameter (#168 follow-up)', () => {
+    // It used to read `settings.extractionGranularity`, which under `per-mode` is a
+    // field the panel no longer displays. The caller resolves the run's value and
+    // passes it, so the caps cannot follow a stale field.
+    it('returns caps for a resolved custom granularity even when the settings field disagrees', () => {
+      // The signature has no `extractionGranularity` to disagree with any more, which
+      // is the point: passing the resolved value is the only way to get caps.
+      expect(getCustomTypeCaps('custom', { customEntityLimit: 3, customConceptLimit: 4 }))
+        .toEqual({ entityCap: 3, conceptCap: 4 });
+    });
+
+    it('returns no caps for any other resolved value', () => {
+      for (const value of ['fine', 'standard', 'coarse', 'minimal']) {
+        expect(getCustomTypeCaps(value, { customEntityLimit: 3, customConceptLimit: 4 }))
+          .toEqual({ entityCap: null, conceptCap: null });
+      }
+    });
+
+    it('falls back to the 5 / 5 default when the limits are unset', () => {
+      expect(getCustomTypeCaps('custom', {})).toEqual({ entityCap: 5, conceptCap: 5 });
+    });
+  });
+
+  describe('calculateBatchLimits — custom sizes the batch differently', () => {
+    // Sizes the ask, not just the caps: under `custom` the ceiling must not size the
+    // request, so the resolved granularity has to reach this call or a `per-mode` run
+    // whose rows say `standard` is sized as if it were `custom`.
+    it('gives a different initial batch size for custom than for standard', () => {
+      const content = 'x'.repeat(20_000);
+      const custom = calculateBatchLimits(content.length, 'custom', { entityCap: 5, conceptCap: 5 });
+      const standard = calculateBatchLimits(content.length, 'standard', { entityCap: 5, conceptCap: 5 });
+      expect(custom.initialBatchSize).not.toBe(standard.initialBatchSize);
+    });
+  });
+
   describe('getCustomTypeCaps', () => {
     it('returns null caps for non-custom granularity', () => {
-      const result = getCustomTypeCaps({
-        extractionGranularity: 'standard'
-      });
+      const result = getCustomTypeCaps('standard', {  });
       expect(result.entityCap).toBeNull();
       expect(result.conceptCap).toBeNull();
     });
 
     it('returns default caps for custom mode', () => {
-      const result = getCustomTypeCaps({
-        extractionGranularity: 'custom'
-      });
+      const result = getCustomTypeCaps('custom', {  });
       expect(result.entityCap).toBe(5);
       expect(result.conceptCap).toBe(5);
     });
 
     it('returns custom entity cap', () => {
-      const result = getCustomTypeCaps({
-        extractionGranularity: 'custom',
-        customEntityLimit: 10
-      });
+      const result = getCustomTypeCaps('custom', { customEntityLimit: 10 });
       expect(result.entityCap).toBe(10);
       expect(result.conceptCap).toBe(5);
     });
 
     it('returns user-defined caps for custom granularity', () => {
-      expect(getCustomTypeCaps({ extractionGranularity: 'custom', customEntityLimit: 300, customConceptLimit: 200 }))
+      expect(getCustomTypeCaps('custom', { customEntityLimit: 300, customConceptLimit: 200 }))
         .toEqual({ entityCap: 300, conceptCap: 200 });
     });
 
     it('returns custom concept cap', () => {
-      const result = getCustomTypeCaps({
-        extractionGranularity: 'custom',
-        customConceptLimit: 15
-      });
+      const result = getCustomTypeCaps('custom', { customConceptLimit: 15 });
       expect(result.entityCap).toBe(5);
       expect(result.conceptCap).toBe(15);
     });
 
     it('returns both custom caps', () => {
-      const result = getCustomTypeCaps({
-        extractionGranularity: 'custom',
-        customEntityLimit: 8,
-        customConceptLimit: 12
-      });
+      const result = getCustomTypeCaps('custom', { customEntityLimit: 8,
+        customConceptLimit: 12 });
       expect(result.entityCap).toBe(8);
       expect(result.conceptCap).toBe(12);
     });

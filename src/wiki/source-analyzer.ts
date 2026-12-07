@@ -16,6 +16,7 @@ import {
   MessageContentPart,
 } from '../types';
 import { PROMPTS } from '../prompts';
+import type { ExtractionGranularity } from '../constants';
 import { parseJsonResponse, parseJsonResult } from '../core/json';
 import { startCeilingFor, rememberCeiling } from '../core/output-ceiling-cache';
 import { isCrossLanguage, normalizeSourceLanguage, getWikiLanguageName } from '../core/source-language';
@@ -264,6 +265,34 @@ interface AnalysisRunState {
 
 export class SourceAnalyzer {
   constructor(private ctx: EngineContext) {}
+
+  /**
+   * The granularity this run resolved to.
+   *
+   * Three readers in this class charge or cap by granularity, and #1092 wired only
+   * the prompt. Under `uniform` they all agreed by accident, because the resolver
+   * returns the same field they were reading. Under `per-mode` they silently did
+   * not: a user on `custom` 5 / 5 who switched the scope to `per-mode` got both rows
+   * showing `standard`, the custom-limit rows hidden, and a folder ingest whose
+   * prompt asked for standard depth while `applyCustomCaps` cut the result to five
+   * entities — a run that succeeds while doing something the panel does not say
+   * (@DocTpoint, post-merge review of #1092).
+   *
+   * `ctx.granularity` is set on entry by every path that writes pages —
+   * `prepareIngestRun` for a file or folder run, `ingestConversation` and
+   * `runExtractionOnly` for the two that do not go through it. It is **not** cleared
+   * afterwards, so it keeps the last run's value for the rest of the session. An
+   * earlier version of this comment said "undefined only outside a run", which is
+   * wrong, and the wrongness was the defect: two paths inherited whatever ran before
+   * them (@DocTpoint).
+   *
+   * The fallback therefore covers exactly one case — a caller that reached the
+   * analyzer without stating a granularity, which is a programming error rather than
+   * a run mode. It keeps the pre-#168 reading instead of inventing a value.
+   */
+  private resolvedGranularity(): ExtractionGranularity {
+    return this.ctx.granularity ?? (this.ctx.settings.extractionGranularity || 'standard');
+  }
 
   /**
    * Analyze a source file and produce a `SourceAnalysis` describing its
@@ -856,7 +885,7 @@ export class SourceAnalyzer {
    * Extracted from `analyzeSource` by #932.
    */
   private applyCustomCaps(accumulation: ReturnType<typeof createEmptyAccumulation>): void {
-    if (this.ctx.settings.extractionGranularity !== 'custom') return;
+    if (this.resolvedGranularity() !== 'custom') return;
     const eCap = this.ctx.settings.customEntityLimit ?? 5;
     const cCap = this.ctx.settings.customConceptLimit ?? 5;
     if (accumulation.entities.length > eCap) accumulation.entities = accumulation.entities.slice(0, eCap);
@@ -1152,11 +1181,12 @@ export class SourceAnalyzer {
     baseMaxTokens: number;
     retryCap: number;
   } {
-    const limits = calculateBatchLimits(content.length, this.ctx.settings.extractionGranularity || 'standard', {
+    const granularity = this.resolvedGranularity();
+    const limits = calculateBatchLimits(content.length, granularity, {
       entityCap: this.ctx.settings.customEntityLimit,
       conceptCap: this.ctx.settings.customConceptLimit
     });
-    const customTypeCaps = getCustomTypeCaps(this.ctx.settings);
+    const customTypeCaps = getCustomTypeCaps(granularity, this.ctx.settings);
     const outputCeiling = resolveOutputCeiling(this.ctx.settings);
     const baseMaxTokens = computeExtractionBudget({
       taskNeed: limits.initialBatchSize * TOKENS_PER_ITEM_BUDGET,
@@ -1733,7 +1763,7 @@ export class SourceAnalyzer {
    * granularity cap for the target list. Returns false in default mode.
    */
   private exceedsCustomCap(analysis: SourceAnalysis, target: 'entity' | 'concept'): boolean {
-    if (this.ctx.settings.extractionGranularity !== 'custom') return false;
+    if (this.resolvedGranularity() !== 'custom') return false;
     const cap = target === 'entity'
       ? (this.ctx.settings.customEntityLimit ?? 5)
       : (this.ctx.settings.customConceptLimit ?? 5);
