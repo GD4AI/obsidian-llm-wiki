@@ -36,7 +36,8 @@ import { addCoCitationPage, buildCoCitationGraph, coCitationCandidates, type CoC
 import { withAbortSignal } from '../core/llm-abort';
 import { isInSourceScope } from '../core/folder-scope';
 import { resolveSourceSlug } from '../core/source-slug';
-import { assetFolderFor, persistConversionAssets } from '../core/conversion-assets';
+import { assetFolderFor, persistConversionAssets, rewriteCachedAssetReferences } from '../core/conversion-assets';
+import type { ConversionResult } from '../core/pdf-conversion-types';
 import { parseFrontmatter, upsertFrontmatterField, mergeFrontmatterArrayField, replaceFrontmatterArrayField, extractBody, enforceFrontmatterConstraints } from '../core/frontmatter';
 import { setGenerationComplete } from '../core/incomplete-page-cleaner';
 import { convertPdfToMarkdown, UnsupportedProviderError, EncryptedPdfError } from './pdf-converter';
@@ -1040,41 +1041,7 @@ export class WikiEngine {
     // a failed write must not fail a conversion that already cost an upload. The
     // returned markdown is what everything downstream sees, including the sidecar
     // and the ingest run, so a reference is rewritten exactly once.
-    let convertedMarkdown = conversionResult.markdown;
-    if (conversionResult.assets !== undefined && conversionResult.assets.length > 0) {
-      const preserveCase = this.settings.slugCase === 'preserve';
-      const slug = resolveSourceSlug(file.path, { preserveCase });
-      const persisted = await persistConversionAssets(
-        convertedMarkdown,
-        conversionResult.assets,
-        assetFolderFor(this.settings.wikiFolder, slug),
-        {
-          // `vault.createBinary`, not `vault.adapter.writeBinary`: the adapter sits
-          // below Obsidian's event layer, so nothing would learn the file exists and
-          // a later `getFirstLinkpathDest` in the same session could still answer
-          // null — the resolver lives on `metadataCache`. #603 slice 3 reached the
-          // same conclusion for text writes.
-          writeBinary: async (path, bytes) => {
-            await this.app.vault.createBinary(path, bytes.slice().buffer);
-          },
-          ensureFolder: async path => {
-            await this.app.vault.createFolder(path);
-          },
-        },
-        `${this.settings.wikiFolder}/assets`,
-      );
-      convertedMarkdown = persisted.markdown;
-      const dropped = conversionResult.assetsDropped ?? [];
-      console.debug(
-        `[conversion-assets] ${persisted.written} written, ${persisted.failed} failed, ${dropped.length} dropped`,
-      );
-      if (persisted.failed > 0) {
-        console.warn(
-          `[conversion-assets] ${persisted.failed} of ${conversionResult.assets.length} images could not be written; `
-          + 'their references were left as the converter wrote them',
-        );
-      }
-    }
+    const convertedMarkdown = await this.resolveConversionAssets(file, conversionResult);
 
     if (this.settings.writePdfMarkdownToVault === true) {
       const dir = file.parent?.path ?? '';
@@ -1119,6 +1086,70 @@ export class WikiEngine {
     // → concepts → related → index) runs unchanged — contentOverride flows
     // through IngestOptions into analyzeSource/createSummaryPage.
     return this.ingestSource(file, { ...opts, contentOverride: convertedMarkdown });
+  }
+
+  /**
+   * Persist the images a conversion carried, and return the markdown to ingest.
+   *
+   * Extracted from `ingestConversionSource` when the two defect fixes below pushed
+   * it past the 120-line budget. Both fixes are about what an *existing* vault
+   * looks like, which is why they are one decision rather than two:
+   *
+   * - **A cache hit carries no `assets`.** The byte payload is deliberately not
+   *   cached, and the cache key hashes the PDF's *content* while the asset folder is
+   *   named by the source *path* — so a stored entry cannot carry a path. A hit still
+   *   has its files in the vault, because a hit is only possible after a miss; what
+   *   is missing is the rewrite.
+   * - **Paths that already exist raise.** Obsidian refuses `createFolder` on an
+   *   existing folder and `createBinary` on an existing file. Both refusals mean
+   *   "already in place". Counting them as failures lost every image on a re-ingest
+   *   while the first run's file sat in the vault, unreferenced.
+   */
+  private async resolveConversionAssets(
+    file: TFile,
+    conversionResult: ConversionResult,
+  ): Promise<string> {
+    const slug = resolveSourceSlug(file.path, { preserveCase: this.settings.slugCase === 'preserve' });
+    const folder = assetFolderFor(this.settings.wikiFolder, slug);
+    const assets = conversionResult.assets;
+    if (assets === undefined || assets.length === 0) {
+      // A cache hit. The stored markdown is the raw `full.md` and still says
+      // `images/<hash>.jpg`; only the rewrite is missing.
+      return /images\//.test(conversionResult.markdown)
+        ? rewriteCachedAssetReferences(conversionResult.markdown, folder)
+        : conversionResult.markdown;
+    }
+
+    const persisted = await persistConversionAssets(
+      conversionResult.markdown,
+      assets,
+      folder,
+      {
+        // `vault.createBinary`, not `vault.adapter.writeBinary`: the adapter sits below
+        // Obsidian's event layer, so nothing would learn the file exists and a later
+        // `getFirstLinkpathDest` in the same session could still answer null — the
+        // resolver lives on `metadataCache`. #603 slice 3 reached the same conclusion.
+        writeBinary: async (path, bytes) => {
+          await this.app.vault.createBinary(path, bytes.slice().buffer);
+        },
+        ensureFolder: async path => {
+          await this.app.vault.createFolder(path);
+        },
+      },
+      `${this.settings.wikiFolder}/assets`,
+      async path => this.app.vault.getAbstractFileByPath(path) !== null,
+    );
+    const dropped = conversionResult.assetsDropped ?? [];
+    console.debug(
+      `[conversion-assets] ${persisted.written} written, ${persisted.failed} failed, ${dropped.length} dropped`,
+    );
+    if (persisted.failed > 0) {
+      console.warn(
+        `[conversion-assets] ${persisted.failed} of ${assets.length} images could not be written; `
+        + 'their references were left as the converter wrote them',
+      );
+    }
+    return persisted.markdown;
   }
 
   async ingestSource(file: TFile, opts?: IngestOptions) {

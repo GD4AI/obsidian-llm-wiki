@@ -183,3 +183,79 @@ describe('markdownReferencesAsset', () => {
     expect(markdownReferencesAsset('no images here', asset('abc123.jpg'))).toBe(false);
   });
 });
+
+/**
+ * @DocTpoint's post-review of PR #1098, both defects, and both are real.
+ *
+ * The first ingest works and the second loses the images again. That is worse than
+ * not working at all: it destroys a page that was correct.
+ */
+describe('persistConversionAssets — a folder and files that already exist', () => {
+  /** Obsidian throws when `createFolder` targets an existing path, and `createBinary` does too. */
+  function obsidianLikeIo() {
+    const folders = new Set<string>();
+    const files = new Set<string>();
+    const warnings: string[] = [];
+    return {
+      files,
+      warnings,
+      ctx: {
+        writeBinary: async (path: string) => {
+          if (files.has(path)) throw new Error('File already exists.');
+          files.add(path);
+        },
+        ensureFolder: async (path: string) => {
+          if (folders.has(path)) throw new Error('Folder already exists.');
+          folders.add(path);
+        },
+      },
+    };
+  }
+
+  it('rewrites on the second run too, when the folder and the files are already there', async () => {
+    // Before the fix: run one wrote and rewrote, run two counted every image failed
+    // and returned the markdown unchanged, so the page pointed at `images/…` again
+    // while the files sat unreferenced in the vault.
+    const io = obsidianLikeIo();
+    const md = '![](images/a.jpg)';
+    const exists = async (path: string) => io.files.has(path);
+    const first = await persistConversionAssets(md, [asset('a.jpg')], 'wiki/assets/s', io.ctx, undefined, exists);
+    const second = await persistConversionAssets(md, [asset('a.jpg')], 'wiki/assets/s', io.ctx, undefined, exists);
+
+    expect(first.written).toBe(1);
+    expect(second.written).toBe(1);
+    expect(second.failed).toBe(0);
+    expect(second.markdown).toContain('wiki/assets/s/a.jpg');
+  });
+
+  it('treats an existing folder as success rather than as a failed write', async () => {
+    const folders = new Set(['wiki/assets/s']);
+    const written: string[] = [];
+    const result = await persistConversionAssets('![](images/a.jpg)', [asset('a.jpg')], 'wiki/assets/s', {
+      writeBinary: async (path: string) => { written.push(path); },
+      ensureFolder: async (path: string) => {
+        if (folders.has(path)) throw new Error('Folder already exists.');
+        folders.add(path);
+      },
+    }, undefined, async () => false);
+    expect(result.written).toBe(1);
+    expect(written).toEqual(['wiki/assets/s/a.jpg']);
+  });
+
+  it('treats an existing image file as already carried, so the reference still resolves', async () => {
+    // A revised PDF under the same name re-extracts the same image. Overwriting would
+    // be fine, but Obsidian's `createBinary` refuses — and the file that is there is
+    // the same image, so the honest outcome is "carried", not "failed".
+    const written: string[] = [];
+    const result = await persistConversionAssets('![](images/a.jpg)', [asset('a.jpg')], 'wiki/assets/s', {
+      writeBinary: async (path: string) => {
+        written.push(path);
+        throw new Error('File already exists.');
+      },
+      ensureFolder: async () => {},
+    }, undefined, async () => true);
+    expect(result.written).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(result.markdown).toContain('wiki/assets/s/a.jpg');
+  });
+});

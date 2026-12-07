@@ -937,3 +937,60 @@ describe('WikiEngine.ingestSource — the rewrite reaches both consumers (#1083)
     expect(prompts).toContain('wiki/assets/');
   });
 });
+
+/**
+ * #1098 post-review — the second ingest of the same PDF lost the images again.
+ *
+ * The first ingest works. Then, on a cache hit, `conversionResult.assets` is
+ * undefined (image bytes are deliberately not cached, and the cache key hashes the
+ * PDF's content while the asset folder is named by the source path), so the persist
+ * step was skipped and the page went back to `images/<hash>.jpg` — while the file
+ * from the first run sat in `wiki/assets/<slug>/`, unreferenced.
+ *
+ * Both tests assert the sidecar, because that is the text the reader can see.
+ */
+describe('WikiEngine.ingestSource — a cache hit keeps the images (#1098)', () => {
+  beforeEach(() => {
+    mockedConvert.mockReset();
+  });
+
+  it('rewrites a cached markdown whose references are still `images/…`', async () => {
+    // A hit: assets is absent, the markdown is the raw `full.md`, and the file from
+    // the first run is already in the vault.
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+    });
+    const h = createWikiEngineHarness({
+      settings: { writePdfMarkdownToVault: true },
+      llmResponses: [JSON.stringify({
+        source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+    (h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {};
+    (h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
+
+    await h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+
+    const sidecar = h.files.get('sources/paper.pdf.md') ?? '';
+    expect(sidecar).toContain('wiki/assets/');
+    expect(sidecar).not.toContain('![](images/h1.jpg)');
+  });
+
+  it('leaves a markdown with no image reference alone', async () => {
+    mockedConvert.mockResolvedValueOnce({
+      markdown: '# Paper\n\nPlain text only.',
+      metadata: { convertedAt: '2026-12-06T00:00:00Z', converter: 'mineru/vlm' },
+    });
+    const h = createWikiEngineHarness({
+      settings: { writePdfMarkdownToVault: true },
+      llmResponses: [JSON.stringify({
+        source_title: 'P', summary: 's', entities: [], concepts: [], related_pages: [],
+      })],
+    });
+
+    await h.engine.ingestSource(pdfFile('sources/paper.pdf'));
+
+    expect(h.files.get('sources/paper.pdf.md')).toBe('# Paper\n\nPlain text only.');
+  });
+});

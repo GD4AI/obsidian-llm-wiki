@@ -92,6 +92,36 @@ export function rewriteAssetReferences(
 }
 
 /**
+ * Rewrite a cached markdown's image references without writing any bytes.
+ *
+ * The cache stores the raw `full.md`, because the cache key is a hash of the PDF's
+ * **content** while the asset folder is named by the source **path**. Those two are
+ * independent, so a path that carries the slug cannot be stored under a content key.
+ *
+ * A cache hit therefore arrives with `images/<hash>.jpg` references and no assets to
+ * write. The files are already in the vault — the first run of this PDF wrote them,
+ * and a hit is only possible after a miss — so the only thing missing is the rewrite.
+ * Doing it here is what stops the second ingest pointing back at `images/…` while the
+ * files sit unreferenced (#1098 post-review, DocTpoint).
+ *
+ * The archive directory is unknown on this path, so the reference is matched on its
+ * last two segments (`images/<name>`), which is the form MinerU writes and the form
+ * `extractMineruArchive` keeps.
+ */
+export function rewriteCachedAssetReferences(markdown: string, folder: string): string {
+  const replacements = new Map<string, string>();
+  for (const match of markdown.matchAll(/!\[\[[^\]]*?(images\/[^\]|]+)/g)) {
+    const target = match[1].trim();
+    replacements.set(target, `${folder}/${target.split('/').pop() ?? target}`);
+  }
+  for (const match of markdown.matchAll(/!\[[^\]]*\]\(([^\s)]*?images\/[^\s)]+)\)/g)) {
+    const target = match[1].trim();
+    replacements.set(target, `${folder}/${target.split('/').pop() ?? target}`);
+  }
+  return rewriteAssetReferences(markdown, replacements);
+}
+
+/**
  * Write the carried images and return the markdown that points at them.
  *
  * A write failure is counted and reported, never thrown: the conversion has
@@ -105,6 +135,20 @@ export async function persistConversionAssets(
   folder: string,
   ctx: AssetWriteContext,
   fallbackFolder?: string,
+  /**
+   * Did that path already hold the file we wanted to write?
+   *
+   * `vault.createBinary` refuses an existing path, and so does `vault.createFolder`
+   * for a folder. Both refusals mean "this is already in place", not "the write
+   * failed" — and the difference is the whole second-ingest defect (#1098 post-review):
+   * counting them as failures left every image `failed` on a re-ingest while the file
+   * from the first run sat in the vault, unreferenced, and the page went back to
+   * pointing at `images/…`.
+   *
+   * Default is strict `false`, so a caller that does not know keeps the old behaviour
+   * of reporting a refusal as a failure.
+   */
+  exists: (path: string) => Promise<boolean> = async () => false,
 ): Promise<AssetPersistResult> {
   if (assets.length === 0) {
     return { markdown, outcomes: [], written: 0, failed: 0 };
@@ -124,7 +168,15 @@ export async function persistConversionAssets(
       const path = `${target}/${fileName}`;
       try {
         if (!created.has(target)) {
-          await ctx.ensureFolder(target);
+          // An existing folder is the normal case on every run after the first, and
+          // `createFolder` throws on it. Swallowing exactly that is what the rest of
+          // the code base does (`wiki-engine.ts:2213`, `merge-page.ts:426`); anything
+          // else still surfaces through the per-asset catch below.
+          try {
+            await ctx.ensureFolder(target);
+          } catch (error) {
+            if (!/exists/i.test(error instanceof Error ? error.message : String(error))) throw error;
+          }
           created.add(target);
         }
         await ctx.writeBinary(path, asset.bytes);
@@ -132,6 +184,14 @@ export async function persistConversionAssets(
         vaultPath = path;
         break;
       } catch (error) {
+        // A refusal on an existing path is not a failure: the bytes we wanted are
+        // already there. Verified with an `exists` probe rather than by matching the
+        // message, because the message is Obsidian's and the probe is the caller's.
+        if (await exists(path)) {
+          written = true;
+          vaultPath = path;
+          break;
+        }
         console.warn(`[conversion-assets] could not write ${path}:`, error);
       }
     }
