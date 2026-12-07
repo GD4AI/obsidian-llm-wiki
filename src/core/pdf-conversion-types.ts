@@ -77,6 +77,20 @@ export interface ConversionResult {
   /** Images to persist, when the backend produced any the caller can accept. */
   assets?: readonly ConversionAsset[];
   /**
+   * Short content hash of the converted document, used to name the asset folder.
+   *
+   * **Content**, not path, and that is the whole point: the cache key is a hash of
+   * the same content, so a hit and a miss derive the same folder by construction.
+   * Naming the folder from the source path instead made them disagree — the same PDF
+   * copied to another folder took a new slug, the hit rewrote every reference to a
+   * folder nothing had ever written, and the page looked resolved while pointing at
+   * nothing (@DocTpoint, third review round on #1098).
+   *
+   * Content-addressing also settles a case path-naming got wrong: a revised PDF under
+   * the same name used to reuse the folder and collide with the old images.
+   */
+  assetKey?: string;
+  /**
    * How many images the backend returned that were **not** carried, with the
    * reason. Never silently dropped: the count reaches the ingest report (#1083),
    * because a partial carry that reports nothing is indistinguishable from a

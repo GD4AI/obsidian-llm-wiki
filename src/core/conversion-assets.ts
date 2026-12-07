@@ -57,8 +57,25 @@ const MIN_FILENAME_MATCH_CHARS = 3;
  * each other's images. `wiki/assets/<slug>/` also keeps them inside the wiki, so
  * the vault's file explorer shows them next to the pages that use them.
  */
-export function assetFolderFor(wikiFolder: string, sourceSlug: string): string {
-  return `${wikiFolder}/assets/${sourceSlug}`;
+export function assetFolderFor(wikiFolder: string, segment: string): string {
+  return `${wikiFolder}/assets/${segment}`;
+}
+
+/**
+ * The folder name for one converted document: its basename plus its content hash.
+ *
+ * The readable half is for the user browsing the vault; the hash half is what makes
+ * the name correct. A path-derived name — the previous choice — broke in two ways
+ * that a content hash does not:
+ *
+ * - **The same PDF in another folder** took a new slug, so a cache hit rewrote every
+ *   reference to a folder nothing had written and the page looked resolved while
+ *   pointing at nothing.
+ * - **A revised PDF under the same name** reused the folder and collided with the
+ *   previous images.
+ */
+export function assetFolderSegment(baseSlug: string, assetKey: string): string {
+  return `${baseSlug}-${assetKey}`;
 }
 
 /**

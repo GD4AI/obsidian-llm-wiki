@@ -65,6 +65,10 @@ function httpStatusError(what: string, status: number): MineruPdfError {
   return new MineruPdfError(`MinerU ${what} failed with HTTP ${status}.`);
 }
 
+/** How much of the content hash names an asset folder: 8 hex ≈ 32 bits, the same
+ *  width the git short-hash convention uses and ample for one vault's PDFs. */
+const ASSET_KEY_LENGTH = 8;
+
 export class MineruPdfError extends Error {
   readonly code?: MineruErrorCode;
   constructor(message: string, code?: MineruErrorCode) {
@@ -310,7 +314,10 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
     ctx.subtle,
   );
   const cached = await cache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    // The entry stores the key so the hit names the folder the miss wrote to.
+    return cached.assetKey === undefined ? cached : { ...cached, assetKey: cached.assetKey };
+  }
 
   const deadline = Date.now() + MINERU_TIMEOUT_MS;
   const lease = await requestUpload(token, ctx.pdfFile.name, modelVersion, deadline, ctx.abortSignal);
@@ -325,12 +332,15 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
   }
 
   const extracted = extractMineruArchive(zipBytes);
+  // Content-addressed, so a hit and a miss name the same folder (#1098).
+  const assetKey = sourceHash.slice(0, ASSET_KEY_LENGTH);
   const entry: ConversionResult = {
     markdown: extracted.markdown,
     metadata: {
       convertedAt: new Date().toISOString(),
       converter: `mineru/${modelVersion}`,
     },
+    assetKey,
     ...(extracted.assets.length > 0 ? { assets: extracted.assets } : {}),
     ...(extracted.assetsDropped.length > 0 ? { assetsDropped: extracted.assetsDropped } : {}),
   };
@@ -338,7 +348,9 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
   // files, so a cached copy would double the disk cost for no benefit, and the
   // vault is where they have to exist for a page to render them. A cache hit
   // therefore returns markdown whose image references already resolve.
-  await cache.set(cacheKey, { markdown: entry.markdown, metadata: entry.metadata });
+  // `assetKey` is stored, the image bytes are not: the entry cap is 10 MB and the
+  // asset ceiling is 50 MB, so bytes would be silently rejected for a full carry.
+  await cache.set(cacheKey, { markdown: entry.markdown, metadata: entry.metadata, assetKey });
   return entry;
 }
 

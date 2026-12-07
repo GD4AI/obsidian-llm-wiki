@@ -56,6 +56,14 @@ export interface PdfCacheMetadata {
 export interface PdfCacheEntry {
   markdown: string;
   metadata: PdfCacheMetadata;
+  /**
+   * Content hash that names the asset folder (#1083), stored so a cache hit derives
+   * the same folder the miss wrote to. It is a short string, not the image bytes:
+   * cache entries are capped at `PDF_CACHE_MAX_SINGLE_ENTRY_BYTES` (10 MB) while the
+   * asset ceiling is 50 MB, so caching the bytes would be silently rejected for any
+   * document that carries a full set.
+   */
+  assetKey?: string;
 }
 
 /** Result of a purgeExpired / enforceSizeLimit call. Re-exported for back-compat. */
