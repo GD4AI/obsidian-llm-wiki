@@ -849,6 +849,9 @@ export const KO_TEXTS = {
     ingestReportUpdatedPages: '업데이트된 페이지: {count}',
     ingestReportEmbeddedImages: '포함된 이미지: {discovered}개 발견, {queued}개 대기열, {sent}개 전송, {analyzed}개 분석. {packages}개 패키지, GIF 첫 프레임 {gifs}개 변환, 실패 {failed}개',
     ingestReportEmbeddedEvidenceSaved: '시각 증거가 출처 페이지에 저장되었습니다',
+    ingestReportAssetsDropped: '저장되지 않은 이미지',
+    ingestReportAssetsWritten: '개의 이미지 기록됨',
+    ingestReportAssetsDroppedDesc: '변환에서 {dropped}개의 이미지가 생성되었지만 일부를 저장하지 못했습니다: {reasons}. 추가로 {writeFailed}개는 쓰기에 실패했습니다. 페이지에는 해당 이미지로 향하는 링크가 남아 있지만 열리지 않습니다.',
     ingestReportEmbeddedImageSkipped: '건너뛴 포함 이미지',
     embeddedImagesVisionUnsupported: '이 엔드포인트가 이미지 분석을 거부했습니다. 텍스트 수집은 계속됩니다. 비전 지원 모델로 전환하거나 포함 이미지 분석을 끄세요.',
     // v1.22.2: log.md header content (Operation History Panel hint)

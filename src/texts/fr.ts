@@ -777,6 +777,9 @@ export const FR_TEXTS = {
     ingestReportUpdatedPages: 'Pages mises à jour : {count}',
     ingestReportEmbeddedImages: 'Images intégrées : {discovered} trouvées, {queued} en attente, {sent} envoyées, {analyzed} analysées ; {packages} lot(s), {gifs} première(s) image(s) GIF convertie(s), {failed} lot(s) en échec',
     ingestReportEmbeddedEvidenceSaved: 'Preuves visuelles enregistrées dans la page source',
+    ingestReportAssetsDropped: 'Images non enregistrées',
+    ingestReportAssetsWritten: 'image(s) écrite(s)',
+    ingestReportAssetsDroppedDesc: 'La conversion a produit {dropped} image(s) dont certaines n\'ont pas pu être enregistrées : {reasons}. {writeFailed} n\'ont pas pu être écrites. La page conserve un lien vers chacune, qui ne s\'ouvrira pas.',
     ingestReportEmbeddedImageSkipped: 'Images intégrées ignorées',
     embeddedImagesVisionUnsupported: 'Ce point de terminaison a refusé l’analyse d’images. L’ingestion du texte continue ; utilisez un modèle de vision ou désactivez l’analyse des images intégrées.',
     // v1.22.2: log.md header content (Operation History Panel hint)

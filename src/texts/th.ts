@@ -836,6 +836,9 @@ export const TH_TEXTS = {
     ingestReportUpdatedPages: 'หน้าที่อัปเดต: {count}',
     ingestReportEmbeddedImages: 'ภาพในโน้ต: ตรวจ {analyzed}/{discovered} ภาพ; ส่ง {sent} จาก {queued} ในคิว เป็น {packages} ชุด; แปลงเฟรมแรกของ GIF {gifs} ไฟล์; ชุดที่ล้มเหลว {failed}',
     ingestReportEmbeddedEvidenceSaved: 'บันทึกหลักฐานภาพไว้ในหน้าต้นทางแล้ว',
+    ingestReportAssetsDropped: 'รูปภาพที่ไม่ได้บันทึก',
+    ingestReportAssetsWritten: 'รูปที่เขียนแล้ว',
+    ingestReportAssetsDroppedDesc: 'การแปลงสร้างรูปภาพ {dropped} รูป แต่บางรูปบันทึกไม่ได้: {reasons} และอีก {writeFailed} รูปเขียนไม่สำเร็จ หน้าเว็บยังมีลิงก์ไปยังรูปเหล่านั้นซึ่งเปิดไม่ได้',
     ingestReportEmbeddedImageSkipped: 'ข้ามภาพในโน้ต',
     embeddedImagesVisionUnsupported: 'ปลายทางนี้ปฏิเสธการวิเคราะห์ภาพ การนำเข้าข้อความยังดำเนินต่อ ใช้โมเดลที่มองเห็นภาพหรือปิดการวิเคราะห์ภาพในโน้ต',
     // v1.22.2: log.md header content (Operation History Panel hint)

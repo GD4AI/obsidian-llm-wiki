@@ -836,6 +836,9 @@ export const PL_TEXTS = {
     ingestReportUpdatedPages: 'Zaktualizowane strony: {count}',
     ingestReportEmbeddedImages: 'Obrazy w notatce: przejrzano {analyzed}/{discovered}; wysłano {sent} z {queued} w kolejce, w {packages} pakietach; przekonwertowano {gifs} pierwszych klatek GIF; nieudane pakiety: {failed}',
     ingestReportEmbeddedEvidenceSaved: 'Materiał obrazowy zapisano na stronie źródłowej',
+    ingestReportAssetsDropped: 'Niezapisane obrazy',
+    ingestReportAssetsWritten: 'obraz(ów) zapisano',
+    ingestReportAssetsDroppedDesc: 'Konwersja utworzyła {dropped} obraz(ów), a części nie udało się zapisać: {reasons}. Kolejnych {writeFailed} nie udało się zapisać. Strona zachowuje link do każdego z nich i nie otworzy się on.',
     ingestReportEmbeddedImageSkipped: 'Obrazy w notatce pominięto',
     embeddedImagesVisionUnsupported: 'Ten punkt końcowy odrzucił analizę obrazów. Wczytywanie tekstu trwa dalej; użyj modelu, który widzi obrazy, albo wyłącz analizę obrazów.',
     // v1.22.2: log.md header content (Operation History Panel hint)

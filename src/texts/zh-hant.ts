@@ -772,6 +772,9 @@ export const ZH_HANT_TEXTS = {
     ingestReportUpdatedPages: '更新頁面：{count}',
     ingestReportEmbeddedImages: '內嵌圖片：發現 {discovered} 張，排隊 {queued} 張，傳送 {sent} 張，成功分析 {analyzed} 張；共 {packages} 包，GIF 首幀轉換 {gifs} 張，失敗 {failed} 包',
     ingestReportEmbeddedEvidenceSaved: '圖片視覺證據已儲存到來源頁',
+    ingestReportAssetsDropped: '未能儲存的圖片',
+    ingestReportAssetsWritten: '張圖片已寫入',
+    ingestReportAssetsDroppedDesc: '轉換產生了 {dropped} 張圖片，其中部分無法儲存：{reasons}。另有 {writeFailed} 張寫入失敗。頁面上仍保留指向它們的連結，這些連結打不開。',
     ingestReportEmbeddedImageSkipped: '已略過的內嵌圖片',
     embeddedImagesVisionUnsupported: '目前端點拒絕圖片分析。文字攝入將繼續；請改用支援視覺的模型或關閉內嵌圖片分析。',
     // v1.22.2: log.md header content (Operation History Panel hint)

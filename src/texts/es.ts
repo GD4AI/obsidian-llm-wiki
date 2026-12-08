@@ -846,6 +846,9 @@ export const ES_TEXTS = {
     ingestReportUpdatedPages: 'Páginas actualizadas: {count}',
     ingestReportEmbeddedImages: 'Imágenes incrustadas: {discovered} encontradas, {queued} en cola, {sent} enviadas, {analyzed} analizadas; {packages} paquete(s), {gifs} primer(os) fotograma(s) GIF convertido(s), {failed} paquete(s) fallidos',
     ingestReportEmbeddedEvidenceSaved: 'Evidencia visual guardada en la página de origen',
+    ingestReportAssetsDropped: 'Imágenes no guardadas',
+    ingestReportAssetsWritten: 'imagen(es) escrita(s)',
+    ingestReportAssetsDroppedDesc: 'La conversión produjo {dropped} imagen(es) y algunas no se pudieron guardar: {reasons}. Otras {writeFailed} no se pudieron escribir. La página conserva un enlace a cada una, que no se abrirá.',
     ingestReportEmbeddedImageSkipped: 'Imágenes incrustadas omitidas',
     embeddedImagesVisionUnsupported: 'Este endpoint rechazó el análisis de imágenes. La ingesta de texto continuará; usa un modelo con visión o desactiva el análisis de imágenes incrustadas.',
     // v1.22.2: log.md header content (Operation History Panel hint)

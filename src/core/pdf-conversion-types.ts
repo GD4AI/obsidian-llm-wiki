@@ -4,7 +4,7 @@
 // other for these alone, which made a two-file cycle.
 
 import type { App, TFile } from 'obsidian';
-import type { LLMClient } from '../types';
+import type { ConversionAssetDropReason, LLMClient } from '../types';
 
 /** What the caller hands us. Kept narrow so test mocks stay simple. */
 export interface PdfConversionContext {
@@ -100,8 +100,14 @@ export interface ConversionResult {
   assetsDropped?: readonly ConversionAssetDrop[];
 }
 
-/** Why one image did not make it, so the report can say so per reason. */
+/**
+ * Why one image did not make it, so the report can say so per reason.
+ *
+ * The reason union lives in `types/ingest.ts` because the report type carries the same values, and
+ * `core/` importing `types/` is the direction this repo allows. Two copies of the union would let a
+ * new reason reach the converter and never appear in the report.
+ */
 export interface ConversionAssetDrop {
   readonly archivePath: string;
-  readonly reason: 'per-image-size' | 'document-size' | 'count-limit' | 'unsupported-type';
+  readonly reason: ConversionAssetDropReason;
 }
