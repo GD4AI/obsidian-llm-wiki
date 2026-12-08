@@ -36,6 +36,8 @@ import { addCoCitationPage, buildCoCitationGraph, coCitationCandidates, type CoC
 import { withAbortSignal } from '../core/llm-abort';
 import { isInSourceScope } from '../core/folder-scope';
 import { resolveSourceSlug } from '../core/source-slug';
+import { assetFolderFor, assetFolderSegment, imageTargetsIn, persistConversionAssets, rewriteCachedAssetReferences } from '../core/conversion-assets';
+import type { ConversionResult } from '../core/pdf-conversion-types';
 import { parseFrontmatter, upsertFrontmatterField, mergeFrontmatterArrayField, replaceFrontmatterArrayField, extractBody, enforceFrontmatterConstraints } from '../core/frontmatter';
 import { setGenerationComplete } from '../core/incomplete-page-cleaner';
 import { convertPdfToMarkdown, UnsupportedProviderError, EncryptedPdfError } from './pdf-converter';
@@ -1034,6 +1036,13 @@ export class WikiEngine {
     // compute was pure waste. Native short reads (cache hit, fast
     // provider) never paid the normalizePath cost.
     let sidecarPath = '';
+    // Issue #1083 stage 1: the converter returns the images it carried, and they
+    // are persisted here rather than inside it — the converter holds no engine and
+    // a failed write must not fail a conversion that already cost an upload. The
+    // returned markdown is what everything downstream sees, including the sidecar
+    // and the ingest run, so a reference is rewritten exactly once.
+    const convertedMarkdown = await this.resolveConversionAssets(file, conversionResult);
+
     if (this.settings.writePdfMarkdownToVault === true) {
       const dir = file.parent?.path ?? '';
       const rawPath = dir ? `${dir}/${file.basename}.pdf.md` : `${file.basename}.pdf.md`;
@@ -1048,7 +1057,7 @@ export class WikiEngine {
       // markdown) and without the notification that could cascade into
       // auto-ingest. Routing it through the same helper also means the NFC/NFD
       // "already exists" recovery now applies here.
-      await this.writeFileWithIntent(sidecarPath, conversionResult.markdown, RAW_WRITE_INTENT);
+      await this.writeFileWithIntent(sidecarPath, convertedMarkdown, RAW_WRITE_INTENT);
     }
 
     // Altitude #3: duration-driven completion Notice. Below NOTICE_SHORT
@@ -1076,7 +1085,93 @@ export class WikiEngine {
     // virtual source body. The pipeline (analyzeSource → summary → entities
     // → concepts → related → index) runs unchanged — contentOverride flows
     // through IngestOptions into analyzeSource/createSummaryPage.
-    return this.ingestSource(file, { ...opts, contentOverride: conversionResult.markdown });
+    return this.ingestSource(file, { ...opts, contentOverride: convertedMarkdown });
+  }
+
+  /**
+   * Persist the images a conversion carried, and return the markdown to ingest.
+   *
+   * Extracted from `ingestConversionSource` when the two defect fixes below pushed
+   * it past the 120-line budget. Both fixes are about what an *existing* vault
+   * looks like, which is why they are one decision rather than two:
+   *
+   * - **A cache hit carries no `assets`.** The byte payload is deliberately not
+   *   cached, and the cache key hashes the PDF's *content* while the asset folder is
+   *   named by the source *path* — so a stored entry cannot carry a path. A hit still
+   *   has its files in the vault, because a hit is only possible after a miss; what
+   *   is missing is the rewrite.
+   * - **Paths that already exist raise.** Obsidian refuses `createFolder` on an
+   *   existing folder and `createBinary` on an existing file. Both refusals mean
+   *   "already in place". Counting them as failures lost every image on a re-ingest
+   *   while the first run's file sat in the vault, unreferenced.
+   */
+  private async resolveConversionAssets(
+    file: TFile,
+    conversionResult: ConversionResult,
+  ): Promise<string> {
+    // The folder segment is the **content** hash alone — no basename, no path slug.
+    // Any path-derived part breaks the same way: `resolveSourceSlug` fingerprints the
+    // full path, so a move took a new folder, and the basename is path-derived too, so
+    // a rename did as well. The cache key is content, so only a content-derived folder
+    // agrees with it by construction (@DocTpoint, third and fourth rounds on #1098).
+    const folder = assetFolderFor(
+      this.settings.wikiFolder,
+      assetFolderSegment(conversionResult.assetKey ?? 'unknown'),
+    );
+    const assets = conversionResult.assets;
+    if (assets === undefined || assets.length === 0) {
+      // A cache hit. The stored markdown is the raw `full.md` and still says
+      // `images/<hash>.jpg`, so the references need rewriting — but **only for files
+      // that are actually there**.
+      //
+      // The hit path cannot assume they are. A first run whose `createBinary` failed,
+      // or which wrote into the fallback folder, stored its cache entry all the same,
+      // so a hit derives the content folder and finds nothing. Rewriting then produces
+      // exactly the defect this issue exists for: a reference that looks resolved and
+      // points at nothing (@DocTpoint, fourth round). The probe is the same one the
+      // write path uses, so both halves answer "is the bytes there" the same way.
+      if (!/images\//.test(conversionResult.markdown)) return conversionResult.markdown;
+      const present = new Set<string>();
+      for (const target of imageTargetsIn(conversionResult.markdown)) {
+        const name = target.split('/').pop() ?? target;
+        // `getAbstractFileByPath` is synchronous in the Obsidian API, unlike the adapter.
+        if (this.app.vault.getAbstractFileByPath(`${folder}/${name}`) !== null) {
+          present.add(target);
+        }
+      }
+      return rewriteCachedAssetReferences(conversionResult.markdown, folder, present);
+    }
+
+    const persisted = await persistConversionAssets(
+      conversionResult.markdown,
+      assets,
+      folder,
+      {
+        // `vault.createBinary`, not `vault.adapter.writeBinary`: the adapter sits below
+        // Obsidian's event layer, so nothing would learn the file exists and a later
+        // `getFirstLinkpathDest` in the same session could still answer null — the
+        // resolver lives on `metadataCache`. #603 slice 3 reached the same conclusion.
+        writeBinary: async (path, bytes) => {
+          await this.app.vault.createBinary(path, bytes.slice().buffer);
+        },
+        ensureFolder: async path => {
+          await this.app.vault.createFolder(path);
+        },
+      },
+      `${this.settings.wikiFolder}/assets`,
+      async path => this.app.vault.getAbstractFileByPath(path) !== null,
+    );
+    const dropped = conversionResult.assetsDropped ?? [];
+    console.debug(
+      `[conversion-assets] ${persisted.written} written, ${persisted.failed} failed, ${dropped.length} dropped`,
+    );
+    if (persisted.failed > 0) {
+      console.warn(
+        `[conversion-assets] ${persisted.failed} of ${assets.length} images could not be written; `
+        + 'their references were left as the converter wrote them',
+      );
+    }
+    return persisted.markdown;
   }
 
   async ingestSource(file: TFile, opts?: IngestOptions) {

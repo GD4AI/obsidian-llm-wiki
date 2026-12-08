@@ -22,7 +22,8 @@ vi.mock('../../core/pdf-cache', async () => {
 });
 
 import { convertPdfToMarkdown } from '../../wiki/pdf-converter';
-import { MineruPdfError, convertPdfWithMineru, extractMineruMarkdown } from '../../core/mineru-converter';
+import { MineruPdfError, convertPdfWithMineru, extractMineruArchive, extractMineruMarkdown } from '../../core/mineru-converter';
+import { CONVERSION_ASSET_MAX_BYTES, CONVERSION_ASSET_MAX_COUNT, CONVERSION_ASSET_TOTAL_MAX_BYTES } from '../../constants';
 
 function context(overrides: Record<string, unknown> = {}) {
   return {
@@ -124,11 +125,14 @@ describe('extractMineruMarkdown', () => {
     expect(uploadRequest.method).toBe('PUT');
     expect(uploadRequest.body).toBe(pdfBuffer);
     expect((phases.mock.calls as Array<[string]>).map(([phase]) => phase)).toEqual(['uploading', 'waiting', 'downloading']);
-    expect([...cacheStore.keys()]).toEqual(['source-hash:mineru:vlm:v1']);
+    // #1083: the cache key gained `:assets:v1`. Entries written before the asset
+    // stage carry a markdown that references images the cache never held, so
+    // serving one would reproduce the reported symptom exactly.
+    expect([...cacheStore.keys()]).toEqual(['source-hash:mineru:vlm:assets:v1']);
   });
 
   it('returns a cache hit without making network or LLM requests', async () => {
-    cacheStore.set('source-hash:mineru:vlm:v1', {
+    cacheStore.set('source-hash:mineru:vlm:assets:v1', {
       markdown: '# Cached',
       metadata: { convertedAt: '2026-08-03T00:00:00Z', converter: 'mineru/vlm' },
     });
@@ -295,5 +299,108 @@ describe('extractMineruMarkdown', () => {
     await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
 
     await rejection;
+  });
+});
+
+/**
+ * Issue #1083 stage 1 — the archive filter used to keep `full.md` alone.
+ *
+ * The user's report was 30 images discovered, 0 sent, 0 analysed, all `missing`.
+ * The markdown referenced `images/<hash>.jpg` and the archive held those files, but
+ * the filter dropped every one of them, so nothing existed for the reference to
+ * resolve to.
+ */
+describe('extractMineruArchive — images', () => {
+  const encoder = new TextEncoder();
+
+  function archive(files: Record<string, Uint8Array | string>): Uint8Array {
+    const zipped: Record<string, Uint8Array> = {};
+    for (const [path, value] of Object.entries(files)) {
+      zipped[path] = typeof value === 'string' ? encoder.encode(value) : value;
+    }
+    return zipSync(zipped);
+  }
+
+  it('carries the images the markdown references, with their archive path', () => {
+    const zip = archive({
+      'result/full.md': '# Paper\n\n![](images/abc.jpg)\n',
+      'result/images/abc.jpg': new Uint8Array([1, 2, 3]),
+    });
+    const extracted = extractMineruArchive(zip);
+    expect(extracted.assets).toHaveLength(1);
+    expect(extracted.assets[0].archivePath).toBe('result/images/abc.jpg');
+    // The rewrite target must be the string the markdown actually contains, which is
+    // relative to `full.md` — so the `result/` prefix is stripped, not kept.
+    expect(extracted.assets[0].markdownTarget).toBe('images/abc.jpg');
+    expect(extracted.assetsDropped).toHaveLength(0);
+  });
+
+  it('does not carry an image the markdown never uses', () => {
+    const zip = archive({
+      'result/full.md': '# Paper with no images\n',
+      'result/images/unused.jpg': new Uint8Array([1]),
+    });
+    const extracted = extractMineruArchive(zip);
+    expect(extracted.assets).toHaveLength(0);
+    // Not counted as dropped either: the user was not expecting it, so reporting
+    // it as a loss would be a false negative in the report.
+    expect(extracted.assetsDropped).toHaveLength(0);
+  });
+
+  it('drops an over-large image with a reason rather than carrying it', () => {
+    const huge = new Uint8Array(CONVERSION_ASSET_MAX_BYTES + 1);
+    const zip = archive({
+      'result/full.md': '![](images/huge.png)',
+      'result/images/huge.png': huge,
+    });
+    const extracted = extractMineruArchive(zip);
+    expect(extracted.assets).toHaveLength(0);
+    expect(extracted.assetsDropped).toEqual([
+      { archivePath: 'result/images/huge.png', reason: 'per-image-size' },
+    ]);
+  });
+
+  it('stops at the count ceiling and says so per image', () => {
+    const files: Record<string, Uint8Array | string> = {};
+    let markdown = '';
+    for (let i = 0; i < CONVERSION_ASSET_MAX_COUNT + 3; i++) {
+      files[`result/images/i${i}.jpg`] = new Uint8Array([i % 256]);
+      markdown += `![](images/i${i}.jpg)\n`;
+    }
+    files['result/full.md'] = markdown;
+    const extracted = extractMineruArchive(archive(files));
+    expect(extracted.assets).toHaveLength(CONVERSION_ASSET_MAX_COUNT);
+    expect(extracted.assetsDropped).toHaveLength(3);
+    expect(extracted.assetsDropped.every(d => d.reason === 'count-limit')).toBe(true);
+  });
+
+  it('stops at the document ceiling, with the per-image ceiling untouched', () => {
+    // The two ceilings have to be tested separately or one hides the other. Each
+    // image here is comfortably under the per-image cap, so `per-image-size` cannot
+    // fire; only the running total can stop the carry.
+    const each = 4 * 1024 * 1024;
+    expect(each).toBeLessThan(CONVERSION_ASSET_MAX_BYTES);
+    const perDocument = Math.ceil(CONVERSION_ASSET_TOTAL_MAX_BYTES / each) + 1;
+    expect(perDocument).toBeLessThanOrEqual(CONVERSION_ASSET_MAX_COUNT);
+    const files: Record<string, Uint8Array | string> = {};
+    let markdown = '';
+    for (let i = 0; i < perDocument; i++) {
+      files[`result/images/d${i}.jpg`] = new Uint8Array(each);
+      markdown += `![](images/d${i}.jpg)\n`;
+    }
+    files['result/full.md'] = markdown;
+    const extracted = extractMineruArchive(archive(files));
+    // The images that fit are carried, the rest are dropped for the document reason.
+    expect(extracted.assets.length).toBeGreaterThan(0);
+    expect(extracted.assets.length).toBeLessThan(perDocument);
+    expect(extracted.assetsDropped).toHaveLength(perDocument - extracted.assets.length);
+    expect(extracted.assetsDropped.every(d => d.reason === 'document-size')).toBe(true);
+  });
+
+  it('still returns the markdown when the archive carries no images at all', () => {
+    const extracted = extractMineruArchive(archive({ 'result/full.md': '# Plain' }));
+    expect(extracted.markdown).toBe('# Plain');
+    expect(extracted.assets).toHaveLength(0);
+    expect(extracted.assetsDropped).toHaveLength(0);
   });
 });
