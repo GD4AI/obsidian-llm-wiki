@@ -32,11 +32,17 @@ to index and one place to search. None of it is current state.
 | Track | Where it stands |
 |---|---|
 | **Merged since the release** | #1089 (#668 — three tabs, the card above them, the usage guide) · #1088 (#1087 — the concept merge asks for the concept page's sections) · #1091 (#1058 D2-8 — a failed run names its stage) · #1096 (#1083 stage 0 — no empty visual-evidence block) · #1097 (#1058 item 9 — the quote locator) · #1092 + #1102 (#168 — granularity scope, then every reader through one resolver) |
-| **Open PR** | #1098 (#1083 stage 1 — MinerU images), **approved by @DocTpoint on `a7d03286`** after four rounds; each round found a real defect in the previous fix. #1104 (#326 Track B — defer to a user's note, four commits, Gate 1 green). #1103 (the source-page measurement tool), #1101/#1100/#1099 (dependabot) await review |
+| **Open PR** | #1104 (#326 Track B — defer to a user's note, four commits, Gate 1 green), **awaiting @DocTpoint's review**. #1103 (the source-page measurement tool) and #1101/#1100/#1099 (dependabot) await review |
 | **v1.34.0 MINOR** | six open: #1058 (item 9 shipped; D3 not planned) · #1083 (stage 2 is the native-PDF question) · #785 · #729 Phase 2 · #664 (waits on Phase 2's ordering) · #891 (waits upstream). **#326 Track B is in PR #1104**, which takes it out of the open list |
 | **v1.35.0 MINOR** | four: #295, #468, #358, #822. Each has a named prerequisite, so none is startable today |
 | **Blocked on a decision** | #873 (MAJOR — page-type taxonomy, also the home of #902's Option B) |
 | **Closed out** | the refactor track (#925 net, #927 ratchet, #928 modules) and #961 both finished; neither is a live row |
+
+**#1098 merged 2026-12-08 as `8e12839f`, without a bypass** — `reviewDecision=APPROVED` after four
+review rounds satisfies ruleset `16884813`, so the merge needed no bypass actor and the ruleset was
+never touched (`bypass_actors: []` before and after). The four rounds each found a real defect in the
+previous fix; the pattern they share is a folder name mixing a path-derived part with a content-derived
+part, against a cache keyed by content.
 
 **The six dated state blocks (2026-10-15 → 2026-10-29) are compressed into the appendix** — the rules
 they produced are in §"Lessons learned", and the incidents remain in the issues each one names.

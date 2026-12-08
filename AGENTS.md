@@ -553,7 +553,7 @@ A docs change that only adds lines says why the addition cannot be an edit to te
 
 | File | Ceiling | Now (2026-12-07) | Headroom |
 |---|---|---|---|
-| `MEMORY.md` | **1000 lines** | 872 | 128. The ceiling was 1500 until 2026-12-07, when the file reached 1493 and the last 896 lines were history: four design records reproducing shipped work, and eight dated session blocks that had been the live state for a few days each |
+| `MEMORY.md` | **1000 lines** | 880 | 120. The ceiling was 1500 until 2026-12-07, when the file reached 1493 and the last 896 lines were history: four design records reproducing shipped work, and eight dated session blocks that had been the live state for a few days each |
 | `AGENTS.md` | **600 lines** | 572 | 28 |
 | `ROADMAP.md` | **500 lines** | 490 | 10 |
 | `CONTRIBUTING.md` | **450 lines** | 418 | 32 |
