@@ -19,12 +19,15 @@ describe('embedded image evidence injector', () => {
   it('writes an auditable collapsible section', () => {
     const output = injectEmbeddedImageEvidenceSection('# Source', report(true), 'Embedded Image Visual Evidence');
     expect(output).toContain('<details>\n<summary>Embedded Image Visual Evidence (1)</summary>');
-    expect(output).toContain('<div>\n<h3>Image 1</h3>');
-    expect(output).toContain('<code>assets/chart.png</code>');
-    expect(output).toContain('<pre><code>The preceding caption explains the chart.</code></pre>');
-    expect(output).toContain('<li><code>remote.png</code> — remote</li>');
-    expect(output).toContain('</div>\n</details>');
-    expect(output).not.toContain('### Image 1');
+    // The image is embedded, not quoted: `<code>` around the path is what stopped it rendering.
+    expect(output).toContain('![[assets/chart.png]]');
+    // The prose is a Markdown paragraph, so it wraps in the reader's width.
+    expect(output).toContain('The preceding caption explains the chart.');
+    expect(output).toContain('- remote.png \u2014 remote');
+    expect(output).toContain('</details>');
+    // No heading: a heading here would be a section of the page, and this block is an audit trail
+    // appended to the page rather than part of its structure.
+    expect(output).not.toMatch(/^#+ Image 1$/m);
     expect(output).not.toContain('```text');
   });
 
@@ -34,7 +37,9 @@ describe('embedded image evidence injector', () => {
       { ...report(true), evidence: [{ ...report(true).evidence[0], description: '<script>alert("unsafe")</script>' }] },
       'Evidence',
     );
-    expect(output).toContain('&lt;script&gt;alert(&quot;unsafe&quot;)&lt;/script&gt;');
+    // `&` and `<` `>` are entities rather than backslash escapes: this is the one thing in the file
+    // that must never go wrong, so it does not depend on the renderer honouring an escape.
+    expect(output).toContain('&lt;script&gt;alert("unsafe")&lt;/script&gt;');
     expect(output).not.toContain('<script>');
   });
 
