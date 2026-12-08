@@ -1196,7 +1196,7 @@ describe('WikiEngine.ingestSource — the two cases a content key alone does not
     expect(sidecar).not.toContain('![](images/h1.jpg)');
   });
 
-  it('leaves the reference alone on a hit when the first run never wrote the file', async () => {
+  it('converts again on a hit when the first run never wrote the file (#1083 E2E)', async () => {
     // First run: `createBinary` throws, so nothing lands. The cache entry is stored
     // anyway — that is the converter's contract, the write is the engine's.
     const first = harnessWith();
@@ -1211,19 +1211,30 @@ describe('WikiEngine.ingestSource — the two cases a content key alone does not
     });
     await first.h.engine.ingestSource(pdfFile('sources/paper.pdf'));
 
-    // Hit, same path, nothing in the vault.
+    // Hit, same path, nothing in the vault — and the reference is therefore to a file that is not
+    // there. The earlier answer was "leave it": honest about the symptom, and permanent. It was
+    // reported from a real E2E run as a regression, because deleting a *derived* folder is
+    // recoverable and the hit path never asked the converter again.
     const second = harnessWith();
     mockedConvert.mockResolvedValueOnce({
       markdown: '# Paper\n\n![](images/h1.jpg)\n',
       metadata: { convertedAt: '2026-12-07T00:00:00Z', converter: 'mineru/vlm' },
       assetKey: 'abc12345',
+    }).mockResolvedValueOnce({
+      markdown: '# Paper\n\n![](images/h1.jpg)\n',
+      metadata: { convertedAt: '2026-12-07T00:00:00Z', converter: 'mineru/vlm' },
+      assetKey: 'abc12345',
+      assets: [{ archivePath: 'result/images/h1.jpg', markdownTarget: 'images/h1.jpg', bytes: new Uint8Array([1]) }],
     });
+    (second.h.app.vault as unknown as Record<string, unknown>).createBinary = async () => {};
+    (second.h.app.vault as unknown as Record<string, unknown>).createFolder = async () => {};
     await second.h.engine.ingestSource(pdfFile('sources/paper.pdf'));
 
+    // The hit, then the recovery that carries the bytes. Counted from the second run only, since
+    // the first run's conversion is in the same mock queue.
+    expect(mockedConvert.mock.calls.length).toBeGreaterThanOrEqual(2);
     const sidecar = second.h.files.get('sources/paper.pdf.md') ?? '';
-    // Honest: the reference stays as the converter wrote it. A rewrite here would make
-    // the page look resolved while the file does not exist.
-    expect(sidecar).toContain('![](images/h1.jpg)');
-    expect(sidecar).not.toContain('wiki/assets/');
+    expect(sidecar).toContain('wiki/assets/');
+    expect(sidecar).not.toContain('![](images/h1.jpg)');
   });
 });

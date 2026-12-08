@@ -37,6 +37,17 @@ export interface PdfConversionContext {
    *  Legacy clients ignore unknown params and run as before — graceful
    *  degradation, no behavior change for them. */
   abortSignal?: AbortSignal;
+  /**
+   * Skip the conversion cache and convert again (#1083).
+   *
+   * The cache stores markdown and `assetKey` but never the image bytes, so a hit cannot know whether
+   * the files it references still exist. A hit whose references are all absent is not a hit — it is a
+   * missing asset set, and the only way to get the bytes back is to ask the converter again.
+   *
+   * Set by the engine after its existence probe comes back empty, never by the conversion layer:
+   * only the caller can see the vault.
+   */
+  forceReconvert?: boolean;
 }
 
 /**
