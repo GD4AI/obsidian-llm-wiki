@@ -1519,6 +1519,57 @@ export class SourceAnalyzer {
   }
 
   /**
+   * The vision call, with the ceiling probe the extraction path already has.
+   *
+   * `#904` learned the provider's real output limit instead of assuming it, and the batch loop below
+   * spends up to two recursions doing exactly that (`afterBatchError` → `ceilingAfterRejection`).
+   * The vision call declared its ceiling too, so it can be rejected the same way — and until this
+   * existed it had no answer for that: a provider with a lower limit than the setting failed the
+   * whole ingest, after the PDF had been converted and its images written.
+   *
+   * One rerun, not a loop: two packages can each spend their own probe, but a single call that was
+   * told its limit twice is telling us something the ceiling cache already records.
+   */
+  private async callVision(
+    args: {
+      client: LLMClient;
+      model: string;
+      system: string | undefined;
+      abortSignal: AbortSignal | undefined;
+      visionContent: MessageContentPart[];
+    },
+  ): Promise<string> {
+    const { client, model, system, abortSignal, visionContent } = args;
+    const request = (ceiling: number) => client.createMessage({
+      task: 'embedded-image-analysis',
+      model,
+      // Issue #904 / #1083 stage 2: the ceiling is the setting, not a literal. `3000` was a guess at
+      // what the ANSWER needs, and a reasoning model spends the whole guess on reasoning — measured:
+      // 2,995 of 3,000, then `assertNotReasoningOnly` throws and the ingest fails AFTER the PDF was
+      // converted and its images written. `#904` forbids exactly this subtraction: a declared
+      // ceiling costs nothing when it is not used, a small one costs the whole turn.
+      max_tokens: ceiling,
+      ...(system ? { system } : {}),
+      messages: [{ role: 'user', content: visionContent }],
+      response_format: { type: 'json_object' },
+      ...(abortSignal ? { abortSignal } : {}),
+      ...(this.ctx.settings.disableThinking === true ? { enableThinking: false } : {}),
+    });
+    const first = resolveOutputCeiling(this.ctx.settings);
+    try {
+      return await request(first);
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      const next = ceilingAfterRejection(first, 0, errMsg);
+      if (next === null) throw error;
+      // Shared with the batch loop, so a limit learned here seeds the extraction call too.
+      rememberCeiling(this.ctx.settings, next);
+      console.debug(`[embedded-images] provider rejected max_tokens; retrying with ceiling ${next}`);
+      return request(next);
+    }
+  }
+
+  /**
    * One vision call, and the bookkeeping its answer needs.
    *
    * Moved out of `analyzeEmbeddedImages` by #932. Three answers are possible and
@@ -1542,16 +1593,7 @@ export class SourceAnalyzer {
     const packagesTotal = args.packagesTotal;
     const visionContent = this.buildVisionContent(parts);
     try {
-      const response = await client.createMessage({
-        task: 'embedded-image-analysis',
-        model,
-        max_tokens: 3000,
-        ...(system ? { system } : {}),
-        messages: [{ role: 'user', content: visionContent }],
-        response_format: { type: 'json_object' },
-        ...(abortSignal ? { abortSignal } : {}),
-        ...(this.ctx.settings.disableThinking === true ? { enableThinking: false } : {}),
-      });
+      const response = await this.callVision({ client, model, system, abortSignal, visionContent });
       const parsed = EmbeddedImageEvidenceSchema.safeParse(await parseJsonResponse(response));
       if (!parsed.success) throw new Error('Embedded image analysis returned an invalid images array');
       const packageIndexes = new Set(parts.map(({ image }) => image.index));
