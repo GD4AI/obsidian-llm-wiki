@@ -21,6 +21,7 @@ import { stripLowDistinctivenessLinks, type HubLinkDensityIssue } from '../../co
 import { AliasGenerationLLMSchema, TagFixLLMSchema } from '../../llm-sdk/output-schemas';
 import { callLlm } from '../../core/llm-dispatch';
 import { LINT_WRITE_INTENT } from '../../types';
+import { resolveOutputCeiling } from '../../core/output-budget';
 
 // Issue #94: Status bar "click to cancel" already exists, but the fix-runner
 // functions in this module previously never received the AbortSignal. Each
@@ -617,7 +618,16 @@ Task: Return a JSON object with a single field "tags" that is an array of string
         const tagArgs = {
           task: 'lint-tag-fix' as const,
           model: resolveModelForTask(ctx.settings, 'lint'),
-          max_tokens: 256,
+          // Issue #904 / #1083 stage 2: same defect as the vision call, quieter outcome. `256` was
+          // sized for the answer (`{"tags":["A","B"]}`, ~15 tokens), so a reasoning model burned it
+          // on reasoning and returned nothing — and the reply is parsed with `silentOnEmpty: true`,
+          // which reads an empty body as "no tags offered" and skips the page. Fix All therefore
+          // stopped repairing out-of-vocabulary tags and reported success.
+          //
+          // The answer is short, so the ceiling is deliberately not narrowed to match: `#904`'s
+          // rule is one-way, and `capMaxTokens` at the client boundary clamps this to the user's
+          // own `maxTokensPerCall` if they set one. Narrowing it here would reintroduce the guess.
+          max_tokens: resolveOutputCeiling(ctx.settings),
           ...(systemPrompt ? { system: systemPrompt } : {}),
           messages: [{ role: 'user' as const, content: prompt }],
           // v1.26.3 PATCH Issue #443 expanded scope: typed-output path.
