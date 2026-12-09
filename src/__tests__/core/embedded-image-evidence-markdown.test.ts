@@ -54,11 +54,25 @@ describe('#1083 — the evidence section renders', () => {
     expect(out).toContain('A chart.');
   });
 
-  it('keeps the collapsible container', () => {
+  it('uses a page-level heading, not an HTML container', () => {
     const out = injectEmbeddedImageEvidenceSection('# Source', report(), 'Evidence');
-    // The block is still collapsible — that is what the section is for.
-    expect(out).toContain('<details>');
-    expect(out).toContain('<summary>Evidence (1)</summary>');
+    // Obsidian does not render Markdown inside `<details>` — the HTML block swallows it, and the
+    // section showed raw text. So there is no HTML wrapper at all: the block is a heading and the
+    // sections under it, exactly like every other part of a wiki page.
+    expect(out).not.toContain('<details>');
+    expect(out).not.toContain('<summary>');
+    expect(out).not.toContain('</details>');
+    expect(out).not.toContain('<div>');
+    // A sibling of the page's other sections, not a heading inside one.
+    expect(out).toContain('## Evidence (1)');
+  });
+
+  it('puts the heading at the same level as the page\'s own sections', () => {
+    const out = injectEmbeddedImageEvidenceSection('# Source', report(), 'Evidence');
+    // `###` would nest it under whatever section came before; `##` makes it a peer. The page's
+    // own H1 is the title, so only the headings below it are compared.
+    const headings = out.split('\n').filter(line => /^#{1,6}\s/.test(line) && !line.startsWith('# '));
+    expect(headings).toEqual(['## Evidence (1)']);
   });
 
   it('does not let a model-written wikilink reach the graph', () => {

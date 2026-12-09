@@ -80,14 +80,16 @@ export function injectEmbeddedImageEvidenceSection(
 
   const section = [
     START,
-    // The container stays HTML: `<details>` is the collapsible element Obsidian renders, and there
-    // is no Markdown equivalent. What is *inside* it is Markdown, which is what the reader sees.
-    '<details>',
-    `<summary>${escapeMarkdownText(sectionLabel)} (${report.evidence.length})</summary>`,
+    // No HTML wrapper. Obsidian does not render Markdown inside `<details>` — the HTML block
+    // swallows everything after it, so a section built that way shows raw text and the images never
+    // appear. The block is therefore a heading at the page's own level (`##`), followed by its
+    // content in ordinary Markdown.
+    //
+    // `##` and not `###`: the source page's own sections are `##`, so this is their peer. A deeper
+    // heading would put the evidence under whichever section happened to precede it.
+    `## ${escapeMarkdownText(sectionLabel)} (${report.evidence.length})`,
     '',
     ...entries,
-    '',
-    '</details>',
     END,
   ].join('\n');
   return `${withoutPrevious}\n\n${section}`;
