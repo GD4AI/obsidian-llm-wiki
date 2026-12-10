@@ -106,43 +106,58 @@ Until it lands, the two options that keep a document under your control are **lo
 
 ---
 
-## 🖥️ Local PDF OCR on Apple Silicon (oMLX + Markitdown)
+## 🖥️ Local PDF on Apple Silicon (oMLX + Markitdown)
 
-For a fully local pipeline on Apple Silicon, the recommended setup uses [oMLX](https://github.com/jundot/omlx) — an LLM inference server with continuous batching and SSD-tiered KV caching, optimized for M-series chips. oMLX **already integrates** Microsoft [Markitdown](https://github.com/microsoft/markitdown) as a built-in PDF→Markdown backend, so no separate install of Markitdown is needed. Just enable it in oMLX.
+[oMLX](https://github.com/jundot/omlx) is an LLM inference server with continuous batching and SSD-tiered KV caching, optimized for M-series chips. It **ships Markitdown**: `markitdown[pdf,docx,pptx]==0.1.9` is a hard dependency in its `pyproject.toml`, not an optional extra. So there is nothing to install separately and no second process to run.
 
-### Recommended stack
+**The conversion happens on the server, and the model sees text.** The plugin sends the PDF as a `file` content part; oMLX replaces every file part with the Markitdown output **before** the chat model runs (`preprocess_markitdown_file_parts_async`, `omlx/server.py`). The model you pick for the plugin's conversion step is therefore a *text* model reading Markdown, not a vision model reading pages. That is why this path works with any model oMLX serves, and why it is cheap.
 
-| Layer | Project | Role |
-|-------|---------|------|
+| Layer | What runs it | Role |
+|-------|--------------|------|
 | **Inference server** | [oMLX](https://github.com/jundot/omlx) | Serves an OpenAI-compatible endpoint. Apple Silicon native. |
-| **PDF → Markdown** | Markitdown (built into oMLX) | Microsoft's PDF/DOCX/PPTX → Markdown conversion. Enable in oMLX settings. |
-| **Visual recognition** | [Baidu Unlimited-OCR](https://huggingface.co/baidu/Unlimited-OCR) | 3B total / 570M-active end-to-end OCR, open-sourced 2026-06. Handles long documents in one forward pass. Loaded as the vision model in oMLX. |
-| **Summarization** | Your local LLM (any model oMLX serves) | Does the entity/concept extraction just like a cloud provider would. |
+| **PDF → Markdown** | Markitdown, bundled in oMLX | pdfminer-based text extraction, server-side. `.pdf`, `.docx` and `.pptx`; `.txt` and `.md` pass through as plain text. |
+| **OCR (scanned PDFs only)** | an OCR engine you select in oMLX | Off by default. When set, oMLX renders each page to PNG at 144 DPI and sends it to that model. |
+| **Summarization** | any model oMLX serves | The plugin's own extraction prompt, over the converted Markdown. |
 
-The PDF never leaves your machine. Markitdown does the structural conversion locally, Unlimited-OCR does the visual recognition locally, and the local LLM does the summarization locally. The plugin's cache (`.obsidian/plugins/karpathywiki/pdf-cache/`) then keeps re-ingests instant.
+**Two limits are oMLX's:** 25 MB per attached file and 5 files per request by default (`markitdown_max_file_size_mb`, `markitdown_max_files_per_request`). The plugin sends one PDF per request, so only the 25 MB ceiling can bind.
 
-### Setup (3 steps)
+### The two stages are separate, and it matters for scanned documents
 
-1. **Install oMLX** and **enable its built-in Markitdown backend** (Settings → Backends → Markitdown → ON). No separate Markitdown install needed.
-2. **Load Baidu Unlimited-OCR as the vision model** — point oMLX at the model weights (Hugging Face: `baidu/Unlimited-OCR`).
-3. **Configure the plugin** — Settings → Karpathy LLM Wiki → Provider → **Custom OpenAI-Compatible**, Base URL = oMLX's local server, **Force PDF Support** ON, pick the multimodal model oMLX is serving.
+Markitdown extracts an **existing text layer**. A scanned or image-only PDF has none, and oMLX says so rather than returning an empty page:
+
+> No extractable text found. This PDF appears to be scanned or image-only. Select an OCR PDF processing engine for scanned or image-only PDFs.
+
+That message names the setting. oMLX has a **PDF processing engine** selector (`markitdown_pdf_processing_engine`), defaulting to Markitdown. Point it at an OCR-capable model and oMLX renders pages as images for that model instead of extracting text. The engine must be a vision model whose config declares OCR (`markitdown_pdf_fallback.py` rejects anything else), so a plain text LLM cannot be selected there.
+
+**oMLX auto-detects these OCR models:** DeepSeek-OCR, DOTS-OCR and GLM-OCR. GLM-OCR is the lightest of the three at 0.9B.
+
+**On Baidu Unlimited-OCR, there are two Hub repos and the names mislead.** `baidu/Unlimited-OCR-2` is *older* than `baidu/Unlimited-OCR` on the Hub (last modified 2026-11-16 against 2026-12-01) despite reading like the newer version. A user report on #1113 states that loading the base `Unlimited-OCR` in oMLX **errors on every PDF**, and that `Unlimited-OCR-2` loads and runs. If you want to try it, start with [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2) — and treat the pair as one model with two checkpoints rather than as a version ladder.
+
+### Setup
+
+1. **Install oMLX** and start it. Markitdown needs no separate install; the bundled dependency is enough.
+2. **Load a chat model.** Converted text still needs a model to write the summary — and that summary is what the wiki is built from, so this is the model whose quality matters.
+3. **Scanned PDFs only:** open oMLX's PDF processing engine setting and select a vision OCR model. Skip this for PDFs that already carry a text layer.
+4. **Configure the plugin** — Settings → Karpathy LLM Wiki → Provider → **Custom OpenAI-Compatible**, Base URL = oMLX's endpoint, **Force PDF Support** ON, model = the chat model from step 2.
 
 Click **Test Connection**, then **Save Settings**. `Cmd+P/Ctrl+P` → "Ingest single source" → pick a PDF.
 
 ### Hardware expectations
 
-OCR models are all relatively lightweight — you don't need a multi-tier table. Two bands cover every scenario:
+The default path costs almost nothing beyond the chat model: Markitdown is CPU text extraction and it runs before any weights are touched. Only the OCR engine from step 3 needs real memory.
 
-| Hardware | Recommended model | Why |
-|----------|--------------------|------|
-| 8 GB RAM (any system) | **GLM-OCR** (0.9B, MIT), **Baidu Unlimited-OCR** (3B / 570M-active), or **Qwen3-VL-2B** | The three lightweights. GLM-OCR is the OCR specialist (94.6 OmniDocBench), Unlimited-OCR is the long-document OCR (handles 50+ page docs in one forward pass), Qwen3-VL-2B is a general VLM. All three fit comfortably in 8 GB RAM. |
-| 16 GB+ RAM (any system) | **Qwen3-VL-4B/8B** @ MLX 4-bit or GGUF Q4_K_M, **DeepSeek-OCR-2** (vLLM), **Baidu Unlimited-OCR** | More memory buys larger models: Qwen3-VL-8B fits at 16 GB, Qwen3-VL-32B at 32 GB+, and DeepSeek-OCR-2 (91.09 OmniDocBench) is the dedicated OCR option. Upgrade the vision model as your hardware allows, but the three 8 GB choices already handle most real-world PDFs. |
+| Hardware | What to run | Why |
+|----------|-------------|-----|
+| 8 GB RAM, text-layer PDFs | any small text model | Markitdown does the extraction; the model only writes the summary. |
+| 8 GB RAM, scanned PDFs | **GLM-OCR** (0.9B, MIT) as the OCR engine | The lightest OCR model oMLX detects out of the box. |
+| 16 GB or more, scanned PDFs | **DeepSeek-OCR-2** or a larger OCR VLM | Higher OmniDocBench scores. When tables and figures are what fail, upgrade the OCR engine rather than the chat model. |
 
 
 ### Fallback: any local multimodal LLM
 
-If oMLX/Markitdown is unavailable (Linux/Windows or older Macs without M-series), you can point **Force PDF Support** at a local multimodal LLM — **but first check whether your server actually accepts PDF file parts**. The OpenAI-compatible `/v1/chat/completions` wire format carries `text` and `image` content parts; a PDF `file` part is not part of that standard and most local servers do not consume it:
+If oMLX is unavailable (Linux/Windows, or a Mac without M-series), you can point **Force PDF Support** at a local multimodal LLM — **but first check whether your server consumes PDF file parts**. The OpenAI-compatible `/v1/chat/completions` wire format carries `text` and `image` content parts; a PDF `file` part is not part of that standard, and oMLX is the exception rather than the rule:
 
+- **oMLX** — consumes `file` parts and converts them server-side with Markitdown, as described above.
 - **Ollama** — accepts only text and base64-image parts. A PDF file part is rejected (400 from the server).
 - **LM Studio** — likewise validates image blocks as real image binaries; a PDF sent as an image block is rejected.
 - **llama.cpp / vLLM** — support varies by build and model. Verify against your own server before relying on this path; if it works, set the plugin's Base URL to the server's endpoint and pick the multimodal model name.
@@ -196,7 +211,7 @@ Turn on **Write PDF Markdown to Vault** in Settings → Wiki Configuration → W
 | Mixed PDF + Office + images in one workflow | Built-in MinerU backend (v1.27.0+) |
 | Academic PDFs with formulas / multi-column | Cloud OR built-in MinerU OR third-party |
 | Privacy-sensitive PDFs (legal, medical) | Local oMLX on Apple Silicon OR self-hosted MinerU |
-| Scanned PDFs (image-based) | Local oMLX + Unlimited-OCR OR built-in MinerU |
+| Scanned PDFs (image-based) | Local oMLX with an OCR engine selected OR built-in MinerU |
 | Large batch (100+ PDFs) | Cloud (cheaper at scale) OR built-in MinerU pre-process then cloud ingest |
 | Offline / flight mode | Local oMLX on Apple Silicon |
 | Linux/Windows with consumer GPU | Local llama.cpp multimodal + Force PDF Support |

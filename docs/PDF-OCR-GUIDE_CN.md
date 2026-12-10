@@ -106,42 +106,57 @@ Obsidian 的支持文件类型清单（[file-formats](https://obsidian.md/help/f
 
 ---
 
-## 🖥️ Apple Silicon 上的本地 PDF OCR（oMLX + Markitdown）
+## 🖥️ Apple Silicon 上的本地 PDF（oMLX + Markitdown）
 
-在 Apple Silicon 上做完全本地的流水线，推荐用 [oMLX](https://github.com/jundot/omlx) —— 一个带连续批处理和 SSD 分层 KV 缓存的 LLM 推理服务器，针对 M 系列芯片优化。oMLX **已经内置集成**了 Microsoft [Markitdown](https://github.com/microsoft/markitdown) 作为 PDF→Markdown 后端，所以无需单独安装 Markitdown。在 oMLX 里启用即可。
+[oMLX](https://github.com/jundot/omlx) 是一个带连续批处理和 SSD 分层 KV 缓存的 LLM 推理服务器，针对 M 系列芯片优化。它**自带 Markitdown**：`markitdown[pdf,docx,pptx]==0.1.9` 是 `pyproject.toml` 里的硬依赖，不是可选附加项。所以不需要单独安装，也不需要跑第二个进程。
 
-### 推荐栈
+**转换在服务器上完成，模型看到的是文本。** 插件把 PDF 当作 `file` content part 发出去，oMLX 在**聊天模型运行之前**就把每个 file part 替换成 Markitdown 的输出（`preprocess_markitdown_file_parts_async`，`omlx/server.py`）。所以插件这一步选的模型是一个**读 Markdown 的文本模型**，不是读页面的视觉模型。这也是这条路径在 oMLX 服务的任意模型上都能跑、而且便宜的原因。
 
-| 层 | 项目 | 角色 |
-|----|------|------|
+| 层 | 谁来跑 | 角色 |
+|----|--------|------|
 | **推理服务器** | [oMLX](https://github.com/jundot/omlx) | 提供 OpenAI 兼容端点。Apple Silicon 原生。 |
-| **PDF → Markdown** | Markitdown（oMLX 内置） | Microsoft 的 PDF/DOCX/PPTX → Markdown 转换。在 oMLX 设置里启用。 |
-| **视觉识别** | [百度 Unlimited-OCR](https://huggingface.co/baidu/Unlimited-OCR) | 3B 总参 / 570M 激活的端到端 OCR，2026-06 开源。一次前向处理长文档。作为 oMLX 的视觉模型加载。 |
-| **摘要** | 你的本地 LLM（oMLX 服务的任意模型） | 像云端 provider 一样做实体/概念抽取。 |
+| **PDF → Markdown** | Markitdown（oMLX 自带） | 基于 pdfminer 的文本抽取，在服务器端。`.pdf`、`.docx`、`.pptx`；`.txt` 与 `.md` 作为纯文本透传。 |
+| **OCR（仅扫描版 PDF）** | 你在 oMLX 里选的 OCR 引擎 | 默认关闭。选了之后 oMLX 把每页渲染成 144 DPI 的 PNG 交给那个模型。 |
+| **摘要** | oMLX 服务的任意模型 | 插件的抽取提示词，跑在转换后的 Markdown 上。 |
 
-PDF 全程不出本机。Markitdown 在本地做结构转换，Unlimited-OCR 在本地做视觉识别，本地 LLM 在本地做摘要。插件的缓存（`.obsidian/plugins/karpathywiki/pdf-cache/`）让重复摄入瞬时完成。
+**两个上限是 oMLX 的：** 默认每个附件 25 MB、每个请求 5 个文件（`markitdown_max_file_size_mb`、`markitdown_max_files_per_request`）。插件每次只发一个 PDF，所以只有 25 MB 这一条会生效。
 
-### 配置（3 步）
+### 两个阶段是分开的，这对扫描件很重要
 
-1. **安装 oMLX** 并 **启用其内置 Markitdown 后端**（设置 → Backends → Markitdown → 开启）。无需单独安装 Markitdown。
-2. **加载百度 Unlimited-OCR 作为视觉模型** —— 让 oMLX 指向模型权重（Hugging Face：`baidu/Unlimited-OCR`）。
-3. **配置插件** —— 设置 → Karpathy LLM Wiki → Provider → **Custom OpenAI-Compatible**，Base URL 填 oMLX 的本地服务器，**Force PDF Support** 开启，选择 oMLX 服务的多模态模型。
+Markitdown 抽取的是**已有的文本层**。扫描版或纯图片 PDF 没有文本层，oMLX 会直接说出来，而不是返回一个空页面：
+
+> No extractable text found. This PDF appears to be scanned or image-only. Select an OCR PDF processing engine for scanned or image-only PDFs.
+
+这句话就点了设置名。oMLX 有一个 **PDF 处理引擎**选择项（`markitdown_pdf_processing_engine`），默认是 Markitdown。把它指向一个具备 OCR 能力的模型，oMLX 就改成把页面渲染成图片交给那个模型。引擎必须是配置里声明了 OCR 的视觉模型（`markitdown_pdf_fallback.py` 会拒绝其他类型），所以纯文本 LLM 选不上。
+
+**oMLX 自动识别的 OCR 模型：** DeepSeek-OCR、DOTS-OCR、GLM-OCR。GLM-OCR 是三者里最轻的，0.9B。
+
+**百度 Unlimited-OCR 要特别说明：Hub 上有两个 repo，名字会骗人。** `baidu/Unlimited-OCR-2` 在 Hub 上比 `baidu/Unlimited-OCR` **更旧**（最后修改 2026-11-16 对 2026-12-01），尽管它读起来像新版本。一位用户在 #1113 报告：加载基名 `Unlimited-OCR` 在 oMLX 里**每个 PDF 都报错**，而 `Unlimited-OCR-2` 能加载能跑。想试就从 [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2) 开始 —— 并且把这两个当成一个模型的两份权重，而不是一条版本阶梯。
+
+### 配置
+
+1. **安装 oMLX** 并启动。Markitdown 无需单独安装，自带依赖就够了。
+2. **加载一个聊天模型。** 转换后的文本仍需要一个模型来写摘要 —— 而 wiki 就是从这份摘要建起来的，所以质量看的是这个模型。
+3. **仅扫描版 PDF：** 打开 oMLX 的 PDF 处理引擎设置，选一个视觉 OCR 模型。带文本层的 PDF 跳过这一步。
+4. **配置插件** —— 设置 → Karpathy LLM Wiki → Provider → **Custom OpenAI-Compatible**，Base URL 填 oMLX 的端点，**Force PDF Support** 开启，模型选第 2 步的聊天模型。
 
 点击 **Test Connection**，然后 **Save Settings**。`Cmd+P/Ctrl+P` → "Ingest single source" → 选一个 PDF。
 
 ### 硬件预期
 
-OCR 模型都相对轻量 —— 不需要多档位表格。两个带宽覆盖全部场景：
+默认路径除了聊天模型几乎不额外花钱：Markitdown 是 CPU 文本抽取，在任何权重加载之前就跑完了。只有第 3 步的 OCR 引擎需要真内存。
 
-| 硬件 | 推荐模型 | 原因 |
-|------|----------|------|
-| 8 GB RAM（任意系统） | **GLM-OCR**（0.9B，MIT）、**百度 Unlimited-OCR**（3B / 570M 激活）、**Qwen3-VL-2B** | 三款轻量。GLM-OCR 是 OCR 专才（94.6 OmniDocBench），Unlimited-OCR 是长文档 OCR（一次前向处理 50+ 页文档），Qwen3-VL-2B 是通用 VLM。三款都能轻松装进 8 GB RAM。 |
-| 16 GB+ RAM（任意系统） | **Qwen3-VL-4B/8B** @ MLX 4-bit 或 GGUF Q4_K_M、**DeepSeek-OCR-2**（vLLM）、**百度 Unlimited-OCR** | 内存越大模型越大：Qwen3-VL-8B 装在 16 GB，Qwen3-VL-32B 装在 32 GB+，DeepSeek-OCR-2（91.09 OmniDocBench）是专用 OCR 选项。随着硬件升级逐渐换更大的视觉模型，但三款 8 GB 的选择已经能处理大多数真实 PDF。 |
+| 硬件 | 跑什么 | 为什么 |
+|------|--------|--------|
+| 8 GB RAM，带文本层 PDF | 任意小文本模型 | Markitdown 做抽取；模型只写摘要。 |
+| 8 GB RAM，扫描版 PDF | **GLM-OCR**（0.9B，MIT）作为 OCR 引擎 | oMLX 开箱即识别的最轻 OCR 模型。 |
+| 16 GB 以上，扫描版 PDF | **DeepSeek-OCR-2** 或更大的 OCR VLM | OmniDocBench 分数更高。表格和图表出错时，升级 OCR 引擎而不是聊天模型。 |
 
 ### 备选：任意本地多模态 LLM
 
-如果 oMLX / Markitdown 不可用（Linux/Windows 或不带 M 系列的旧 Mac），可以把 **Force PDF Support** 指向本地多模态 LLM —— **但先确认你的服务器真的接受 PDF 文件部分**。OpenAI 兼容的 `/v1/chat/completions` wire 格式只携带 `text` 和 `image` 两种 content part；PDF `file` part 不属于该标准，大多数本地服务器不会消费它：
+如果 oMLX 不可用（Linux/Windows 或不带 M 系列的旧 Mac），可以把 **Force PDF Support** 指向本地多模态 LLM —— **但先确认你的服务器真的消费 PDF file part**。OpenAI 兼容的 `/v1/chat/completions` wire 格式只携带 `text` 和 `image` 两种 content part；PDF `file` part 不属于该标准，oMLX 是例外而非常态：
 
+- **oMLX** —— 消费 `file` part，并在服务器端用 Markitdown 转换，如上文所述。
 - **Ollama** —— 只接受 text 和 base64 图片 part。发 PDF file part 会被服务器拒绝（400）。
 - **LM Studio** —— 同样会校验 image 块必须是真实的图片二进制；把 PDF 当 image 块发会被拒绝。
 - **llama.cpp / vLLM** —— 支持情况因构建版本和模型而异。先在自己的服务器上验证再依赖这条路；如果可用，把插件的 Base URL 指向该服务器端点，模型选择器选多模态模型名。
@@ -195,7 +210,7 @@ LRU-by-mtime 驱逐在插件启动时和每次批量摄入开始时运行。缓�
 | 混合 PDF + Office + 图片的工作流 | 内置 MinerU 后端（v1.27.0+） |
 | 含公式 / 多栏的学术 PDF | Cloud 或内置 MinerU 或第三方 |
 | 隐私敏感 PDF（法律、医疗） | Apple Silicon 上的本地 oMLX 或自建 MinerU |
-| 扫描版 PDF（基于图片） | 本地 oMLX + Unlimited-OCR 或内置 MinerU |
+| 扫描版 PDF（基于图片） | 本地 oMLX（选中 OCR 引擎）或内置 MinerU |
 | 大批量（100+ PDF） | Cloud（规模化更便宜）或内置 MinerU 预处理后再云端摄入 |
 | 离线 / 飞行模式 | Apple Silicon 上的本地 oMLX |
 | Linux/Windows + 消费级 GPU | 本地 llama.cpp 多模态 + Force PDF Support |
