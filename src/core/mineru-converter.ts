@@ -313,7 +313,9 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
     `${sourceHash}:mineru:${modelVersion}:assets:v1`,
     ctx.subtle,
   );
-  const cached = await cache.get(cacheKey);
+  // `forceReconvert` skips the read, and the fresh conversion overwrites the same entry below —
+  // the key is derived here, so nothing outside this function can force a re-conversion correctly.
+  const cached = ctx.forceReconvert === true ? null : await cache.get(cacheKey);
   if (cached) {
     // The entry stores the key so the hit names the folder the miss wrote to.
     return cached.assetKey === undefined ? cached : { ...cached, assetKey: cached.assetKey };

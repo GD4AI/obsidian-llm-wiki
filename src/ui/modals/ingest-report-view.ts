@@ -176,6 +176,10 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
     });
   }
 
+  // Before the embedded-image band: a missing file on disk is why that pass then reports it as
+  // `missing`, and reading the cause first is what makes that row legible.
+  const assetsDropped = buildConversionAssets(report, t);
+  if (assetsDropped !== null) sections.push(assetsDropped);
   const diagnostics = buildDiagnostics(report, t);
   if (diagnostics !== null) sections.push(diagnostics);
   // The skipped count is not a failure, so it stays its own muted band rather
@@ -242,6 +246,45 @@ async function copyText(text: string): Promise<void> {
   } catch {
     // Deliberately silent — see above.
   }
+}
+
+/**
+ * Images the conversion produced and the vault does not hold (#1083 stage 2).
+ *
+ * Rows are **per reason**, not per image. A run that dropped 22 images usually dropped them for one
+ * reason, and twenty-two rows of `images/<hash>.jpg` would be a listing, not a report.
+ *
+ * Absent when the conversion reported nothing missing: a document with no figures and a native
+ * backend both arrive here with zeroes, and "0 of 0 images could not be saved" is a row that
+ * teaches the reader to ignore the next one.
+ */
+function buildConversionAssets(report: IngestReport, t: ReportTranslator): ReportSection | null {
+  const assets = report.conversionAssets;
+  if (!assets) return null;
+  const writeFailed = assets.writeFailed ?? 0;
+  if (assets.dropped.length === 0 && writeFailed === 0) return null;
+
+  const byReason = new Map<string, number>();
+  for (const drop of assets.dropped) {
+    byReason.set(drop.reason, (byReason.get(drop.reason) ?? 0) + 1);
+  }
+  // `writeFailed` is a drop with a different cause, so it lands in the same note rather than a
+  // second section: to the reader both are "the page points at a file that is not there".
+  const reasons = [...byReason.entries()]
+    .map(([reason, count]) => `${reason} ×${count}`)
+    .join(', ');
+  return {
+    title: t('ingestReportAssetsDropped'),
+    tone: writeFailed > 0 ? 'danger' : 'warning',
+    items: [{
+      label: t('ingestReportAssetsDropped'),
+      detail: t('ingestReportAssetsDroppedDesc')
+        .replace('{dropped}', String(assets.dropped.length))
+        .replace('{reasons}', reasons || '—')
+        .replace('{writeFailed}', String(writeFailed)),
+    }],
+    note: `${assets.written} ${t('ingestReportAssetsWritten')}`,
+  };
 }
 
 /** The embedded-image pass, when it ran. Counts as a note, skips as rows. */

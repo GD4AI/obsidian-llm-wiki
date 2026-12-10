@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Notice, TFile } from 'obsidian';
+import { resolveOutputCeiling } from '../../../core/output-budget';
+import { DEFAULT_MODEL_OUTPUT_TOKENS } from '../../../constants';
 import { runAliasCompletion, runDeadLinkFixes, runEmptyPageFixes, runOrphanFixes, runDuplicateMerges, runRetagViolations, runHubLinkFixes } from '../../../wiki/lint/fix-runners';
 import type { LintContext } from '../../../wiki/lint/types';
 import { AliasGenerationLLMSchema, TagFixLLMSchema } from '../../../llm-sdk/output-schemas';
@@ -353,6 +355,25 @@ describe('runRetagViolations (Issue #85 v7)', () => {
       buildSystemPrompt: opts.buildSystemPrompt,
     });
   }
+
+  it('declares the resolved output ceiling, not a literal (#904 / #1083 stage 2)', async () => {
+    // `256` was sized for the answer (`{"tags":["A","B"]}`, ~15 tokens), so a reasoning model spent
+    // it on reasoning and returned nothing — and this reply is parsed with `silentOnEmpty: true`,
+    // which reads an empty body as "no tags offered". Fix All then skipped the page and reported
+    // success. The budget must come from the setting, like every other call since #904.
+    const ctx = makeRetagCtx({});
+    const client = ctx.llmClient;
+    if (!client) throw new Error('the retag path returns early without a client');
+    vi.mocked(client.createMessage).mockClear();
+
+    await runRetagViolations(ctx, undefined, [baseViolation]);
+
+    const args = vi.mocked(client.createMessage).mock.calls[0][0];
+    expect(args.task).toBe('lint-tag-fix');
+    expect(args.max_tokens).toBe(resolveOutputCeiling(ctx.settings));
+    // The default, spelled out: a fix that keeps a literal of any size fails this.
+    expect(args.max_tokens).toBe(DEFAULT_MODEL_OUTPUT_TOKENS);
+  });
 
   it('throws DOMException when signal is already aborted', async () => {
     const controller = new AbortController();

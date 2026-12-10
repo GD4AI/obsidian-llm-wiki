@@ -29,7 +29,11 @@ export async function runPreparationPhase(
                  !f.path.includes('/schema/') &&
                  !f.path.includes('/contradictions/'));
 
-  const allVaultFiles = ctx.app.vault.getMarkdownFiles();
+  // #1083: known targets come from EVERY vault file, not only Markdown. Feeding
+  // `getMarkdownFiles()` here made every `![[wiki/assets/<hash>/fig.png]]` embed a
+  // dead link by construction — an image can never be a known target — and the
+  // dead-link fixer then spent an LLM call per figure trying to repair it.
+  const allVaultFiles = ctx.app.vault.getFiles();
   const { known: knownTargets, knownLower: knownTargetsLower } = buildKnownTargets(allVaultFiles);
 
   const pageMap = new Map<string, ScannerPage>();

@@ -4,7 +4,7 @@
 // other for these alone, which made a two-file cycle.
 
 import type { App, TFile } from 'obsidian';
-import type { LLMClient } from '../types';
+import type { ConversionAssetDropReason, LLMClient } from '../types';
 
 /** What the caller hands us. Kept narrow so test mocks stay simple. */
 export interface PdfConversionContext {
@@ -37,6 +37,17 @@ export interface PdfConversionContext {
    *  Legacy clients ignore unknown params and run as before — graceful
    *  degradation, no behavior change for them. */
   abortSignal?: AbortSignal;
+  /**
+   * Skip the conversion cache and convert again (#1083).
+   *
+   * The cache stores markdown and `assetKey` but never the image bytes, so a hit cannot know whether
+   * the files it references still exist. A hit whose references are all absent is not a hit — it is a
+   * missing asset set, and the only way to get the bytes back is to ask the converter again.
+   *
+   * Set by the engine after its existence probe comes back empty, never by the conversion layer:
+   * only the caller can see the vault.
+   */
+  forceReconvert?: boolean;
 }
 
 /**
@@ -100,8 +111,14 @@ export interface ConversionResult {
   assetsDropped?: readonly ConversionAssetDrop[];
 }
 
-/** Why one image did not make it, so the report can say so per reason. */
+/**
+ * Why one image did not make it, so the report can say so per reason.
+ *
+ * The reason union lives in `types/ingest.ts` because the report type carries the same values, and
+ * `core/` importing `types/` is the direction this repo allows. Two copies of the union would let a
+ * new reason reach the converter and never appear in the report.
+ */
 export interface ConversionAssetDrop {
   readonly archivePath: string;
-  readonly reason: 'per-image-size' | 'document-size' | 'count-limit' | 'unsupported-type';
+  readonly reason: ConversionAssetDropReason;
 }

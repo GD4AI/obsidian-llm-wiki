@@ -39,6 +39,23 @@ These providers accept PDF file parts directly. No conversion step, no cache orc
 
 For other OpenAI/Anthropic-compatible endpoints (DeepSeek, Kimi, GLM, MiniMax, OpenRouter, custom), the PDF support depends on whether the endpoint accepts file parts. **Force PDF Support** in Settings → LLM Configuration → Advanced tells the plugin to attempt the call; the endpoint decides, and failures surface as a localized Notice guiding you to disable the toggle.
 
+### Images on this path are described, not extracted
+
+**This path cannot save a figure as a file.** The provider receives the PDF and answers with Markdown; the only channel back is that text. So the conversion prompt asks the model to render a figure as `[figure: <one-line description>]` (`src/wiki/prompts/pdf.ts:50`) — a description you can search, not an image you can open.
+
+MinerU is different, because its result is an archive: `full.md` plus `images/<hash>.jpg`, which the plugin now writes into `wiki/assets/<content-hash>/` and points the page at (#1083). Nothing on the provider path has an archive to unpack, and the plugin ships no PDF rasteriser — adding one (pdf.js, MuPDF, sharp) is a new runtime dependency for a feature the integration test cannot verify without a real vault.
+
+So pick the backend by what you need from a document, not by which is "better":
+
+| You need | Backend |
+|---|---|
+| The figures as files you can click, embed or export | **MinerU** |
+| Figure *descriptions* in the text, and nothing on disk | Either — the provider path writes them inline |
+| Tables and prose from a dense academic layout | Provider path is often stronger |
+| Formulas as LaTeX, no API key | MinerU is the only one that emits LaTeX |
+
+When MinerU carries fewer images than the document holds, the ingest report says so, per reason (`Images not saved`). That row is the authoritative answer to "did my figures make it" — it is not silent, and it is not a guess.
+
 ---
 
 ## 🆕 Built-in MinerU backend (v1.27.0+, #404)

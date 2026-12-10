@@ -7,6 +7,7 @@
 
 import { MAX_PAGE_CONTENT_CHARS, MATCHED_PARAGRAPHS_TOTAL_CHARS } from '../../../constants';
 import { extractSummaryFromPage, extractMatchedParagraphs } from '../../../core/section-extractor';
+import { stripEmbeddedImageEvidenceSection } from '../../../core/embedded-image-evidence';
 
 export interface LoadedPagePayload {
   /** Display path used in the context body (e.g. "wiki/entities/foo"). */
@@ -108,11 +109,16 @@ export async function loadRelevantPagesForQueryWithPaths(
       ? normalizedTitle
       : `${normalizedTitle}.md`;
     const pagePath = `${wikiFolder}/${withExtension}`;
-    const content = await reader.tryReadFile(pagePath);
-    if (!content) {
+    const rawContent = await reader.tryReadFile(pagePath);
+    if (!rawContent) {
       console.warn(`[Load Page] Cannot read page: ${pagePath}`);
       continue;
     }
+
+    // The visual-evidence section is an audit trail the vision model wrote, not an answer. In a real
+    // vault it was 64% of a source page (8,760 of 13,628 bytes) and carried no answer the page's own
+    // sections did not — so it is removed before the page competes for the context budget.
+    const content = stripEmbeddedImageEvidenceSection(rawContent);
 
     const displayTitle = `${wikiFolder}/${normalizedTitle}`;
 

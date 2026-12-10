@@ -812,6 +812,9 @@ export const RU_TEXTS = {
     ingestReportUpdatedPages: 'Обновлено страниц: {count}',
     ingestReportEmbeddedImages: 'Встроенные изображения: найдено {discovered}, в очереди {queued}, отправлено {sent}, проанализировано {analyzed}; пакетов {packages}, первых кадров GIF преобразовано {gifs}, ошибок пакетов: {failed}',
     ingestReportEmbeddedEvidenceSaved: 'Визуальные свидетельства сохранены на странице-источнике',
+    ingestReportAssetsDropped: 'Изображения не сохранены',
+    ingestReportAssetsWritten: 'изображений записано',
+    ingestReportAssetsDroppedDesc: 'При конвертации получено {dropped} изображений, часть не удалось сохранить: {reasons}. Ещё {writeFailed} не удалось записать. На странице остаётся ссылка на каждое из них, и она не откроется.',
     ingestReportEmbeddedImageSkipped: 'Пропущенные встроенные изображения',
     embeddedImagesVisionUnsupported: 'Этот endpoint отклонил анализ изображений. Текстовая обработка продолжится; выберите модель с поддержкой зрения или отключите анализ встроенных изображений.',
     // v1.22.2: содержимое заголовка log.md (подсказка панели истории операций)

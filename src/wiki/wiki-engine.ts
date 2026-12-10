@@ -22,6 +22,7 @@ import {
   LOG_WRITE_INTENT,
   RAW_WRITE_INTENT,
   STAMP_WRITE_INTENT,
+  ConversionAssetsReport,
 } from '../types';
 import { PROMPTS } from '../prompts';
 import { getText } from '../core/i18n';
@@ -911,39 +912,7 @@ export class WikiEngine {
     // tells the user how long the failed attempt ran.
     const conversionStartedAt = Date.now();
     try {
-      conversionResult = await convertPdfToMarkdown({
-        app: this.app,
-        // Narrow to the converter's settings shape so the provider gate
-        // sees `forcePdfSupport` (typed, not `as never`).
-        settings: {
-          provider: this.settings.provider,
-          apiKey: this.settings.apiKey,
-          baseUrl: this.settings.baseUrl,
-          model: this.settings.model,
-          forcePdfSupport: this.settings.forcePdfSupport,
-          markdownConversionBackend: this.settings.markdownConversionBackend,
-        },
-        ...(this.settings.markdownConversionBackend === 'mineru'
-          ? { mineruApiToken: this.app.secretStorage.getSecret(MINERU_API_TOKEN_SECRET_ID) ?? '' }
-          : {}),
-        onMineruPhase: phase => {
-          const key = MINERU_PHASE_KEY[phase];
-          this.notifyProgress(getText(lang, key).replace('{filename}', file.basename));
-        },
-        pdfFile: file,
-        llmClient: this.getLLMClient() as never,
-        resolveModelForTask: (settings, task) =>
-          resolveModelForTask(this.settings, task as 'ingest' | 'lint' | 'query'),
-        ...(this.subtle ? { subtle: this.subtle } : {}),
-        // v1.25.0 PR3 follow-up #8 (Bug D): thread the engine's
-        // AbortSignal through to the LLM call. When the user clicks
-        // the status bar during PDF conversion, cancelIngestion()
-        // flips this signal aborted; AI SDK v6 propagates it to the
-        // underlying HTTP request and returns early. Pre-fix the
-        // signal was ignored and the LLM call ran to completion even
-        // after the user clicked cancel.
-        ...(this.abortController ? { abortSignal: this.abortController.signal } : {}),
-      });
+      conversionResult = await convertPdfToMarkdown(this.pdfConversionContext(file, lang));
     } catch (error) {
       if (error instanceof UnsupportedProviderError) {
         this.reportSkip(file, { reason: 'unsupported-pdf', detail: error.message }, opts);
@@ -1041,7 +1010,7 @@ export class WikiEngine {
     // a failed write must not fail a conversion that already cost an upload. The
     // returned markdown is what everything downstream sees, including the sidecar
     // and the ingest run, so a reference is rewritten exactly once.
-    const convertedMarkdown = await this.resolveConversionAssets(file, conversionResult);
+    const { markdown: convertedMarkdown, report: conversionAssets } = await this.resolveConversionAssets(file, conversionResult);
 
     if (this.settings.writePdfMarkdownToVault === true) {
       const dir = file.parent?.path ?? '';
@@ -1085,7 +1054,7 @@ export class WikiEngine {
     // virtual source body. The pipeline (analyzeSource → summary → entities
     // → concepts → related → index) runs unchanged — contentOverride flows
     // through IngestOptions into analyzeSource/createSummaryPage.
-    return this.ingestSource(file, { ...opts, contentOverride: convertedMarkdown });
+    return this.ingestSource(file, { ...opts, contentOverride: convertedMarkdown, conversionAssets });
   }
 
   /**
@@ -1105,10 +1074,99 @@ export class WikiEngine {
    *   "already in place". Counting them as failures lost every image on a re-ingest
    *   while the first run's file sat in the vault, unreferenced.
    */
+  /**
+   * The arguments one PDF conversion needs.
+   *
+   * Extracted so the recovery conversion (#1083) is the *same* request as the first one. A copy that
+   * forgot the AbortSignal or the resolved model would convert a file the user cancelled, or bill a
+   * different model — both silent.
+   */
+  private pdfConversionContext(
+    file: TFile,
+    lang: string,
+  ): Parameters<typeof convertPdfToMarkdown>[0] {
+    return {
+      app: this.app,
+      // Narrow to the converter's settings shape so the provider gate
+      // sees `forcePdfSupport` (typed, not `as never`).
+      settings: {
+        provider: this.settings.provider,
+        apiKey: this.settings.apiKey,
+        baseUrl: this.settings.baseUrl,
+        model: this.settings.model,
+        forcePdfSupport: this.settings.forcePdfSupport,
+        markdownConversionBackend: this.settings.markdownConversionBackend,
+      },
+      ...(this.settings.markdownConversionBackend === 'mineru'
+        ? { mineruApiToken: this.app.secretStorage.getSecret(MINERU_API_TOKEN_SECRET_ID) ?? '' }
+        : {}),
+      onMineruPhase: phase => {
+        const key = MINERU_PHASE_KEY[phase];
+        this.notifyProgress(getText(lang, key).replace('{filename}', file.basename));
+      },
+      pdfFile: file,
+      llmClient: this.getLLMClient() as never,
+      resolveModelForTask: (settings, task) =>
+        resolveModelForTask(this.settings, task as 'ingest' | 'lint' | 'query'),
+      ...(this.subtle ? { subtle: this.subtle } : {}),
+      // v1.25.0 PR3 follow-up #8 (Bug D): thread the engine's
+      // AbortSignal through to the LLM call. When the user clicks
+      // the status bar during PDF conversion, cancelIngestion()
+      // flips this signal aborted; AI SDK v6 propagates it to the
+      // underlying HTTP request and returns early. Pre-fix the
+      // signal was ignored and the LLM call ran to completion even
+      // after the user clicked cancel.
+      ...(this.abortController ? { abortSignal: this.abortController.signal } : {}),
+    };
+  }
+
+  /**
+   * The image references in `markdown` whose bytes are actually in `folder`.
+   *
+   * Both halves of the asset path ask this question — the probe before rewriting a reference, and the
+   * write path before trusting its own writes — and asking it in two places is how the two answers
+   * drift apart (@DocTpoint, fourth round on #1098).
+   */
+  private presentAssetTargets(markdown: string, folder: string): Set<string> {
+    const present = new Set<string>();
+    for (const target of imageTargetsIn(markdown)) {
+      const name = target.split('/').pop() ?? target;
+      // `getAbstractFileByPath` is synchronous in the Obsidian API, unlike the adapter.
+      if (this.app.vault.getAbstractFileByPath(`${folder}/${name}`) !== null) present.add(target);
+    }
+    return present;
+  }
+
+  /**
+   * A conversion for a hit whose referenced images are all absent, or `null` when nothing is missing.
+   *
+   * Deleting `wiki/assets/<hash>/` is recoverable: the source PDF is intact and MinerU still holds
+   * the archive, and the cache stores no bytes, so another conversion is the only way back. Answered
+   * here because only the caller can see the vault. `null` means there is nothing to recover —
+   * either the document references no images, or every one of them is present.
+   */
+  private async recoverDeletedAssets(
+    file: TFile,
+    conversionResult: ConversionResult,
+    folder: string,
+  ): Promise<ConversionResult | null> {
+    // No "does the markdown reference an image" check here: the caller returns before this point when
+    // it does not, so a copy of that guard would be unreachable code that reads like protection.
+    if (this.presentAssetTargets(conversionResult.markdown, folder).size > 0) return null;
+    console.warn(
+      `[conversion-assets] ${file.path}: the cached markdown references images that are not in `
+      + `${folder}; converting again to recover them`,
+    );
+    return convertPdfToMarkdown({
+      ...this.pdfConversionContext(file, this.settings.language),
+      forceReconvert: true,
+    });
+  }
+
   private async resolveConversionAssets(
     file: TFile,
     conversionResult: ConversionResult,
-  ): Promise<string> {
+  ): Promise<{ markdown: string; report: ConversionAssetsReport }> {
     // The folder segment is the **content** hash alone — no basename, no path slug.
     // Any path-derived part breaks the same way: `resolveSourceSlug` fingerprints the
     // full path, so a move took a new folder, and the basename is path-derived too, so
@@ -1130,16 +1188,32 @@ export class WikiEngine {
       // exactly the defect this issue exists for: a reference that looks resolved and
       // points at nothing (@DocTpoint, fourth round). The probe is the same one the
       // write path uses, so both halves answer "is the bytes there" the same way.
-      if (!/images\//.test(conversionResult.markdown)) return conversionResult.markdown;
-      const present = new Set<string>();
-      for (const target of imageTargetsIn(conversionResult.markdown)) {
-        const name = target.split('/').pop() ?? target;
-        // `getAbstractFileByPath` is synchronous in the Obsidian API, unlike the adapter.
-        if (this.app.vault.getAbstractFileByPath(`${folder}/${name}`) !== null) {
-          present.add(target);
-        }
+      if (!/images\//.test(conversionResult.markdown)) {
+        return { markdown: conversionResult.markdown, report: { written: 0, dropped: [] } };
       }
-      return rewriteCachedAssetReferences(conversionResult.markdown, folder, present);
+      // The files may be gone even though the markdown survived: the cache stores no bytes, so a
+      // hit cannot prove them. Deleting the folder is recoverable, and converting again is the only
+      // way back — see `recoverDeletedAssets`.
+      const recovered = await this.recoverDeletedAssets(file, conversionResult, folder);
+      if (recovered !== null && recovered.assets !== undefined && recovered.assets.length > 0) {
+        return this.resolveConversionAssets(file, recovered);
+      }
+      const present = this.presentAssetTargets(conversionResult.markdown, folder);
+      if (present.size === 0) {
+        // Recovery ran and still carried nothing. Retrying on every ingest would pay an upload each
+        // time, so this answer is final: the converter's references stay and the log names it.
+        console.warn(
+          `[conversion-assets] ${file.path}: referenced images could not be recovered; `
+          + 'their references were left as the converter wrote them',
+        );
+      }
+      // A hit means a previous run wrote these bytes, so nothing is dropped here — but the
+      // references that are *not* present are, because that is the first-run-write-failed case.
+      const absent = imageTargetsIn(conversionResult.markdown).filter(t => !present.has(t));
+      return {
+        markdown: rewriteCachedAssetReferences(conversionResult.markdown, folder, present),
+        report: { written: present.size, dropped: [], writeFailed: absent.length },
+      };
     }
 
     const persisted = await persistConversionAssets(
@@ -1171,7 +1245,14 @@ export class WikiEngine {
         + 'their references were left as the converter wrote them',
       );
     }
-    return persisted.markdown;
+    return {
+      markdown: persisted.markdown,
+      report: {
+        written: persisted.written,
+        dropped: [...dropped],
+        ...(persisted.failed > 0 ? { writeFailed: persisted.failed } : {}),
+      },
+    };
   }
 
   async ingestSource(file: TFile, opts?: IngestOptions) {
@@ -1326,6 +1407,7 @@ export class WikiEngine {
         failedItems,
         triageContradictions,
         trigger: opts?.trigger,
+        ...(opts?.conversionAssets ? { conversionAssets: opts.conversionAssets } : {}),
         llmUsageAtStart,
         totalTime,
         analysisTime,
@@ -1860,10 +1942,12 @@ export class WikiEngine {
     pageGen: { count: number; elapsedMs: number; concurrency: number };
     relatedElapsed: number;
     indexTime: number;
+    /** What the conversion behind this run did with its images (#1083 stage 2). */
+    conversionAssets?: ConversionAssetsReport;
   }): void {
     const {
       file, analysis, failedItems, triageContradictions, trigger, llmUsageAtStart,
-      totalTime, analysisTime, summaryTime, pageGen, relatedElapsed, indexTime,
+      totalTime, analysisTime, summaryTime, pageGen, relatedElapsed, indexTime, conversionAssets,
     } = args;
     const updated = analysis.updated_pages.length;
     // Issue #173 Symptom B: dedup before counting/listing — a duplicated
@@ -1904,6 +1988,12 @@ export class WikiEngine {
       success: true,
       elapsedSeconds: Math.round(totalTime / 1000),
       ...(analysis.embedded_image_analysis ? { embeddedImageAnalysis: analysis.embedded_image_analysis } : {}),
+      // An empty `dropped` and no failed write is a document with no images, or a backend that
+      // produces none: say nothing rather than claim "0 of 0". Anything refused by the caps or
+      // lost to a failed write is a gap between what the PDF held and what the vault has.
+      ...(conversionAssets && (conversionAssets.dropped.length > 0 || (conversionAssets.writeFailed ?? 0) > 0)
+        ? { conversionAssets }
+        : {}),
       // v1.22.6 #204: Propagate trigger so completion can route UI.
       trigger,
     });

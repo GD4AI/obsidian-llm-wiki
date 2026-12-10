@@ -25,6 +25,10 @@ function makeMockApp(files: Record<string, string>, abstractFiles: string[] = []
   return {
     vault: {
       getMarkdownFiles: () => Array.from(tfiles.values()),
+      // #1083: preparation now asks for every vault file (images included) when it
+      // builds known targets. The mock returns the same TFile set; the asset case
+      // below extends it with a non-markdown file.
+      getFiles: () => Array.from(tfiles.values()),
       read: async (file: { path: string }) => files[file.path] ?? '',
       getAbstractFileByPath: (path: string) => {
         if (!abstractFiles.includes(path)) return null;
@@ -131,6 +135,25 @@ describe('runPreparationPhase', () => {
     // The page map is the in-memory half; assert the file too, or a fix that
     // never reaches the vault still passes.
     expect(files['wiki/entities/Foo.md']).toBe('See [[Nested]] link.');
+  });
+
+  it('#1083 known targets include non-markdown vault files (image assets)', async () => {
+    const files = {
+      'wiki/sources/Paper.md': '![[wiki/assets/abc123/fig1.png]]',
+    };
+    const ctx = makeContext(files);
+    // Extend the mock: getFiles() sees the image, getMarkdownFiles() does not.
+    const vault = (ctx.app as unknown as { vault: { getFiles: () => unknown[] } }).vault;
+    const asset = new TFile();
+    asset.path = 'wiki/assets/abc123/fig1.png';
+    asset.basename = 'fig1';
+    asset.extension = 'png';
+    const original = vault.getFiles;
+    vault.getFiles = () => [...original(), asset];
+    const result = await runPreparationPhase(ctx);
+    expect(result.knownTargets.has('wiki/assets/abc123/fig1.png')).toBe(true);
+    expect(result.knownTargets.has('fig1.png')).toBe(true);
+    expect(result.knownTargetsLower.has('wiki/assets/abc123/fig1.png')).toBe(true);
   });
 
   it('normalizes polluted sources fields', async () => {
