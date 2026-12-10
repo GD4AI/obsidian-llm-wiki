@@ -722,3 +722,116 @@ describe('scanTagViolations — judges against the one vocabulary when given', (
     expect(scanTagViolations(bad, settings, harvested)[0]?.invalidTags).toEqual(['theory']);
   });
 });
+
+// ── #1083 — the visual-evidence section is an audit trail, not content ──
+//
+// DocTpoint probed `68cef306`: the evidence section now embeds each image as
+// `![[wiki/assets/<hash>/<img>]]`. `scanDeadLinks` matches embeds as links, and
+// `buildKnownTargets` in preparation is built from `getMarkdownFiles()`, so an
+// image can never be a known target and every figure was reported dead — then
+// handed to the dead-link fixer (one LLM call per figure, with outcomes that
+// turn the embed into a page transclusion or create a stub for the image).
+//
+// The graph already answers this: `edgesForPage` strips the section before
+// scanning. The scanners must do the same. Two halves, both needed:
+//   1. evidence content stripped — a model-written mention in a description is
+//      not the page asserting a link, for dead-link *and* orphan purposes;
+//   2. known targets from ALL vault files (`getFiles()`), or an image genuinely
+//      missing from the vault is invisible and the asset-recovery reporting has
+//      no lint counterpart.
+describe('#1083 — visual-evidence section in lint scanners', () => {
+  const evidencePage = (description: string) => [
+    '---',
+    'type: source',
+    '---',
+    '',
+    '# Paper',
+    '',
+    '## Key Entities',
+    '- [[entities/Real]]',
+    '',
+    '<!-- embedded-image-evidence:start -->',
+    '## Embedded Image Visual Evidence (1)',
+    '',
+    '**Image 1**',
+    '',
+    '![[wiki/assets/abc123/fig1.png]]',
+    '',
+    '**Description**',
+    '',
+    description,
+    '',
+    '<!-- embedded-image-evidence:end -->',
+  ].join('\n');
+
+  function makeMap(entries: Array<[string, string]>): Map<string, ScannerPage> {
+    const m = new Map<string, ScannerPage>();
+    for (const [path, content] of entries) {
+      m.set(path, { path, content, basename: path.split('/').pop() || '' });
+    }
+    return m;
+  }
+
+  it('scanDeadLinks does not report the evidence image embed as a dead link', () => {
+    const pm = makeMap([['wiki/sources/paper.md', evidencePage('A chart.')]]);
+    const { known, knownLower } = buildKnownTargets([
+      { basename: 'Real.md', path: 'wiki/entities/Real.md' },
+      { basename: 'paper.md', path: 'wiki/sources/paper.md' },
+    ]);
+    expect(scanDeadLinks(pm, known, knownLower, 'wiki')).toEqual([]);
+  });
+
+  it('scanDeadLinks does not report a wikilink the vision model wrote inside evidence', () => {
+    const pm = makeMap([['wiki/sources/paper.md', evidencePage('Also see [[entities/Forged]].')]]);
+    const { known, knownLower } = buildKnownTargets([
+      { basename: 'Real.md', path: 'wiki/entities/Real.md' },
+    ]);
+    const result = scanDeadLinks(pm, known, knownLower, 'wiki');
+    expect(result.map(r => r.target)).toEqual([]);
+  });
+
+  it('scanDeadLinks still reports a genuinely missing image embed outside evidence', () => {
+    const pm = makeMap([['wiki/sources/paper.md', '# Paper\n\n![[wiki/assets/abc123/gone.png]]']]);
+    const { known, knownLower } = buildKnownTargets([
+      { basename: 'paper.md', path: 'wiki/sources/paper.md' },
+    ]);
+    const result = scanDeadLinks(pm, known, knownLower, 'wiki');
+    expect(result).toHaveLength(1);
+    expect(result[0].target).toBe('wiki/assets/abc123/gone.png');
+  });
+
+  it('buildKnownTargets knows an existing non-markdown asset by path and by basename', () => {
+    const { known, knownLower } = buildKnownTargets([
+      { basename: 'fig1.png', path: 'wiki/assets/abc123/fig1.png' },
+    ]);
+    expect(known.has('wiki/assets/abc123/fig1.png')).toBe(true);
+    expect(known.has('fig1.png')).toBe(true);
+    expect(knownLower.has('wiki/assets/abc123/fig1.png')).toBe(true);
+  });
+
+  it('scanDeadLinks does not flag an existing asset embed even without stripping', () => {
+    const pm = makeMap([['wiki/sources/paper.md', '# Paper\n\n![[wiki/assets/abc123/fig1.png]]']]);
+    const { known, knownLower } = buildKnownTargets([
+      { basename: 'fig1.png', path: 'wiki/assets/abc123/fig1.png' },
+      { basename: 'paper.md', path: 'wiki/sources/paper.md' },
+    ]);
+    expect(scanDeadLinks(pm, known, knownLower, 'wiki')).toEqual([]);
+  });
+
+  it('scanOrphans ignores incoming links written inside an evidence section', () => {
+    const pm = makeMap([
+      ['wiki/entities/Target.md', '---\ntype: entity\n---\n\nTarget content.'],
+      ['wiki/sources/paper.md', evidencePage('Compare with [[entities/Target]].')],
+    ]);
+    expect(scanOrphans(pm, 'wiki')).toContain('wiki/entities/Target.md');
+  });
+
+  it('scanOrphans still counts a real body link as incoming', () => {
+    const pm = makeMap([
+      ['wiki/entities/Target.md', '---\ntype: entity\n---\n\nTarget content.'],
+      ['wiki/sources/paper.md', '# Paper\n\nSee [[entities/Target]].'],
+    ]);
+    expect(scanOrphans(pm, 'wiki')).not.toContain('wiki/entities/Target.md');
+  });
+});
+

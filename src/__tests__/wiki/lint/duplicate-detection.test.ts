@@ -4,6 +4,7 @@ import {
   computeJaccard,
   generateDuplicateCandidates,
   partitionPagesMultiBucket,
+  buildIncomingLinkIndex,
 } from '../../../wiki/lint/duplicate-detection';
 import type { DuplicateCandidate } from '../../../wiki/lint/duplicate-detection';
 
@@ -759,5 +760,71 @@ describe('generateDuplicateCandidates — e2e recall on synthetic N=200', () => 
     // fixture. If the partition is silently disabled, candidates will
     // approach 40000.
     expect(candidates.length).toBeLessThan(25000);
+  });
+});
+
+// ── #1083 — the visual-evidence section is not an asserted link ────────────────
+//
+// The graph (`edgesForPage`) and the lint scanners strip the audit trail before
+// scanning, because it is prose the vision model wrote rather than links the page
+// asserts. Dedup reads the same body for two signals, so it has to agree:
+//
+//   - the shared-outgoing-link signal, via `generateDuplicateCandidates`;
+//   - the shared-incoming signal, via `buildIncomingLinkIndex`.
+//
+// Without the strip, a model that writes the same `[[entities/x]]` into two
+// sources' descriptions manufactures a duplicate pair from its own wording.
+describe('#1083 — evidence section does not create dedup signals', () => {
+  const withEvidence = (body: string, description: string) => [
+    body,
+    '',
+    '<!-- embedded-image-evidence:start -->',
+    '## Embedded Image Visual Evidence (1)',
+    '',
+    '**Image 1**',
+    '',
+    '![[wiki/assets/abc123/fig1.png]]',
+    '',
+    '**Description**',
+    '',
+    description,
+    '',
+    '<!-- embedded-image-evidence:end -->',
+  ].join('\n');
+
+  it('an incoming link the vision model wrote inside evidence is not indexed', () => {
+    const index = buildIncomingLinkIndex([
+      { path: 'wiki/sources/a.md', title: 'A', content: withEvidence('# A', 'See [[Ghost]].') },
+      { path: 'wiki/entities/Ghost.md', title: 'Ghost', content: '# Ghost' },
+    ]);
+    expect(index.get('wiki/sources/a.md')).toBeUndefined();
+  });
+
+  it('a real body link is still indexed', () => {
+    const index = buildIncomingLinkIndex([
+      // The index resolves by title or basename, so the link names the page, not its path.
+      { path: 'wiki/sources/a.md', title: 'A', content: '# A\n\nSee [[Real]].' },
+      { path: 'wiki/entities/Real.md', title: 'Real', content: '# Real' },
+    ]);
+    expect(index.get('wiki/sources/a.md')).toEqual(['wiki/entities/Real.md']);
+  });
+
+  it('two sources whose evidence blocks link the same page are not duplicates by that alone', async () => {
+    // The bodies differ; only the model-written mention is shared.
+    const a = {
+      path: 'wiki/sources/a.md',
+      title: 'Alpha Study',
+      content: withEvidence('# Alpha\n\nAlpha body about proteins and folding.', 'See [[Ghost]].'),
+    };
+    const b = {
+      path: 'wiki/sources/b.md',
+      title: 'Beta Report',
+      content: withEvidence('# Beta\n\nBeta body about shipping logistics in ports.', 'See [[Ghost]].'),
+    };
+    const candidates = await generateDuplicateCandidates([a, b]);
+    const shared = candidates.find(
+      c => (c.source === a.path && c.target === b.path) || (c.source === b.path && c.target === a.path),
+    );
+    expect(shared?.signal).not.toBe('sharedLinks');
   });
 });
