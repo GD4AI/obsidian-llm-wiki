@@ -1,6 +1,9 @@
 import { requestUrl } from 'obsidian';
 import { unzipSync } from 'fflate';
 import {
+  CONVERSION_ASSET_MAX_BYTES,
+  CONVERSION_ASSET_MAX_COUNT,
+  CONVERSION_ASSET_TOTAL_MAX_BYTES,
   MINERU_API_BASE_URL,
   MINERU_MAX_ARCHIVE_FILES,
   MINERU_MAX_PDF_BYTES,
@@ -14,7 +17,12 @@ import {
   hashCacheKey,
   sha256Bytes,
 } from './pdf-cache';
-import type { ConversionResult, PdfConversionContext } from './pdf-conversion-types';
+import type {
+  ConversionAsset,
+  ConversionAssetDrop,
+  ConversionResult,
+  PdfConversionContext,
+} from './pdf-conversion-types';
 
 interface MineruEnvelope {
   code: number | string;
@@ -57,6 +65,10 @@ function httpStatusError(what: string, status: number): MineruPdfError {
   return new MineruPdfError(`MinerU ${what} failed with HTTP ${status}.`);
 }
 
+/** How much of the content hash names an asset folder: 8 hex ≈ 32 bits, the same
+ *  width the git short-hash convention uses and ample for one vault's PDFs. */
+const ASSET_KEY_LENGTH = 8;
+
 export class MineruPdfError extends Error {
   readonly code?: MineruErrorCode;
   constructor(message: string, code?: MineruErrorCode) {
@@ -82,7 +94,44 @@ export const MINERU_PHASE_KEY = {
   downloading: 'mineruDownloadingInProgress',
 } as const satisfies Record<MineruPhase, string>;
 
-export function extractMineruMarkdown(zipBytes: Uint8Array): string {
+/** Image extensions MinerU emits, mapped to the media type the analysis pipeline accepts. */
+const MINERU_IMAGE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  bmp: 'image/bmp',
+};
+
+/** What one MinerU archive yields once the images are considered. */
+export interface MineruArchiveContent {
+  markdown: string;
+  assets: ConversionAsset[];
+  assetsDropped: ConversionAssetDrop[];
+}
+
+/**
+ * Read a MinerU result archive: the markdown, plus the images it references.
+ *
+ * Before #1083 this returned `full.md` alone, and every `images/<hash>.jpg`
+ * reference in it became a `missing` entry in the embedded-image discovery — the
+ * note kept a link to a file the vault never received.
+ *
+ * The limits are applied in a fixed order so the drop reason is honest:
+ *
+ * 1. **Count** — beyond `CONVERSION_ASSET_MAX_COUNT`, later images are dropped as
+ *    `count-limit`. Archive order, not size order, because re-ordering by size
+ *    would make which images survive depend on the sizes of the others.
+ * 2. **Per image** — above `CONVERSION_ASSET_MAX_BYTES`, `per-image-size`. This
+ *    ceiling sits below the analysis pipeline's 10 MB so a carried image is always
+ *    one the pipeline will accept.
+ * 3. **Per document** — the running total above `CONVERSION_ASSET_TOTAL_MAX_BYTES`,
+ *    `document-size`.
+ *
+ * Nothing is dropped silently: every refusal lands in `assetsDropped` with its
+ * reason, and the caller puts the counts in the ingest report.
+ */
+export function extractMineruArchive(zipBytes: Uint8Array): MineruArchiveContent {
   let fileCount = 0;
   let markdownCount = 0;
   try {
@@ -91,21 +140,79 @@ export function extractMineruMarkdown(zipBytes: Uint8Array): string {
         if (++fileCount > MINERU_MAX_ARCHIVE_FILES) {
           throw new MineruPdfError('MinerU result archive contains too many files.');
         }
-        if (file.name.split('/').pop() !== 'full.md') return false;
-        markdownCount++;
-        if (markdownCount > 1) {
-          throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
+        const name = file.name.split('/').pop() ?? '';
+        if (name === 'full.md') {
+          markdownCount++;
+          if (markdownCount > 1) {
+            throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
+          }
+          if (file.originalSize > PDF_CACHE_MAX_SINGLE_ENTRY_BYTES) {
+            throw new MineruPdfError('MinerU full.md exceeds the size limit.');
+          }
+          return true;
         }
-        if (file.originalSize > PDF_CACHE_MAX_SINGLE_ENTRY_BYTES) {
-          throw new MineruPdfError('MinerU full.md exceeds the size limit.');
-        }
-        return true;
+        // Keep an image only when the markdown could be pointing at it, which is
+        // what `markdownTarget` encodes. The filter runs before inflation, so the
+        // size ceiling is decided after the fact rather than here.
+        const extension = name.includes('.') ? name.split('.').pop()?.toLowerCase() : undefined;
+        return extension !== undefined && extension in MINERU_IMAGE_TYPES;
       },
     });
     if (markdownCount !== 1) {
       throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
     }
-    return new TextDecoder('utf-8', { fatal: true }).decode(Object.values(files)[0]);
+    const entries = Object.entries(files);
+    const markdownEntry = entries.find(([path]) => (path.split('/').pop() ?? '') === 'full.md');
+    if (markdownEntry === undefined) {
+      throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
+    }
+    const markdown = new TextDecoder('utf-8', { fatal: true }).decode(markdownEntry[1]);
+
+    const assets: ConversionAsset[] = [];
+    const assetsDropped: ConversionAssetDrop[] = [];
+    let totalBytes = 0;
+    // The markdown's references are relative to `full.md`, not to the archive root.
+    // MinerU writes `result/full.md` alongside `result/images/<hash>.jpg`, and the
+    // document says `images/<hash>.jpg`. Taking the archive path wholesale made the
+    // rewrite match nothing in production while passing in tests that put `full.md`
+    // at the root — so the prefix has to be derived, not assumed.
+    const documentDir = markdownEntry[0].includes('/')
+      ? markdownEntry[0].slice(0, markdownEntry[0].lastIndexOf('/') + 1)
+      : '';
+    for (const [archivePath, bytes] of entries) {
+      if (archivePath === markdownEntry[0]) continue;
+      const fileName = archivePath.split('/').pop() ?? archivePath;
+      // MinerU writes `images/<hash>.jpg` and the markdown references exactly
+      // that relative path, so the markdown target is the archive path with its
+      // leading directory kept — the reference is relative to `full.md`.
+      if (assets.length >= CONVERSION_ASSET_MAX_COUNT) {
+        assetsDropped.push({ archivePath, reason: 'count-limit' });
+        continue;
+      }
+      if (bytes.byteLength > CONVERSION_ASSET_MAX_BYTES) {
+        assetsDropped.push({ archivePath, reason: 'per-image-size' });
+        continue;
+      }
+      if (!markdown.includes(fileName)) {
+        // The archive carried an image the document does not reference. Writing it
+        // would add a file no page points at, so it is left behind rather than
+        // counted as a dropped asset the user was expecting.
+        continue;
+      }
+      if (totalBytes + bytes.byteLength > CONVERSION_ASSET_TOTAL_MAX_BYTES) {
+        assetsDropped.push({ archivePath, reason: 'document-size' });
+        continue;
+      }
+      totalBytes += bytes.byteLength;
+      // The string the markdown actually contains: the archive path with the
+      // document's own directory removed.
+      assets.push({
+        archivePath,
+        markdownTarget: archivePath.startsWith(documentDir) ? archivePath.slice(documentDir.length) : archivePath,
+        bytes,
+      });
+    }
+    return { markdown, assets, assetsDropped };
   } catch (error) {
     if (error instanceof MineruPdfError) throw error;
     if (error instanceof TypeError) {
@@ -113,6 +220,11 @@ export function extractMineruMarkdown(zipBytes: Uint8Array): string {
     }
     throw new MineruPdfError('MinerU returned an invalid result archive.');
   }
+}
+
+/** The markdown alone, for callers that do not want the images. */
+export function extractMineruMarkdown(zipBytes: Uint8Array): string {
+  return extractMineruArchive(zipBytes).markdown;
 }
 
 function abortError(): DOMException {
@@ -191,12 +303,23 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
 
   const sourceHash = await sha256Bytes(bytes, ctx.subtle);
   const cache = createPdfCache(ctx.app);
+  // `:assets:v1` (#1083) is the cache-format segment, and it is load-bearing
+  // rather than decorative. Entries written before the assets stage carry a
+  // markdown that references `images/*.jpg` but no image data, so serving one
+  // would reproduce the exact symptom this change fixes while every test passes:
+  // a `missing` row per image, and no file. Bumping the segment retires those
+  // entries once, at upgrade, and costs one re-conversion per cached PDF.
   const cacheKey = await hashCacheKey(
-    `${sourceHash}:mineru:${modelVersion}:v1`,
+    `${sourceHash}:mineru:${modelVersion}:assets:v1`,
     ctx.subtle,
   );
-  const cached = await cache.get(cacheKey);
-  if (cached) return cached;
+  // `forceReconvert` skips the read, and the fresh conversion overwrites the same entry below —
+  // the key is derived here, so nothing outside this function can force a re-conversion correctly.
+  const cached = ctx.forceReconvert === true ? null : await cache.get(cacheKey);
+  if (cached) {
+    // The entry stores the key so the hit names the folder the miss wrote to.
+    return cached.assetKey === undefined ? cached : { ...cached, assetKey: cached.assetKey };
+  }
 
   const deadline = Date.now() + MINERU_TIMEOUT_MS;
   const lease = await requestUpload(token, ctx.pdfFile.name, modelVersion, deadline, ctx.abortSignal);
@@ -210,15 +333,31 @@ export async function convertPdfWithMineru(ctx: PdfConversionContext): Promise<C
     throw new MineruPdfError('MinerU result archive exceeds the size limit.');
   }
 
-  const markdown = extractMineruMarkdown(zipBytes);
+  const extracted = extractMineruArchive(zipBytes);
+  // Content-addressed, so a hit and a miss name the same folder (#1098).
+  const assetKey = sourceHash.slice(0, ASSET_KEY_LENGTH);
   const entry: ConversionResult = {
-    markdown,
+    markdown: extracted.markdown,
     metadata: {
       convertedAt: new Date().toISOString(),
       converter: `mineru/${modelVersion}`,
     },
+    assetKey,
+    ...(extracted.assets.length > 0 ? { assets: extracted.assets } : {}),
+    ...(extracted.assetsDropped.length > 0 ? { assetsDropped: extracted.assetsDropped } : {}),
   };
-  await cache.set(cacheKey, entry);
+  // Image bytes are deliberately **not** cached: the vault is where they have to exist
+  // for a page to render them, so a cached copy would double the disk cost for no
+  // benefit. `assetKey` is a short string, and it is stored so a hit can derive the
+  // folder the miss wrote to — the entry cap is 10 MB against a 50 MB asset ceiling, so
+  // storing the bytes would be silently rejected for any full carry.
+  //
+  // What a hit gets back is therefore the **raw** `full.md`, with `images/<hash>.jpg`
+  // references untouched. An earlier version of this comment said the opposite — that a
+  // hit "returns markdown whose image references already resolve" — and a reader takes
+  // that as permission to trust the references. The engine rewrites those it can prove
+  // exist; the cache does not, and cannot.
+  await cache.set(cacheKey, { markdown: entry.markdown, metadata: entry.metadata, assetKey });
   return entry;
 }
 

@@ -40,6 +40,10 @@ export interface LintPhaseContext {
       // `{ path: string }` or `fn: … => string | Promise<string>` is wider than the
       // real vault and cannot be satisfied by it.
       getMarkdownFiles: () => TFile[];
+      // #1083: every vault file, not only Markdown — an image embed `![[wiki/assets/…]]`
+      // is a link the dead-link scanner judges, and it can only be judged against the
+      // files that exist. Fed to `buildKnownTargets` in the preparation phase.
+      getFiles: () => TFile[];
       read: (file: TFile) => Promise<string>;
       getAbstractFileByPath: (path: string) => TAbstractFile | null;
       process: (file: TFile, fn: (data: string) => string) => Promise<string>;

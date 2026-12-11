@@ -415,6 +415,12 @@ export const TH_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'การสกัดข้อมูล',
+    granularityScopeName: 'ขอบเขตความละเอียด',
+    granularityScopeDesc: 'ใช้ความละเอียดเดียวกับการนำเข้าทั้งหมด หรือแยกตามงาน การนำเข้าโฟลเดอร์จัดการหลายไฟล์พร้อมกัน จึงมักต้องใช้ระดับที่หยาบกว่าการนำเข้าไฟล์เดียวที่คุณเลือกเอง',
+    granularityScopeUniform: 'ใช้ความละเอียดเดียวกับการนำเข้าทั้งหมด',
+    granularityScopePerMode: 'เลือกความละเอียดตามงาน',
+    granularitySingleName: 'ความละเอียดสำหรับไฟล์เดียว',
+    granularityBatchName: 'ความละเอียดสำหรับโฟลเดอร์และหลายไฟล์',
     extractionGranularityName: 'ปริมาณต่อแหล่งข้อมูล',
     extractionGranularityDesc: 'กำหนดจำนวนเอนทิตีและแนวคิดที่สกัดจากไฟล์ต้นทางหนึ่งไฟล์ ค่าที่สูงขึ้นหมายถึงหน้าจำนวนมากขึ้นและใช้โทเคนมากขึ้น\nละเอียด: วิเคราะห์เชิงลึก มาตรฐาน: โน้ตประจำวัน หยาบ: ภาพรวมเร็ว น้อยที่สุด: ไฟล์เกิน 100 ไฟล์ในครั้งเดียว (ประมาณ 5 รายการต่อแหล่ง ไม่ลงรายละเอียด) กำหนดเอง: ตั้งขีดจำกัดเอง (ถึง 500)\nเคล็ดลับ: โฟลเดอร์ที่มีไฟล์มากให้ใช้ น้อยที่สุด หรือ หยาบ เพื่อประหยัดเวลาและค่าใช้จ่าย',
     extractionGranularityFine: 'ละเอียด — วิเคราะห์เชิงลึก (ไม่เกิน 100 รายการ)',
@@ -830,6 +836,9 @@ export const TH_TEXTS = {
     ingestReportUpdatedPages: 'หน้าที่อัปเดต: {count}',
     ingestReportEmbeddedImages: 'ภาพในโน้ต: ตรวจ {analyzed}/{discovered} ภาพ; ส่ง {sent} จาก {queued} ในคิว เป็น {packages} ชุด; แปลงเฟรมแรกของ GIF {gifs} ไฟล์; ชุดที่ล้มเหลว {failed}',
     ingestReportEmbeddedEvidenceSaved: 'บันทึกหลักฐานภาพไว้ในหน้าต้นทางแล้ว',
+    ingestReportAssetsDropped: 'รูปภาพที่ไม่ได้บันทึก',
+    ingestReportAssetsWritten: 'รูปที่เขียนแล้ว',
+    ingestReportAssetsDroppedDesc: 'การแปลงสร้างรูปภาพ {dropped} รูป แต่บางรูปบันทึกไม่ได้: {reasons} และอีก {writeFailed} รูปเขียนไม่สำเร็จ หน้าเว็บยังมีลิงก์ไปยังรูปเหล่านั้นซึ่งเปิดไม่ได้',
     ingestReportEmbeddedImageSkipped: 'ข้ามภาพในโน้ต',
     embeddedImagesVisionUnsupported: 'ปลายทางนี้ปฏิเสธการวิเคราะห์ภาพ การนำเข้าข้อความยังดำเนินต่อ ใช้โมเดลที่มองเห็นภาพหรือปิดการวิเคราะห์ภาพในโน้ต',
     // v1.22.2: log.md header content (Operation History Panel hint)

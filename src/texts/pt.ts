@@ -401,6 +401,12 @@ export const PT_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extração',
+    granularityScopeName: 'Âmbito da granularidade',
+    granularityScopeDesc: 'Uma granularidade para todas as importações ou uma por tarefa. A importação de uma pasta abrange muitos ficheiros de uma vez, por isso costuma pedir um nível mais grosso do que um ficheiro escolhido de propósito.',
+    granularityScopeUniform: 'Uma granularidade para todas as importações',
+    granularityScopePerMode: 'Escolher granularidade por tarefa',
+    granularitySingleName: 'Granularidade de ficheiro único',
+    granularityBatchName: 'Granularidade de pasta e vários ficheiros',
     extractionGranularityName: 'Granularidade da extração',
     extractionGranularityDesc: 'Controla extrações por arquivo fonte. Maior = mais páginas/tokens API.\nFina: análise profunda. Padrão: notas diárias. Grosseira: visão rápida. Mínima: processamento 100+ arquivos (limita itens por fonte, ~5 — não o detalhe por item). Personalizada: limites próprios (até 500).\nDica: Use Mínima/Grosseira para pastas com muitos arquivos para economizar tempo e custo.',
     extractionGranularityFine: 'Fina — análise profunda (≤100 itens)',
@@ -840,6 +846,9 @@ export const PT_TEXTS = {
     ingestReportUpdatedPages: 'Páginas atualizadas: {count}',
     ingestReportEmbeddedImages: 'Imagens incorporadas: {discovered} encontradas, {queued} na fila, {sent} enviadas, {analyzed} analisadas; {packages} pacote(s), {gifs} primeiro(s) quadro(s) GIF convertido(s), {failed} pacote(s) falharam',
     ingestReportEmbeddedEvidenceSaved: 'Evidências visuais salvas na página de origem',
+    ingestReportAssetsDropped: 'Imagens não guardadas',
+    ingestReportAssetsWritten: 'imagem(ns) escrita(s)',
+    ingestReportAssetsDroppedDesc: 'A conversão produziu {dropped} imagem(ns) e algumas não puderam ser guardadas: {reasons}. Outras {writeFailed} não puderam ser escritas. A página mantém um link para cada uma, que não abrirá.',
     ingestReportEmbeddedImageSkipped: 'Imagens incorporadas ignoradas',
     embeddedImagesVisionUnsupported: 'Este endpoint recusou a análise de imagens. A ingestão de texto continuará; use um modelo com visão ou desative a análise de imagens incorporadas.',
     // v1.22.2: log.md header content (Operation History Panel hint)

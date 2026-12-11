@@ -401,6 +401,12 @@ export const FR_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extraction',
+    granularityScopeName: 'Portée de la granularité',
+    granularityScopeDesc: 'Une granularité pour tous les imports, ou une par tâche. Un import de dossier traite de nombreux fichiers d\'un coup et demande souvent un niveau plus grossier qu\'un fichier choisi volontairement.',
+    granularityScopeUniform: 'Une granularité pour tous les imports',
+    granularityScopePerMode: 'Choisir la granularité par tâche',
+    granularitySingleName: 'Granularité pour un fichier unique',
+    granularityBatchName: 'Granularité pour dossier et fichiers multiples',
     extractionGranularityName: 'Granularité de l\'extraction',
     extractionGranularityDesc: 'Contrôle les extractions par fichier source. Plus élevé = plus de pages/tokens API.\nFine: analyse approfondie. Standard: notes quotidiennes. Grossière: vue d\'ensemble rapide. Minimale: traitement 100+ fichiers (limite les éléments par source, ~5 — pas le détail par élément). Personnalisée: limites propres (max 500).\nConseil: Utilisez Minimale/Grossière pour les dossiers avec nombreux fichiers pour gagner du temps et réduire les coûts.',
     extractionGranularityFine: 'Fine — analyse approfondie (≤100 éléments)',
@@ -771,6 +777,9 @@ export const FR_TEXTS = {
     ingestReportUpdatedPages: 'Pages mises à jour : {count}',
     ingestReportEmbeddedImages: 'Images intégrées : {discovered} trouvées, {queued} en attente, {sent} envoyées, {analyzed} analysées ; {packages} lot(s), {gifs} première(s) image(s) GIF convertie(s), {failed} lot(s) en échec',
     ingestReportEmbeddedEvidenceSaved: 'Preuves visuelles enregistrées dans la page source',
+    ingestReportAssetsDropped: 'Images non enregistrées',
+    ingestReportAssetsWritten: 'image(s) écrite(s)',
+    ingestReportAssetsDroppedDesc: 'La conversion a produit {dropped} image(s) dont certaines n\'ont pas pu être enregistrées : {reasons}. {writeFailed} n\'ont pas pu être écrites. La page conserve un lien vers chacune, qui ne s\'ouvrira pas.',
     ingestReportEmbeddedImageSkipped: 'Images intégrées ignorées',
     embeddedImagesVisionUnsupported: 'Ce point de terminaison a refusé l’analyse d’images. L’ingestion du texte continue ; utilisez un modèle de vision ou désactivez l’analyse des images intégrées.',
     // v1.22.2: log.md header content (Operation History Panel hint)

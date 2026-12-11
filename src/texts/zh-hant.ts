@@ -398,6 +398,12 @@ export const ZH_HANT_TEXTS = {
 
     // 知识提取
     extractionSectionTitle: '知識提取',
+    granularityScopeName: '提取粒度作用範圍',
+    granularityScopeDesc: '所有攝入使用同一粒度，或單檔案與資料夾攝入各用一套。資料夾攝入一次處理很多檔案，通常比手動挑出的單檔案需要更粗的粒度。',
+    granularityScopeUniform: '所有攝入使用同一粒度',
+    granularityScopePerMode: '為不同任務選擇不同粒度',
+    granularitySingleName: '單檔案攝入粒度',
+    granularityBatchName: '資料夾與多檔案攝入粒度',
     extractionGranularityName: '提取顆粒度',
     extractionGranularityDesc: '控制每篇原始檔提取的實體/概念數量。越高 = 生成頁面越多，API消耗越大。\n精細：單篇深度。標準：日常筆記。粗放：快速概覽。極簡：批次100+檔案（限制每篇條目數約5條，而非單條細節）。自定義：自行設定（最高500個）。\n提示：批次處理大量檔案時，建議使用極簡或粗放以節省時間和成本。',
     extractionGranularityFine: '精細 — 單篇深度分析（≤100個）',
@@ -766,6 +772,9 @@ export const ZH_HANT_TEXTS = {
     ingestReportUpdatedPages: '更新頁面：{count}',
     ingestReportEmbeddedImages: '內嵌圖片：發現 {discovered} 張，排隊 {queued} 張，傳送 {sent} 張，成功分析 {analyzed} 張；共 {packages} 包，GIF 首幀轉換 {gifs} 張，失敗 {failed} 包',
     ingestReportEmbeddedEvidenceSaved: '圖片視覺證據已儲存到來源頁',
+    ingestReportAssetsDropped: '未能儲存的圖片',
+    ingestReportAssetsWritten: '張圖片已寫入',
+    ingestReportAssetsDroppedDesc: '轉換產生了 {dropped} 張圖片，其中部分無法儲存：{reasons}。另有 {writeFailed} 張寫入失敗。頁面上仍保留指向它們的連結，這些連結打不開。',
     ingestReportEmbeddedImageSkipped: '已略過的內嵌圖片',
     embeddedImagesVisionUnsupported: '目前端點拒絕圖片分析。文字攝入將繼續；請改用支援視覺的模型或關閉內嵌圖片分析。',
     // v1.22.2: log.md header content (Operation History Panel hint)

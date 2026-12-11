@@ -40,6 +40,23 @@ export type LintSectionId =
 export type LintSectionTone = 'neutral' | 'success' | 'warning' | 'danger';
 
 /** One part of the report: a findings group, or a prose line. */
+/**
+ * One navigable thing behind a row, so a renderer can jump to it.
+ *
+ * Rows are markdown, and markdown cannot carry a data attribute. A row that
+ * wants a click handler therefore names itself here, the renderer marks the
+ * anchor it drew for that name, and the handler looks the target up by it.
+ *
+ * `quote` is what the report row already shows verbatim, so matching it against
+ * the rendered link text needs no index and no escaping rules of its own.
+ */
+export interface LintRowTarget {
+  /** The page the row is about, as a vault path. */
+  readonly pagePath: string;
+  /** The exact quote text a locator should find in that page, when the row has one. */
+  readonly quote?: string;
+}
+
 export interface LintReportSection {
   readonly id: LintSectionId;
   /**
@@ -61,6 +78,15 @@ export interface LintReportSection {
    * does not rebuild them.
    */
   readonly markdown: string;
+  /**
+   * Per-row navigation targets, when the section's rows have somewhere to go.
+   *
+   * Parallel to the rows: index `i` here describes the row whose markdown was
+   * appended at step `i`. A section with no target leaves this undefined, and a
+   * row with no target inside a targeted section is `null`, so the array length
+   * always equals `count` and a renderer can rely on the correspondence.
+   */
+  readonly rowTargets?: readonly (LintRowTarget | null)[];
 }
 
 /** The whole report as data. */
@@ -221,6 +247,12 @@ interface RowSectionSpec<T> {
   readonly intro?: string;
   /** Prose after the rows. */
   readonly outro?: string;
+  /**
+   * Per-row navigation targets. Omitted when a row has nowhere to go, in which
+   * case the section carries no `rowTargets` at all rather than an array of
+   * `null`s that a renderer would have to filter.
+   */
+  readonly rowTarget?: (row: T) => LintRowTarget | null;
 }
 
 /**
@@ -238,10 +270,12 @@ function rowSection<T>(spec: RowSectionSpec<T>): LintReportSection | null {
   for (const row of spec.rows) md += spec.renderRow(row);
   if (spec.outro !== undefined) md += `\n${spec.outro}\n`;
   md += '\n';
+  const rowTargets = spec.rowTarget === undefined ? undefined : spec.rows.map(spec.rowTarget);
   return {
     id: spec.id,
     heading: spec.heading,
     count: spec.rows.length,
+    ...(rowTargets === undefined ? {} : { rowTargets }),
     tone: spec.tone,
     markdown: md,
   };
@@ -323,6 +357,7 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
         .replace('{quote}', q.quote)
         .replace('{sourceHint}', sourceHint) + '\n';
     },
+    rowTarget: (q) => ({ pagePath: q.pagePath, quote: q.quote }),
   }));
 
   // 4. Empty pages

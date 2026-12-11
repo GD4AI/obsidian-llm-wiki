@@ -418,6 +418,12 @@ export const RU_TEXTS = {
 
     // Настройки извлечения
     extractionSectionTitle: 'Извлечение',
+    granularityScopeName: 'Область детализации',
+    granularityScopeDesc: 'Одна детализация для всех импортов или отдельная для каждой задачи. Импорт папки сразу охватывает много файлов, поэтому обычно требует более грубого уровня, чем файл, выбранный вручную.',
+    granularityScopeUniform: 'Одна детализация для всех импортов',
+    granularityScopePerMode: 'Выбирать детализацию для каждой задачи',
+    granularitySingleName: 'Детализация для одного файла',
+    granularityBatchName: 'Детализация для папки и нескольких файлов',
     extractionGranularityName: 'Гранулярность извлечения',
     extractionGranularityDesc: 'Управляет количеством сущностей/концепций, извлекаемых из каждого исходного файла. Выше = больше страниц, больше токенов API.\nFine: глубокий анализ. Standard: повседневные заметки. Coarse: быстрый обзор. Minimal: пакет из 100+ файлов (лимит записей на источник, ~5 — не глубина каждой). Custom: задайте свои пределы (до 500).\nСовет: используйте Minimal/Coarse для папок с множеством файлов, чтобы сэкономить время и деньги.',
     extractionGranularityFine: 'Fine — глубокий анализ (≤100 элементов)',
@@ -806,6 +812,9 @@ export const RU_TEXTS = {
     ingestReportUpdatedPages: 'Обновлено страниц: {count}',
     ingestReportEmbeddedImages: 'Встроенные изображения: найдено {discovered}, в очереди {queued}, отправлено {sent}, проанализировано {analyzed}; пакетов {packages}, первых кадров GIF преобразовано {gifs}, ошибок пакетов: {failed}',
     ingestReportEmbeddedEvidenceSaved: 'Визуальные свидетельства сохранены на странице-источнике',
+    ingestReportAssetsDropped: 'Изображения не сохранены',
+    ingestReportAssetsWritten: 'изображений записано',
+    ingestReportAssetsDroppedDesc: 'При конвертации получено {dropped} изображений, часть не удалось сохранить: {reasons}. Ещё {writeFailed} не удалось записать. На странице остаётся ссылка на каждое из них, и она не откроется.',
     ingestReportEmbeddedImageSkipped: 'Пропущенные встроенные изображения',
     embeddedImagesVisionUnsupported: 'Этот endpoint отклонил анализ изображений. Текстовая обработка продолжится; выберите модель с поддержкой зрения или отключите анализ встроенных изображений.',
     // v1.22.2: содержимое заголовка log.md (подсказка панели истории операций)

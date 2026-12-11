@@ -401,6 +401,12 @@ export const ES_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extracción',
+    granularityScopeName: 'Alcance de la granularidad',
+    granularityScopeDesc: 'Una granularidad para todas las importaciones o una por tarea. Una importación de carpeta abarca muchos archivos a la vez, así que suele pedir un nivel más grueso que un archivo elegido a propósito.',
+    granularityScopeUniform: 'Una granularidad para todas las importaciones',
+    granularityScopePerMode: 'Elegir granularidad por tarea',
+    granularitySingleName: 'Granularidad de un solo archivo',
+    granularityBatchName: 'Granularidad de carpeta y varios archivos',
     extractionGranularityName: 'Granularidad de extracción',
     extractionGranularityDesc: 'Controla extracciones por archivo fuente. Mayor = más páginas/tokens API.\nFina: análisis profundo. Estándar: notas diarias. Gruesa: visión rápida. Mínima: procesamiento 100+ archivos (limita elementos por fuente, ~5 — no el detalle por elemento). Personalizada: límites propios (hasta 500).\nConsejo: Use Mínima/Gruesa para carpetas con muchos archivos para ahorrar tiempo y costo.',
     extractionGranularityFine: 'Fina — análisis profundo (≤100 elementos)',
@@ -840,6 +846,9 @@ export const ES_TEXTS = {
     ingestReportUpdatedPages: 'Páginas actualizadas: {count}',
     ingestReportEmbeddedImages: 'Imágenes incrustadas: {discovered} encontradas, {queued} en cola, {sent} enviadas, {analyzed} analizadas; {packages} paquete(s), {gifs} primer(os) fotograma(s) GIF convertido(s), {failed} paquete(s) fallidos',
     ingestReportEmbeddedEvidenceSaved: 'Evidencia visual guardada en la página de origen',
+    ingestReportAssetsDropped: 'Imágenes no guardadas',
+    ingestReportAssetsWritten: 'imagen(es) escrita(s)',
+    ingestReportAssetsDroppedDesc: 'La conversión produjo {dropped} imagen(es) y algunas no se pudieron guardar: {reasons}. Otras {writeFailed} no se pudieron escribir. La página conserva un enlace a cada una, que no se abrirá.',
     ingestReportEmbeddedImageSkipped: 'Imágenes incrustadas omitidas',
     embeddedImagesVisionUnsupported: 'Este endpoint rechazó el análisis de imágenes. La ingesta de texto continuará; usa un modelo con visión o desactiva el análisis de imágenes incrustadas.',
     // v1.22.2: log.md header content (Operation History Panel hint)

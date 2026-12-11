@@ -2,7 +2,7 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.33.0 MINOR (2026-12-03, 5,964 tests / 423 files). See [CHANGELOG.md §1.33.0](./CHANGELOG.md#1330---2026-12-03) for the canonical composition record. | **Updated:** 2026-12-03 — v1.33.0 released (tag `1.33.0`; 5,964 tests / 423 files)
+**Latest shipped:** v1.33.0 MINOR (2026-12-03, 5,964 tests / 423 files). See [CHANGELOG.md §1.33.0](./CHANGELOG.md#1330---2026-12-03) for the canonical composition record. See [CHANGELOG.md §1.33.0](./CHANGELOG.md#1330---2026-12-03) for the canonical composition record. | **Updated:** 2026-12-03 — v1.33.0 released (tag `1.33.0`; 5,964 tests / 423 files)
 **Next MINOR candidate:** **v1.34.0 MINOR**, opened 2026-12-03. Six items moved here from the v1.33.0 window when it closed: the window released on what was complete, not on what its order table ranked. The table under §"The v1.34.0 window" states each item's state. Still deferred with a reason each: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
@@ -37,13 +37,15 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 **v1.31.0 — the transport and ceiling cycle: #980, #912, #1007, #930, #932.** The generation ceiling became a resolver rather than a number (#1019), and no model-limit table was shipped — it goes stale, and `contextWindow` is a machine fact the user owns. Composition: [CHANGELOG §1.31.0](./CHANGELOG.md#1310---2026-11-13).
 
-## v1.30.0 MINOR — Design track
+## The design track — one window at a time
 
-**Opened 2026-09-16 for v1.29.0; the window was extended and renamed 2026-10-26 when v1.29.0 shipped.** Two mandates, per user direction. **Feature work and hardening run in the same window** — v1.28.0 is not a feature-only release. Design detail
-for the first item lives in [MEMORY.md Appendix A §"Design record — cross-source relations"](./MEMORY.md#design-record--cross-source-relations-729-v1280). This section
+**Retitled 2026-12-07.** This section was called `## v1.30.0 MINOR — Design track` and had absorbed four later windows, so its heading named a release that shipped two months ago. The window now open is §"The v1.34.0 window" below; the design items that outlive a window are §"Design track — the complementary-memory-model items".
+
+**Opened 2026-09-16 for v1.29.0; extended and renamed 2026-10-26 when v1.29.0 shipped.** Two mandates, per user direction. **Feature work and hardening run in the same window** — v1.28.0 is not a feature-only release. Design detail
+for the first item lives in [MEMORY.md Appendix A §"Design record — cross-source relations"](./MEMORY.md#design-record--cross-source-relations-729). This section
 carries only the planning decisions.
 
-> **The ROI rule is [MEMORY.md §"Work lists — the ROI rule"](./MEMORY.md#work-lists--the-roi-rule-tier-tables-archived)**. [MEMORY.md Appendix B](./MEMORY.md#appendix-b--session-log-dated-blocks-verbatim)
+> **The ROI rule is [MEMORY.md §"Work lists — the ROI rule"](./MEMORY.md#work-lists--the-roi-rule)**. [MEMORY.md Appendix B](./MEMORY.md#appendix--shipped-designs-and-dated-sessions-compressed)
 > holds the ROI-ordered tier lists, as history. The queue below is what is maintained now. The tier lists are its ancestor, kept for their reasoning only. This section
 > is the newer document.
 
@@ -63,12 +65,13 @@ This is the first section to read after a compact. Each row is a decision, not a
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
 `v1.34.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (updated 2026-12-03).** Two windows are open, and every open issue is assigned to one of them.
+**Milestone map (updated 2026-12-07).** Three windows hold work, and every open issue is assigned to one.
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.34.0` | The six rows above, plus the research items that are not yet work |
-| `Architecture refactor` | The refactor track only, one issue per layer, per #925 |
+| `v1.34.0` | The eight rows below, plus research items that are not yet work |
+| `v1.35.0` | Four items, each with a named prerequisite: #295, #468, #358, #822 |
+| `Architecture refactor` | One issue left (#925); the refactor track otherwise closed |
 | `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation |
 
 **The per-milestone counts are deliberately not carried here.** This table held them until 2026-10-12, when they were found **wrong across all three rows** — the previous figures read 12 / 16 / 16 and `v1.29.0 MINOR` was five items high, because the move of #729's work into PRs (#781, #819) and the closure of #764 #752 #608 #687 by release had never been subtracted. Re-deriving them fixed that, and then they moved again inside the hour as four PRs and one issue arrived. **A number that changes hourly does not belong in a planning document; it belongs in a command.** Read them with `gh api "/repos/GD4AI/obsidian-llm-wiki/milestones?state=open" --jq '.[] | "\(.title): \(.open_issues)"'`.
@@ -79,33 +82,40 @@ The rule behind those moves: *a released milestone may not carry unstarted work*
 
 | # | What it is | Why it is waiting | Recommendation |
 |---|---|---|---|
-| **#729** | Cross-source relations — the design record is **proposed**, and @DocTpoint's objection is unresolved | **The ordering itself is contested**: the measured loss is at the reader's *lexical seed stage*, and a denser graph cannot repair a wrong seed. The three directions are set out in §"#729 — the three directions" below | **A — chosen 2026-10-05**; the objection was answered 2026-10-28 and @DocTpoint is reviewing it |
-| **#781** | #729 Phase 1 (the co-citation projection) | **Held, and its own debts are now named.** `co-citation.ts` still breaks ties by path, so the projection decides by the alphabet; it has no strength floor (one shared target is enough) and no damping by target popularity — a single hub produced 16.5 % of all candidate pairs. Those three go on the branch whichever direction wins, because they are M0's prerequisites. The block is #729: the pass cannot run until @DocTpoint accepts or amends the decision rule posted 2026-11-01 | Do not merge until #729 concludes |
-| **#755** | Extraction focus and content-requirement settings, from @weqoocu | Split: the prompt-customisation half shipped as **#895** (green, awaiting review); the `wikiTopics` picker is **#896** and the merge path is **#902** | Merge #895 first; #896 and #902 are small once it lands |
-| **#787** | Let source notes opt out of the source-lemma guarantee | The guarantee assumes a note's filename is a subject; true for `Klotho.md`, false for a meeting note. `decideSourceLemma` is a pure function, so the opt-out is one setting plus one union member | **Accepted** — answered 2026-10-28; implement |
-| **#785** | "Full Reindex" request | Two requests bundled: re-extract with current settings (accepted) and "clear everything" (declined — no undo, and a partial failure leaves nothing) | Implement the re-extract half; keep the clear-out half declined |
+| **#729** | Cross-source relations — the design record is **proposed**, and @DocTpoint's objection is unresolved | **The ordering itself is contested**: the measured loss is at the reader's *lexical seed stage*, and a denser graph cannot repair a wrong seed. The three directions are set out below | **A — chosen 2026-10-05**; the objection was answered 2026-10-28 and @DocTpoint is reviewing that answer |
+| **#785** | "Full Reindex" request | Two requests bundled: re-extract with current settings (accepted), and "clear everything" (declined — no undo, and a partial failure leaves nothing) | **Decided 2026-12-05:** replacement for single-source pages, merge for multi-source, `reviewed: true` skipped. It is row 3 of the v1.34.0 window |
 
-**Not waiting on a decision, just unstarted:** **#468**, **#668**, **#677**, **#787**, **#785**.
+**Rows removed from this table, each because it stopped being a decision:** **#781** merged with #729 Phase 1's branch; **#787** shipped in v1.33.0 as #1075; **#755** closed (#895 shipped; #896 and #902 track the remainder on their own issues); **#677** shipped in v1.32.0; **#668** shipped as #1089; **#168** as #1092 + #1102. A decision row that outlives its decision is the same failure as a frozen "Next:" list.
 
-**Closed since this queue was written, each by a recorded change:** **#793** on 2026-10-22 (command names in ten locales), **#567** on 2026-11-01 (`customEntityLimit`), **#907**, **#755**, **#872**; **#914** shipped as #919, **#890** merged as the `ai` 7.0.142 bump.
+**Not waiting on a decision, just unstarted:** **#468** (needs its consumer in the same change), **#358** (three scattered records to consolidate).
 
-**#664 waits on #729 Phase 2, and it did not read that way before 2026-11-13.** Its ranked cap and `RELATED_BUDGET`'s `total` column describe one budget from two directions, and this file listed it as *unstarted* while the #664 thread said *after #729's design*. Phase 2 is where a Related list is truncated, so that is where the ordering decision is made. Two halves are separable, and only the second waits: the **union-only write path** (`merge-page.ts:356`, `related-page.ts:177`) prunes nothing today and needs no design, so it goes as its own change; the **ranked cap** needs the slot design.
+**Closed since this queue was written, each by a recorded change:** **#793** on 2026-10-22 (command names in ten locales), **#567** on 2026-11-01 (`customEntityLimit`), **#907**, **#872**; **#914** shipped as #919, **#890** merged as the `ai` 7.0.142 bump.
+
+**#664 waits on #729 Phase 2, and it did not read that way before 2026-11-13.** Its ranked cap and `RELATED_BUDGET`'s `total` column describe one budget from two directions, and this file listed it as *unstarted* while the #664 thread said *after #729's design*. Phase 2 is where a Related list is truncated, so that is where the ordering decision is made. Two halves are separable, and only the second waits: the **union-only write path** (`merge-page.ts:356`, `related-page.ts:177`) prunes nothing today and needs no design, so it goes as its own change; the **ranked cap** needs the slot design. **The union-only half is that change and it shipped 2026-11-14 as #1032** — this paragraph predates it. What is still open is the cap, and the decision of 2026-11-17 names the comparator chain while leaving one term undefined ("co-assistants ascending", once in #729 and once in #664, defined in neither), so the evidence model for ranking an entry a page **already carries** is not yet specified — the chain `coCitationCandidates` computes is the one for a candidate the subject does not link to yet.
 
 **Waiting on someone else, not on a decision:** **#891** — four AI SDK packages must ship one `provider-utils` copy, and 7.0.142 collapsed the duplicate, so what is left is an upstream version to wait for rather than work to do.
 **Shipped, and where that record lives:** [CHANGELOG.md](./CHANGELOG.md). A "resolved since this queue was written" list used to sit here. It was removed on 2026-10-12: it had been frozen at 2026-10-03, and a frozen resolve list reads as current state long after it stops being true. The per-version composition record is canonical in CHANGELOG, and a second copy here is a second place to be wrong.
 
-### The v1.34.0 window — opened 2026-12-03, carrying what v1.33.0 did not finish
+### The v1.34.0 window — opened 2026-12-03, revised 2026-12-07
 
-v1.33.0 shipped rows 1, 2 and 6 of the order it inherited, plus the three defect fixes that order named: #1054 → #1063, #787 → #1075, #1058 D1 → #1078, #1062 → #1071, #1066 and #1067 → #1084. Two items the order did not rank also shipped, #1081's graph command and #1080's panel, and both came from the maintainer's own review rather than from this table. The remaining rows moved here with their evidence intact.
+v1.33.0 shipped rows 1, 2 and 6 of the order it inherited, plus the defect fixes that order named. Six
+rows then shipped in the first four days of this window, so the table below is what is **left**, with the
+state each one is actually in measured against `main` rather than against the order it was planned in.
 
 | # | Item | State |
 |---|---|---|
-| **1** | **#668** — nine sections into three tabs, with **#1058 D3** | Same window: one tab paradigm, one idiom in `styles.css`. `display()` is already an orchestrator and every section renderer takes its container, so the nine modules do not change. The one trap: render all three containers eagerly, because `statusRefresh` is set by the status section and cleared at the start of `display()` |
-| **2** | **#1058 D2** — naming the step a run failed in, and showing a stage | D1 shipped. **D2-8 costs M, not L**: `IngestReport` carries `success` and `errorMessage` and no stage, and one shared catch receives the error from a single `try` — but the six `ingestStage*` labels already exist in all fourteen locales, so the block needs no new string. **D2-11 is moot**: `FixReportModal` had no construction site and is deleted |
-| **3** | **#729 Phase 2** — the ranked cap that truncates a Related list | Mechanism decided 2026-11-17 (gate-zero prune + co-citation comparator). The completion condition is a 15/20 sign test at p = 0.041, not a code change |
-| **4** | **#664** — the migration half | Two-track decided 2026-11-17: new writes capped, legacy pages pruned only by a lint action with preview and confirm (#1038 precedent). It waits on row 3's ordering, because "which entries rank lowest" is that decision, and the shared-source rank was withdrawn by its own author for keeping dead names |
-| **5** | **#891** — align the four AI SDK packages | Blocked on semantics, not versions: what "interrupted" means decides the error branch. A single-package upgrade already reddened `main` once (`a526644a` → #947) |
-| **6** | **#1083** — MinerU's images never reach the vault | New 2026-12-03, from a user report with counts. Four links: the archive filter keeps only `full.md` (`mineru-converter.ts:94`), the result carries no assets, the markdown keeps `images/<hash>.jpg`, and discovery resolves each to `missing`. Needs a per-image ceiling, a cache decision, and a folder choice |
+| **1** | **#1083 stage 2** — MinerU's images, the native-PDF question | **Stage 0 shipped (#1096) and stage 1 is approved (#1098).** Stage 0 was a defect independent of the backend: the injector wrote an empty `(0)` block whenever the user had asked to save evidence, even with nothing saved. Stage 1 extracts the archive's images, caps them (5 MB each, 50 MB total, 50 files), names the folder by a **content** hash, and rewrites the references it can prove exist. Stage 2 asks whether the native PDF backend can report images at all — no code until that is answered |
+| **2** | **#326 Track B** — deferring to notes outside `wikiFolder` | Track A (custom frontmatter survives a re-touch) shipped in v1.25.10. Track B resolves **after** extraction against an index of `canonicalEntityFolders` and writes a redirect stub (`redirect_to:` + `reviewed: true`, verified to survive the passthrough). The extraction prompt is untouched, so a user who leaves the setting empty gets byte-identical output. `core/canonical-index.ts` landed on a branch; the setting, the writer and the UI row remain |
+| **3** | **#785** — re-run every source | Replacement for single-source pages, merge for multi-source, `reviewed: true` skipped. Single-versus-multi is read at plan time from `originNoteRefs`, so the confirm dialog states both counts before a token is spent |
+| **4** | **#729 Phase 2** — the ranked cap that truncates a Related list | Mechanism decided 2026-11-17 (gate-zero prune + co-citation comparator). The completion condition is a 15/20 sign test at p = 0.041, not a code change. **The premise is now measured on two vaults** (PR #1108): the Related graph is 97.7 % / 97.1 % same-note, against the 95 % @DocTpoint recorded on a third vault, and only 30 of 163 / 165 of 811 pages have any cross-note neighbour. The whole-vault link graph reads 77 % same-note — a different graph (provenance edges are same-note by construction), so the Related share is the number that counts |
+| **5** | **#664** — the migration half | Two-track decided 2026-11-17: new writes capped, legacy pages pruned only through a lint action with preview and confirm (#1038 precedent). Waits on row 4's ordering, because "which entries rank lowest" is that decision. **The union-only half shipped 2026-11-14 as #1032** ("the list stops accepting new entries at the page budget") and the projection reserve as #1039, so the write path has bounded growth already; what is left is the cap itself and the lint action. **Measured on two vaults (PR #1109):** the gate-zero population is 8 and 20 entries, and a cap would remove 24 (3.8 %) and 117 (3.4 %) of all entries on 4.9 % and 5.9 % of pages — concentrated on hubs (`entities/obsidian` holds 24 against a ceiling of 11). An entry is resolved by its **name**, not its path: resolving by path reported 18.2 % of test8's entries as dead when it is 1.3 % |
+| **6** | **#891** — align the four AI SDK packages | Blocked on semantics, not versions: what "interrupted" means decides the error branch. A single-package upgrade already reddened `main` once (`a526644a` → #947) |
+| **7** | **#358 / #330** — the complementary-memory-model items | Mostly design rather than code. One measurement now exists on the source-page question: on two real vaults, removing source pages from the candidate pool and the graph **raises** MRR slightly and never loses a hit (issue #358, comment 2026-12-07) |
+| **8** | **#822** — the EPUB half, re-scoped | The parser half is declined and stays declined. What is open is a **zip-unpacking ingest path**, which shares the archive extraction and path-rewrite work with #1083 stage 1 rather than adding a parser |
+
+**Rows that left this window on 2026-12-07, each because it shipped:** #668 as #1089, #1058 D2-8 as #1091, #1058 item 9 as #1097, #168 as #1092 + #1102, #1083 stage 0 as #1096.
+
+**Nothing here is blocked on effort.** Rows 4, 5 and 6 wait on a measurement, an ordering decision and an upstream release respectively; rows 1, 2, 3 and 8 are startable and are listed in the order I would take them — #1083 stage 2 first, because its answer changes whether the image path is finished or half-finished.
 
 **Closed on the way (v1.32.0):** #1034 (the density scanner read headings no page carries — an 8-minor-old silent section), #1025 (sections measured, neither implies the other), #91 (nested tags delivered by #569/#673, confirmed against `domain-axis.ts:147`), #822 (**declined as a parser**: `constants.ts:35`/`:43` fix the accepted formats and `pdf-converter.ts:155` sends the file as `mediaType: 'application/pdf'`; nothing here parses PDF, so an EPUB has no media type to ride, and the boundary is a conversion recipe in the docs).
 
@@ -251,118 +261,75 @@ measurement comes first.
 - it must carry a positive control that can find a name known to be absent, and
 - it must sample by hand the class it attributes to the extractor's prior.
 
-### Query-side track — the plan as of 2026-10-15
+### Query-side track — closed 2026-10-22, and what it decided
 
-Four levers are measured and three of them are in `main` or waiting to be. The whole track stays inside the corpus: no embedding, no external knowledge, no model call on the retrieval path.
+The whole track stays inside the corpus: no embedding, no external knowledge, no model call on the
+retrieval path. Four levers were measured, three of them are on `main`:
 
 | Lever | Gain | Cost | Status |
-|-------|------|------|--------|
-| Body text in the scoring | 29-90x r@20 | one index build | `main` |
+|---|---|---|---|
+| Body text in the scoring | 29–90× r@20 | one index build | `main` |
 | `text` not length-normalised | +0.04 / +0.08 r@10 | zero | `main` |
-| Conversation in the retrieval query | 16-33x r@10 on follow-ups | zero | **inside #855** — the `fix/retrieval-sees-history` branch no longer exists; the claim is **not yet reconciled** with the harness's numbers, so it is not evidence either way |
-| Two-stage Rocchio expansion | +0.04 / +0.05 r@10 | two lexical passes | #855, one review point left — see below |
+| Conversation in the retrieval query | 16–33× r@10 on follow-ups | zero | **shipped in #855** |
+| Two-stage Rocchio expansion | +0.04 / +0.05 r@10 | two lexical passes | **shipped in #855** |
 
-**#855 is one review point from done, and that point is a measurement, not a patch.** The three blocking points from @DocTpoint's review at `9102c478` are fixed — the expanded query no longer goes to the LLM stages as the user's question, the per-query term-table rebuild is gone, and the measurement now lives in `tools/dev-instrument/run-expansion-eval.mjs` and runs through the production path. What remains is the history in the ranking, and the fourth review (2026-10-21) settled **which arm is the baseline**: on `main` the retrieval query is the question alone, so `none` — not `concat` — stands for what ships today. Against `none` the weighted arm is **worse** on topic-switch (MRR 0.615 → 0.550) and better on follow-up MRR (0.121 → 0.248, hit@1 zero in both arms).
+**The history stays in the retrieval query, and the weighted form is the right one — measured, not
+argued.** On the 2,141-page production vault through `planRetrieval` + `selectPprSeeds`:
 
-**The maintainer chose the measurement over the decision (2026-10-22), and the measurement has now answered it: the history stays.** The steps were to extend the harness to report r@10, to run a derived follow-up set, to re-measure against `none` — the only baseline that means anything, because on `main` `selectPprSeeds(userMessage, …)` takes the question alone — and to reconcile the 16-33x claim on the same instrument. The first three are done; the numbers are below, and the fourth is a restatement of the claim, not a reconciliation. The rule the measurement had to follow was written down before it ran: if the history cannot beat `none` on both families, **remove the history half from the PR** — `buildWeightedRetrievalQuery`, `buildRetrievalQuery`, the history branch of `prepareRetrievalInputs` and the `history: N rounds (weight 0.3)` label line — because with the history out they are unreachable and the dead-code policy forbids shipping them; flipping a flag to zero and keeping them is shipping dead code. It can, so nothing is removed.
+| family | arm | MRR | r@10 | not in list |
+|---|---|---|---|---|
+| topic-switch (n=30) | none | **0.615** | **1.000** | 0 |
+| | concat | 0.205 | 0.367 | 13 |
+| | weighted | 0.550 | 0.967 | 1 |
+| follow-up (n=6, hand-written) | none | 0.121 | 0.333 | 3 |
+| | concat | **0.650** | **0.833** | 0 |
+| | weighted | 0.248 | 0.667 | 0 |
+| follow-up (n=30, derived) | none | 0.000 | **0.000** | 30 |
+| | concat | **0.622** | **1.000** | 0 |
+| | weighted | 0.599 | **1.000** | 0 |
 
-Two shapes of fix, neither cheap. **A** carries `WeightedTerm[]` to the ranking path and has it consume `segment()`'s output instead of re-tokenizing a string; that needs the two segmenters reconciled, because `segment` (`term-index.ts:60`) and `tokenizeQuery` (`ppr-cascade.ts:328`) are separate implementations. **B** keeps the ranking query to the current question's terms plus the expansion's additions, so the history drives the expansion and the term selection and never enters the ranking query — the topic-switch case then holds by construction, but the history's missing words would reach the ranking only through the expansion, which is a different promise from the one `buildWeightedRetrievalQuery`'s docstring makes.
+**Without the history the derived follow-up family is not worse, it is unanswerable** — r@10 0.000, the
+expected page absent in all 30 cases. The history costs 0.065 MRR on topic-switch and one case in 30
+falling out of the top 10: **3.3 % of the topic-switch r@10 against 33–100 % of the follow-up r@10.**
+The weighted form beats the concatenated one on break-even mix (34 % / 10 % follow-ups against 44 % / 45 %).
 
-**The code-level finding, and the correction.** The weight cannot reach the ranking *as a weight*: `twoStageExpand` flattens the weighted terms to strings, and the only way a flat string expresses a weight is repetition, which both ends delete — `bm25fScore` counts "a repeated query term … once (the query is a set of terms, not a bag)" and `tokenizeQuery` collects into a `Set`. But the weight still reaches the ranking **indirectly**, by changing which terms the expansion adds. I had written, and posted on the PR, that the weighting "has no effect on the ranking at all". The harness corrected that: the effect is real, its route is not the one the parameter owns, and that is why nobody could say which part of it was responsible for a number.
+**The baseline is `none`, not `concat`.** On `main` the retrieval query is the question alone, so `none`
+is the arm that stands for what ships. Against `concat` the weighted arm looks like a win; against `none`
+it costs 0.065 MRR on topic-switch. A number without a stated baseline is not a measurement.
 
-**The measurement, on the 2,141-page production vault** (`tools/dev-instrument/run-conversation-eval.mjs`, three arms through `planRetrieval` + `selectPprSeeds`; r@10 added, and the follow-up family split into its two populations because a limit applied to the family alone sampled the derived list and left one hand-written case):
+**The coverage gate was designed, measured and refuted.** The idea was to gate the history on the
+question's own name-tier coverage: enough coverage, history out. The statistic does **not** separate the
+families — the six hand-written follow-ups score 1.000, 0.000, 1.000, 1.000, 0.730, 0.482, median 1.000
+— because it measures the question's *aspect* word, not whether the question names its topic. A gate on
+it would exclude the history for exactly the cases that need it.
 
-| family | arm | MRR | hit@1 | r@10 | not in list |
-|---|---|---|---|---|---|
-| topic-switch (n=30, derived) | none | **0.615** | **0.400** | **1.000** | 0 |
-| | concat | 0.205 | 0.100 | 0.367 | 13 |
-| | weighted | 0.550 | 0.333 | 0.967 | 1 |
-| follow-up (n=6, hand-written) | none | 0.121 | 0.000 | 0.333 | 3 |
-| | concat | **0.650** | **0.500** | **0.833** | 0 |
-| | weighted | 0.248 | 0.000 | 0.667 | 0 |
-| follow-up (n=30, derived) | none | 0.000 | 0.000 | 0.000 | 30 |
-| | concat | **0.622** | **0.400** | **1.000** | 0 |
-| | weighted | 0.599 | 0.400 | **1.000** | 0 |
+**A flattened parameter arrives by a route nobody can attribute.** I had written on the PR that the
+weight "has no effect on the ranking at all". The harness says otherwise: `twoStageExpand` flattens
+`WeightedTerm[]` to strings, both ends delete repetition, so the weight cannot reach the ranking *as a
+weight* — but it still changes which terms the expansion adds, and those reach it. **The claim that was
+false was the attribution, not the magnitude.** The tell was a comment: *"The WEIGHTS score; they do not
+travel"* beside the parameter that was supposed to carry them. When a comment explains why a value cannot
+travel, that is a design decision that was never made — read it as a question.
 
-**The answer: the history stays, and the weighted form is the right one.** Without the history in the ranking query the derived follow-up family is not merely worse — it is **unanswerable**: r@10 0.000, all 30 misses, the expected page absent from the list in every case. The hand-written family drops to r@10 0.333 with hit@1 0.000. The history's cost on topic-switch is 0.065 MRR and one case in 30 falling out of the top 10. The trade is **3.3 % of the topic-switch r@10 against 33-100 % of the follow-up r@10** — a bad deal only if fewer than one query in ten is a follow-up.
+**The weight barely matters, and 0.3 is inside the flat part.** The sweep (0.1 through 0.5, same harness)
+puts 0.1–0.3 on a plateau and degrades the topic-switch case from 0.4 upward, so the shipped value is not a
+tuned one.
 
-**The weighted form beats the concatenated one.** `concat` is the better arm on the hand-written follow-ups (MRR 0.650 vs 0.248) and the far worse one on topic-switch (0.205 vs 0.550). Weighted costs 0.065 MRR on topic-switch and gains 0.127 (hand-written) and 0.599 (derived) on the follow-ups, so its break-even mix is 34 % and 10 % follow-ups; concatenated's are 44 % and 45 %. The lower break-even wins, and the branch already ships the weighted form.
+**`tools/dev-instrument/run-conversation-eval.mjs` is the reusable part and it landed first.** It runs
+three arms through the production pipeline, derives topic-switch and derived follow-up cases from the
+vault's own pages, and keeps the hand-written follow-ups in `conversation-cases.json` because anaphora is
+not derivable from a link graph. Two caveats it carries: the topic-switch question is the page's own title,
+a controlled displacement rather than a natural utterance; and the derived follow-up is a bare anaphora
+with no aspect word, so it is a lower bound on the realistic shape.
 
-**The coverage gate is refuted, and that closes the design question.** The design this section pointed at was a gate on the question's own name-tier coverage: when the question covers enough on its own the history stays out, when it covers nothing the history carries it. The harness computes that statistic with the production functions, and it does **not** separate the families. The derived questions score coverage 0.000 across all 30 cases and the topic-switch questions 1.000 across all 30 — but the six **hand-written** follow-ups score 1.000, 0.000, 1.000, 1.000, 0.730, 0.482, median 1.000. The statistic measures the question's *aspect* word ("显存", "残差连接"), not whether the question names its topic: "它的显存需求呢？" matches some other page's name tier perfectly and is still an anaphora. A gate on that number would exclude the history for exactly the cases that need it, and the hand-written family's r@10 would fall from 0.667 to 0.333.
-
-**One cost the harness cannot see, and it points the same way.** The harness passes no LLM client, so it measures the lexical and PPR path only. The third shape also empties the **gate** query, and the gate is what decides whether a query escalates to the paid LLM stage. A follow-up's question names nothing, so gating on the question alone escalates every one — which is why `select-seeds.ts` deliberately keeps the history in the gate query ("a follow-up carries no content words, so gating on the question alone would escalate every one"). The third shape is worse than the table shows.
-
-**What is still open, and what is not.** The 16-33x r@10 claim in this file is about the **expansion's** effect, measured by `run-expansion-eval.mjs` on synthetic corpora; the numbers above are about the **history's** effect, measured by another tool on the production vault. Different intervention, so not reconciled — and the claim should be restated as a claim about the expansion. The history's own effect is measured now, and it is large.
-
-**The harness is the reusable part and it landed first.** `tools/dev-instrument/run-conversation-eval.mjs` runs the three arms through the production pipeline, derives the topic-switch cases and the derived follow-up cases from the vault's own pages, and keeps the hand-written follow-ups in `tools/dev-instrument/conversation-cases.json` (anaphora is not derivable from a link graph). The two caveats it carries: the topic-switch question is the page's own title, so it is a controlled displacement rather than a natural utterance; and the derived follow-up question is a bare anaphora with no aspect word, so it is a lower bound on the realistic shape rather than the realistic shape itself.
-
->**Next measurements, in order.**
-
-1. `maxFuse` of lexical and PPR scores WORSE than PPR alone on both vaults (0.850 vs 0.923 test8, 0.826 vs 0.926 test10). The fusion is diluting the graph channel and it deserves its own pass before any more weight goes on the lexical side. Note that the eval set builds its questions from `a -> b` links and PPR walks those links, so this number needs `--exclude-asker` before it means anything (#854).
-2. The full layered-eval re-run on 390 / 994 questions for the two-stage expansion, through the production path, after the review fixes land.
-
-**Query surface polish, recorded on #756.** Inline citation links are too loud (smaller than body, quieter than the final reference list, underline kept). 清空历史 empties the view and leaves `data.json` alone — the button says "forget" and does "hide". The composer should default to three lines and grow with the content.
-
-**What is NOT on this track and why.** Embeddings: the encoder's notion of similarity is the training corpus's, so it pulls a vault that deliberately goes beyond consensus back toward it. M2 (model-proposed edges): same reason, and the resolver checks that a page exists, not that a relation holds. Corpus-local co-occurrence expansion, anchor text, reverse links, co-citation projection: each measured and flat or negative on the strict layer. LLM query expansion for the cross-source gap: 0 % rescue measured over 1,180 questions. LLM reranking of the top-10: identical to baseline.
-
-### Query view surface — shipped 2026-10-16, follow-ups open
-
-#857 merged five items from #756: the composer grows with the content (`field-sizing: content`, one line of CSS), inline citations in academic form (`[N]` at the point of use, `[N] Display - description` in the bibliography), the bibliography stays clickable, "clear history" clears `lastOfferedQueryHash` too, and the retrieval label names the pipeline that actually ran (`⚡ BM25F+PPR · 📚 N sources`).
-
-Three bugs on that path are recorded in MEMORY because each looked like a formatting issue and was a logic one. The rule they add: read the prompt before writing the matcher. The reference-list detection broke because it matched a fixed set of heading names and the model writes whatever the prompt asks in the language the answer is in.
-
-### Retrieval-channel measurements — measured 2026-10-16
-
-**Lexical channel: the `legacyScorer` setting, legacy vs BM25F.** This is a real production switch, not two functions a tool invented: `select-seeds.ts` passes `settings.legacyScorer` into `lexMatchByTitleAndAliases(query, pages, { scorer })`, which is the same setting a user flips in Advanced settings. `tools/dev-instrument/run-retrieval-ab.mjs` measures both arms twice — the Stage-1 ranking the seeds are cut from, and the whole pipeline end to end through `selectPprSeeds` — because a better Stage-1 ranking only counts if the walk carries it.
-
-r@10, budget 20, `--exclude-asker`, questions built from the production graph's own edges. **BM25F wins on five vaults out of five, at both stages.**
-
-| Vault | Pages | Questions | Stage 1 legacy | Stage 1 BM25F | End-to-end legacy | End-to-end BM25F |
-|---|---|---|---|---|---|---|
-| `sample-50page` | 53 | 154 | 0.032 | 0.325 | 0.468 | 0.578 |
-| `expA-main/wiki` | 161 | 748 | 0.008 | 0.330 | 0.433 | 0.578 |
-| `expB-branch/wiki` | 171 | 819 | 0.006 | 0.288 | 0.376 | 0.545 |
-| `test8` | 172 | 688 | 0.025 | 0.369 | 0.548 | 0.674 |
-| `test10` | 354 | 1,572 | 0.003 | 0.300 | 0.345 | 0.508 |
-
-**How to read the two columns, because the gap shrinks and that is the finding.** At Stage 1 the legacy scorer lands the truth in the top-5 seeds between 0.3 % and 3.2 % of the time — it almost never seeds the right page. End to end the gap is +0.110 to +0.169, not +0.28 to +0.34, because `pprCascade` derives its own implicit lexical seeds and can walk to the truth regardless of what Stage 1 handed it. So the setting matters, and it matters less than the Stage-1 number implies. The legacy arm is a degraded path, not a broken one.
-
-**The CROSS layer is empty on all five vaults, and that is a production fact, not a missing run.** `cross` compares source slugs, and a slug reaches `PageRef` only from an index line's `` `source:` `` marker. No `index.md` in any of these vaults carries one, so production sees `sourceSlug === undefined` on every page and `assembleWithCoverage`'s source-diversity signal has nothing to act on. The cross-source layer — the one the plugin exists to serve — is **not measurable on these corpora and not active in production on them.** Anything quoted as a CROSS figure for these vaults is `n=0`; the older expansion figures came from a loader that read `sources:` out of file frontmatter instead, which is not the path `read-index.ts` takes.
-
-**The previous run of this measurement is void and its numbers are withdrawn.** The tool called `lexMatch(query, pages, tables)`; `lexMatch` takes two parameters, so the corpus argument was discarded and both arms ran the same code. The four vaults agreed to three decimals, which read as a null result and was actually a broken tool. Same for the "fusion" arm: its PPR-alone baseline was a score the tool made up. The earlier claim of "+0.065 to +0.105 across four vaults" has no traceable provenance and is not repeated here.
-
-**Fusion: not a decision this project currently has.** `pprCascade` calls `maxFuse` on its lex and ppr channels and then `assembleWithCoverage`. No setting turns that off. "Is the lex channel earning its place inside `pprCascade`?" is a fair question, but answering it needs a seam in `pprCascade` plus its own test and review — not a flag, and not a fabricated baseline. Until that seam exists the tool reports the question rather than a number.
-
-### The answer-path scorer and the cross-source layer — measured 2026-10-16
-
-Both records moved to [MEMORY §"Measurement record — the query side, 2026-10-16"](./MEMORY.md#measurement-record--the-query-side-2026-10-16) with the tables and the corrections. The verdicts stay here.
-
-**The answer-path scorer ships.** `pprCascade` called `lexMatch(query, pages)` with no tables, so the BM25F branch had no production caller and the hand-tuned weight table scored every answer. `PPRCascadeOptions.tables` carries them now. Measured after the segmentation fix, not before: @DocTpoint measured the BM25F branch returning **no page at all** for 深度学习 while the weight table returned the right one, so wiring it earlier would have been a regression on exactly the vaults this plugin is used on. The gain is small and positive on both Chinese vaults — +0.013 to +0.033 r@20.
-
-**The cross-source layer is barely measurable on the production vault.** Only 537 of its 2,141 pages carry a `source:` marker (25.1 %), and a true cross-source pair needs two pages from different sources, so only 15 questions in a 400-question sample qualify. The expansion's gain on the test corpora is +0.055 to +0.146 on the CROSS subset, and the production vault's CROSS rows are 0.000 in both arms — not measurable. The strict rule is `a.sourceSlug !== undefined && b.sourceSlug !== undefined && a.sourceSlug !== b.sourceSlug`; the loose rule counted unmarked pages as a different source and produced a 20x error in the other direction. The expansion ships on the ALL numbers (+0.078 to +0.130 on the corpora, +0.030 on the production vault's 400-question sample), and the cross-source question stays open under the issue that owns it.
-
-### The expansion's own verdict — measured 2026-10-16
-
-**This is the first valid measurement the expansion has ever had.** The shipped path fed it an uncut Chinese run, so it returned its input verbatim and every figure attached to it in this PR described an input the plugin does not produce. After the segmentation fix it runs for the first time.
-
-`run-expansion-eval.mjs` runs both arms through `planRetrieval` and `selectPprSeeds`: arm A is `expand: false` — the product minus one step — and arm B is the product. r@10, budget 20, `--exclude-asker`, questions built from the production graph's own edges.
-
-| Vault | Pages | Questions | No expansion | Expansion | delta |
-|---|---|---|---|---|---|
-| `expA-main/wiki` | 161 | 748 | 0.572 | 0.650 | **+0.078** |
-| `expB-branch/wiki` | 171 | 819 | 0.535 | 0.620 | **+0.085** |
-| `test8` | 172 | 688 | 0.645 | 0.731 | **+0.086** |
-| `sample-50page` | 53 | 154 | 0.526 | 0.656 | **+0.130** |
-
-Positive on four vaults of four, including both Chinese vaults the earlier void figures came from. The tool self-checks and reports **20.0 words added per query, minimum 20.0, zero no-ops** — so this is the mechanism and not the baseline measured twice.
-
-**The deltas land near the old numbers, which is a coincidence and must not be read as confirmation.** The old +0.070 and +0.089 were on an input production never produces, and their baseline was 0.180 on test8 where this run's no-expansion arm reads 0.645 — the baseline moved because it is now `selectPprSeeds`'s real output instead of a hand-written ranking. Same magnitude, different quantity.
-
-**CROSS is `n/a` on all four, not `0.000`.** No index carries a `` `source:` `` marker, so the cross-source layer has no questions here. **And that is a stale index, not a missing capability** — I said otherwise in the PR first and it was wrong. `index-generator.ts` writes the marker (`sourceStr` from `parseSourceSlug`, which reads `[[sources/<slug>]]` out of frontmatter) and all 129 of test8's concept pages carry that frontmatter across 10 distinct sources. Its `index.md` was generated before that wiring. So the cross-source gap this expansion targets is **measurable today by regenerating an index**, and until it is measured the ALL-layer gain above carries a real risk: a cross-source regression could sit hidden inside a positive overall number.
-
-### The cross-source layer — measured 2026-10-16
-
-The record, the tables and the two corrections are in [MEMORY §"Measurement record — the query side, 2026-10-16"](./MEMORY.md#measurement-record--the-query-side-2026-10-16). The verdict stays here: the expansion ships on the ALL numbers (+0.078 to +0.130 on the corpora, +0.030 on the production vault's 400-question sample), and the cross-source question stays open — the production vault's index carries a source marker on 537 of its 2,141 pages (25.1 %), so a 400-question even sample yields 15 true cross-source pairs, which is no data rather than a zero.
+**Still open on this track, and why each is not a task.** The 16–33× r@10 claim in older notes is about
+the **expansion's** effect on synthetic corpora, not the **history's** on the production vault — different
+intervention, never reconciled, so quote it as a claim about the expansion. `maxFuse` of lexical and PPR
+scores measures worse than PPR alone on both vaults (0.850 vs 0.923 test8, 0.826 vs 0.926 test10), but the
+eval set builds its questions from `a → b` links and PPR walks those links, so the number needs
+`--exclude-asker` before it means anything (#854). Answers' inline citations reading too loud was #756 and
+shipped in #857 together with the composer growth, clickable bibliography, the "clear history" record
+reset, and the retrieval label naming the pipeline that actually ran.
 
 ### Still open
 

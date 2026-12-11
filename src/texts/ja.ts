@@ -399,6 +399,12 @@ export const JA_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: '知識抽出',
+    granularityScopeName: '抽出粒度の適用範囲',
+    granularityScopeDesc: 'すべての取り込みで同じ粒度を使うか、タスクごとに選ぶかを決めます。フォルダーの取り込みは多数のファイルをまとめて扱うため、意図して選んだ単一ファイルより粗い粒度が通常は適切です。',
+    granularityScopeUniform: 'すべての取り込みで同じ粒度を使う',
+    granularityScopePerMode: 'タスクごとに粒度を選ぶ',
+    granularitySingleName: '単一ファイルの粒度',
+    granularityBatchName: 'フォルダーと複数ファイルの粒度',
     extractionGranularityName: '抽出粒度',
     extractionGranularityDesc: 'ソースファイルごとの抽出数を制御。高いほどページ/API消費が増加。\n精细：深度分析（100個）。標準：日常ノート（50個）。粗め：概要把握（10個）。最小：100件以上一括処理（ソースあたり約5件の上限。項目数の制限であり記述の詳細さではない）。カスタム：独自設定（最大500個）。\n提示：ファイル数が多い場合は最小/粗めを使用し時間とコストを節約。',
     extractionGranularityFine: '精细 — 深層分析（≤100件）',
@@ -767,6 +773,9 @@ export const JA_TEXTS = {
     ingestReportUpdatedPages: '更新ページ：{count}',
     ingestReportEmbeddedImages: '埋め込み画像: {discovered} 枚を検出、{queued} 枚を待機列へ、{sent} 枚を送信、{analyzed} 枚を分析。{packages} パッケージ、GIF先頭フレーム変換 {gifs} 枚、失敗 {failed} パッケージ',
     ingestReportEmbeddedEvidenceSaved: '視覚的証拠をソースページに保存しました',
+    ingestReportAssetsDropped: '保存されなかった画像',
+    ingestReportAssetsWritten: '枚の画像を書き込み済み',
+    ingestReportAssetsDroppedDesc: '変換で {dropped} 枚の画像が生成されましたが、一部を保存できませんでした: {reasons}。さらに {writeFailed} 枚の書き込みに失敗しました。ページには各画像へのリンクが残りますが、開けません。',
     ingestReportEmbeddedImageSkipped: 'スキップされた埋め込み画像',
     embeddedImagesVisionUnsupported: 'このエンドポイントは画像分析を拒否しました。テキスト取り込みは継続します。視覚対応モデルに切り替えるか、埋め込み画像分析を無効にしてください。',
     // v1.22.2: log.md header content (Operation History Panel hint)

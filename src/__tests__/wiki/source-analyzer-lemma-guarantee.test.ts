@@ -10,6 +10,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createMockContext, createMockFile } from '../__support__/engine-context';
 import { SourceAnalyzer } from '../../wiki/source-analyzer';
 import { TFile } from 'obsidian';
+import { calculateBatchLimits } from '../../core/batch-limits';
 
 const NOTE = 'sources/Klotho.md';
 const BODY = `---
@@ -328,5 +329,95 @@ describe('SourceAnalyzer.classifyLemmaType — typed-output migration', () => {
     expect(lemmaCall).toBeDefined();
     // Lemma was extracted via legacy path → entity added
     expect((result?.entities ?? []).some(e => e.name === 'Klotho')).toBe(true);
+  });
+});
+
+/**
+ * #168 follow-up — the lemma guarantee also honours the run's resolved granularity.
+ *
+ * `exceedsCustomCap` used to read `settings.extractionGranularity` directly. That is
+ * the same defect @DocTpoint found at three other readers: under `per-mode` the raw
+ * field is a value the panel no longer shows, so the cap either fired when the rows
+ * said `standard` or did not fire when they said `custom`.
+ *
+ * This file cannot inject `ctx.granularity` (the mock context has no engine run), so
+ * it pins the cap's behaviour against the settings field, which is the fallback the
+ * resolver uses outside a run. The `per-mode` half is covered end to end in
+ * `granularity-run.test.ts`.
+ */
+describe('lemma guarantee — the custom cap', () => {
+  it('does not add the lemma when the resolved granularity is custom and the list is full', async () => {
+    const analyzer = analyzerWith(
+      [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+      { extractionGranularity: 'custom', customEntityLimit: 2, customConceptLimit: 2 },
+    );
+    const analysis = await run(analyzer);
+    // Two entities came back, the cap is two, so the lemma is not appended.
+    expect(analysis?.entities.map(e => e.name)).toEqual(['alpha-Klotho', 'FGF23']);
+    expect(analysis?.entities.some(e => e.name === 'Klotho')).toBe(false);
+  });
+
+  it('sizes the batches by the resolved granularity, not the settings field', async () => {
+    // `calculateBatchLimits` gives custom and standard different initial sizes, so the
+    // batch size the analyzer logs is the one observable that separates them. The
+    // field says custom; the run resolved to standard, so the size must be standard's.
+    //
+    // Without this assertion the mutant that left `prepareExtraction` on the raw field
+    // survived: every other test in the file has the two sources agreeing, and the
+    // lemma statement is the same either way.
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    try {
+      const { ctx } = createMockContext({
+        vaultFiles: { [NOTE]: BODY },
+        llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+        settings: { extractionGranularity: 'custom', customEntityLimit: 5, customConceptLimit: 5 },
+      } as Parameters<typeof createMockContext>[0]);
+      (ctx as { granularity?: string }).granularity = 'standard';
+      await new SourceAnalyzer(ctx).analyzeSource(createMockFile(NOTE) as unknown as TFile);
+
+      const line = debug.mock.calls.map(call => String(call[0])).find(text => text.includes('[Batch limits] Initial size'));
+      expect(line).toBeDefined();
+      const size = Number(/Initial size: (\d+)/.exec(line ?? '')?.[1]);
+
+      // What standard resolves to for this body, compared against what custom would.
+      const content = BODY;
+      const expected = calculateBatchLimits(content.length, 'standard', { entityCap: 5, conceptCap: 5 });
+      const wrong = calculateBatchLimits(content.length, 'custom', { entityCap: 5, conceptCap: 5 });
+      expect(expected.initialBatchSize).not.toBe(wrong.initialBatchSize);
+      expect(size).toBe(expected.initialBatchSize);
+    } finally {
+      debug.mockRestore();
+    }
+  });
+
+  it('follows the run-resolved granularity when it differs from the settings field', async () => {
+    // The case @DocTpoint found: under `per-mode` the settings field is a value the
+    // panel no longer shows, and `ctx.granularity` is the one the run resolved. Here
+    // the field says custom (cap 2, list already full) but the run resolved to
+    // standard, so the cap must not fire and the lemma must be added.
+    //
+    // This is the only test that can tell the two sources apart: every other case in
+    // this file has them agreeing, which is why the mutant that read the raw field
+    // survived until this test existed.
+    const { ctx } = createMockContext({
+      vaultFiles: { [NOTE]: BODY },
+      llmResponses: [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+      settings: { extractionGranularity: 'custom', customEntityLimit: 2, customConceptLimit: 2 },
+    } as Parameters<typeof createMockContext>[0]);
+    (ctx as { granularity?: string }).granularity = 'standard';
+
+    const analysis = await new SourceAnalyzer(ctx).analyzeSource(createMockFile(NOTE) as unknown as TFile);
+    expect(analysis?.entities.some(e => e.name === 'Klotho')).toBe(true);
+  });
+
+  it('adds the lemma when the granularity is not custom, whatever the list length', async () => {
+    const analyzer = analyzerWith(
+      [EXTRACTION_WITHOUT_LEMMA, EMPTY_BATCH, TYPE_ENTITY],
+      { extractionGranularity: 'standard', customEntityLimit: 1, customConceptLimit: 1 },
+    );
+    const analysis = await run(analyzer);
+    // A non-custom granularity has no cap at all, so the lemma is added even though
+    // the custom limits are set and already exceeded.
+    expect(analysis?.entities.some(e => e.name === 'Klotho')).toBe(true);
   });
 });

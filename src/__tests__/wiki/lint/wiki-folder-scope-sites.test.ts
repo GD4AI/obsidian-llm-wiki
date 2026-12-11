@@ -50,6 +50,14 @@ function makeVault(files: MockVaultFile[]) {
         stat: { size: 0 },
         name: f.basename,
       })),
+      // #1083: preparation asks for every vault file when building known targets.
+      getFiles: () => Array.from(byPath.values()).map(f => ({
+        path: f.path,
+        basename: f.basename,
+        extension: 'md',
+        stat: { size: 0 },
+        name: f.basename,
+      })),
       read: async (file: { path: string }) => byPath.get(file.path)?.content ?? '',
       getAbstractFileByPath: (path: string) => byPath.get(path) ?? null,
       process: async (file: { path: string }, fn: (data: string) => string | Promise<string>) => {

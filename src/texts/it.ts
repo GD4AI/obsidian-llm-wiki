@@ -410,6 +410,12 @@ export const IT_TEXTS = {
 
     // Impostazioni Estrazione
     extractionSectionTitle: 'Estrazione',
+    granularityScopeName: 'Ambito della granularità',
+    granularityScopeDesc: 'Una granularità per tutte le importazioni o una per attività. Un\'importazione di cartella copre molti file in una volta, quindi di solito richiede un livello più grossolano di un singolo file scelto apposta.',
+    granularityScopeUniform: 'Una granularità per tutte le importazioni',
+    granularityScopePerMode: 'Scegli la granularità per attività',
+    granularitySingleName: 'Granularità per file singolo',
+    granularityBatchName: 'Granularità per cartella e più file',
     extractionGranularityName: 'Granularità estrazione',
     extractionGranularityDesc: 'Controlla le entità/concetti estratti per file sorgente. Più alto = più pagine, più token API.\nFine: analisi approfondita. Standard: note quotidiane. Grossolana: panoramica rapida. Minima: batch di oltre 100 file (limita le voci per sorgente, ~5 — non il dettaglio per voce). Personalizzata: imposta i tuoi limiti (fino a 500).\nSuggerimento: usa Minima/Grossolana per cartelle con molti file per risparmiare tempo e costi.',
     extractionGranularityFine: 'Fine — analisi approfondita (≤100 elementi)',
@@ -850,6 +856,9 @@ export const IT_TEXTS = {
     ingestReportUpdatedPages: 'Pagine aggiornate: {count}',
     ingestReportEmbeddedImages: 'Immagini incorporate: {discovered} trovate, {queued} in coda, {sent} inviate, {analyzed} analizzate; {packages} pacchetto/i, {gifs} primo/i fotogramma/i GIF convertito/i, {failed} pacchetto/i non riusciti',
     ingestReportEmbeddedEvidenceSaved: 'Evidenza visiva salvata nella pagina sorgente',
+    ingestReportAssetsDropped: 'Immagini non salvate',
+    ingestReportAssetsWritten: 'immagine/i scritte',
+    ingestReportAssetsDroppedDesc: 'La conversione ha prodotto {dropped} immagine/i e alcune non è stato possibile salvarle: {reasons}. Altre {writeFailed} non è stato possibile scriverle. La pagina conserva un collegamento a ciascuna, che non si aprirà.',
     ingestReportEmbeddedImageSkipped: 'Immagini incorporate ignorate',
     embeddedImagesVisionUnsupported: 'Questo endpoint ha rifiutato l’analisi delle immagini. L’acquisizione del testo continuerà; usa un modello con visione o disattiva l’analisi delle immagini incorporate.',
     // v1.22.2: log.md header content (Operation History Panel hint)

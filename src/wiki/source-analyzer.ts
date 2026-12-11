@@ -16,6 +16,7 @@ import {
   MessageContentPart,
 } from '../types';
 import { PROMPTS } from '../prompts';
+import type { ExtractionGranularity } from '../constants';
 import { parseJsonResponse, parseJsonResult } from '../core/json';
 import { startCeilingFor, rememberCeiling } from '../core/output-ceiling-cache';
 import { isCrossLanguage, normalizeSourceLanguage, getWikiLanguageName } from '../core/source-language';
@@ -266,6 +267,34 @@ export class SourceAnalyzer {
   constructor(private ctx: EngineContext) {}
 
   /**
+   * The granularity this run resolved to.
+   *
+   * Three readers in this class charge or cap by granularity, and #1092 wired only
+   * the prompt. Under `uniform` they all agreed by accident, because the resolver
+   * returns the same field they were reading. Under `per-mode` they silently did
+   * not: a user on `custom` 5 / 5 who switched the scope to `per-mode` got both rows
+   * showing `standard`, the custom-limit rows hidden, and a folder ingest whose
+   * prompt asked for standard depth while `applyCustomCaps` cut the result to five
+   * entities — a run that succeeds while doing something the panel does not say
+   * (@DocTpoint, post-merge review of #1092).
+   *
+   * `ctx.granularity` is set on entry by every path that writes pages —
+   * `prepareIngestRun` for a file or folder run, `ingestConversation` and
+   * `runExtractionOnly` for the two that do not go through it. It is **not** cleared
+   * afterwards, so it keeps the last run's value for the rest of the session. An
+   * earlier version of this comment said "undefined only outside a run", which is
+   * wrong, and the wrongness was the defect: two paths inherited whatever ran before
+   * them (@DocTpoint).
+   *
+   * The fallback therefore covers exactly one case — a caller that reached the
+   * analyzer without stating a granularity, which is a programming error rather than
+   * a run mode. It keeps the pre-#168 reading instead of inventing a value.
+   */
+  private resolvedGranularity(): ExtractionGranularity {
+    return this.ctx.granularity ?? (this.ctx.settings.extractionGranularity || 'standard');
+  }
+
+  /**
    * Analyze a source file and produce a `SourceAnalysis` describing its
    * entities, concepts, and related pages.
    *
@@ -306,7 +335,9 @@ export class SourceAnalyzer {
       accumulation: createEmptyAccumulation(),
       staticPrefix: '',
       suffixTemplate: '',
-      granularityInstruction: getGranularityInstruction(this.ctx.settings),
+      // The engine resolved this for the run: single-file and folder ingests can
+      // now differ (#168).
+      granularityInstruction: getGranularityInstruction(this.ctx.settings, this.ctx.granularity),
       currentBatchSize: plan.limits.initialBatchSize,
       batchSizeHalved: false,
       retryingBatch: false,
@@ -854,7 +885,7 @@ export class SourceAnalyzer {
    * Extracted from `analyzeSource` by #932.
    */
   private applyCustomCaps(accumulation: ReturnType<typeof createEmptyAccumulation>): void {
-    if (this.ctx.settings.extractionGranularity !== 'custom') return;
+    if (this.resolvedGranularity() !== 'custom') return;
     const eCap = this.ctx.settings.customEntityLimit ?? 5;
     const cCap = this.ctx.settings.customConceptLimit ?? 5;
     if (accumulation.entities.length > eCap) accumulation.entities = accumulation.entities.slice(0, eCap);
@@ -1150,11 +1181,12 @@ export class SourceAnalyzer {
     baseMaxTokens: number;
     retryCap: number;
   } {
-    const limits = calculateBatchLimits(content.length, this.ctx.settings.extractionGranularity || 'standard', {
+    const granularity = this.resolvedGranularity();
+    const limits = calculateBatchLimits(content.length, granularity, {
       entityCap: this.ctx.settings.customEntityLimit,
       conceptCap: this.ctx.settings.customConceptLimit
     });
-    const customTypeCaps = getCustomTypeCaps(this.ctx.settings);
+    const customTypeCaps = getCustomTypeCaps(granularity, this.ctx.settings);
     const outputCeiling = resolveOutputCeiling(this.ctx.settings);
     const baseMaxTokens = computeExtractionBudget({
       taskNeed: limits.initialBatchSize * TOKENS_PER_ITEM_BUDGET,
@@ -1487,6 +1519,57 @@ export class SourceAnalyzer {
   }
 
   /**
+   * The vision call, with the ceiling probe the extraction path already has.
+   *
+   * `#904` learned the provider's real output limit instead of assuming it, and the batch loop below
+   * spends up to two recursions doing exactly that (`afterBatchError` → `ceilingAfterRejection`).
+   * The vision call declared its ceiling too, so it can be rejected the same way — and until this
+   * existed it had no answer for that: a provider with a lower limit than the setting failed the
+   * whole ingest, after the PDF had been converted and its images written.
+   *
+   * One rerun, not a loop: two packages can each spend their own probe, but a single call that was
+   * told its limit twice is telling us something the ceiling cache already records.
+   */
+  private async callVision(
+    args: {
+      client: LLMClient;
+      model: string;
+      system: string | undefined;
+      abortSignal: AbortSignal | undefined;
+      visionContent: MessageContentPart[];
+    },
+  ): Promise<string> {
+    const { client, model, system, abortSignal, visionContent } = args;
+    const request = (ceiling: number) => client.createMessage({
+      task: 'embedded-image-analysis',
+      model,
+      // Issue #904 / #1083 stage 2: the ceiling is the setting, not a literal. `3000` was a guess at
+      // what the ANSWER needs, and a reasoning model spends the whole guess on reasoning — measured:
+      // 2,995 of 3,000, then `assertNotReasoningOnly` throws and the ingest fails AFTER the PDF was
+      // converted and its images written. `#904` forbids exactly this subtraction: a declared
+      // ceiling costs nothing when it is not used, a small one costs the whole turn.
+      max_tokens: ceiling,
+      ...(system ? { system } : {}),
+      messages: [{ role: 'user', content: visionContent }],
+      response_format: { type: 'json_object' },
+      ...(abortSignal ? { abortSignal } : {}),
+      ...(this.ctx.settings.disableThinking === true ? { enableThinking: false } : {}),
+    });
+    const first = resolveOutputCeiling(this.ctx.settings);
+    try {
+      return await request(first);
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      const next = ceilingAfterRejection(first, 0, errMsg);
+      if (next === null) throw error;
+      // Shared with the batch loop, so a limit learned here seeds the extraction call too.
+      rememberCeiling(this.ctx.settings, next);
+      console.debug(`[embedded-images] provider rejected max_tokens; retrying with ceiling ${next}`);
+      return request(next);
+    }
+  }
+
+  /**
    * One vision call, and the bookkeeping its answer needs.
    *
    * Moved out of `analyzeEmbeddedImages` by #932. Three answers are possible and
@@ -1510,16 +1593,7 @@ export class SourceAnalyzer {
     const packagesTotal = args.packagesTotal;
     const visionContent = this.buildVisionContent(parts);
     try {
-      const response = await client.createMessage({
-        task: 'embedded-image-analysis',
-        model,
-        max_tokens: 3000,
-        ...(system ? { system } : {}),
-        messages: [{ role: 'user', content: visionContent }],
-        response_format: { type: 'json_object' },
-        ...(abortSignal ? { abortSignal } : {}),
-        ...(this.ctx.settings.disableThinking === true ? { enableThinking: false } : {}),
-      });
+      const response = await this.callVision({ client, model, system, abortSignal, visionContent });
       const parsed = EmbeddedImageEvidenceSchema.safeParse(await parseJsonResponse(response));
       if (!parsed.success) throw new Error('Embedded image analysis returned an invalid images array');
       const packageIndexes = new Set(parts.map(({ image }) => image.index));
@@ -1731,7 +1805,7 @@ export class SourceAnalyzer {
    * granularity cap for the target list. Returns false in default mode.
    */
   private exceedsCustomCap(analysis: SourceAnalysis, target: 'entity' | 'concept'): boolean {
-    if (this.ctx.settings.extractionGranularity !== 'custom') return false;
+    if (this.resolvedGranularity() !== 'custom') return false;
     const cap = target === 'entity'
       ? (this.ctx.settings.customEntityLimit ?? 5)
       : (this.ctx.settings.customConceptLimit ?? 5);

@@ -190,7 +190,7 @@ your-vault/
 | --- | --- | --- |
 | **1. 🧾 内置 MinerU 后端** | PDF、图片（PNG/JPG/WebP/GIF/BMP）、Office（DOC/DOCX/PPT/PPTX/XLS/XLSX） | 设置 → Wiki 配置 → Markdown 转换后端 → **MinerU 在线 API**。由 [MinerU 的 Precise 解析器](https://mineru.net/apiManage/docs) 驱动。适合扫描版论文与版式重要的 Office 文件。 |
 | **2. ☁️ 原生支持 PDF 的云端提供商** | PDF | Anthropic、OpenAI、Google Gemini 与 AWS Bedrock（Anthropic + OpenAI 变体）开箱就把 PDF 当文件部分读取。除了选提供商，不用额外设置。 |
-| **3. 🖥️ Apple Silicon 上的本地 OCR** | PDF | [oMLX](https://github.com/jundot/omlx) 内置 Microsoft Markitdown 与本地视觉 OCR（[百度 Unlimited-OCR](https://huggingface.co/baidu/Unlimited-OCR)）。把插件指向 oMLX，当作自定义 OpenAI 兼容提供商，并打开 **强制启用 PDF 支持**。PDF 全程不离开你的机器。 |
+| **3. 🖥️ Apple Silicon 上的本地 PDF** | PDF | [oMLX](https://github.com/jundot/omlx) 自带 Microsoft Markitdown，在服务器端把 PDF 转成 Markdown，所以模型读的是文本。扫描版 PDF 需要在 oMLX 里选一个 OCR 引擎（[Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2) 是调优过的选择；PaddleOCR-VL 会被接受但输出定位标记）。把插件指向 oMLX，当作自定义 OpenAI 兼容提供商，并打开 **强制启用 PDF 支持**。PDF 全程不离开你的机器。 |
 | **4. 🛠️ 第三方提取器（MinerU 在线界面）** | PDF、Office、图片 | 不想接 API token 时，用 [MinerU Extractor 在线服务](https://mineru.net/OpenSourceTools/Extractor) 快速手动转一次。把下载好的 `.md` 放进你的 vault，当作普通 Markdown 笔记摄入。 |
 | **5. 🔌 强制启用 PDF 支持** | PDF | 其他任何接受文件部分的 OpenAI/Anthropic 兼容端点都可以用（设置 → LLM 配置 → LLM 高级参数）。失败会弹出一条本地化通知。 |
 | **6. 🖼️ Markdown 内嵌图片** | `.md` 里的本地 `![[image.png]]` 与 `![alt](image.png)` | 在「显示高级设置」下打开 **在 Markdown 摄入时分析嵌入图片**。每张本地图片与它最近的 Markdown 段落一起分析。 |

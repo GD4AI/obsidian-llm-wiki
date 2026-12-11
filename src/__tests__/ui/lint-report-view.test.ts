@@ -13,6 +13,7 @@ import {
   orderSectionsForDisplay,
   sectionBodyMarkdown,
   isSingleEmptyState,
+  quoteTargetForLink,
 } from '../../ui/modals/lint-report-view';
 import { TEXTS } from '../../texts';
 import type { LintReportModel, LintReportSection, LintSectionId } from '../../wiki/lint/report-builder';
@@ -224,5 +225,60 @@ describe('lint report — screen order versus log order', () => {
     // and also says "no problems" puts the summary line at the bottom.
     const ordered = orderSectionsForDisplay([section('noIssues', 'success'), section('orphans', 'warning')]);
     expect(ordered.map(s => s.id)).toEqual(['orphans', 'noIssues']);
+  });
+});
+
+/**
+ * Issue #1058 item 9 — which row a click inside a section belongs to.
+ *
+ * The rows are markdown, so the handler learns what was clicked from the anchor's
+ * own text. These cases pin the three ways that can go wrong: a click on a link
+ * that is not a row target, a path the report trimmed, and a section with no
+ * targets at all.
+ */
+describe('quoteTargetForLink', () => {
+  const sections: LintReportSection[] = [
+    {
+      id: 'ungroundedQuotes',
+      heading: 'Ungrounded quotes (2)',
+      count: 2,
+      tone: 'warning',
+      markdown: '',
+      rowTargets: [
+        { pagePath: 'wiki/entities/Klotho.md', quote: 'the quote from Klotho' },
+        { pagePath: 'wiki/concepts/Aging.md', quote: 'the quote from Aging' },
+      ],
+    },
+    { id: 'orphans', heading: 'Orphan pages (1)', count: 1, tone: 'warning', markdown: '' },
+  ];
+
+  it('finds the row whose page the link names, in the form the report prints', () => {
+    // The row prints `rel(pagePath)`, so the anchor text has no wiki prefix.
+    expect(quoteTargetForLink(sections, 'ungroundedQuotes', 'entities/Klotho.md')).toEqual({
+      pagePath: 'wiki/entities/Klotho.md',
+      quote: 'the quote from Klotho',
+    });
+  });
+
+  it('finds it when the anchor carries the full vault path', () => {
+    expect(quoteTargetForLink(sections, 'ungroundedQuotes', 'wiki/entities/Klotho.md')?.quote)
+      .toBe('the quote from Klotho');
+  });
+
+  it('returns null for a link that is not a row target', () => {
+    // A row may also link its source; that click should follow the link.
+    expect(quoteTargetForLink(sections, 'ungroundedQuotes', 'notes/klotho-source.md')).toBeNull();
+  });
+
+  it('returns null for a section that carries no targets', () => {
+    expect(quoteTargetForLink(sections, 'orphans', 'entities/Orphan.md')).toBeNull();
+  });
+
+  it('returns null for a section id the report does not have', () => {
+    expect(quoteTargetForLink(sections, 'emptyPages', 'entities/Klotho.md')).toBeNull();
+  });
+
+  it('returns null for empty link text', () => {
+    expect(quoteTargetForLink(sections, 'ungroundedQuotes', '   ')).toBeNull();
   });
 });

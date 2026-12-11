@@ -6,7 +6,7 @@
 // what the header claims, what survives of a section's markdown once the shell
 // draws the heading, and whether the report is a single empty state.
 
-import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
+import type { LintReportModel, LintReportSection, LintRowTarget } from '../../wiki/lint/report-builder';
 import type { LintCounts } from './types';
 import type { MetricStat, ReportStatus } from './report-view';
 import type { TEXTS } from '../../texts';
@@ -103,4 +103,46 @@ export function buildLintMetrics(counts: LintCounts, t: Texts): MetricStat[] {
     { label: t.lintMetricTags, value: counts.tagViolations, tone: 'neutral', anchor: 'tagViolations' },
     { label: t.lintMetricAliases, value: counts.pagesMissingAliases, tone: 'neutral', anchor: 'aliases' },
   ];
+}
+
+/**
+ * Which navigation target a clicked link inside a section belongs to.
+ *
+ * The rows are markdown, and markdown cannot carry a data attribute, so the
+ * click handler has to work out what was clicked from the anchor's own text.
+ * The report already prints the page path inside `[[…]]`, so the link text IS
+ * the identifier — no index, no escaping rules of its own, and no second copy of
+ * the path that could drift from the one on screen.
+ *
+ * Returns the row target whose `pagePath` the anchor text names, or `null` when
+ * the click was on some other link (a source link inside the row, a link the
+ * user wrote into a page title, a link in a section that has no targets at all).
+ * `null` means "let Obsidian do what it would have done".
+ */
+export function quoteTargetForLink(
+  sections: readonly LintReportSection[],
+  sectionId: string,
+  linkText: string,
+): LintRowTarget | null {
+  const section = sections.find(candidate => candidate.id === sectionId);
+  const targets = section?.rowTargets;
+  if (targets === undefined) return null;
+  const wanted = linkText.trim();
+  if (wanted.length === 0) return null;
+  for (const target of targets) {
+    if (target === null) continue;
+    // The row prints `rel(pagePath)`, so the anchor text is the path without the
+    // wiki folder prefix. Match on either form: the report's own trimming is the
+    // common case, and the full path covers a renderer that kept it.
+    if (target.pagePath === wanted || target.pagePath.endsWith(`/${wanted}`) || relPath(target.pagePath) === wanted) {
+      return target;
+    }
+  }
+  return null;
+}
+
+/** `a/b/c.md` → `b/c.md`: the same trimming the report rows apply. */
+function relPath(path: string): string {
+  const slash = path.indexOf('/');
+  return slash < 0 ? path : path.slice(slash + 1);
 }

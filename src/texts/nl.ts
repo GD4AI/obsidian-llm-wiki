@@ -415,6 +415,12 @@ export const NL_TEXTS = {
 
     // Extraction Settings
     extractionSectionTitle: 'Extractie',
+    granularityScopeName: 'Granulariteitsbereik',
+    granularityScopeDesc: 'Eén granulariteit voor alle imports of één per taak. Een mapimport omvat veel bestanden tegelijk en vraagt meestal een grovere stand dan een bestand dat u bewust koos.',
+    granularityScopeUniform: 'Eén granulariteit voor alle imports',
+    granularityScopePerMode: 'Granulariteit per taak kiezen',
+    granularitySingleName: 'Granulariteit voor één bestand',
+    granularityBatchName: 'Granulariteit voor map en meerdere bestanden',
     extractionGranularityName: 'Hoeveelheid per bron',
     extractionGranularityDesc: 'Bepaalt hoeveel entiteiten en concepten er per bronbestand worden geëxtraheerd. Hoger betekent meer pagina\'s en meer API-tokens.\nFijn: diepe analyse. Standaard: dagelijkse notities. Grof: snel overzicht. Minimaal: 100+ bestanden in één keer (ongeveer 5 items per bron, dus geen detail per item). Eigen: stel je eigen grens in (tot 500).\nTip: gebruik Minimaal of Grof voor mappen met veel bestanden; dat scheelt tijd en kosten.',
     extractionGranularityFine: 'Fijn — diepe analyse (≤100 items)',
@@ -830,6 +836,9 @@ export const NL_TEXTS = {
     ingestReportUpdatedPages: 'Bijgewerkte pagina\'s: {count}',
     ingestReportEmbeddedImages: 'Afbeeldingen in de notitie: {analyzed}/{discovered} bekeken; {sent} verstuurd uit {queued} in de wachtrij, in {packages} pakket(ten); {gifs} eerste beeld(en) van GIF\'s omgezet; {failed} pakket(ten) mislukt',
     ingestReportEmbeddedEvidenceSaved: 'Het beeldmateriaal is op de bronpagina bewaard',
+    ingestReportAssetsDropped: 'Niet opgeslagen afbeeldingen',
+    ingestReportAssetsWritten: 'afbeelding(en) geschreven',
+    ingestReportAssetsDroppedDesc: 'De conversie leverde {dropped} afbeelding(en) op en enkele konden niet worden opgeslagen: {reasons}. Nog {writeFailed} konden niet worden geschreven. De pagina houdt een link naar elk daarvan, die niet opent.',
     ingestReportEmbeddedImageSkipped: 'Afbeeldingen in de notitie zijn overgeslagen',
     embeddedImagesVisionUnsupported: 'Dit eindpunt weigerde de beelden te bekijken. Het inlezen van tekst gaat door; gebruik een model dat beelden kan zien of zet het bekijken van afbeeldingen uit.',
     // v1.22.2: log.md header content (Operation History Panel hint)

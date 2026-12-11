@@ -190,7 +190,7 @@ your-vault/
 | --- | --- | --- |
 | **1. 🧾 내장 MinerU 백엔드** | PDF, 이미지(PNG/JPG/WebP/GIF/BMP), Office(DOC/DOCX/PPT/PPTX/XLS/XLSX) | 설정 → Wiki 설정 → Markdown 변환 백엔드 → **MinerU 온라인 API**. [MinerU의 Precise 파서](https://mineru.net/apiManage/docs)가 처리합니다. 레이아웃이 중요한 스캔 논문과 Office 파일에 적합합니다. |
 | **2. ☁️ PDF를 네이티브로 읽는 클라우드 공급자** | PDF | Anthropic, OpenAI, Google Gemini, AWS Bedrock(Anthropic + OpenAI 변형)은 PDF를 파일 파트로 그대로 읽습니다. 공급자를 고르는 것 말고 따로 설정할 것이 없습니다. |
-| **3. 🖥️ Apple Silicon 로컬 OCR** | PDF | [oMLX](https://github.com/jundot/omlx)는 Microsoft Markitdown과 로컬 비전 OCR([Baidu Unlimited-OCR](https://huggingface.co/baidu/Unlimited-OCR))을 함께 씁니다. 플러그인을 OpenAI 호환(Custom) 공급자로 oMLX에 연결하고 **PDF 지원 강제**를 켜면 됩니다. PDF는 기기를 떠나지 않습니다. |
+| **3. 🖥️ Apple Silicon 로컬 PDF** | PDF | [oMLX](https://github.com/jundot/omlx)는 Microsoft Markitdown을 함께 쓰고 서버에서 PDF를 변환하므로 모델은 텍스트를 읽습니다. 스캔한 PDF는 oMLX에서 OCR 엔진을 골라야 합니다([Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2)가 조정된 선택지이며, PaddleOCR-VL은 허용되지만 레이아웃 토큰을 출력합니다). 플러그인을 OpenAI 호환(Custom) 공급자로 oMLX에 연결하고 **PDF 지원 강제**를 켜면 됩니다. PDF는 기기를 떠나지 않습니다. |
 | **4. 🛠️ 서드파티 추출기 (MinerU 온라인 UI)** | PDF, Office, 이미지 | API 토큰을 연결하지 않고 빠르게 직접 써 보고 싶다면 [MinerU Extractor 온라인 서비스](https://mineru.net/OpenSourceTools/Extractor)를 쓰면 됩니다. 내려받은 `.md`를 볼트에 넣고 일반 Markdown 노트처럼 수집하세요. |
 | **5. 🔌 PDF 지원 강제** | PDF | 파일 파트를 받는 다른 OpenAI/Anthropic 호환 엔드포인트에도 쓸 수 있습니다(설정 → LLM 설정 → LLM 고급 매개변수). 실패하면 해당 언어의 Notice로 알려 줍니다. |
 | **6. 🖼️ Markdown에 임베드된 이미지** | `.md` 안의 로컬 `![[image.png]]` & `![alt](image.png)` | 고급 설정에서 **Markdown 수집 중 포함된 이미지 분석**을 켜면 됩니다. 각 로컬 이미지는 가장 가까운 Markdown 문단과 함께 분석됩니다. |
