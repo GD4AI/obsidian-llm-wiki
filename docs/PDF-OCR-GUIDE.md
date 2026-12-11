@@ -121,6 +121,8 @@ Until it lands, the two options that keep a document under your control are **lo
 
 **Two limits are oMLX's:** 25 MB per attached file and 5 files per request by default (`markitdown_max_file_size_mb`, `markitdown_max_files_per_request`). The plugin sends one PDF per request, so only the 25 MB ceiling can bind.
 
+**MarkItDown is a dependency, not a download.** `pyproject.toml` pins `markitdown[pdf,docx,pptx]==0.1.9`, and oMLX lists `MarkItDown` in its model list as a `0 B` entry. Load that entry and PDFs convert; there is nothing separate to install.
+
 ### The two stages are separate, and it matters for scanned documents
 
 Markitdown extracts an **existing text layer**. A scanned or image-only PDF has none, and oMLX says so rather than returning an empty page:
@@ -135,11 +137,23 @@ That message names the setting. oMLX has a **PDF processing engine** selector (`
 |---|---|---|
 | Accepted as the engine | passes the two-line gate | any VLM with `ocr` in its `model_type` |
 | **Tuned by oMLX** — Markdown prompt and generation defaults per model | best results, least fiddling | DeepSeek-OCR, DeepSeek-OCR-2, Unlimited-OCR-2, DOTS-OCR, GLM-OCR |
-| **Implemented by the runtime** (mlx-vlm), so the weights load and run | broader choice | the five above, plus Falcon-OCR, Indic-OCR, MiniCPM-OCR and its JEV variant, and PaddleOCR-VL |
+| **Implemented by the runtime** (mlx-vlm), so the weights load and run | broader choice, no tuning | the five above, plus Falcon-OCR, Indic-OCR, MiniCPM-OCR and its JEV variant, and PaddleOCR-VL |
+
+**Measured on oMLX 0.8.5, M1 Pro, one real 18-page paper (579 KB, with a text layer):**
+
+| Engine setting | What happened |
+|---|---|
+| `Unlimited-OCR-2`, `GLM-OCR`, `DeepSeek-OCR` | the tuned path. This is what to select for scanned documents. |
+| `PaddleOCR-VL-1.8-4bit` | **accepted by the gate, not tuned by oMLX.** Page 1 came back as 5,491 characters containing **288** layout-marker tokens, generated to the token limit instead of stopping. The whole 18-page PDF returned **HTTP 500** (`detokenizer.add_token` → `tokenmap[token]` IndexError). |
+| `Xiaomi-OCR-0` | **refused as the engine:** HTTP 400, `MarkItDown PDF OCR model must have OCR in config model_type`. Its `model_type` is `qwen3_5`. |
+
+PaddleOCR-VL returns clean text when the request carries an explicit `OCR:` task prompt. That is the tuning oMLX applies automatically to the models in the table above, and not to this one. Until oMLX adds `paddleocr_vl` to its OCR tables, do not select it as the engine.
+
+**`Xiaomi-OCR-0` is a good chat model even though the engine selector rejects it.** Given the same paper page as an image it returned 2,647 characters, no layout tokens, and a normal stop. Put it in the model slot, not the engine slot.
 
 **Unlimited-OCR, specifically:** use [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2), not the base name. `-2` is the current one — it is the DASH sparse-attention decoder (`sparse_attention_config.training_stage: "dash"`, page-2D RoPE), and oMLX detects it to swap in the `Multi page parsing.` prompt that suits multi-page input. The base `baidu/Unlimited-OCR` is the earlier single-page checkpoint, and its `model_type` (`unlimited_ocr`, underscore) does not match the type oMLX keys its handling on (`unlimited-ocr`, dash).
 
-**GLM-OCR is the lightest** tuned option at 0.9B. A model whose `model_type` lacks `ocr` — `xiaomi-research/Xiaomi-OCR-0` is one, at `qwen3_5` — is refused as the engine but still works as an ordinary chat model.
+**GLM-OCR is the lightest** tuned option at 0.9B.
 
 ### Setup
 
