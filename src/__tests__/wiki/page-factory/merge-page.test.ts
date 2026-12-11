@@ -158,6 +158,45 @@ describe('mergePage — NO_NEW_CONTENT from body-merge preserves existing', () =
   });
 });
 
+// #1094 / PR #1095 follow-up. The page type decides which sections the prompt
+// asks for, not which sections may exist. `## Related Pages` is written by the
+// orphan repair alone (`lint/link-orphan.ts:125`), so a rewrite merge is the
+// moment its links either survive or vanish — the user runs lint, sees the
+// links, ingests one more source, and finds them gone.
+describe('mergePage — sections another writer added survive the rewrite', () => {
+  const EXISTING_WITH_ORPHAN_LINKS = [
+    '---\ntitle: Caching\n---',
+    '',
+    '## Description',
+    'Old text.',
+    '',
+    '## Related Pages',
+    '',
+    '- [[entities/Bar]]',
+  ].join('\n');
+
+  it('keeps Related Pages and its links when the model rewrite omits it', async () => {
+    const ctx = makeCtx(makeClient([
+      JSON.stringify({ strategy: 'merge', reason: 'rewrite' }),
+      '## Description\nRewritten text.\n',
+    ]));
+    const result = await mergePage(
+      ctx,
+      createMockEntity({ name: 'Caching' }),
+      'entity',
+      { path: 'new.md', basename: 'new.md' },
+      EXISTING_WITH_ORPHAN_LINKS,
+      [],
+      'wiki/entities/caching.md',
+    );
+    expect(result).toBe('wiki/entities/caching.md');
+    const written = ctx.written.get('wiki/entities/caching.md')!;
+    expect(written).toContain('Rewritten text.');
+    expect(written).toContain('## Related Pages');
+    expect(written).toContain('[[entities/Bar]]');
+  });
+});
+
 describe('appendToReviewedPage — client precondition', () => {
   it('throws when no LLM client is configured', async () => {
     const ctx = makeCtx(null);
