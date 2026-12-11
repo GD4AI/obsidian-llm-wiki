@@ -259,3 +259,36 @@ describe('persistConversionAssets — a folder and files that already exist', ()
     expect(result.markdown).toContain('wiki/assets/s/a.jpg');
   });
 });
+
+describe('persistConversionAssets — path hygiene', () => {
+  it('strips Windows backslash traversal segments to the safe basename', async () => {
+    const recorder = io();
+    const result = await persistConversionAssets(
+      '![](..\\..\\evil.png)',
+      [{ archivePath: '..\\..\\evil.png', markdownTarget: '..\\..\\evil.png', bytes: new Uint8Array([1, 2]) }],
+      'wiki/assets/s',
+      recorder.ctx,
+    );
+
+    expect(result.written).toBe(1);
+    expect(result.failed).toBe(0);
+    expect(recorder.written.map(w => w.path)).toEqual(['wiki/assets/s/evil.png']);
+  });
+
+  it.each(['', '.', '..', 'images/..', 'images/bad\x00name.png', 'images/line\nbreak.png'])(
+    'rejects unsafe archive entry %j without writing to the vault',
+    async (archivePath) => {
+      const recorder = io();
+      const result = await persistConversionAssets(
+        `![](${archivePath})`,
+        [{ archivePath, markdownTarget: archivePath, bytes: new Uint8Array([1, 2]) }],
+        'wiki/assets/s',
+        recorder.ctx,
+      );
+
+      expect(result.written).toBe(0);
+      expect(result.failed).toBe(1);
+      expect(recorder.written).toHaveLength(0);
+    },
+  );
+});

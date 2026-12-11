@@ -302,7 +302,7 @@ export class DiskCache<T> {
     await Promise.all(
       evictSet.map((e) =>
         this.adapter.remove(e.path)
-          .then(() => console.debug(`[disk-cache] evicted ${e.name} (mtime=${e.mtime}, size=${e.size})`))
+          .then(() => { console.debug(`[disk-cache] evicted ${e.name} (mtime=${e.mtime}, size=${e.size})`); })
           .catch(() => undefined)
       )
     );

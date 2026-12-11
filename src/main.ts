@@ -18,9 +18,8 @@ import { CodexCredentialStore } from './llm-sdk/openai-codex/credential-store';
 import { obsidianFetchBridge } from './core/obsidian-fetch-bridge';
 import type { FetchLike } from './llm-sdk/openai-codex/types';
 
-// v1.23.0 P1-7: AI-SDK migration. Eagerly preload SDK modules on plugin
-// load so sync `createLLMClient` works without blocking. Failure is
-// non-fatal: falls back to legacy llm-client at createLLMClient time.
+// Eagerly preload AI-SDK modules on plugin load so sync `createLLMClient`
+// works without blocking. Failure is logged and initialization still runs.
 const aiSdkModulesLoaded: Promise<void> = preloadLLMClientModules().catch((err) => {
   console.warn('[v1.23.0 LLM migration] Failed to preload AI-SDK modules:', err);
 });
@@ -206,6 +205,9 @@ export class LLMWikiPlugin extends Plugin {
   }
 
   onunload() {
+    this.wikiEngine?.cancelIngestion();
+    this.wikiEngine?.cancelLint();
+    this.dismissProgress();
     this.codexAuthManager?.dispose();
     // #425: drop in-memory temp credentials ONLY — the persisted SSO
     // token survives so the user stays signed in across restarts.
@@ -265,13 +267,14 @@ export class LLMWikiPlugin extends Plugin {
       }
       // Delete the transient field regardless; it must never persist to data.json.
       delete (settings as unknown as { _legacyApiKeyForSecretStorage?: string })._legacyApiKeyForSecretStorage;
-      // On write failure the marker is still set (phase 1 ran), so the
-      // migration does NOT re-run on the next load (idempotent). The
-      // plaintext lives on in settings.apiKey and data.json — no data loss.
+      // On write failure `migrationWriteFailed` suppresses saveData() below, so
+      // the phase-1 marker does not reach disk; plaintext stays in settings.apiKey
+      // and data.json and the next load retries.
     }
 
     this.settings = settings;
 
+    let mineruMigrated = false;
     const legacyMineru = this.settings as LLMWikiSettings & {
       mineruApiToken?: string;
       mineruTaskTimeoutMinutes?: number;
@@ -284,9 +287,7 @@ export class LLMWikiPlugin extends Plugin {
         }
         delete legacyMineru.mineruApiToken;
         delete legacyMineru.mineruTaskTimeoutMinutes;
-        // No saveData() here: the line below (`applied.length > 0 && !migrationWriteFailed`)
-        // handles persistence for the whole loadSettings pass. Adding a second write would
-        // serialize data.json twice on every upgrade that triggers the MinerU migration.
+        mineruMigrated = true;
       } catch (error) {
         console.error('[main.loadSettings] Failed to migrate MinerU token to SecretStorage:', error);
       }
@@ -302,7 +303,7 @@ export class LLMWikiPlugin extends Plugin {
       console.debug('loadSettings: watchedFolders was not an array, reset to []');
     }
 
-    if (applied.length > 0 && !migrationWriteFailed) {
+    if ((applied.length > 0 || mineruMigrated) && !migrationWriteFailed) {
       console.debug(`loadSettings: applied migrations: ${applied.join(', ')}`);
       await this.saveData(persistedSettings(this.settings));
     }

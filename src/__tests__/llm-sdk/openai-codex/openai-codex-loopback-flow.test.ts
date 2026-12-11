@@ -137,6 +137,25 @@ describe('Codex loopback flow', () => {
     server.close();
   });
 
+  it('responds with 400 and keeps listening when given a malformed request URL', async () => {
+    let listener: Parameters<LoopbackHttpModule['createServer']>[0] = () => undefined;
+    const responseStatuses: number[] = [];
+    const http = fakeHttpModule(vi.fn((handler) => {
+      listener = handler;
+      return { once: () => undefined, removeListener: () => undefined, listen: (_port, _host, onListening) => { onListening(); }, close: () => undefined };
+    }));
+    const server = createLoopbackServer('state-1', async () => http);
+    await server.start();
+    const callback = server.waitForCallback();
+    const respond = { writeHead: (status: number) => { responseStatuses.push(status); }, end: () => undefined };
+
+    expect(() => listener({ url: '//[::1' }, respond)).not.toThrow();
+    listener({ url: callbackUrl }, respond);
+    await expect(callback).resolves.toBe(callbackUrl);
+    expect(responseStatuses).toEqual([400, 200]);
+    server.close();
+  });
+
   it.each([
     ['/wrong?code=abc&state=state-1', 'Invalid OAuth callback path'],
     ['/auth/callback?state=state-1', 'Missing authorization code'],

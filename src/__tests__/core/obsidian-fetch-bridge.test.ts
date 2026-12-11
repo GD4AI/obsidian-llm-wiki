@@ -308,6 +308,20 @@ describe('obsidianFetchBridge', () => {
       expect(call.body).toBe('hello bytes');
     });
 
+    it('passes non-UTF-8 Uint8Array body as raw ArrayBuffer without corruption', async () => {
+      mockRequestUrl.mockResolvedValue(makeRequestUrlResult({ status: 200, text: '' }));
+
+      const binary = new Uint8Array([0xff, 0xfe, 0x00, 0x80]);
+      await obsidianFetchBridge('https://api.example.com/v1/upload', {
+        method: 'POST',
+        body: binary,
+      });
+
+      const call = mockRequestUrl.mock.calls[0][0] as unknown as Record<string, unknown>;
+      expect(call.body).toBeInstanceOf(ArrayBuffer);
+      expect(Array.from(new Uint8Array(call.body as ArrayBuffer))).toEqual([0xff, 0xfe, 0x00, 0x80]);
+    });
+
     it('omits body when undefined (GET request safety)', async () => {
       mockRequestUrl.mockResolvedValue(makeRequestUrlResult({ status: 200, text: '' }));
 
@@ -731,23 +745,71 @@ describe('CORS memory survives a reload', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it('writes the blocked origin so the next session skips the gamble', async () => {
+  it('writes the blocked origin with a timestamp so the next session skips the gamble', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-11T00:00:00Z'));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(window, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await streamWithFallback(URL, { method: 'POST' });
     expect(store[KEY]).toBeTruthy();
-    expect(JSON.parse(store[KEY])).toContain('https://opencode.ai');
+    const saved = JSON.parse(store[KEY]) as Record<string, number>;
+    expect(saved['https://opencode.ai']).toBe(Date.now());
   });
 
-  it('restores the memory on load so a fresh session does not repeat the CORS error', async () => {
+  it('restores legacy array entries on load so a fresh session does not repeat the CORS error', async () => {
     store[KEY] = JSON.stringify(['https://opencode.ai']);
     vi.resetModules();
     const mod = await import('../../core/obsidian-fetch-bridge');
     const fetchSpy = vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     await mod.streamWithFallback(URL, { method: 'POST' });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('expires persisted CORS memory after 24 hours so recovered origins stream again', async () => {
+    vi.useFakeTimers();
+    const start = new Date('2026-12-11T00:00:00Z').getTime();
+    vi.setSystemTime(start);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetchSpy = vi.spyOn(window, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response('ok'));
+
+    await streamWithFallback(URL, { method: 'POST' });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(start + 24 * 60 * 60 * 1000);
+    await streamWithFallback(URL, { method: 'POST' });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(store[KEY]).toBeUndefined();
+  });
+
+  it('ignores expired timestamped entries when loading from localStorage', async () => {
+    vi.useFakeTimers();
+    const now = new Date('2026-12-12T12:00:00Z').getTime();
+    vi.setSystemTime(now);
+    store[KEY] = JSON.stringify({ 'https://opencode.ai': now - 25 * 60 * 60 * 1000 });
+    vi.resetModules();
+    const mod = await import('../../core/obsidian-fetch-bridge');
+    const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValueOnce(new Response('ok'));
+    await mod.streamWithFallback(URL, { method: 'POST' });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not persist an origin as CORS-blocked while the browser reports offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const fetchSpy = vi.spyOn(window, 'fetch')
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response('ok'));
+
+    await streamWithFallback(URL, { method: 'POST' });
+    expect(store[KEY]).toBeUndefined();
+
+    vi.stubGlobal('navigator', { onLine: true });
+    await streamWithFallback(URL, { method: 'POST' });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

@@ -131,17 +131,101 @@ export interface MineruArchiveContent {
  * Nothing is dropped silently: every refusal lands in `assetsDropped` with its
  * reason, and the caller puts the counts in the ingest report.
  */
+interface ArchiveImageMeta {
+  readonly archivePath: string;
+  readonly fileName: string;
+  readonly declaredSize: number;
+}
+
+function archiveBaseName(archivePath: string): string {
+  return archivePath.split(/[/\\]/).pop() ?? '';
+}
+
+function planArchiveImages(
+  markdown: string,
+  images: readonly ArchiveImageMeta[],
+): { eligible: Set<string>; preDropped: Map<string, ConversionAssetDrop['reason']> } {
+  const eligible = new Set<string>();
+  const preDropped = new Map<string, ConversionAssetDrop['reason']>();
+  let plannedCount = 0;
+  let plannedBytes = 0;
+  for (const image of images) {
+    if (!markdown.includes(image.fileName)) continue;
+    if (plannedCount >= CONVERSION_ASSET_MAX_COUNT) {
+      preDropped.set(image.archivePath, 'count-limit');
+      continue;
+    }
+    if (image.declaredSize > CONVERSION_ASSET_MAX_BYTES) {
+      preDropped.set(image.archivePath, 'per-image-size');
+      continue;
+    }
+    if (plannedBytes + image.declaredSize > CONVERSION_ASSET_TOTAL_MAX_BYTES) {
+      preDropped.set(image.archivePath, 'document-size');
+      continue;
+    }
+    plannedCount++;
+    plannedBytes += image.declaredSize;
+    eligible.add(image.archivePath);
+  }
+  return { eligible, preDropped };
+}
+
+function collectArchiveAssets(
+  markdown: string,
+  markdownPath: string,
+  images: readonly ArchiveImageMeta[],
+  preDropped: ReadonlyMap<string, ConversionAssetDrop['reason']>,
+  inflatedImages: Record<string, Uint8Array>,
+): { assets: ConversionAsset[]; assetsDropped: ConversionAssetDrop[] } {
+  const assets: ConversionAsset[] = [];
+  const assetsDropped: ConversionAssetDrop[] = [];
+  const lastSep = Math.max(markdownPath.lastIndexOf('/'), markdownPath.lastIndexOf('\\'));
+  const documentDir = lastSep >= 0 ? markdownPath.slice(0, lastSep + 1) : '';
+  let totalBytes = 0;
+  for (const { archivePath, fileName } of images) {
+    if (!markdown.includes(fileName)) continue;
+    const presetReason = preDropped.get(archivePath);
+    if (presetReason !== undefined) {
+      assetsDropped.push({ archivePath, reason: presetReason });
+      continue;
+    }
+    const bytes = inflatedImages[archivePath];
+    if (assets.length >= CONVERSION_ASSET_MAX_COUNT) {
+      assetsDropped.push({ archivePath, reason: 'count-limit' });
+      continue;
+    }
+    if (bytes === undefined || bytes.byteLength > CONVERSION_ASSET_MAX_BYTES) {
+      assetsDropped.push({ archivePath, reason: 'per-image-size' });
+      continue;
+    }
+    if (totalBytes + bytes.byteLength > CONVERSION_ASSET_TOTAL_MAX_BYTES) {
+      assetsDropped.push({ archivePath, reason: 'document-size' });
+      continue;
+    }
+    totalBytes += bytes.byteLength;
+    assets.push({
+      archivePath,
+      markdownTarget: archivePath.startsWith(documentDir) ? archivePath.slice(documentDir.length) : archivePath,
+      bytes,
+    });
+  }
+  return { assets, assetsDropped };
+}
+
 export function extractMineruArchive(zipBytes: Uint8Array): MineruArchiveContent {
   let fileCount = 0;
   let markdownCount = 0;
+  const images: ArchiveImageMeta[] = [];
   try {
-    const files = unzipSync(zipBytes, {
+    // Pass 1 inflates only `full.md` so unreferenced, oversized, or over-budget
+    // images are filtered from header sizes before decompressing any image payload.
+    const markdownFiles = unzipSync(zipBytes, {
       filter: file => {
         if (++fileCount > MINERU_MAX_ARCHIVE_FILES) {
           throw new MineruPdfError('MinerU result archive contains too many files.');
         }
-        const name = file.name.split('/').pop() ?? '';
-        if (name === 'full.md') {
+        const fileName = archiveBaseName(file.name);
+        if (fileName === 'full.md') {
           markdownCount++;
           if (markdownCount > 1) {
             throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
@@ -151,67 +235,35 @@ export function extractMineruArchive(zipBytes: Uint8Array): MineruArchiveContent
           }
           return true;
         }
-        // Keep an image only when the markdown could be pointing at it, which is
-        // what `markdownTarget` encodes. The filter runs before inflation, so the
-        // size ceiling is decided after the fact rather than here.
-        const extension = name.includes('.') ? name.split('.').pop()?.toLowerCase() : undefined;
-        return extension !== undefined && extension in MINERU_IMAGE_TYPES;
+        const extension = fileName.includes('.') ? fileName.split('.').pop()?.toLowerCase() : undefined;
+        if (extension !== undefined && extension in MINERU_IMAGE_TYPES) {
+          images.push({ archivePath: file.name, fileName, declaredSize: file.originalSize });
+        }
+        return false;
       },
     });
     if (markdownCount !== 1) {
       throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
     }
-    const entries = Object.entries(files);
-    const markdownEntry = entries.find(([path]) => (path.split('/').pop() ?? '') === 'full.md');
+    const markdownEntry = Object.entries(markdownFiles).find(([path]) => archiveBaseName(path) === 'full.md');
     if (markdownEntry === undefined) {
       throw new MineruPdfError('MinerU result must contain exactly one full.md document.');
     }
-    const markdown = new TextDecoder('utf-8', { fatal: true }).decode(markdownEntry[1]);
-
-    const assets: ConversionAsset[] = [];
-    const assetsDropped: ConversionAssetDrop[] = [];
-    let totalBytes = 0;
-    // The markdown's references are relative to `full.md`, not to the archive root.
-    // MinerU writes `result/full.md` alongside `result/images/<hash>.jpg`, and the
-    // document says `images/<hash>.jpg`. Taking the archive path wholesale made the
-    // rewrite match nothing in production while passing in tests that put `full.md`
-    // at the root — so the prefix has to be derived, not assumed.
-    const documentDir = markdownEntry[0].includes('/')
-      ? markdownEntry[0].slice(0, markdownEntry[0].lastIndexOf('/') + 1)
-      : '';
-    for (const [archivePath, bytes] of entries) {
-      if (archivePath === markdownEntry[0]) continue;
-      const fileName = archivePath.split('/').pop() ?? archivePath;
-      // MinerU writes `images/<hash>.jpg` and the markdown references exactly
-      // that relative path, so the markdown target is the archive path with its
-      // leading directory kept — the reference is relative to `full.md`.
-      if (assets.length >= CONVERSION_ASSET_MAX_COUNT) {
-        assetsDropped.push({ archivePath, reason: 'count-limit' });
-        continue;
-      }
-      if (bytes.byteLength > CONVERSION_ASSET_MAX_BYTES) {
-        assetsDropped.push({ archivePath, reason: 'per-image-size' });
-        continue;
-      }
-      if (!markdown.includes(fileName)) {
-        // The archive carried an image the document does not reference. Writing it
-        // would add a file no page points at, so it is left behind rather than
-        // counted as a dropped asset the user was expecting.
-        continue;
-      }
-      if (totalBytes + bytes.byteLength > CONVERSION_ASSET_TOTAL_MAX_BYTES) {
-        assetsDropped.push({ archivePath, reason: 'document-size' });
-        continue;
-      }
-      totalBytes += bytes.byteLength;
-      // The string the markdown actually contains: the archive path with the
-      // document's own directory removed.
-      assets.push({
-        archivePath,
-        markdownTarget: archivePath.startsWith(documentDir) ? archivePath.slice(documentDir.length) : archivePath,
-        bytes,
-      });
+    if (markdownEntry[1].byteLength > PDF_CACHE_MAX_SINGLE_ENTRY_BYTES) {
+      throw new MineruPdfError('MinerU full.md exceeds the size limit.');
     }
+    const markdown = new TextDecoder('utf-8', { fatal: true }).decode(markdownEntry[1]);
+    const { eligible, preDropped } = planArchiveImages(markdown, images);
+    const inflatedImages = eligible.size > 0
+      ? unzipSync(zipBytes, { filter: file => eligible.has(file.name) })
+      : {};
+    const { assets, assetsDropped } = collectArchiveAssets(
+      markdown,
+      markdownEntry[0],
+      images,
+      preDropped,
+      inflatedImages,
+    );
     return { markdown, assets, assetsDropped };
   } catch (error) {
     if (error instanceof MineruPdfError) throw error;
@@ -263,10 +315,20 @@ function validateRemoteUrl(value: string): string {
   } catch {
     throw new MineruPdfError('MinerU returned an invalid URL.');
   }
-  const host = url.hostname.toLowerCase();
-  const localHost = host === 'localhost' || host.endsWith('.localhost') || host === '[::1]' ||
-    /^(?:127\.|10\.|169\.254\.|192\.168\.)/.test(host) ||
-    /^172\.(?:1[6-9]|2\d|3[01])\./.test(host);
+  const rawHost = url.hostname.toLowerCase();
+  const unbracketed = rawHost.startsWith('[') && rawHost.endsWith(']') ? rawHost.slice(1, -1) : rawHost;
+  const bareHost = unbracketed.replace(/\.$/, '');
+  const isReservedIpv4 =
+    /^(?:0\.|10\.|127\.|169\.254\.|192\.168\.)/.test(bareHost) ||
+    /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(bareHost) ||
+    /^172\.(?:1[6-9]|2\d|3[01])\./.test(bareHost);
+  const isReservedIpv6 =
+    bareHost === '::' ||
+    bareHost === '::1' ||
+    bareHost.startsWith('::ffff:') ||
+    /^fe[89ab][0-9a-f]:/.test(bareHost) ||
+    /^f[cd][0-9a-f]{2}:/.test(bareHost);
+  const localHost = bareHost === 'localhost' || bareHost.endsWith('.localhost') || isReservedIpv4 || isReservedIpv6;
   if (url.protocol !== 'https:' || url.username || url.password || localHost) {
     throw new MineruPdfError('MinerU upload and download URLs must be safe HTTPS URLs.');
   }
@@ -463,7 +525,12 @@ async function mineruRequest(
   if (response.status < 200 || response.status >= 300) {
     throw httpStatusError('request', response.status);
   }
-  const envelope = response.json as MineruEnvelope;
+  let envelope: MineruEnvelope;
+  try {
+    envelope = response.json as MineruEnvelope;
+  } catch {
+    throw new MineruPdfError('MinerU returned an invalid JSON response.');
+  }
   if (!envelope || (envelope.code !== 0 && envelope.code !== '0')) {
     throw new MineruPdfError(envelope?.msg ?? 'MinerU API request failed.');
   }

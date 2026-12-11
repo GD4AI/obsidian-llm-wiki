@@ -13,11 +13,9 @@ if you want to view the source, please visit the github repository of this plugi
 const prod = (process.argv[2] === 'production');
 const oneShot = prod || (process.argv[2] === 'dev');
 
-const prodBanner = prod ? 'console.debug = function() {};\n' : '';
-
 const context = await esbuild.context({
   banner: {
-    js: banner + prodBanner,
+    js: banner,
   },
   entryPoints: ['src/main.ts'],
   bundle: true,
@@ -54,7 +52,9 @@ const context = await esbuild.context({
   // #1007: the unminified bundle sits 5 KB under the Sync Standard cap, so the
   // next feature PR crosses it. `keepNames` keeps function names in stack traces;
   // dev builds stay unminified so an e2e run still reads top to bottom.
-  ...(prod ? { minify: true, keepNames: true } : {}),
+  // Strip console.debug calls inside this bundle at build time instead of
+  // overwriting window.console.debug across Obsidian's shared renderer.
+  ...(prod ? { minify: true, keepNames: true, pure: ['console.debug'] } : {}),
   // Without this, esbuild defaults `platform` to 'browser', under which an
   // *external* dynamic import is assumed to be available natively and is left
   // in place. `node:module` is external (see above), so `await import(...)`
