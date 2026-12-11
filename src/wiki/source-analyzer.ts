@@ -18,6 +18,7 @@ import {
 import { PROMPTS } from '../prompts';
 import type { ExtractionGranularity } from '../constants';
 import { parseJsonResponse, parseJsonResult } from '../core/json';
+import { wrapEvidenceForPrompt } from '../core/embedded-image-evidence';
 import { startCeilingFor, rememberCeiling } from '../core/output-ceiling-cache';
 import { isCrossLanguage, normalizeSourceLanguage, getWikiLanguageName } from '../core/source-language';
 import { renderTemplate } from '../core/template-renderer';
@@ -694,7 +695,7 @@ export class SourceAnalyzer {
       ? await this.analyzeEmbeddedImages(content, file.path, client)
       : undefined;
     const extractionContent = imageAnalysis?.evidence
-      ? `${content}\n\n## Embedded Image Visual Evidence\n${imageAnalysis.evidence}`
+      ? wrapEvidenceForPrompt(content, `## Embedded Image Visual Evidence\n${imageAnalysis.evidence}`)
       : content;
 
     this.preparePromptShell(state, extractionContent);
