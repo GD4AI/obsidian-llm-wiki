@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { injectEmbeddedImageEvidenceSection } from '../../core/embedded-image-evidence';
+import {
+  injectEmbeddedImageEvidenceSection,
+  PROMPT_EVIDENCE_CLOSE,
+  PROMPT_EVIDENCE_OPEN,
+  wrapEvidenceForPrompt,
+} from '../../core/embedded-image-evidence';
 import type { EmbeddedImageAnalysisReport } from '../../types';
 
 function report(saved: boolean): EmbeddedImageAnalysisReport {
@@ -16,6 +21,26 @@ function report(saved: boolean): EmbeddedImageAnalysisReport {
 }
 
 describe('embedded image evidence injector', () => {
+  // #1114 — the page copy is fenced by HTML comments the readers strip. The
+  // prompt copy is read by a model in the same turn as the note's own text, so
+  // it needs a boundary of its own: without one the vision prose reads as a
+  // continuation of the note that produced it.
+  it('fences the prompt copy and leaves the note outside the boundary', () => {
+    const out = wrapEvidenceForPrompt('# Note\n\nBody text.', '### Image 1\nA chart.');
+    const open = out.indexOf(PROMPT_EVIDENCE_OPEN);
+    expect(open).toBeGreaterThan(0);
+    expect(out.slice(0, open)).toContain('Body text.');
+    expect(out.slice(0, open)).not.toContain('A chart.');
+    expect(out.indexOf('A chart.')).toBeGreaterThan(open);
+    expect(out.trimEnd().endsWith(PROMPT_EVIDENCE_CLOSE)).toBe(true);
+    // The block says what it is, in words the extraction model can act on.
+    expect(out).toContain('not source text');
+  });
+
+  it('returns the note untouched when there is no evidence', () => {
+    expect(wrapEvidenceForPrompt('# Note', '   ')).toBe('# Note');
+  });
+
   it('writes an auditable section at the page\'s own level', () => {
     const output = injectEmbeddedImageEvidenceSection('# Source', report(true), 'Embedded Image Visual Evidence');
     // No HTML container: Obsidian does not render Markdown inside `<details>`, so the section
