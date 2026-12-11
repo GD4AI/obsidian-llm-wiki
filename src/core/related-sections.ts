@@ -85,14 +85,29 @@ export interface RelatedRenderOpts {
    */
   projectedBudget?: number;
   /**
+   * The vault's page paths, relative and without the extension —
+   * `entities/Metformin`.
+   *
+   * **Absent means no prune.** The prune needs to know what the vault holds,
+   * and this is what tells it. Without it a kept entry cannot be told apart
+   * from one that points at nothing.
+   */
+  paths?: ReadonlySet<string>;
+  /**
    * Called with the names the ceiling refused, per section.
    *
    * A refusal writes nothing, so it leaves no trace on the page. Without this the only
    * way to learn why a name never appeared is to read the code — and the caller is the
    * only place that knows whether a line is worth writing (a debug build, not a user
    * notice). `renderRelatedSections` stays pure; it reports, it does not log.
+   *
+   * `reason` says **why** the name was refused: `ceiling` for a name that did not
+   * fit under the budget, `unresolvable` for a kept entry that points at nothing
+   * (#729 Phase 2's gate-zero prune). The two are different facts — one is a
+   * budget decision and the other is a removal — and a caller that words its
+   * trace for the first would misreport the second.
    */
-  onRefused?: (section: Folder, names: string[]) => void;
+  onRefused?: (section: Folder, names: string[], reason?: 'ceiling' | 'unresolvable') => void;
   /** Which Related section the page's schema puts first — decides where a missing one is inserted. */
   firstSection?: Folder;
   /**
@@ -199,9 +214,44 @@ export function renderRelatedSections(
     lists[into].push(`- [[${rel}|${name}]]`);
   };
   // Kept first, unconditionally: the ceiling bounds additions, never removals.
+  //
+  // #729 Phase 2, step 1 — the gate-zero prune. An entry that points at nothing is
+  // noise whatever its rank, so it goes before the comparator ever sees it. "Points at
+  // nothing" needs **both** halves to fail:
+  //
+  //   - the name answers to no page in the vault, and
+  //   - the path is not a page either.
+  //
+  // Either half alone is not enough. A page whose title changed still answers to its
+  // path, and a name the vault holds answers to a page even when the path beside it
+  // is stale — the writer re-resolves the path on the next write.
+  //
+  // A **planned** entry is not noise: the writer emits `${folder}/${slugify(name)}`
+  // for a name the vault does not hold, because that page is coming. Dropping it
+  // would break a relation the current ingest is about to create, so a target that
+  // is exactly that planned shape is kept.
+  //
+  // Both slug cases are accepted, not only the configured one. A user who changes
+  // `slugCase` from `preserve` to `lower` would otherwise lose every planned entry
+  // on the next write, because the shape the file carries is the one the old
+  // setting produced.
   const keptLines = opts.keepFrom ? opts.keepFrom.split('\n') : [];
+  const plannedFor = (name: string): string[] => (['entities', 'concepts'] as const)
+    .flatMap(folder => [slugify(name, false), slugify(name, true)].map(slug => `${folder}/${slug}`));
   for (const folder of ['entities', 'concepts'] as const) {
-    for (const e of keptEntries(keptLines, labelsOf[folder], universe, opts.resolve)) add(e.rel, e.name, folderOf(e.rel, folder));
+    const pruned: string[] = [];
+    for (const e of keptEntries(keptLines, labelsOf[folder], universe, opts.resolve)) {
+      const unresolved = opts.paths !== undefined
+        && opts.resolve(e.name) === undefined
+        && !opts.paths.has(e.rel)
+        && !plannedFor(e.name).includes(e.rel);
+      if (unresolved) {
+        pruned.push(e.name);
+        continue;
+      }
+      add(e.rel, e.name, folderOf(e.rel, folder));
+    }
+    if (pruned.length) opts.onRefused?.(folder, pruned, 'unresolvable');
   }
   // Counted after the kept entries, because they are what the page already carries.
   // #664, second half: the projection keeps `reserve` slots, and the note-grounded
