@@ -129,9 +129,17 @@ Markitdown 抽取的是**已有的文本层**。扫描版或纯图片 PDF 没有
 
 这句话就点了设置名。oMLX 有一个 **PDF 处理引擎**选择项（`markitdown_pdf_processing_engine`），默认是 Markitdown。把它指向一个具备 OCR 能力的模型，oMLX 就改成把页面渲染成图片交给那个模型。引擎必须是配置里声明了 OCR 的视觉模型（`markitdown_pdf_fallback.py` 会拒绝其他类型），所以纯文本 LLM 选不上。
 
-**oMLX 自动识别的 OCR 模型：** DeepSeek-OCR、DOTS-OCR、GLM-OCR。GLM-OCR 是三者里最轻的，0.9B。
+**引擎的判定是子串，不是白名单。** 只要视觉模型的 `config.json` 里 `model_type` 含 `ocr`，oMLX 就接受（`markitdown_pdf_fallback.py`），所以实际可用范围比任何一句话都宽：
 
-**百度 Unlimited-OCR 要特别说明：Hub 上有两个 repo，名字会骗人。** `baidu/Unlimited-OCR-2` 在 Hub 上比 `baidu/Unlimited-OCR` **更旧**（最后修改 2026-11-16 对 2026-12-01），尽管它读起来像新版本。一位用户在 #1113 报告：加载基名 `Unlimited-OCR` 在 oMLX 里**每个 PDF 都报错**，而 `Unlimited-OCR-2` 能加载能跑。想试就从 [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2) 开始 —— 并且把这两个当成一个模型的两份权重，而不是一条版本阶梯。
+| 层级 | 含义 | 模型 |
+|---|---|---|
+| 能当选引擎 | 过那两行判定 | 任何 `model_type` 含 `ocr` 的视觉模型 |
+| **oMLX 做过调优** —— 每个模型带自己的 Markdown 提示词与生成参数 | 效果最好、最少折腾 | DeepSeek-OCR、DeepSeek-OCR-2、Unlimited-OCR-2、DOTS-OCR、GLM-OCR |
+| **运行时（mlx-vlm）有专门实现**，权重能加载能跑 | 选择更宽 | 上述五个，加上 Falcon-OCR、Indic-OCR、MiniCPM-OCR 及其 JEV 变体、PaddleOCR-VL |
+
+**Unlimited-OCR 特别说明：** 用 [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2)，不要用基名。`-2` 才是当前版本 —— 它是 DASH 稀疏注意力解码器（`sparse_attention_config.training_stage: "dash"`，page-2D RoPE），oMLX 会识别它并换用适合多页输入的 `Multi page parsing.` 提示词。基名 `baidu/Unlimited-OCR` 是更早的单页权重，它的 `model_type`（`unlimited_ocr`，下划线）也对不上 oMLX 打理的键（`unlimited-ocr`，连接符）。
+
+**GLM-OCR 是调优项里最轻的**，0.9B。`model_type` 不含 `ocr` 的模型 —— 例如 `xiaomi-research/Xiaomi-OCR-0`（`qwen3_5`）—— 选不上引擎，但仍可作为普通聊天模型使用。
 
 ### 配置
 

@@ -129,9 +129,17 @@ Markitdown extracts an **existing text layer**. A scanned or image-only PDF has 
 
 That message names the setting. oMLX has a **PDF processing engine** selector (`markitdown_pdf_processing_engine`), defaulting to Markitdown. Point it at an OCR-capable model and oMLX renders pages as images for that model instead of extracting text. The engine must be a vision model whose config declares OCR (`markitdown_pdf_fallback.py` rejects anything else), so a plain text LLM cannot be selected there.
 
-**oMLX auto-detects these OCR models:** DeepSeek-OCR, DOTS-OCR and GLM-OCR. GLM-OCR is the lightest of the three at 0.9B.
+**The engine test is a substring, not a whitelist.** oMLX accepts any vision model whose `config.json` `model_type` contains `ocr` (`markitdown_pdf_fallback.py`), so the practical list is much longer than any sentence here can be:
 
-**On Baidu Unlimited-OCR, there are two Hub repos and the names mislead.** `baidu/Unlimited-OCR-2` is *older* than `baidu/Unlimited-OCR` on the Hub (last modified 2026-11-16 against 2026-12-01) despite reading like the newer version. A user report on #1113 states that loading the base `Unlimited-OCR` in oMLX **errors on every PDF**, and that `Unlimited-OCR-2` loads and runs. If you want to try it, start with [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2) — and treat the pair as one model with two checkpoints rather than as a version ladder.
+| Tier | What it means | Models |
+|---|---|---|
+| Accepted as the engine | passes the two-line gate | any VLM with `ocr` in its `model_type` |
+| **Tuned by oMLX** — Markdown prompt and generation defaults per model | best results, least fiddling | DeepSeek-OCR, DeepSeek-OCR-2, Unlimited-OCR-2, DOTS-OCR, GLM-OCR |
+| **Implemented by the runtime** (mlx-vlm), so the weights load and run | broader choice | the five above, plus Falcon-OCR, Indic-OCR, MiniCPM-OCR and its JEV variant, and PaddleOCR-VL |
+
+**Unlimited-OCR, specifically:** use [baidu/Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2), not the base name. `-2` is the current one — it is the DASH sparse-attention decoder (`sparse_attention_config.training_stage: "dash"`, page-2D RoPE), and oMLX detects it to swap in the `Multi page parsing.` prompt that suits multi-page input. The base `baidu/Unlimited-OCR` is the earlier single-page checkpoint, and its `model_type` (`unlimited_ocr`, underscore) does not match the type oMLX keys its handling on (`unlimited-ocr`, dash).
+
+**GLM-OCR is the lightest** tuned option at 0.9B. A model whose `model_type` lacks `ocr` — `xiaomi-research/Xiaomi-OCR-0` is one, at `qwen3_5` — is refused as the engine but still works as an ordinary chat model.
 
 ### Setup
 
