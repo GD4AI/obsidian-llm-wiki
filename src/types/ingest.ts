@@ -343,3 +343,19 @@ export interface IngestOptions {
    */
   conversionAssets?: ConversionAssetsReport;
 }
+
+/**
+ * #785 — per-run state for a full re-index, threaded through the page factory.
+ *
+ * A rebuild has to be a property of the **run**, not of a page: the same source
+ * ingested outside a re-index must merge as it always did. The engine creates one
+ * object per source, and `mergePage` / the create router read and count it.
+ */
+export interface ReindexRunState {
+  /** Rebuild the body of a page one source owns, instead of merging into it. */
+  replace: boolean;
+  replaced: number;
+  merged: number;
+  /** `reviewed: true` pages are hand-verified and are not rebuilt without an opt-in. */
+  skippedReviewed: number;
+}
