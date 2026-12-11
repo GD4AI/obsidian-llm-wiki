@@ -89,6 +89,98 @@ export interface MergeContext {
  * Returns the path that was written, or null on a hard failure (NO_NEW_CONTENT
  * is treated as success and returns the path unchanged).
  */
+/**
+ * Step 3 of a rewrite merge: canonicalize, prune to the known section labels,
+ * re-assert the related-link types, then restore what the rewrite dropped.
+ *
+ * `restore` is false only for a re-index rebuild (#785): the old body is what
+ * the run exists to replace, so restoring its sections would put the weaker
+ * model's sentences back. Truncation and `NO_NEW_CONTENT` stop the write before
+ * this point, so a failed rebuild never blanks a page.
+ *
+ * Extracted from `mergePage` to keep that function inside the project's
+ * max-lines-per-function budget; the sequence is one idea either way.
+ */
+async function assembleMergedBody(args: {
+  ctx: MergeContext;
+  cleanedBody: string;
+  existingBody: string;
+  info: EntityInfo | ConceptInfo;
+  labels: ReturnType<typeof getSectionLabels>;
+  pageType: 'entity' | 'concept';
+  sourceFile: TFile | { path: string; basename: string };
+  projected?: RelatedProjection;
+  restore: boolean;
+}): Promise<string> {
+  const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore } = args;
+  const canonicalizedBody = canonicalizeSectionHeaders(cleanedBody, Object.values(labels));
+  const prunedBody = stripUnknownSections(canonicalizedBody, Object.values(labels));
+  // Related links resolved against every page, sections written from the
+  // lists with the page's earlier entries in front — see page-factory/related-links.ts.
+  const correctedBody = await applyRelatedLinks(ctx, prunedBody, info, labels, relatedWriteOpts(pageType, { keepFrom: existingBody }, projected));
+  if (!restore) return correctedBody;
+  // Completeness is the schema's call, not the model's: sections the rewrite
+  // dropped or collapsed come back (#618), footnoted paragraphs another source
+  // owns come back, the H1 comes back (#419). The Mentions section is
+  // re-attached by assembleFinalContent at the call site.
+  return guardBodyRewrite(
+    existingBody,
+    correctedBody,
+    sourceFile.basename,
+    Object.values(labels),
+    labels.mentions_in_source,
+  );
+}
+
+/**
+ * Render the body prompt for one merge, or the generation prompt for a rebuild.
+ *
+ * A rebuild must not use the merge prompt: its instruction is to integrate into
+ * the existing body, which is the behaviour a re-index exists to escape. The
+ * template arguments cover both prompts, and `renderTemplate` ignores the half
+ * the chosen prompt does not use.
+ */
+function buildBodyPrompt(args: {
+  ctx: MergeContext;
+  info: EntityInfo | ConceptInfo;
+  pageType: 'entity' | 'concept';
+  sourceFile: TFile | { path: string; basename: string };
+  sourceSlug?: string;
+  existingBody: string;
+  noteExcerpt: string;
+  pageBasename: string;
+  replacing: boolean;
+}): string {
+  const { ctx, info, pageType, sourceFile, sourceSlug, existingBody, noteExcerpt, pageBasename, replacing } = args;
+  const template = replacing
+    ? (pageType === 'entity' ? PROMPTS.generateEntityPage : PROMPTS.generateConceptPage)
+    : (pageType === 'entity' ? PROMPTS.mergeEntityPage : PROMPTS.mergeConceptPage);
+  const prompt = renderTemplate(template, {
+    existing_body: existingBody,
+    new_source: sourceFile.basename,
+    entity_summary: info.summary,
+    concept_summary: info.summary,
+    related_entities: info.related_entities?.join(', ') || '',
+    related_concepts: info.related_concepts?.join(', ') || '',
+    key_details: firstQuotesForPrompt(info),
+    source_excerpt: renderNoteExcerptBlock(noteExcerpt, pageBasename),
+    // Generation-prompt arguments (rebuild path). `mergeFrontmatter` rewrites
+    // `created` and `sources` afterwards, so `date` only keeps the reply's
+    // frontmatter block well-formed.
+    entity_name: info.name,
+    concept_name: info.name,
+    entity_type: info.type,
+    concept_type: info.type,
+    extraction_aliases: info.aliases?.length ? `[${info.aliases.join(', ')}]` : 'None',
+    related_content: 'No existing content',
+    merge_strategy: 'Rebuild this page from the current extraction.',
+    date: localDateStamp(),
+    source_file: sourceSlug ? `sources/${sourceSlug}` : sourceFile.path,
+  });
+  // #328 Phase 1 follow-up: user-layer tag-vocab removed — system layer injects once.
+  return applySectionLabels(prompt, ctx.settings);
+}
+
 export async function mergePage(
   ctx: MergeContext,
   info: EntityInfo | ConceptInfo,
@@ -319,40 +411,11 @@ export async function mergePage(
       return path;
     }
 
-    // 2. LLM intelligent body merge.
-    // A rebuild uses the *generation* prompt, not the merge prompt: the merge
-    // prompt's instruction is to integrate into the existing body, which is the
-    // behaviour a re-index exists to escape. The template arguments cover both
-    // prompts; the unused half is ignored by `renderTemplate`.
-    const promptTemplate = replacing
-      ? (pageType === 'entity' ? PROMPTS.generateEntityPage : PROMPTS.generateConceptPage)
-      : (pageType === 'entity' ? PROMPTS.mergeEntityPage : PROMPTS.mergeConceptPage);
-
-    const prompt = renderTemplate(promptTemplate, {
-      existing_body: existingBody,
-      new_source: sourceFile.basename,
-      entity_summary: info.summary,
-      concept_summary: info.summary,
-      related_entities: info.related_entities?.join(', ') || '',
-      related_concepts: info.related_concepts?.join(', ') || '',
-      key_details: firstQuotesForPrompt(info),
-      source_excerpt: renderNoteExcerptBlock(noteExcerpt, pageBasename),
-      // Generation-prompt arguments (#785 replace path). `mergeFrontmatter`
-      // rewrites `created` and `sources` after this, so `date` here only keeps
-      // the reply's frontmatter block well-formed.
-      entity_name: info.name,
-      concept_name: info.name,
-      entity_type: info.type,
-      concept_type: info.type,
-      extraction_aliases: info.aliases?.length ? `[${info.aliases.join(', ')}]` : 'None',
-      related_content: 'No existing content',
-      merge_strategy: 'Rebuild this page from the current extraction.',
-      date: localDateStamp(),
-      source_file: sourceSlug ? `sources/${sourceSlug}` : sourceFile.path,
+    // 2. LLM intelligent body merge — or a rebuild, which uses the generation
+    // prompt instead (see `buildBodyPrompt`).
+    const finalPrompt = buildBodyPrompt({
+      ctx, info, pageType, sourceFile, sourceSlug, existingBody, noteExcerpt, pageBasename, replacing,
     });
-
-    // #328 Phase 1 follow-up: user-layer tag-vocab removed — system layer injects once.
-    const finalPrompt = applySectionLabels(prompt, ctx.settings);
 
     const finish = captureFinish();
     const mergedBody = await generatePageText(client, ctx.settings, {
@@ -378,29 +441,9 @@ export async function mergePage(
     }
 
     // 3. Assemble final content (re-assert related-link types deterministically).
-    const canonicalizedBody = canonicalizeSectionHeaders(cleanedBody, Object.values(labels));
-    const prunedBody = stripUnknownSections(canonicalizedBody, Object.values(labels));
-    // Related links resolved against every page, sections written from the
-    // lists with the page's earlier entries in front — see page-factory/related-links.ts.
-    const correctedBody = await applyRelatedLinks(ctx, prunedBody, info, labels, relatedWriteOpts(pageType, { keepFrom: existingBody }, projected));
-    // Completeness is the schema's call, not the model's: sections the rewrite
-    // dropped or collapsed come back (#618), footnoted paragraphs another source
-    // owns come back, the H1 comes back (#419). The Mentions section is
-    // re-attached by assembleFinalContent below.
-    //
-    // A rebuild is the one path that must **not** restore: the old body is what
-    // the run exists to replace, so restoring its sections would put back the
-    // weaker model's sentences. Truncation and `NO_NEW_CONTENT` still stop the
-    // write above, so a failed rebuild never blanks a page.
-    const titledBody = replacing
-      ? correctedBody
-      : guardBodyRewrite(
-        existingBody,
-        correctedBody,
-        sourceFile.basename,
-        Object.values(labels),
-        labels.mentions_in_source,
-      );
+    const titledBody = await assembleMergedBody({
+      ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore: !replacing,
+    });
     await ctx.createOrUpdateFile(
       path,
       await assembleFinalContent(
