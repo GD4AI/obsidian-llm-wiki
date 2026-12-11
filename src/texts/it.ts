@@ -130,6 +130,14 @@ export const IT_TEXTS = {
     thinkingEffortHigh: 'Alto',
 
     // Issue #111: maiuscole/minuscole slug
+    canonicalFoldersName: 'Note a cui il wiki rimanda',
+    canonicalFoldersDesc: "Cartelle con le tue note su argomenti di cui scrive anche il wiki. Quando un'estrazione ne nomina una, il wiki collega la tua nota invece di scrivere una seconda pagina. Vengono confrontati sia il nome del file sia gli alias della nota. Lascia vuoto per scrivere una pagina per ogni argomento, come prima.",
+    canonicalFoldersPlaceholder: 'notes/persone, notes/aziende',
+    canonicalFoldersAdd: 'Aggiungi cartella',
+    canonicalFoldersEmpty: 'Nessuna cartella. Il wiki scrive una propria pagina per ogni argomento.',
+    canonicalFoldersRemove: 'Rimuovi',
+    canonicalFoldersInvalid: 'Non è una cartella di questo vault: {{path}}',
+    canonicalFoldersCollision: 'Due note rivendicano lo stesso nome: {{key}} — {{paths}}. Vince il primo percorso.',
     slugCaseName: 'Maiuscole/minuscole nome file',
     slugCaseDesc: 'Controlla se i nomi dei file wiki generati vengono convertiti in minuscolo. "Preserva" è consigliato per le lingue in cui il minuscolo cambia il significato (es. i sostantivi tedeschi).',
     slugCaseLower: 'Minuscolo (predefinito)',

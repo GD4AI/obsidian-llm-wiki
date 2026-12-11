@@ -55,6 +55,8 @@ import { buildVaultResolver } from '../core/related-link-corrector';
 import { gateCandidates, applyCoverageThreshold, applyOutcomeTable, type StubCandidate } from '../core/candidate-gate';
 import { buildStubIdentityResolver, createDissentStubs, stubPath } from './page-factory/stub-page';
 import { selectDomains } from '../core/domain-axis'; // domain axis stages 3-5 (#568)
+import { CanonicalIndex, type CanonicalNote } from '../core/canonical-index';
+import { buildRedirectStub, planCanonicalDeferrals, type DeferredCandidate } from '../core/canonical-deferral';
 import { activeVocabulary, activeVocabularyLists, domainVocabulary as domainVocabularyOf } from '../core/vocabulary';
 import { getSourceLanguage, isCrossLanguage } from '../core/source-language';
 import { cleanMarkdownResponse } from '../core/markdown';
@@ -80,7 +82,7 @@ import { ContradictionManager } from './contradictions';
 // v1.25.1 Phase C-PR1: buildLogHeader moved into LogWriter.
 import { UNIVERSAL_LINK_CONSTRAINTS } from './prompts/constraints';
 import { SourceAnalyzer } from './source-analyzer';
-import { NOTICE_ABORT, NOTICE_RATE_LIMIT, NOTICE_NORMAL, NOTICE_SHORT, INGESTED_HASHES_TTL_MS, COMPATIBLE_SOURCE_EXTENSIONS, MINERU_API_TOKEN_SECRET_ID, MINERU_CONVERSION_EXTENSIONS, MINERU_MAX_PDF_MB, MINERU_MAX_PDF_PAGES, RELATED_BUDGET, CO_CITATION_SPECIFICITY } from '../constants';
+import { NOTICE_ABORT, NOTICE_RATE_LIMIT, NOTICE_NORMAL, NOTICE_SHORT, INGESTED_HASHES_TTL_MS, COMPATIBLE_SOURCE_EXTENSIONS, MINERU_API_TOKEN_SECRET_ID, MINERU_CONVERSION_EXTENSIONS, MINERU_MAX_PDF_MB, MINERU_MAX_PDF_PAGES, RELATED_BUDGET, CO_CITATION_SPECIFICITY, WIKI_SUBFOLDERS } from '../constants';
 import { PageFactory } from './page-factory';
 import { ConversationIngestor, ConversationOrchestration, formatConversation, ConversationHistory } from './conversation-ingest';
 import { edgesForPage, type Graph } from '../core/build-graph';
@@ -1344,6 +1346,7 @@ export class WikiEngine {
         stubPlan,
       });
       await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx });
+      await this.applyCanonicalDeferral({ analysis, file, preserveCase: this.settings.slugCase === 'preserve' });
       const plan = await this.planPageSet({ analysis, file, stubPlan });
       const { totalSteps, plannedPaths, preserveCase, sourceSlug } = plan;
       let step = plan.step;
@@ -2308,6 +2311,126 @@ export class WikiEngine {
    * writes, no model call, and a path that already exists is a slug collision
    * that is skipped rather than overwritten.
    */
+  /**
+   * #326 Track B — the notes the user nominated as canonical, as an index.
+   *
+   * Empty when `canonicalEntityFolders` is unset, which is every user who never opened the
+   * setting. The index is built per run rather than cached: a folder list changes on the order of
+   * days, but the *contents* change whenever the user edits a note, and a stale index would defer
+   * to a note that no longer exists. `getMarkdownFiles` is an in-memory enumeration and the
+   * frontmatter read is a metadata-cache lookup, so the cost is proportional to the nominated
+   * folders rather than to the vault.
+   */
+  private buildCanonicalIndex(): CanonicalIndex {
+    const folders = this.settings.canonicalEntityFolders ?? [];
+    if (folders.length === 0) return CanonicalIndex.build([]);
+    const prefixes = folders
+      .map((f) => normalizePath(f).replace(/\/+$/, ''))
+      .filter((f) => f.length > 0)
+      .map((f) => `${f}/`);
+    if (prefixes.length === 0) return CanonicalIndex.build([]);
+    const notes: CanonicalNote[] = [];
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!prefixes.some((p) => f.path.startsWith(p))) continue;
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter as { aliases?: unknown } | undefined;
+      const aliases = Array.isArray(fm?.aliases)
+        ? fm.aliases.filter((a): a is string => typeof a === 'string' && a.trim().length > 0)
+        : undefined;
+      notes.push({
+        path: normalizePath(f.path),
+        name: f.basename,
+        ...(aliases === undefined ? {} : { aliases }),
+      });
+    }
+    return CanonicalIndex.build(notes);
+  }
+
+  /**
+   * #326 Track B — drop the candidates a nominated note already owns, and write their redirect
+   * stubs.
+   *
+   * Runs **after extraction and before any page is planned**, so a deferred candidate never
+   * reaches the summary or the item loop: no LLM call is spent on it, no page is planned for it,
+   * and the stub exists before the summary page is written, so the summary's links to that name
+   * land on a page that resolves.
+   *
+   * The stub is written through `createOrUpdateFile`, which means it takes the same guard a normal
+   * page does. That is deliberate: `reviewed: true` is what makes the stub durable, and the guard
+   * is what preserves it — `frontmatter.ts` passes `redirect_to:` through verbatim.
+   */
+  private async applyCanonicalDeferral(args: {
+    // #326 Track B: a candidate a nominated note already owns is dropped here — before any page is
+    // planned or written — and its redirect stub is created, so the page written below links to a
+    // page that resolves. An empty folder list returns immediately, which is the unchanged path.
+    analysis: SourceAnalysis;
+    file: TFile;
+    preserveCase: boolean;
+  }): Promise<void> {
+    const { analysis, file, preserveCase } = args;
+    const index = this.buildCanonicalIndex();
+    if (index.isEmpty) return;
+
+    const plan = planCanonicalDeferrals(analysis, index, { excludePaths: [normalizePath(file.path)] });
+    if (plan.deferred.length === 0) {
+      if (plan.collisions.size > 0) this.reportCanonicalCollisions(plan.collisions);
+      return;
+    }
+
+    analysis.entities = plan.entities;
+    analysis.concepts = plan.concepts;
+    this.reportCanonicalCollisions(plan.collisions);
+
+    // Everything after this point can fail per item, and a failed stub must not cost the page: the
+    // candidate goes back into the extraction so the run writes a normal summary, because a name
+    // with no page at all is worse than a name with two.
+    const date = localDateStamp();
+    const survivors: DeferredCandidate[] = [];
+    const failed: DeferredCandidate[] = [];
+    for (const item of plan.deferred) {
+      const folder = item.kind === 'entity' ? WIKI_SUBFOLDERS.entities : WIKI_SUBFOLDERS.concepts;
+      const path = normalizePath(`${this.settings.wikiFolder}/${folder}/${slugify(item.name, preserveCase)}.md`);
+      try {
+        await this.createOrUpdateFile(
+          path,
+          buildRedirectStub({ name: item.name, targetNotePath: item.notePath, kind: item.kind, date }),
+        );
+        survivors.push(item);
+        analysis.created_pages.push(path);
+      } catch (err) {
+        failed.push(item);
+        console.warn(`[canonical] ${file.path}: could not write the stub for ${item.name} —`, err);
+      }
+    }
+
+    if (failed.length > 0) {
+      // Put the failed ones back with the extraction's own record, then re-sort both lists into
+      // the order the extraction produced rather than appending at the end.
+      const restoredEntities = [...analysis.entities];
+      const restoredConcepts = [...analysis.concepts];
+      for (const item of failed) {
+        if (item.kind === 'entity') restoredEntities.push(item.item as (typeof analysis.entities)[number]);
+        else restoredConcepts.push(item.item as (typeof analysis.concepts)[number]);
+      }
+      analysis.entities = restoredEntities;
+      analysis.concepts = restoredConcepts;
+    }
+
+    if (survivors.length > 0) {
+      const list = survivors.map((d) => `${d.name} -> ${d.notePath}`).join('; ');
+      console.debug(`[canonical] ${file.path}: ${survivors.length} candidate(s) deferred to your own notes — ${list}`);
+    }
+  }
+
+  private reportCanonicalCollisions(collisions: ReadonlyMap<string, readonly string[]>): void {
+    if (collisions.size === 0) return;
+    for (const [key, paths] of collisions) {
+      console.warn(`[canonical] two nominated notes claim "${key}": ${paths.join(', ')} — the first path wins`);
+    }
+    this.onProgress?.(getText(this.settings.language, 'canonicalFoldersCollision')
+      .replace('{{key}}', [...collisions.keys()][0])
+      .replace('{{paths}}', [...collisions.values()][0].join(', ')));
+  }
+
   private async createDissentStubsPhase(args: {
     analysis: SourceAnalysis;
     file: TFile;
