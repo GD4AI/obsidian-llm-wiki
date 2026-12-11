@@ -31,7 +31,7 @@ import {
   stripUnknownSections,
 } from '../../core/section-header-canonicalizer';
 import { applyRelatedLinks } from './related-links';
-import { getSectionLabels } from '../system-prompts';
+import { getPageSectionSchema, getSectionLabels } from '../system-prompts';
 import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
 import { appendToReviewedPage, type MergeContext } from './merge-page';
 import { assembleFinalContent } from './mentions-integration';
@@ -100,6 +100,7 @@ export async function updateRelatedPage(
   // so the vocabulary check below needs no second lookup.
   const asEntity = analysis.entities.find(e => e.name === pageName);
   const newInfo = asEntity || analysis.concepts.find(c => c.name === pageName);
+  const pageType = asEntity ? 'entity' : 'concept';
 
   // 1. Programmatic frontmatter merge (sources + updated).
   // Issue #155: cite the canonical source PAGE link (disambiguated slug).
@@ -169,8 +170,13 @@ export async function updateRelatedPage(
   // related-link prefix corrector (#187). A garbled section label therefore
   // stayed garbled — and Tier-B retrieval matches labels exactly — while a
   // `sources/`-mis-prefixed link in a Related section was never re-typed.
-  const canonicalizedBody = canonicalizeSectionHeaders(cleanedBody, Object.values(labels));
-  const prunedBody = stripUnknownSections(canonicalizedBody, Object.values(labels));
+  const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
+  const canonicalizedBody = canonicalizeSectionHeaders(
+    cleanedBody,
+    sectionSchema.canonicalLabels,
+    sectionSchema.renames,
+  );
+  const prunedBody = stripUnknownSections(canonicalizedBody, sectionSchema.labels);
   // Related links resolved against every page, sections written from the
   // lists with the page's earlier entries in front — see page-factory/related-links.ts.
   const correctedBody = await applyRelatedLinks(ctx, prunedBody, newInfo, labels, { pageType: asEntity ? 'entity' : 'concept', keepFrom: existingBody });
@@ -179,11 +185,16 @@ export async function updateRelatedPage(
   // dropped or collapsed come back (#618), footnoted paragraphs another source
   // owns come back, the H1 comes back (#419). The Mentions section is
   // re-attached by assembleFinalContent below.
-  const titledBody = guardBodyRewrite(
+  const existingForGuard = canonicalizeSectionHeaders(
     promptBody,
+    sectionSchema.canonicalLabels,
+    sectionSchema.renames,
+  );
+  const titledBody = guardBodyRewrite(
+    existingForGuard,
     correctedBody,
     sourceFile.basename,
-    Object.values(labels),
+    sectionSchema.labels,
     labels.mentions_in_source,
   );
 
