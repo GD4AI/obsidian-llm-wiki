@@ -93,4 +93,39 @@ describe('page-type section schemas', () => {
     expect(guarded).toContain('Sourced legacy paragraph with particular words. ^[Source: [[OldSource]]]');
     expect(guarded.indexOf('Sourced legacy paragraph')).toBeGreaterThan(guarded.indexOf('## Definition'));
   });
+
+  // The page type decides which sections the *prompt* asks for. It does not
+  // decide which sections may exist: other writers add their own after
+  // generation, and a merge that drops one loses content nothing regenerates.
+  // `link-orphan` writes Related Pages (`lint/link-orphan.ts:125`), and the
+  // complementary fallback writes New Information (`complementary-appends.ts:366`).
+  it.each(['entity', 'concept'] as const)('keeps Related Pages on a %s page', (pageType: WikiPageType) => {
+    const schema = getPageSectionSchema(settings, pageType);
+    const body = [
+      `## ${SECTION_LABELS.en.description}`,
+      'Body text.',
+      '',
+      `## ${SECTION_LABELS.en.related_pages}`,
+      '',
+      '- [[entities/Bar]]',
+    ].join('\n');
+    const pruned = stripUnknownSections(
+      canonicalizeSectionHeaders(body, schema.canonicalLabels, schema.renames),
+      schema.labels,
+    );
+    expect(pruned).toContain(`## ${SECTION_LABELS.en.related_pages}`);
+    expect(pruned).toContain('[[entities/Bar]]');
+  });
+
+  it.each(['entity', 'concept'] as const)('keeps New Information on a %s page', (pageType: WikiPageType) => {
+    const schema = getPageSectionSchema(settings, pageType);
+    const header = `${SECTION_LABELS.en.new_information} (paper.pdf)`;
+    const body = [`## ${SECTION_LABELS.en.description}`, 'Body text.', '', `## ${header}`, '', '- A fact.'].join('\n');
+    const pruned = stripUnknownSections(
+      canonicalizeSectionHeaders(body, schema.canonicalLabels, schema.renames),
+      schema.labels,
+    );
+    expect(pruned).toContain(`## ${header}`);
+    expect(pruned).toContain('- A fact.');
+  });
 });

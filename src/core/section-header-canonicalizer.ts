@@ -429,7 +429,11 @@ export function stripUnknownSections(content: string, canonicalLabels: string[])
   for (const line of content.split('\n')) {
     const m = /^##\s+(.+?)\s*$/.exec(line);
     if (m) {
-      dropping = snapHeaderToCanonical(m[1], canonicalLabels) === null;
+      // `classifyHeader`, not the bare snapper: New Information carries a
+      // trailing `(date)` or `(source)` by design, and the bare snapper's
+      // distance window rejects it, so that section was dropped on every
+      // merge after the complementary fallback wrote it.
+      dropping = classifyHeader(m[1], canonicalLabels) === null;
       if (dropping) {
         // Trim the blank lines that trailed the previous kept section so the
         // removal leaves no widening gap.
