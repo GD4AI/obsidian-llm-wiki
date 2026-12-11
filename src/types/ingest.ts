@@ -342,6 +342,14 @@ export interface IngestOptions {
    * before the report that exists to state them is built.
    */
   conversionAssets?: ConversionAssetsReport;
+  /**
+   * #785 — the re-index state for this run, shared by every source in it.
+   *
+   * Absent for an ordinary ingest, which is why `mergePage` takes it as a
+   * parameter rather than reading it from a context: nothing can leak into the
+   * next run if there is nowhere to leak from.
+   */
+  reindex?: ReindexRunState;
 }
 
 /**

@@ -78,8 +78,6 @@ export interface MergeContext {
   tryReadFile(path: string): Promise<string | null>;
   /** Optional: receives each contradiction the triage lane records (see EngineContext). */
   onContradiction?(contradiction: ContradictionInfo): void;
-  /** #785 — present only while a re-index run is in progress. */
-  reindex?: ReindexRunState;
 }
 
 /**
@@ -100,7 +98,7 @@ export async function mergePage(
   extraPagePaths: string[],
   path: string,
   sourceSlug?: string,
-  sourceContext?: SourceContext, projected?: RelatedProjection,
+  sourceContext?: SourceContext, projected?: RelatedProjection, reindex?: ReindexRunState,
 ): Promise<string | null> {
   const client = ctx.getClient();
   if (!client) throw new Error('LLM client not initialized');
@@ -164,7 +162,7 @@ export async function mergePage(
     // read here rather than at write time so a plan can state both numbers before
     // the run. A shared page has no per-source boundary in its body, so replacing
     // it would discard the other sources' prose with nothing recorded as failed.
-    const replacing = ctx.reindex?.replace === true && existingFm !== null && originNoteRefs(existingFm).length <= 1;
+    const replacing = reindex?.replace === true && existingFm !== null && originNoteRefs(existingFm).length <= 1;
 
     // 1. v1.24.0 #216 — classify-then-route triage.
     let shouldSkip = false;
@@ -424,12 +422,12 @@ export async function mergePage(
         existingBody,
       ),
     );
-    // #785 — the count a re-index run reports. Only a run counts: outside one,
-    // `ctx.reindex` is absent and this write is an ordinary merge whatever the
+    // #785 — the count a re-index run reports. Only a run counts: outside one
+    // this argument is absent and the write is an ordinary merge whatever the
     // page's origin count was.
-    if (ctx.reindex?.replace === true) {
-      if (replacing) ctx.reindex.replaced++;
-      else ctx.reindex.merged++;
+    if (reindex?.replace === true) {
+      if (replacing) reindex.replaced++;
+      else reindex.merged++;
     }
     return path;
   } catch (error) {

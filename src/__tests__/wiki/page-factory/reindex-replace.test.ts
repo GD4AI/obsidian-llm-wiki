@@ -21,16 +21,12 @@ import type { LLMWikiSettings, LLMClient, ReindexRunState } from '../../../types
 import { mockExistingWikiPages } from '../../__support__/engine-context';
 import type { WikiPageRef } from '../../../types';
 
-type ReindexCtx = MergeContext & {
-  written: Map<string, string>;
-  reindex: ReindexRunState;
-};
+type ReindexCtx = MergeContext & { written: Map<string, string> };
 
-function makeCtx(client: LLMClient, reindex?: Partial<ReindexRunState>): ReindexCtx {
+function makeCtx(client: LLMClient): ReindexCtx {
   const written = new Map<string, string>();
   return {
     written,
-    reindex: { replace: true, replaced: 0, merged: 0, skippedReviewed: 0, ...reindex },
     app: {
       vault: {
         getMarkdownFiles: () => [],
@@ -90,6 +86,7 @@ describe('reindex — one source owns the page', () => {
       '## Description\nRebuilt from the frontier model.\n\n## Related Entities\n\n- [[entities/Bar]]',
     ]);
     const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
 
     await mergePage(
       ctx,
@@ -100,6 +97,9 @@ describe('reindex — one source owns the page', () => {
       [],
       'wiki/entities/klotho.md',
       'new-note',
+      undefined,
+      undefined,
+      run,
     );
 
     const written = ctx.written.get('wiki/entities/klotho.md');
@@ -115,13 +115,14 @@ describe('reindex — one source owns the page', () => {
     // Triage is skipped: a rebuild must not be vetoed by a novelty judgement,
     // and the run costs the merge call alone.
     expect(calls()).toBe(1);
-    expect(ctx.reindex.replaced).toBe(1);
-    expect(ctx.reindex.merged).toBe(0);
+    expect(run.replaced).toBe(1);
+    expect(run.merged).toBe(0);
   });
 
   it('keeps the old page when the rebuild reply is NO_NEW_CONTENT', async () => {
     const { client } = makeClient(['NO_NEW_CONTENT']);
     const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
 
     await mergePage(
       ctx,
@@ -132,12 +133,15 @@ describe('reindex — one source owns the page', () => {
       [],
       'wiki/entities/klotho.md',
       'new-note',
+      undefined,
+      undefined,
+      run,
     );
 
     // No write at all: the page on disk is untouched, which is the guarantee
     // that makes replacement acceptable in the first place.
     expect(ctx.written.has('wiki/entities/klotho.md')).toBe(false);
-    expect(ctx.reindex.replaced).toBe(0);
+    expect(run.replaced).toBe(0);
   });
 });
 
@@ -148,6 +152,7 @@ describe('reindex — several sources wrote the page', () => {
       '## Description\nMerged text.\n',
     ]);
     const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
 
     await mergePage(
       ctx,
@@ -158,6 +163,9 @@ describe('reindex — several sources wrote the page', () => {
       [],
       'wiki/entities/klotho.md',
       'new-note',
+      undefined,
+      undefined,
+      run,
     );
 
     const written = ctx.written.get('wiki/entities/klotho.md');
@@ -167,8 +175,8 @@ describe('reindex — several sources wrote the page', () => {
     expect(written).toContain('Merged text.');
     expect(written).toContain('sources/second-note');
     expect(calls()).toBe(2);
-    expect(ctx.reindex.merged).toBe(1);
-    expect(ctx.reindex.replaced).toBe(0);
+    expect(run.merged).toBe(1);
+    expect(run.replaced).toBe(0);
   });
 });
 
@@ -178,7 +186,8 @@ describe('reindex — outside a re-index run', () => {
       JSON.stringify({ strategy: 'merge', reason: 'rewrite' }),
       '## Description\nMerged text.\n',
     ]);
-    const ctx = makeCtx(client, { replace: false });
+    const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: false, replaced: 0, merged: 0, skippedReviewed: 0 };
 
     await mergePage(
       ctx,
@@ -189,12 +198,15 @@ describe('reindex — outside a re-index run', () => {
       [],
       'wiki/entities/klotho.md',
       'new-note',
+      undefined,
+      undefined,
+      run,
     );
 
     const written = ctx.written.get('wiki/entities/klotho.md');
     expect(written).toBeDefined();
     expect(written).toContain('Merged text.');
-    expect(ctx.reindex.replaced).toBe(0);
-    expect(ctx.reindex.merged).toBe(0);
+    expect(run.replaced).toBe(0);
+    expect(run.merged).toBe(0);
   });
 });
