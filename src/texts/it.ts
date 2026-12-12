@@ -621,6 +621,17 @@ export const IT_TEXTS = {
     reingestConfirmBody: 'Il contenuto di "{filename}" è già nel wiki. Riacquisirlo comunque?',
     reingestConfirmYes: 'Riacquisisci',
     reingestConfirmNo: 'Salta',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Reindicizza tutte le fonti',
+    reindexLabel: 'Reindicizzazione',
+    reindexConfirmTitle: 'Reindicizzare tutte le fonti?',
+    reindexConfirmBody: 'Ogni fonte viene riletta con il modello e le impostazioni attuali. Una pagina scritta da una sola fonte viene ricostruita con la nuova estrazione. Una pagina scritta da più fonti viene unita, e una pagina contrassegnata come reviewed resta intatta.\n\n{sources} fonti, circa {tokens} token. Nel wiki oggi: {single} pagine con una fonte, {shared} con più fonti, {reviewed} reviewed.\n\nNiente viene eliminato: una pagina mantiene il testo precedente finché non viene scritto il sostituto.',
+    reindexConfirmYes: 'Reindicizza',
+    reindexConfirmCancel: 'Annulla',
+    reindexNothing: 'Nessuna fonte da reindicizzare.',
+    reindexSummary: 'Reindicizzazione completata: {replaced} pagine ricostruite, {merged} unite, {skipped} pagine reviewed intatte.',
     lintDedupIncludeSourcesName: 'Includi fonti nella deduplicazione',
     lintDedupIncludeSourcesDesc: 'Attivo per impostazione predefinita. Quando attivo, le fonti con corpo identico vengono segnalate come duplicati durante il lint. Disattiva se il tuo corpus di fonti genera falsi positivi.',
     legacyScorerName: 'Vecchio punteggio di ricerca',

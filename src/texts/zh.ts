@@ -857,6 +857,17 @@ export const ZH_TEXTS = {
     reingestConfirmBody: '"{filename}" 的内容已存在于 Wiki 中。仍要重新提取吗？',
     reingestConfirmYes: '重新提取',
     reingestConfirmNo: '跳过',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: '重建全部来源索引',
+    reindexLabel: '重建索引',
+    reindexConfirmTitle: '要重建全部来源吗？',
+    reindexConfirmBody: '每个来源都会用当前的模型和设置重新读一遍。只有一个来源写过的页面会用新抽取重建；多个来源写过的页面改为合并；标记为已审阅的页面保持不动。\n\n共 {sources} 个来源，约 {tokens} 个 token。库中现在：{single} 个单来源页面，{shared} 个多来源页面，{reviewed} 个已审阅页面。\n\n不会删除内容：在新版本写入成功之前，页面一直保留旧正文。',
+    reindexConfirmYes: '开始重建',
+    reindexConfirmCancel: '取消',
+    reindexNothing: '没有可重建的来源。',
+    reindexSummary: '重建完成：{replaced} 个页面已重建，{merged} 个已合并，{skipped} 个已审阅页面未动。',
     lintDedupIncludeSourcesName: '在去重中包含来源',
     lintDedupIncludeSourcesDesc: '默认开启。开启后，正文相同的来源在 lint 阶段会被标记为重复。若你的来源语料产生过多误报，可关闭此选项。',
     legacyScorerName: '旧版查询打分器',

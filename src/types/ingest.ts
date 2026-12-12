@@ -342,4 +342,28 @@ export interface IngestOptions {
    * before the report that exists to state them is built.
    */
   conversionAssets?: ConversionAssetsReport;
+  /**
+   * #785 — the re-index state for this run, shared by every source in it.
+   *
+   * Absent for an ordinary ingest, which is why `mergePage` takes it as a
+   * parameter rather than reading it from a context: nothing can leak into the
+   * next run if there is nowhere to leak from.
+   */
+  reindex?: ReindexRunState;
+}
+
+/**
+ * #785 — per-run state for a full re-index, threaded through the page factory.
+ *
+ * A rebuild has to be a property of the **run**, not of a page: the same source
+ * ingested outside a re-index must merge as it always did. The engine creates one
+ * object per source, and `mergePage` / the create router read and count it.
+ */
+export interface ReindexRunState {
+  /** Rebuild the body of a page one source owns, instead of merging into it. */
+  replace: boolean;
+  replaced: number;
+  merged: number;
+  /** `reviewed: true` pages are hand-verified and are not rebuilt without an opt-in. */
+  skippedReviewed: number;
 }

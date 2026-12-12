@@ -915,6 +915,17 @@ export const NL_TEXTS = {
     reingestConfirmBody: 'De inhoud van "{filename}" staat al in de wiki. Toch opnieuw inlezen?',
     reingestConfirmYes: 'Opnieuw inlezen',
     reingestConfirmNo: 'Overslaan',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Alle bronnen opnieuw indexeren',
+    reindexLabel: 'Herindexeren',
+    reindexConfirmTitle: 'Alle bronnen opnieuw indexeren?',
+    reindexConfirmBody: 'Elke bron wordt opnieuw gelezen met het huidige model en de huidige instellingen. Een pagina die één bron schreef wordt opnieuw opgebouwd uit de nieuwe extractie. Een pagina met meerdere bronnen wordt samengevoegd, en een pagina met reviewed blijft ongewijzigd.\n\n{sources} bronnen, ongeveer {tokens} tokens. Nu in de wiki: {single} pagina\'s met één bron, {shared} met meerdere, {reviewed} reviewed.\n\nEr wordt niets verwijderd: een pagina houdt de oude tekst tot de vervanging is geschreven.',
+    reindexConfirmYes: 'Herindexeren',
+    reindexConfirmCancel: 'Annuleren',
+    reindexNothing: 'Geen bronnen om opnieuw te indexeren.',
+    reindexSummary: 'Herindexeren klaar: {replaced} pagina\'s opnieuw opgebouwd, {merged} samengevoegd, {skipped} reviewed-pagina\'s ongewijzigd.',
     // v1.26.0 (#382 item 1, Batch 2): sources participate in dedup by
     // default via the sourceFingerprint signal (body-hash equality). Off
     // here to exclude source pages from lint duplicate-detection.

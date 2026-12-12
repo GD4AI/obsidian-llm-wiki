@@ -915,6 +915,17 @@ export const EN_TEXTS = {
     reingestConfirmBody: 'The content of "{filename}" is already in the wiki. Re-ingest it anyway?',
     reingestConfirmYes: 'Re-ingest',
     reingestConfirmNo: 'Skip',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Re-index all sources',
+    reindexLabel: 'Re-index',
+    reindexConfirmTitle: 'Re-index every source?',
+    reindexConfirmBody: 'Each source is read again with the current model and settings. A page written by one source is rebuilt from the new extraction. A page several sources wrote is merged instead, and a page marked reviewed is left untouched.\n\n{sources} sources, about {tokens} tokens. In the wiki today: {single} pages with one source, {shared} with several, {reviewed} reviewed.\n\nNothing is deleted: a page keeps its old body until its replacement is written.',
+    reindexConfirmYes: 'Re-index',
+    reindexConfirmCancel: 'Cancel',
+    reindexNothing: 'No sources to re-index.',
+    reindexSummary: 'Re-index finished: {replaced} pages rebuilt, {merged} merged, {skipped} reviewed pages left untouched.',
     // v1.26.0 (#382 item 1, Batch 2): sources participate in dedup by
     // default via the sourceFingerprint signal (body-hash equality). Off
     // here to exclude source pages from lint duplicate-detection.

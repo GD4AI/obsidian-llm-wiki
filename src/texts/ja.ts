@@ -850,6 +850,17 @@ export const JA_TEXTS = {
     reingestConfirmBody: '「{filename}」の内容はすでにWikiに存在します。それでも再取り込みしますか？',
     reingestConfirmYes: '再取り込み',
     reingestConfirmNo: 'スキップ',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: '全ソースを再インデックス',
+    reindexLabel: '再インデックス',
+    reindexConfirmTitle: 'すべてのソースを再インデックスしますか？',
+    reindexConfirmBody: '各ソースを現在のモデルと設定でもう一度読み込みます。1つのソースだけが書いたページは新しい抽出で作り直します。複数のソースが書いたページは統合し、reviewed のページは変更しません。\n\n{sources} 件のソース、約 {tokens} トークン。現在のウィキ：単一ソースのページ {single} 件、複数ソース {shared} 件、reviewed {reviewed} 件。\n\n削除は行いません。置き換えの書き込みが成功するまで、ページは古い本文を保ちます。',
+    reindexConfirmYes: '実行',
+    reindexConfirmCancel: 'キャンセル',
+    reindexNothing: '再インデックスするソースがありません。',
+    reindexSummary: '再インデックス完了：{replaced} ページを作り直し、{merged} ページを統合、reviewed {skipped} ページは未変更。',
     lintDedupIncludeSourcesName: '重複検出にソースを含める',
     lintDedupIncludeSourcesDesc: 'デフォルトで有効です。有効にすると、本文が同一のソースが lint で重複としてフラグ付けされます。誤検出が多い場合は無効にしてください。',
     legacyScorerName: '旧クエリスコアラー',
