@@ -850,6 +850,17 @@ export const ZH_HANT_TEXTS = {
     reingestConfirmBody: '"{filename}" 的內容已存在於 Wiki 中。仍要重新提取嗎？',
     reingestConfirmYes: '重新提取',
     reingestConfirmNo: '跳過',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: '重建全部來源索引',
+    reindexLabel: '重建索引',
+    reindexConfirmTitle: '要重建全部來源嗎？',
+    reindexConfirmBody: '每個來源都會用目前的模型與設定重新讀取一次。只有一個來源寫過的頁面會用新抽取重建；多個來源寫過的頁面改為合併；標記為已審閱的頁面保持不動。\n\n共 {sources} 個來源，約 {tokens} 個 token。知識庫目前：{single} 個單來源頁面，{shared} 個多來源頁面，{reviewed} 個已審閱頁面。\n\n不會刪除內容：在新版本寫入成功之前，頁面一直保留舊正文。',
+    reindexConfirmYes: '開始重建',
+    reindexConfirmCancel: '取消',
+    reindexNothing: '沒有可重建的來源。',
+    reindexSummary: '重建完成：{replaced} 個頁面已重建，{merged} 個已合併，{skipped} 個已審閱頁面未動。',
     lintDedupIncludeSourcesName: '在去重中包含來源',
     lintDedupIncludeSourcesDesc: '預設開啟。開啟後，內文相同的來源在 lint 階段會被標記為重複。若你的來源語料產生過多誤報，可關閉此選項。',
     legacyScorerName: '舊版查詢評分器',

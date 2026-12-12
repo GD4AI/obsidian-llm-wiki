@@ -59,7 +59,9 @@ import type { SchemaCommandsMethods } from './main-commands/schema-commands';
 import { queryLintCommands } from './main-commands/query-lint-commands';
 import type { QueryLintMethods } from './main-commands/query-lint-commands';
 import { ingestCommands } from './main-commands/ingest-commands';
+import { reindexCommands } from './main-commands/reindex-commands';
 import type { IngestMethods } from './main-commands/ingest-commands';
+import type { ReindexMethods } from './main-commands/reindex-commands';
 import { registerWikiCommands } from './main-commands/command-registry';
 import { codexAuthCommands } from './main-commands/codex-auth-commands';
 import type { CodexAuthCommandsMethods } from './main-commands/codex-auth-commands';
@@ -481,11 +483,11 @@ export class LLMWikiPlugin extends Plugin {
 // method signatures on the LLMWikiPlugin instance type.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- C-PR3 mixin pattern
 export interface LLMWikiPlugin extends PdfCacheMethods, ConnectionCommandsMethods,
-  SchemaCommandsMethods, QueryLintMethods, IngestMethods, CodexAuthCommandsMethods, SecretStorageCommandsMethods {}
+  SchemaCommandsMethods, QueryLintMethods, IngestMethods, ReindexMethods, CodexAuthCommandsMethods, SecretStorageCommandsMethods {}
 
 // v1.25.1 Phase C-PR3: prototype injection — copies runtime
 // implementations from each mixin module onto the class prototype.
 Object.assign(LLMWikiPlugin.prototype, pdfCacheCommands, connectionCommands,
-  schemaCommands, queryLintCommands, ingestCommands, codexAuthCommands, secretStorageCommands);
+  schemaCommands, queryLintCommands, ingestCommands, reindexCommands, codexAuthCommands, secretStorageCommands);
 
 export default LLMWikiPlugin;
