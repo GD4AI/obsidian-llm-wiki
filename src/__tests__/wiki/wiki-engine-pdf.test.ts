@@ -774,6 +774,20 @@ describe('WikiEngine.ingestSource — coded MinerU limit rejections (#404 UX fol
     expect(messages.some(m => /200 MB/.test(m))).toBe(true);
     expect(messages.some(m => m.includes('{limit}'))).toBe(false);
   });
+
+  it('shows mineruTokenExpired Notice and re-throws on a coded auth error instead of reporting size-limit (#1125)', async () => {
+    mockedConvert.mockRejectedValueOnce(new MineruPdfError('MinerU upload failed with HTTP 401.', 'auth'));
+    const h = createWikiEngineHarness();
+
+    await expect(h.engine.ingestSource(pdfFile('sources/paper.pdf'), { interactive: true }))
+      .rejects.toThrow(MineruPdfError);
+
+    expect(h.reports.at(-1)?.skipped).toBeFalsy();
+    expect(h.reports.at(-1)?.rejectedFiles).toBeUndefined();
+    const messages = NoticeMock.instances.map(n => n.message);
+    expect(messages.some(m => /MinerU rejected the API token/.test(m))).toBe(true);
+    expect(messages.some(m => /200 MB/.test(m))).toBe(false);
+  });
 });
 
 /**

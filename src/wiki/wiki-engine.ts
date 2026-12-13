@@ -922,14 +922,14 @@ export class WikiEngine {
         this.reportSkip(file, { reason: 'unsupported-pdf', detail: error.message }, opts);
         return;
       }
-      if (error instanceof MineruPdfError && error.code !== undefined) {
+      if (error instanceof MineruPdfError && (error.code === 'page-limit' || error.code === 'size-limit')) {
         // Coded MinerU limit rejections (server-side page cap, client-side
         // size cap) are expected source rejections, not runtime failures —
         // route them through the standard skip pipeline: localized Notice
         // (interactive), console.warn with the raw server message, onDone
-        // report so folder batches count them and continue. Uncoded
-        // MineruPdfErrors (HTTP failures, timeouts, invalid URLs) keep the
-        // throw semantics below.
+        // report so folder batches count them and continue. Auth errors
+        // (`code === 'auth'`) and uncoded MineruPdfErrors (HTTP failures,
+        // timeouts, invalid URLs) keep the throw semantics below.
         const isPageLimit = error.code === 'page-limit';
         this.reportSkip(file, {
           reason: isPageLimit ? 'mineru-page-limit' : 'mineru-size-limit',
