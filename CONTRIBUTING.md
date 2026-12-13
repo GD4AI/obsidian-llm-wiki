@@ -48,7 +48,7 @@ The composite alias `pnpm gate:1` runs all seven in the correct order. Two of th
 - **Commit messages**: English, conventional commits format (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`)
 - **Obsidian Bot compliance**: 15 `eslint-plugin-obsidianmd` rules enforced by `pnpm lint`
 - **llmReady guard**: New core features must call `requireLLMReady()` at entry points. The plugin needs a successful connection test first.
-- **i18n**: UI strings use the TEXTS system. English strings in `src/texts/en.ts` are canonical; all 13 other languages update in lockstep.
+- **i18n**: UI strings use the TEXTS system (`src/texts/en.ts` is canonical). External contributors follow the English-first workflow below; maintainers backfill the remaining 13 locales before merge or release.
 
 > **Historical release notes** (v1.23.0+llm-client removal, v1.24.0 splits, v1.24.1 Bedrock + PPR + page-factory, v1.25.0 PDF Ingest): see [CHANGELOG.md](CHANGELOG.md). Keep a Changelog format is the canonical record; this file documents the project structure as it stands.
 
@@ -302,8 +302,8 @@ tools/                  # Dev-only toolchain — NOT shipped (no `bin`, no user-
 ## Internationalization
 
 - **UI**: 14 locales (EN canonical + ZH/ZH-Hant/JA/KO/DE/FR/ES/PT/IT/RU/NL/PL/TH), text keys in `src/texts/`. `en.ts` is the canonical source; `texts.ts` is the barrel.
-- **New text**: add the key to `en.ts` first, then translate it to all 13 other languages (in lockstep). The i18n-parity test
-  (`src/__tests__/root/i18n-parity.test.ts`) prevents silent EN fallback when a locale is missing keys.
+- **English-first workflow for external PRs**: add new keys to `src/texts/en.ts` only and note the new keys in your PR description. You do **not** need to hand-translate all 13 other locales or paste machine translations — `getText()` falls back to English at runtime, and maintainers will backfill the remaining 13 locales before merge so `src/__tests__/root/i18n-parity.test.ts` stays green on `main`.
+- **Release & maintainer PRs**: all 14 locales stay at full key parity on `main` (enforced by `src/__tests__/root/i18n-parity.test.ts`, which also catches untranslated English prose in non-English files).
 - **Wiki output**: 14 languages independent of UI, with custom input option
 
 ## Testing
@@ -376,42 +376,18 @@ These four patterns appear throughout the engine. New contributors should recogn
 
 ## Pull Request Process
 
-1. Run `pnpm gate:1` — all seven checks must pass, in the order the alias runs them
+1. Run `pnpm gate:1` — all seven checks must pass, in the order the alias runs them (for external PRs introducing new `src/texts/en.ts` keys, note any pending non-English translations in the PR body and maintainers will add the remaining 13 locales before merge)
 2. Add or update unit tests for any changed pure logic
-3. Update CHANGELOG.md if the change is user-visible
-4. Update all 14 README language variants if the change affects user-facing features or workflow
-5. Update AGENTS.md and the memory files to reflect completed work
-6. Commit with English conventional commit message
-7. Open a PR against `main` branch
+3. Update `CHANGELOG.md` if the change is user-visible (maintainers can help place it in the right section)
+4. Update English `README.md` if the change affects user-facing features or workflow; maintainers sync the 13 translated READMEs at release time
+5. Commit with an English conventional commit message
+6. Open a PR against the `main` branch
 
-## 📜 License & DCO
+## License
 
-This project is licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) for the full text and [NOTICE](NOTICE) for contributor attribution.
+This project is licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) for the full text, [NOTICE](NOTICE) for Apache-2.0 attribution and third-party notices, and [CONTRIBUTORS.md](CONTRIBUTORS.md) for contributor acknowledgments.
 
-### Developer Certificate of Origin (DCO)
-
-By contributing to this project, you agree that your contribution is licensed under the Apache License, Version 2.0. We follow the Developer Certificate of Origin v1.1 (https://developercertificate.org/).
-
-All commits submitted via pull request **should** include a `Signed-off-by:` line:
-
-```
-feat: add example feature
-
-Signed-off-by: Your Name <your.email@example.com>
-```
-
-You can add this automatically with:
-
-```bash
-git commit -s
-```
-
-The sign-off certifies that either:
-
-- you wrote the contribution and have the right to submit it, or
-- you are submitting it on behalf of someone else who has authorized you to do so.
-
-Maintainers may ask for clarification if a commit lacks a sign-off. We do not retroactively require DCO sign-off for contributions made before this policy was adopted.
+By submitting a pull request, you agree that your contribution is licensed under the Apache License, Version 2.0. No CLA or commit sign-off trailer is required.
 
 ## Questions?
 

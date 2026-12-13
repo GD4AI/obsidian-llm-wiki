@@ -158,8 +158,6 @@ Tests optional for: pure config, type-only, docs. Pre-existing code with zero te
 3. Re-scan assertion for idempotency tests (re-invoke detector on output)
 4. Inspect actual output during debugging — don't trust GREEN without seeing it
 
-Reference: [[feedback_tdd_standard]].
-
 ## 🔀 Git Branch Workflow (enforced since v1.20.2)
 
 **Core principle:** Never develop directly on main. Main only accepts PR merges.
@@ -227,7 +225,7 @@ The variable is **whether the token carried `workflow` at that moment**. The sha
 
 ### Per-PR discipline
 
-For contributor PRs that need rebase after base-branch move: use `gh pr update-branch --rebase` — NEVER locally fork + push + create a new PR. See [[feedback_pr_merge_credit_preservation]].
+For contributor PRs that need rebase after base-branch move: use `gh pr update-branch --rebase` — NEVER locally fork + push + create a new PR (preserves contributor commit credit and PR history).
 
 A **bot** PR (Dependabot) has no contributor credit to preserve, so the fork-and-new-PR ban does not reach it — but its rebase route can be closed as well. When a lockfile conflict blocks `gh pr update-branch --rebase` (it answers `Cannot update PR branch due to conflicts`), re-make the bump on a branch from `main`: `pnpm add -D <pkg>@<ver>`, then `npm install --legacy-peer-deps --package-lock-only` in the project directory, then open the replacement and close the bot PR with a pointer to it. Verified on #1061 → #1068, 2026-11-29. The bot's own lockfile-sync job is skipped on a hand-made PR — its condition is `github.actor == 'dependabot[bot]'` — so run that command locally instead.
 
@@ -243,7 +241,7 @@ gh pr merge <N> --admin --squash --delete-branch   # ← ONLY after user said "m
   Check before posting — `awk 'length>0 && length<88' <body-file>` must return only markdown-structure lines (headings, list items, table rows), never prose.
 - **Scan the body before merging.** A closing keyword needs no intent, and it does not have to aim at an issue. "Its fix #684" parsed as `fix #684` and closed **PR #684** one second after the PR carrying that sentence merged. The author never touched it, and the ROI board merged in that same PR listed #684 as an unblock-first item. Recover with `gh pr reopen <N>`; see MEMORY.md §"Issue close keyword".
 - **`gh pr review --approve` (or `--request-changes`) MUST be posted BEFORE `gh pr merge`.** This lands the formal review verdict on the PR timeline. Downstream tooling (release notes, contributor credit, audit trail) reads that event, not the comments.
-- For architect-level contributor PRs (e.g. @DocTpoint), per [[feedback_reply_brevity_for_architect_contributors]]: review body should be **decision + ≤5 sentences** + concrete `file:line` findings, not a long-form audit.
+- For architect-level contributor PRs (e.g. @DocTpoint): review body should be **decision + ≤5 sentences** + concrete `file:line` findings, not a long-form audit.
 - **Post-merge audit trail:** if a `gh pr merge` ran without the matching `--approve` event (procedural miss, not content miss), immediately post `gh pr comment <N> --body <audit-note>` recording what was skipped. Do not rebase, re-merge or amend — the merge commit hash stands; only the audit trail is patched. Incident reference: PR #478 (2026-08-18, merge `2806d24`).
 - Anti-pattern: "`gh pr merge --admin` doesn't enforce reviews, so I can skip --approve." Wrong — `--admin` bypasses the **requirement** rule, not the **review event** rule. Two separate audit surfaces.
 
@@ -314,7 +312,7 @@ For full release workflow (commit + push + tag + release notes), use the `obsidi
 
 ## ✅ Pre-Release Checklist
 
-Use `obsidian-plugin-release` skill for the full workflow (Steps 1-8). Gate 1 must all pass before any commit. Pre-release hardening (lockfile regen, CI consistency, AI-SDK drift): [[feedback_build_verification_root_cause]]. Doc review sweep: `doc-review` skill (PASS/WARN/FAIL).
+Use `obsidian-plugin-release` skill for the full workflow (Steps 1-8). Gate 1 must all pass before any commit (including lockfile regen, CI consistency, and AI-SDK drift checks in `pre-release-gate`). Doc review sweep: `doc-review` skill (PASS/WARN/FAIL).
 
 ## ⚠️ Development Protocol: Plan First, Then Execute
 
@@ -326,7 +324,7 @@ Use `obsidian-plugin-release` skill for the full workflow (Steps 1-8). Gate 1 mu
 
 **Exceptions** (no prior approval needed): trivial one-line fixes, running lint/test/build, reading files, documenting existing code.
 
-Full protocol: [[feedback_development_protocol]].
+Full protocol lives in this file and [MEMORY.md](./MEMORY.md).
 
 ## ⚠️ Editor Discipline — No Bulk Scripts for Code or Documents
 
@@ -378,7 +376,7 @@ English, conventional commits: `feat:` `fix:` `docs:` `refactor:` `test:` `chore
 
 **Author identity:** canonical `green-dalii <654534332@qq.com>`. NEW commits (incl. `--amend` and squash) MUST use lowercase canonical form.
 **Maintainer commits DO NOT include any AI-generated trailer** — no `Co-Authored-By:`, no `Generated with`, no equivalent marker from **any** AI agent (Claude Code, Codex, Cursor, Pi, …).
-AI tooling may assist authoring, but the commit's audit trail must read as a single human author (per [[feedback_co_authored_by_format]]). External contributors write their own trailers — preserve them verbatim on merge.
+AI tooling may assist authoring, but the commit's audit trail must read as a single human author (no AI `Co-Authored-By:` trailers). External contributors write their own trailers — preserve them verbatim on merge.
 
 **A squash merge is how a contributor's trailer reaches a maintainer commit** (2026-09-20). GitHub's squash message concatenates the branch's commit messages, so any trailer on any branch commit lands in the squash commit. Its `author` is the **PR author**, not the merger. So the rule is "**read the message you are about to commit**", not "do not write a trailer".
 Auditing `main` found three maintainer-authored commits carrying `Co-Authored-By: Claude Code`. All three are squash merges of his own PRs from 2026-08-30/31, and all three are unrewritable (protected `main`, released history). One is `e054012d` — *"docs: remove Claude residue from process docs; AGENTS.md becomes canonical"* — the commit whose subject is clearing Claude residue.
@@ -401,7 +399,7 @@ The following rules are documented as **canonical references** (memory files / s
 
 ### 🚫 Dead-code-as-docs policy (v1.26.0 Batch 4)
 
-Dead code (exported symbols with zero production importers) has a **half-life of one release cycle**. Wire or delete before the next MINOR ships. Do not ship dead code across two releases. `pre-release-gate` Phase 2g enforces this. Hard rule: "ship it dead, wire it next release" = you've already lost — file the wire-up in the same PR or wait. Memory: [[feedback_dead_code_as_docs]].
+Dead code (exported symbols with zero production importers) has a **half-life of one release cycle**. Wire or delete before the next MINOR ships. Do not ship dead code across two releases. `pre-release-gate` Phase 2g enforces this. Hard rule: "ship it dead, wire it next release" = you've already lost — file the wire-up in the same PR or wait.
 
 ### ⚠️ Settings panel scope rule (v1.26.0 Batch 2 lesson)
 
@@ -409,7 +407,7 @@ Two settings panels:
 1. **LLM Advanced section** (`src/ui/settings-sections/advanced-section.ts`, gated by `advancedSettingsMode`) — `temperature`, `repetitionPenalty`, `forcePdfSupport`, `taskPolicies` (per-task output-mode/thinking spec, PR #525), `disableThinking`, `thinkingEffort`, `maxTokensPerCall` and `contextWindow` ONLY. The last four are the #904 group: thinking costs tokens, so the level and the ceiling that pays for it are one decision and sit together. `maxTokensPerCall` and `contextWindow` render in **both** modes, above the `custom` gate, because the output ceiling was already visible to local-model users before #904 and is not a sampling preference; switching modes must not hide it or reset it.
 2. **Bottom "Advanced settings" panel** (`src/ui/settings-sections/advanced-settings-section.ts`, gated by `showAdvancedSettings`) — lint dedup thresholds, `maxConversationHistory`, `writePdfMarkdownToVault`, `slugCase`, `createWelcomeNote`, `lintDedupIncludeSources`, all per-source-file/UI/storage toggles.
 
-**Hard rule:** when adding a setting toggle, decide FIRST which scope. LLM Advanced = LLM sampling + provider overrides ONLY. Everything else → bottom panel. Post-mortem: [[feedback_settings_panel_naming_collision]].
+**Hard rule:** when adding a setting toggle, decide FIRST which scope. LLM Advanced = LLM sampling + provider overrides ONLY. Everything else → bottom panel (see [MEMORY.md](./MEMORY.md) §"Key design decisions").
 
 ### ⚠️ Force-disable thinking (v1.26.0 Batches 2/6/7 + PR #411)
 
@@ -417,11 +415,11 @@ Use `enableThinking: false` on `createMessage` call. Layer 1 (`reasoningEffort: 
 
 Per-call policy (PR #411 F5-B): source-analyzer parent (`source-analyzer.ts:386`) honors; **JSON-repair (`source-analyzer.ts:417`) does NOT honor** — repair needs reasoning budget to understand broken-JSON semantics, disabling produces structurally-valid-but-wrong content. Regression guard in `source-analyzer-thinking.test.ts` (inverted).
 
-Full post-mortem chain (979s → 365s → 151s on 2141-page vault): [[feedback_force_disable_thinking_openai_compat_noop]] + [[feedback_force_disable_thinking_dedup_wiring]] + [[feedback_dedup_phase_halving_dead_code]] + [[feedback_dedup_phase_truncation_vs_empty_conflation]].
+Full post-mortem chain (979s → 365s → 151s on 2141-page vault): see [CHANGELOG.md](./CHANGELOG.md) §1.26.0 (Issue #382, PR #411, and post-v1.26.0 CR-1).
 
 ### ⚠️ LLM empty-response retry
 
-v1.26.0 Batch 2 added empty-response retry + transient concurrency halving inline in `runDedupPhase`. Mechanism is provider-agnostic (200 + 0-byte body under burst load). User-facing Toast uses reusable i18n key `llmRetryRecoveredToast`. **Extract on second use** — every future LLM business path needs retry + backoff + halving + log + Notice, not re-implemented. Current inline form is ~80 LOC. Extraction plan: [[feedback_llm_retry_extraction]] → `src/core/llm-retry.ts` with `callLlmWithRetry<T>(client, args, opts)` and `LlmRetryOptions { maxAttempts, delayMs, inScanConcurrencyFloor, onRetry, onRecovered }`.
+v1.26.0 Batch 2 added empty-response retry + transient concurrency halving inline in `runDedupPhase`. Mechanism is provider-agnostic (200 + 0-byte body under burst load). User-facing Toast uses reusable i18n key `llmRetryRecoveredToast`. **Extract on second use** — every future LLM business path needs retry + backoff + halving + log + Notice, not re-implemented. Current inline form is ~80 LOC. Target extraction shape: `src/core/llm-retry.ts` with `callLlmWithRetry<T>(client, args, opts)` and `LlmRetryOptions { maxAttempts, delayMs, inScanConcurrencyFloor, onRetry, onRecovered }`.
 
 ### ⚠️ Obsidian Plugin Submission Rules — `document` is forbidden
 
@@ -456,10 +454,10 @@ Hard-won rules (applies to ALL future code):
    - Node built-ins: `await import('node:module')` (dynamic) inside `if (!Platform.isDesktop) throw ...` guard. Static `import` of node built-ins unconditionally rejected.
    - Type-safe require: `module.createRequire(__filename)` (Node 15+ official API) — use for typed `node:http` etc. instead of bare `require()`.
    - `__filename` / `__dirname` need inline `eslint-disable no-undef` (legal per-line, not in Bot's no-restricted-disable list).
-5. **`obsidianmd/no-nodejs-modules` exemption = `Platform.isDesktop` AST guard**, NOT "dynamic import" — read the rule source. Canonical form: **function-start `if (!Platform.isDesktop) throw`** (mirror `src/llm-sdk/openai-codex/loopback-flow.ts`). Never use `await import(<computed>)` to dodge — yields `any` → `no-unsafe-call` Error (worse than warning). See [[feedback_obsidianmd_no_nodejs_guard_detection]].
+5. **`obsidianmd/no-nodejs-modules` exemption = `Platform.isDesktop` AST guard**, NOT "dynamic import" — read the rule source. Canonical form: **function-start `if (!Platform.isDesktop) throw`** (mirror `src/llm-sdk/openai-codex/loopback-flow.ts`). Never use `await import(<computed>)` to dodge — yields `any` → `no-unsafe-call` Error (worse than warning).
 6. **Bot scans the whole repo `.ts` tree, not just `src/`** — local `pnpm lint` is `eslint src/`; root `tsconfig.json` includes only `src/**`. Both blind to `tools/`. v1.26.2 (PR #442) closed the blocking Error + type-safety items; remaining tools/ warnings are **accepted-structural** (static `node:fs/path/...` imports, `console.log`, `globalThis` shim, `.obsidian` literal). Run `pnpm lint:tools-bot` (v1.26.2+, informational, exits 0) to see Bot's view locally.
 
-Memory: [[feedback_obsidian_bot_double_lint]] + [[feedback_obsidian_bot_tools_cli_warnings]] + [[feedback_obsidianmd_no_nodejs_guard_detection]].
+References: [MEMORY.md](./MEMORY.md) §"Process invariants" and `eslint.tools-bot.config.mjs`.
 
 ### ⚠️ Per-step LLM accounting
 
@@ -467,7 +465,7 @@ Memory: [[feedback_obsidian_bot_double_lint]] + [[feedback_obsidian_bot_tools_cl
 
 ### ⚠️ SecretStorage / plaintext wipe ordering (Issue #339, v1.25.4 invariant)
 
-When migrating a value from plaintext into an external store (SecretStorage, keychain, OS credential manager), the plaintext MUST survive until IO succeeds. Two-phase: (1) detect + stash plaintext on a transient field (no wipe), (2) wipe plaintext ONLY after IO write returns success. `flushApiKey`-style helpers return `boolean` and calling UI (`PluginSettingTab.hide()`, etc.) MUST skip the commit step on failure. Silent-skip on IO failure = "both stores empty" = user locked out. Memory: [[feedback_secret_storage_platform_failure_pattern]].
+When migrating a value from plaintext into an external store (SecretStorage, keychain, OS credential manager), the plaintext MUST survive until IO succeeds. Two-phase: (1) detect + stash plaintext on a transient field (no wipe), (2) wipe plaintext ONLY after IO write returns success. `flushApiKey`-style helpers return `boolean` and calling UI (`PluginSettingTab.hide()`, etc.) MUST skip the commit step on failure. Silent-skip on IO failure = "both stores empty" = user locked out.
 
 ### ⚠️ Schema 三层分离 (Issue #328, Phase 1 active 2026-07-22 — Option A)
 

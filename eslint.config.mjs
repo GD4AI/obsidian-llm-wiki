@@ -50,8 +50,8 @@ export default [
       // `tools/llm-wiki-cli/` that local lint cannot see (this config lints only
       // `src/` and the root tsconfig includes only `src/**`). The exclude list
       // below keeps local lint focused on plugin code; tools/ warnings are
-      // accepted (structural to a Node CLI; see CLAUDE.md Bot compliance
-      // invariant). See [[feedback_obsidian_bot_tools_cli_warnings]].
+      // accepted (structural to a Node CLI; see AGENTS.md Bot compliance
+      // invariant).
       // Each entry below has a documented user direction:
       //   - src/**/__tests__/** — test files (Direction v1.25.4)
       //   - src/**/__support__/** — test polyfills (Direction v1.25.4)
