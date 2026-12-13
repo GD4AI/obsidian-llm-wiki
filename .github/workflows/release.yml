@@ -16,26 +16,46 @@ jobs:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Use Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24.x"
           cache: 'npm'
 
-      - name: Build plugin
+      - name: Verify release tag parity
+        run: node scripts/verify-release-tag.mjs "${GITHUB_REF#refs/tags/}"
+
+      - name: Install dependencies (lockfile-pinned)
+        run: npm ci --legacy-peer-deps
+
+      - name: Verify release gate and build
+        # Order is non-negotiable: `npm run build` MUST run before `npm run test`
+        # because artifact tests read `main.js` directly.
         run: |
-          npm install --legacy-peer-deps
+          set -e
+          npm run lockfile-check
+          npm run lint
+          npm run arch-check
+          npm run typecheck
+          npm run typecheck:tools
           npm run build
+          npm run test
+          npm run css-lint
 
       - name: Generate artifact attestation for main.js
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: main.js
 
+      - name: Generate artifact attestation for manifest.json
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: manifest.json
+
       - name: Generate artifact attestation for styles.css
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: styles.css
 
