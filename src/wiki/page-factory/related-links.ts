@@ -87,8 +87,9 @@ export async function applyRelatedLinks(
       // The ceiling refuses silently: nothing is written, so nothing shows on the
       // page. This line is the only trace, and it is `console.debug`, so production
       // builds strip it (#664).
-      onRefused: (section, names) =>
-        console.debug(`[Related ceiling] ${opts.pageType} page kept ${ceiling} entries, refused ${names.length} new ${section} name(s): ${names.join(', ')}`),
+      onRefused: (section, names) => {
+        console.debug(`[Related ceiling] ${opts.pageType} page kept ${ceiling} entries, refused ${names.length} new ${section} name(s): ${names.join(', ')}`);
+      },
       firstSection,
       ...(opts.selfPath !== undefined ? { selfPath: opts.selfPath } : {}) },
   );

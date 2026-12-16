@@ -984,7 +984,7 @@ export async function runDedupPhase(
     // 4-layer fallback were unreachable from this call. Renamed to
     // `FORCE_DISABLE_THINKING` (clear that it is a flag, not a value)
     // and made the spread unconditional. The 979s→365s e2e attribution
-    // is corrected in [[feedback_force_disable_thinking_dedup_wiring]]
+    // is documented in CHANGELOG.md §1.26.0 (PR #411)
     // — the gain came from retry/backoff + Layer 4 (prompt-level "Do not
     // reason step by step"), not from Layers 1-3 (which were never sent
     // before this fix). After this fix Layers 1-3 will be live and the

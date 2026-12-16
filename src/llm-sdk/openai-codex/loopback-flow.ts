@@ -88,7 +88,14 @@ class NodeLoopbackServer implements LoopbackServer {
     if (this.closed) throw new Error('Loopback server closed');
     this.server = http.createServer((request, response) => {
       const requestUrl = request.url ?? '';
-      const callbackUrl = new URL(requestUrl, `http://localhost:${LOOPBACK_PORT}`);
+      let callbackUrl: URL;
+      try {
+        callbackUrl = new URL(requestUrl, `http://localhost:${LOOPBACK_PORT}`);
+      } catch {
+        response.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        response.end(ERROR_HTML);
+        return;
+      }
       if (callbackUrl.pathname !== '/auth/callback') {
         response.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
         response.end(ERROR_HTML);

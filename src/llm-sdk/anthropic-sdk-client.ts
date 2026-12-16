@@ -295,11 +295,14 @@ export class AnthropicSdkClient implements LLMClient {
     // Anthropic is not repeatable no matter what the setting says — see the
     // note on `samplingSeed` in types.ts.
     repetition_penalty?: number;
+    /** Issue #468: UTF-16 code-unit offset into the first user message for prompt caching (parity with createMessage). */
+    cacheBreakpoint?: number;
     /** Step label for per-task accounting (Issue #469). Not consumed here — forwarded for interface conformance. */
     task?: string;
   }): Promise<string> {
-    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, abortSignal } = params;
+    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, abortSignal } = params;
     const reasoningLevel = resolveSdkReasoning({ enableThinking, reasoningEffort });
+    const messagesWithCacheControl = buildMessagesWithCacheControl(messages, cacheBreakpoint);
 
     // v1.23.0 P1.5: same URL fallback as createMessage, so streaming
     // (Query Wiki) is consistent with non-streaming (Ingest / Lint /
@@ -312,7 +315,7 @@ export class AnthropicSdkClient implements LLMClient {
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
-        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: messagesWithCacheControl,
         maxOutputTokens: max_tokens,
         ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
         ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
@@ -361,7 +364,7 @@ export class AnthropicSdkClient implements LLMClient {
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messagesWithCacheControl,
           maxOutputTokens: max_tokens,
           ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
           ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),

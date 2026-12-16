@@ -52,7 +52,7 @@ import { describeDemotion } from './contradiction-gates';
 import { isStubPage, stripStubMarker } from './stub-page';
 import { injectMentionsSection } from '../../core/mentions-injector';
 import { renderTemplate } from '../../core/template-renderer';
-import { applySectionLabels, getSectionLabels } from '../system-prompts';
+import { applySectionLabels, getPageSectionSchema, getSectionLabels } from '../system-prompts';
 import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
 import { classifyMergeNeed, isSourceOwnPageLemma, type ComplementaryItem, type MergeTriageResult } from './merge-triage';
 import { assembleFinalContent } from './mentions-integration';
@@ -67,6 +67,69 @@ import { generatePageText } from '../../core/generation-ceiling';
  * Minimal context contract required by mergePage / appendToReviewedPage.
  * Production callers pass the real EngineContext.
  */
+/**
+ * Step 3 of a rewrite merge: canonicalize, prune to this page type's sections,
+ * re-assert the related-link types, then restore whatever the rewrite dropped.
+ *
+ * `restore` is false only for a re-index rebuild (#785): the old body is what
+ * the run exists to replace, so restoring its sections or keeping its Related
+ * links would put the weaker model's output back. Truncation and
+ * `NO_NEW_CONTENT` stop the write before this point, so a failed rebuild never
+ * blanks a page.
+ *
+ * Extracted from `mergePage` so the function stays inside the project's
+ * max-lines-per-function budget; the sequence is one idea and reads better as
+ * one unit anyway.
+ */
+async function assembleRewrittenBody(args: {
+  ctx: MergeContext;
+  cleanedBody: string;
+  existingBody: string;
+  info: EntityInfo | ConceptInfo;
+  labels: ReturnType<typeof getSectionLabels>;
+  pageType: 'entity' | 'concept';
+  sourceFile: TFile | { path: string; basename: string };
+  projected?: RelatedProjection;
+  restore: boolean;
+}): Promise<string> {
+  const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore } = args;
+  const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
+  const canonicalizedBody = canonicalizeSectionHeaders(
+    cleanedBody,
+    sectionSchema.canonicalLabels,
+    sectionSchema.renames,
+  );
+  const prunedBody = stripUnknownSections(canonicalizedBody, sectionSchema.labels);
+  // Related links resolved against every page, sections written from the
+  // lists with the page's earlier entries in front — see page-factory/related-links.ts.
+  // On a rebuild (`restore === false`), omit `keepFrom` so stale weak-model
+  // Related entries are dropped instead of occupying the rebuilt page's budget.
+  const correctedBody = await applyRelatedLinks(
+    ctx,
+    prunedBody,
+    info,
+    labels,
+    relatedWriteOpts(pageType, restore ? { keepFrom: existingBody } : {}, projected),
+  );
+  if (!restore) return correctedBody;
+  // Completeness is the schema's call, not the model's: sections the rewrite
+  // dropped or collapsed come back (#618), footnoted paragraphs another source
+  // owns come back, the H1 comes back (#419). The Mentions section is
+  // re-attached by assembleFinalContent below.
+  const existingForGuard = canonicalizeSectionHeaders(
+    existingBody,
+    sectionSchema.canonicalLabels,
+    sectionSchema.renames,
+  );
+  return guardBodyRewrite(
+    existingForGuard,
+    correctedBody,
+    sourceFile.basename,
+    sectionSchema.labels,
+    labels.mentions_in_source,
+  );
+}
+
 export interface MergeContext {
   app: unknown;
   settings: LLMWikiSettings;
@@ -89,56 +152,6 @@ export interface MergeContext {
  * Returns the path that was written, or null on a hard failure (NO_NEW_CONTENT
  * is treated as success and returns the path unchanged).
  */
-/**
- * Step 3 of a rewrite merge: canonicalize, prune to the known section labels,
- * re-assert the related-link types, then restore what the rewrite dropped.
- *
- * `restore` is false only for a re-index rebuild (#785): the old body is what
- * the run exists to replace, so restoring its sections would put the weaker
- * model's sentences back. Truncation and `NO_NEW_CONTENT` stop the write before
- * this point, so a failed rebuild never blanks a page.
- *
- * Extracted from `mergePage` to keep that function inside the project's
- * max-lines-per-function budget; the sequence is one idea either way.
- */
-async function assembleMergedBody(args: {
-  ctx: MergeContext;
-  cleanedBody: string;
-  existingBody: string;
-  info: EntityInfo | ConceptInfo;
-  labels: ReturnType<typeof getSectionLabels>;
-  pageType: 'entity' | 'concept';
-  sourceFile: TFile | { path: string; basename: string };
-  projected?: RelatedProjection;
-  restore: boolean;
-}): Promise<string> {
-  const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore } = args;
-  const canonicalizedBody = canonicalizeSectionHeaders(cleanedBody, Object.values(labels));
-  const prunedBody = stripUnknownSections(canonicalizedBody, Object.values(labels));
-  // Related links resolved against every page, sections written from the
-  // lists with the page's earlier entries in front — see page-factory/related-links.ts.
-  // On a rebuild (`restore === false`), omit `keepFrom` so stale weak-model
-  // Related entries are dropped instead of occupying the rebuilt page's budget.
-  const correctedBody = await applyRelatedLinks(
-    ctx,
-    prunedBody,
-    info,
-    labels,
-    relatedWriteOpts(pageType, restore ? { keepFrom: existingBody } : {}, projected),
-  );
-  if (!restore) return correctedBody;
-  // Completeness is the schema's call, not the model's: sections the rewrite
-  // dropped or collapsed come back (#618), footnoted paragraphs another source
-  // owns come back, the H1 comes back (#419). The Mentions section is
-  // re-attached by assembleFinalContent at the call site.
-  return guardBodyRewrite(
-    existingBody,
-    correctedBody,
-    sourceFile.basename,
-    Object.values(labels),
-    labels.mentions_in_source,
-  );
-}
 
 /**
  * Render the body prompt for one merge, or the generation prompt for a rebuild.
@@ -449,7 +462,7 @@ export async function mergePage(
     }
 
     // 3. Assemble final content (re-assert related-link types deterministically).
-    const titledBody = await assembleMergedBody({
+    const titledBody = await assembleRewrittenBody({
       ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore: !replacing,
     });
     await ctx.createOrUpdateFile(

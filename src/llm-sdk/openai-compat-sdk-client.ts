@@ -1329,8 +1329,8 @@ export class OpenAICompatSdkClient implements LLMClient {
    * identified this via fetch-interceptor on Issue #382 comment 3
    * (2026-08-04); the field never left the process on the openai-compat
    * path. The 979s→365s e2e gain came from retry/backoff only. See
-   * [[project_v1_26_0_batch_6_real_wire_thinking_disable]] for the
-   * full post-mortem.
+   * AGENTS.md §"Force-disable thinking" and Issue #382 for the full
+   * post-mortem.
    */
   private buildProviderOptions(opts: {
     /** Issue #551: the strip cache is keyed per (baseURL, model). */

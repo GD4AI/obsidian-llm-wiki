@@ -65,14 +65,20 @@ export async function obsidianFetchBridge(
     throw new DOMException('The operation was aborted.', 'AbortError');
   }
 
-  // Build the request. Obsidian's requestUrl requires `body` as string
-  // (or undefined for GET), so we serialize Uint8Array as binary string.
-  let body: string | undefined;
+  // Preserve UTF-8 Uint8Array payloads as strings for existing text callers,
+  // and pass non-UTF-8 bytes as a raw ArrayBuffer to avoid U+FFFD corruption.
+  let body: string | ArrayBuffer | undefined;
   if (init?.body !== undefined && init?.body !== null) {
     if (typeof init.body === 'string') {
       body = init.body;
     } else if (init.body instanceof Uint8Array) {
-      body = new TextDecoder().decode(init.body);
+      try {
+        body = new TextDecoder('utf-8', { fatal: true }).decode(init.body);
+      } catch {
+        body = init.body.byteOffset === 0 && init.body.byteLength === init.body.buffer.byteLength
+          ? (init.body.buffer as ArrayBuffer)
+          : (init.body.buffer.slice(init.body.byteOffset, init.body.byteOffset + init.body.byteLength) as ArrayBuffer);
+      }
     } else {
       body = String(init.body);
     }
@@ -215,29 +221,54 @@ export async function streamingObsidianFetch(
  * Whether a server permits a cross-origin request is a function of the method,
  * the URL *and the header set*, and #736's custom-header field made the header
  * set user data. A table keyed on host cannot represent a function of two
- * variables, so the only faithful record is the outcome. Remembering it also
- * means a host that later starts answering preflights is picked up again after
- * a reload, with no list to maintain.
+ * variables, so the only faithful record is the outcome.
  *
- * Persisted across reloads in `localStorage`, so the CORS error is paid once
- * per origin rather than once per session. Measured 2026-10-15 against a
- * MiniMax custom-Anthropic endpoint: the browser printed the same preflight
- * rejection at every query while the answer arrived normally through the
- * fallback below. A line that reads as a failure and appears forever is noise
- * the user cannot act on.
+ * Persisted in `localStorage` as `{ [origin]: blockedAtMs }` with a 24-hour
+ * TTL so confirmed CORS refusals avoid repeated console noise across reloads,
+ * while transient outages or newly CORS-enabled hosts recover automatically.
  *
- * Session-scoped in tests: cleared by `__resetCorsMemory()`.
+ * Cleared in tests by `__resetCorsMemory()`.
  */
-const corsBlockedOrigins = new Set<string>();
+const corsBlockedOrigins = new Map<string, number>();
 
 const CORS_MEMORY_KEY = 'karpathywiki.corsBlockedOrigins';
+const CORS_BLOCK_TTL_MS = 24 * 60 * 60 * 1000;
+
+function isDefinitelyOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function isCorsBlocked(origin: string): boolean {
+  const blockedAt = corsBlockedOrigins.get(origin);
+  if (blockedAt === undefined) return false;
+  if (Date.now() - blockedAt >= CORS_BLOCK_TTL_MS) {
+    corsBlockedOrigins.delete(origin);
+    saveCorsMemory();
+    return false;
+  }
+  return true;
+}
 
 function loadCorsMemory(): void {
   try {
     const raw = window.localStorage?.getItem(CORS_MEMORY_KEY);
     if (!raw) return;
-    for (const o of JSON.parse(raw) as unknown[]) {
-      if (typeof o === 'string') corsBlockedOrigins.add(o);
+    const parsed: unknown = JSON.parse(raw);
+    const now = Date.now();
+    if (Array.isArray(parsed)) {
+      // Legacy string[] entries lack timestamps; seed one TTL window so reload
+      // continuity holds while older records still expire automatically.
+      for (const o of parsed) {
+        if (typeof o === 'string') corsBlockedOrigins.set(o, now);
+      }
+      return;
+    }
+    if (parsed && typeof parsed === 'object') {
+      for (const [origin, blockedAt] of Object.entries(parsed as Record<string, unknown>)) {
+        if (typeof blockedAt === 'number' && Number.isFinite(blockedAt) && now - blockedAt < CORS_BLOCK_TTL_MS) {
+          corsBlockedOrigins.set(origin, blockedAt);
+        }
+      }
     }
   } catch {
     // No storage, or unreadable: the first call pays the CORS error again.
@@ -246,7 +277,14 @@ function loadCorsMemory(): void {
 
 function saveCorsMemory(): void {
   try {
-    window.localStorage?.setItem(CORS_MEMORY_KEY, JSON.stringify([...corsBlockedOrigins]));
+    if (corsBlockedOrigins.size === 0) {
+      window.localStorage?.removeItem(CORS_MEMORY_KEY);
+      return;
+    }
+    window.localStorage?.setItem(
+      CORS_MEMORY_KEY,
+      JSON.stringify(Object.fromEntries(corsBlockedOrigins))
+    );
   } catch {
     // Quota or unavailable: memory stays session-scoped.
   }
@@ -286,8 +324,7 @@ function originOf(url: string): string {
 /**
  * Forget every recorded transport failure (both kinds).
  *
- * Test seam. Production relies on the module being re-evaluated on reload,
- * which is the self-healing path described on `corsBlockedOrigins`.
+ * Test seam. Production self-heals when each origin's 24-hour TTL expires.
  */
 export function __resetCorsMemory(): void {
   corsBlockedOrigins.clear();
@@ -338,8 +375,8 @@ export function __resetCorsMemory(): void {
  *   - window.fetch unavailable (e.g. test runner without jsdom)
  *
  * The fallback is announced **once per origin per session** via
- * `console.warn`. That channel is deliberate: `console.debug` is neutralised in
- * shipped builds (`esbuild.config.mjs:15`) and `requestUrl` is a main-process
+ * `console.warn`. That channel is deliberate: `console.debug` is stripped from
+ * shipped builds (`esbuild.config.mjs`) and `requestUrl` is a main-process
  * call that never appears in the DevTools network panel, so a debug-level note
  * would leave the downgrade with no observable at all. Repeating it per call
  * would be the log spam this used to avoid; once per origin is the compromise.
@@ -351,8 +388,8 @@ export async function streamWithFallback(
 ): Promise<Response> {
   const origin = originOf(url);
 
-  // This origin is known to refuse cross-origin requests: do not gamble again.
-  if (corsBlockedOrigins.has(origin)) {
+  // This origin recently refused cross-origin requests: skip until TTL expires.
+  if (isCorsBlocked(origin)) {
     return viaFallbackTransport(url, init, origin);
   }
 
@@ -366,18 +403,18 @@ export async function streamWithFallback(
     // Fallback: TypeError = CORS / network / DNS failure.
     // Other errors (DOMException from AbortSignal) should propagate.
     if (err instanceof TypeError) {
-      const firstTime = !corsBlockedOrigins.has(origin);
-      corsBlockedOrigins.add(origin);
-      if (firstTime) saveCorsMemory();
-      if (firstTime) {
-        // Kept on `console.warn`: `console.debug` is stripped from shipped
-        // builds (esbuild.config.mjs), so this is the only line that explains
-        // the browser's own CORS error to a user. The noise problem is solved
-        // upstream — the record is persisted, so the gamble is paid once per
-        // origin, not once per session.
-        console.warn(
-          `[${STREAM_FETCH_LOG}] ${origin} refused the cross-origin request; using the desktop transport from now on.`
-        );
+      if (!isDefinitelyOffline()) {
+        const firstTime = !corsBlockedOrigins.has(origin);
+        corsBlockedOrigins.set(origin, Date.now());
+        if (firstTime) {
+          saveCorsMemory();
+          // Kept on `console.warn`: `console.debug` is stripped from shipped
+          // builds (esbuild.config.mjs), so this is the only line that explains
+          // the browser's own CORS error to a user.
+          console.warn(
+            `[${STREAM_FETCH_LOG}] ${origin} refused the cross-origin request; using the desktop transport for up to 24 hours.`
+          );
+        }
       }
       return viaFallbackTransport(url, init, origin);
     }

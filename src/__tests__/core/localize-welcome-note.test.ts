@@ -306,7 +306,7 @@ describe('localizeWelcomeNote — nested / preamble object fallback (code-review
 describe('localizeWelcomeNote — thinking control (Issue #506)', () => {
   // Translation is a text task: reasoning budget spent here is the root
   // cause of the NoOutputGeneratedError onboarding symptom (#506). The
-  // call site pins enableThinking:false per [[feedback_force_disable_thinking_openai_compat_noop]] — Layer 1 of the four-layer doctrine.
+  // call site pins enableThinking:false per AGENTS.md §"Force-disable thinking" — Layer 1 of the four-layer doctrine.
   it('passes enableThinking:false on the typed call', async () => {
     const createMessageWithOutput = vi.fn().mockResolvedValue({
       text: JSON.stringify({ translated: CHINESE_TRANSLATED }),

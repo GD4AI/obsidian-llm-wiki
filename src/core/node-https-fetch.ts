@@ -104,6 +104,16 @@ export async function nodeHttpsFetch(
   const headers = headersToObject(init?.headers);
 
   return new Promise<Response>((resolve, reject) => {
+    const signal = init?.signal;
+    const cleanup = (): void => {
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = (): void => {
+      cleanup();
+      request.destroy();
+      reject(new DOMException('The operation was aborted.', 'AbortError'));
+    };
+
     const request = https.request(
       {
         protocol: parsed.protocol,
@@ -115,9 +125,12 @@ export async function nodeHttpsFetch(
       },
       response => {
         const statusCode = response.statusCode ?? 0;
-        // Response rejects statuses outside 200-599, and refuses a body for
-        // 204/205/304. Neither can carry information the caller could use.
-        const status = statusCode >= 200 && statusCode <= 599 ? statusCode : 200;
+        if (statusCode < 200 || statusCode > 599) {
+          cleanup();
+          request.destroy();
+          reject(new TypeError(`node:https returned invalid HTTP status: ${statusCode}`));
+          return;
+        }
         const responseHeaders = new Headers();
         for (const [key, value] of Object.entries(response.headers ?? {})) {
           if (Array.isArray(value)) {
@@ -127,40 +140,44 @@ export async function nodeHttpsFetch(
           }
         }
 
+        if (NULL_BODY_STATUSES.has(statusCode)) {
+          cleanup();
+          resolve(new Response(null, { status: statusCode, headers: responseHeaders }));
+          return;
+        }
+
         const stream = new ReadableStream<Uint8Array>({
           start(controller) {
             response.on('data', chunk => {
               controller.enqueue(new Uint8Array(chunk as Uint8Array));
             });
-            response.on('end', () => controller.close());
-            response.on('error', err => controller.error(err));
+            response.on('end', () => {
+              cleanup();
+              controller.close();
+            });
+            response.on('error', err => {
+              cleanup();
+              controller.error(err);
+            });
           },
           // Consumer walked away (AI-SDK abort, error path): stop the socket
           // rather than letting the response drain into nothing.
           cancel() {
+            cleanup();
             request.destroy();
           },
         });
 
-        resolve(
-          new Response(NULL_BODY_STATUSES.has(status) ? null : stream, {
-            status,
-            headers: responseHeaders,
-          })
-        );
+        resolve(new Response(stream, { status: statusCode, headers: responseHeaders }));
       }
     );
 
     request.on('error', err => {
+      cleanup();
       reject(new TypeError(`node:https request failed: ${err.message}`));
     });
 
-    if (init?.signal) {
-      init.signal.addEventListener('abort', () => {
-        request.destroy();
-        reject(new DOMException('The operation was aborted.', 'AbortError'));
-      });
-    }
+    signal?.addEventListener('abort', onAbort, { once: true });
 
     const body = init?.body;
     request.end(typeof body === 'string' || body instanceof Uint8Array ? body : undefined);
