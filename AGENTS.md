@@ -1,9 +1,9 @@
 # LLM Wiki Plugin Project Development Standards
 
-**Last Updated:** 2026-12-03
+**Last Updated:** 2026-12-16
 
 **Current state pointer:** [ROADMAP.md](./ROADMAP.md) holds the active plan and the decision queue; [CHANGELOG.md](./CHANGELOG.md) holds shipped history.
-AGENTS.md is the single canonical source and carries process standards only; the historical mirror at `CLAUDE.md` is now a pointer stub to this file, and all new content goes here. **Latest shipped:** v1.33.0 MINOR (2026-12-03, 5,964 tests / 423 files). v1.32.0 MINOR (2026-11-17, 5,654 tests / 413 files).
+AGENTS.md is the single canonical source and carries process standards only; the historical mirror at `CLAUDE.md` is now a pointer stub to this file, and all new content goes here. **Latest shipped:** v1.34.0 MINOR (2026-12-16, 6,261 tests / 447 passed of 449 files). v1.33.0 MINOR (2026-12-03, 5,964 tests / 423 files).
 
 ## 🗣️ Communication standard — write so the reader can decide
 

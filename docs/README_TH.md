@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ your-vault/
 | 📥 **นำเข้าแหล่งข้อมูลเดียว** | `Cmd+P` / `Ctrl+P` → "นำเข้าแหล่งข้อมูลเดียว" — เลือกไฟล์ Markdown หรือ PDF แล้วได้หน้าของเอนทิตี แนวคิด และแหล่งข้อมูล นอกจากนี้: 🖱️ ไอคอนสติกเกอร์บนริบบอนสำหรับโน้ตที่เปิดอยู่ |
 | 📂 **นำเข้าจากโฟลเดอร์** | `Cmd+P` / `Ctrl+P` → "นำเข้าจากโฟลเดอร์" — นำเข้าทุกโน้ตในโฟลเดอร์ โดยข้ามไฟล์ที่นำเข้าแล้ว |
 | 📑 **นำเข้าหลายไฟล์** | `Cmd+P` / `Ctrl+P` → "นำเข้าหลายไฟล์" — เลือกบางส่วนจากต้นไม้สองแผง (มีคิวและยกเลิกทีละไฟล์) |
+| 🔄 **สร้างวิกิใหม่จากทุกแหล่งข้อมูล** | `Cmd+P` / `Ctrl+P` → "สร้างวิกิใหม่จากทุกแหล่งข้อมูล" — อ่านทุกแหล่งข้อมูลซ้ำด้วยโมเดลปัจจุบัน: สร้างหน้าจากแหล่งเดียวขึ้นใหม่ ผสานหน้าที่ใช้ร่วมกัน และข้ามหน้าที่มี `reviewed: true` |
 | 🔍 **ถามวิกิ** | `Cmd+P` / `Ctrl+P` → "ถามวิกิ" — คุยกับวิกิในแผงด้านขวา คำตอบมี `[[wiki-links]]` นอกจากนี้: 🖱️ ไอคอนกรอบข้อความบนริบบอน |
 | 🛠️ **ตรวจวิกิ** | `Cmd+P` / `Ctrl+P` → "ตรวจวิกิ" — ตรวจทั้งระบบ: หน้าซ้ำ ลิงก์ตาย หน้าว่าง หน้าที่ไม่มีใครลิงก์ถึง alias ที่ขาด และข้อขัดแย้ง |
 | ⚡ **ซ่อมทั้งหมดอัตโนมัติ** | ในหน้าต่าง lint — ซ่อมทั้งหมดในคลิกเดียวตามลำดับเหตุและผล พร้อมรายงานแยกแต่ละขั้น |
@@ -200,6 +201,7 @@ your-vault/
 <br/>
 
 - **ขีดจำกัดของ MinerU และวงจรของโทเคน** — โทเคนเก็บใน SecretStorage และหมดอายุราว 90 วัน (ประกาศ `401` จะบอกหน้าที่ใช้ต่ออายุ) ขีดจำกัดคือ 200 MB และ 200 หน้าต่อ PDF และ 256 MB กับ 10,000 ไฟล์ต่อไฟล์บีบอัด
+- **รูปภาพจากไฟล์บีบอัด MinerU** — รูปภาพที่แยกจากไฟล์บีบอัดของ MinerU จะถูกบันทึกในโฟลเดอร์ของ vault ที่ตั้งชื่อตามแฮชเนื้อหา (ไม่เกิน 5 MB ต่อรูป รวม 50 MB สูงสุด 50 ไฟล์) อัปเดตลิงก์ในโน้ตที่แปลงแล้ว และแสดงจำนวนรูปที่บันทึกไม่ได้พร้อมเหตุผลในรายงานการนำเข้า
 - **ขีดจำกัดของรูปภาพที่ฝังและร่องรอยการตรวจสอบ** — ส่งเป็นชุดหลักฐานภาพขนาด 20 MiB จำกัดที่ 10 MiB ต่อรูป และไม่ดาวน์โหลด URL จากอินเทอร์เน็ต ถ้าต้องการตรวจย้อนทีละรูป ให้เปิด **บันทึกหลักฐานภาพลงหน้าต้นทาง** เพื่อเพิ่มส่วนตรวจสอบแบบย่อได้ในหน้าต้นทางที่สร้างขึ้น
 - **🗄️ แคชที่มีขอบเขต** — `.obsidian/plugins/karpathywiki/pdf-cache/` เก็บ Markdown ที่แปลงแล้ว โดยใช้แฮชเนื้อหา บวกโมเดล บวกเวอร์ชันตัวแปลงเป็นกุญแจ รวม 100 MB, 1,000 รายการ, 10 MB ต่อรายการ และลบรายการที่ไม่ได้ใช้มานานที่สุดก่อน
 - **📝 ไฟล์คู่ใน vault ถ้าต้องการ** — การตั้งค่า → การตั้งค่าวิกิ → โฟลเดอร์วิกิ → **เขียน Markdown ที่แปลงแล้วลง vault** เขียน `<basename>.pdf.md` ไว้ข้างไฟล์ PDF (ปิดไว้เป็นค่าเริ่มต้น ใช้แคชเป็นหลัก)
@@ -228,6 +230,7 @@ your-vault/
 - 🔍 **การตรวจ lint** — คำสั่งเดียวจับ หน้าซ้ำ ลิงก์ตาย หน้าว่าง หน้าที่ไม่มีใครลิงก์ถึง alias ที่ขาด และข้อขัดแย้ง พร้อมระบุฮับที่บริเวณรอบ ๆ ตกผลึกแล้ว คือฮับที่ยืนแทนความเชื่อมโยงที่เนื้อหาสร้างไม่ได้อีก
 - ⚡ **ซ่อมทั้งหมดอัตโนมัติ** — ซ่อมในคลิกเดียวตามลำดับเหตุและผล: เติม alias → รวมหน้าซ้ำ → ซ่อมลิงก์ตาย → ใส่ลิงก์ให้หน้าที่ไม่มีใครลิงก์ถึง → เติมหน้าว่าง พร้อมรายงานแยกขั้น
 - 📊 **แผงประวัติการทำงาน** — ดูย้อนหลังได้ ค้นหาและกรองได้ ทั้งการนำเข้า รายงาน lint และงานดูแลระบบ
+- 🔄 **สร้างวิกิใหม่จากทุกแหล่งข้อมูล** — อ่านทุกแหล่งข้อมูลซ้ำด้วยโมเดลและการตั้งค่าปัจจุบัน สร้างหน้าจากแหล่งเดียวขึ้นใหม่ ผสานหน้าที่ใช้ร่วมกัน และไม่แตะหน้าที่มี `reviewed: true` (แสดงจำนวนโทเคนและหน้าก่อนเริ่มงาน)
 
 [![รายงาน lint ของวิกิ — บรรทัดสถานะ ลิงก์ตายที่พบ และปุ่มที่ซ่อมทั้งหมดในครั้งเดียว](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

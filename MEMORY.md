@@ -12,7 +12,7 @@ One file, indexed. Read the row you need. Do not read this file top to bottom.
 
 | Need | Where |
 |---|---|
-| What is true **today** — released, open, blocked, and the next action | [Current state — 2026-12-07](#current-state--2026-12-07) |
+| What is true **today** — released, open, blocked, and the next action | [Current state — 2026-12-16](#current-state--2026-12-16) |
 | The rule for choosing what to work on, and the ranked queue it produces | [Work lists — the ROI rule](#work-lists--the-roi-rule) → [ROADMAP §"Open decisions"](./ROADMAP.md#-open-decisions--the-queue-awaiting-the-maintainer-2026-10-04) |
 | Rules that bind any change | [Process invariants](#process-invariants-non-negotiable) |
 | The decision list — one line per decision, with pointers | [Key design decisions](#key-design-decisions-canonical-references) |
@@ -25,18 +25,17 @@ One file, indexed. Read the row you need. Do not read this file top to bottom.
 and to the one measurement that decided each. It sits at the end of this file, so there is one artifact
 to index and one place to search. None of it is current state.
 
-## Current state — 2026-12-07
+## Current state — 2026-12-16
 
-**Released:** v1.33.0 MINOR (2026-12-03) — [release](https://github.com/GD4AI/obsidian-llm-wiki/releases/tag/1.33.0), tag `1.33.0`. Ruleset `16884813` restored (`bypass_actors: []`, `can_bypass: never`) after each admin squash merge. The open plan is [ROADMAP.md](./ROADMAP.md); shipped history is [CHANGELOG.md](./CHANGELOG.md); the rules those older sessions produced are in §"Lessons learned".
+**Released:** v1.34.0 MINOR (2026-12-16) — [release](https://github.com/GD4AI/obsidian-llm-wiki/releases/tag/1.34.0), tag `1.34.0`. Ruleset `16884813` restored (`bypass_actors: []`, `can_bypass: never`) after each admin squash merge. The open plan is [ROADMAP.md](./ROADMAP.md); shipped history is [CHANGELOG.md](./CHANGELOG.md); the rules those older sessions produced are in §"Lessons learned".
 
 | Track | Where it stands |
 |---|---|
-| **Merged since the release** | #1089 (#668 — three tabs, the card above them, the usage guide) · #1088 (#1087 — the concept merge asks for the concept page's sections) · #1091 (#1058 D2-8 — a failed run names its stage) · #1096 (#1083 stage 0 — no empty visual-evidence block) · #1097 (#1058 item 9 — the quote locator) · #1092 + #1102 (#168 — granularity scope, then every reader through one resolver) |
-| **Open PR** | #1104 (#326 Track B — defer to a user's note, four commits, Gate 1 green), **awaiting @DocTpoint's review**. #1103 (the source-page measurement tool) and #1101/#1100/#1099 (dependabot) await review |
-| **v1.34.0 MINOR** | six open: #1058 (item 9 shipped; D3 not planned) · #1083 (stage 2 is the native-PDF question) · #785 · #729 Phase 2 · #664 (waits on Phase 2's ordering) · #891 (waits upstream). **#326 Track B is in PR #1104**, which takes it out of the open list |
-| **v1.35.0 MINOR** | four: #295, #468, #358, #822. Each has a named prerequisite, so none is startable today |
-| **Blocked on a decision** | #873 (MAJOR — page-type taxonomy, also the home of #902's Option B) |
-| **Closed out** | the refactor track (#925 net, #927 ratchet, #928 modules) and #961 both finished; neither is a live row |
+| **Shipped in v1.34.0 MINOR** | `#785` rebuild wiki from all sources (`#1134`) · `#668` three-tab settings & usage guide (`#1089`) · `#1083` MinerU image recovery (`#1096`, `#1098`, `#1106`) · `#168` task-scoped granularity (`#1092`, `#1102`) · `#1058` failed stage + quote locator (`#1091`, `#1097`) · `#468` Anthropic stream `cacheBreakpoint` (`#1147`) · `#1128` lazy locale compression & `@ai-sdk/gateway` stub −23% bundle (`#1140`) · `#1087` / `#1094` concept-merge section schema (`#1088`, `#1095`) · `#729` Phase 2 gate-zero prune (`#1110`) · `#1114` vision fence + untrusted-data clause (`#1118`, `#1149`) · `#1119`–`#1125` P0 hardening (`#1135`) · `#1126`–`#1131` CI & governance (`#1136`–`#1139`) |
+| **Open PR** | `#1104` (`#326` Track B — defer to a user's note, `CHANGES_REQUESTED`, awaits `@DocTpoint` returning 2026-12-19) |
+| **v1.35.0 MINOR** | Eight open issues: `#1114` Option B, `#891` (waits upstream), `#822` (EPUB zip-unpack), `#729` Phase 2 ranked cap, `#664` (waits on Phase 2 ordering), `#358` (design record), `#326` Track B (`#1104`), `#295` (scheduled ingest) |
+| **Architecture refactor** | Three open issues (`#925`, `#1132`, `#1133`) deferred to the `v1.35.0` cycle |
+| **Blocked on a decision** | `#873` (MAJOR — page-type taxonomy, also the home of `#902` Option B) |
 
 **#1098 merged 2026-12-08 as `8e12839f`, without a bypass** — `reviewDecision=APPROVED` after four
 review rounds satisfies ruleset `16884813`, so the merge needed no bypass actor and the ruleset was

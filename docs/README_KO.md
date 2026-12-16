@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ your-vault/
 | 📥 **단일 소스 수집** | `Cmd+P` / `Ctrl+P` → "단일 소스 수집" — Markdown이나 PDF 파일을 골라 엔티티·컨셉·위키 페이지를 만듭니다. 또: 🖱️ 활성 노트에서 왼쪽 리본의 스티커 아이콘. |
 | 📂 **폴더에서 수집** | `Cmd+P` / `Ctrl+P` → "폴더에서 수집" — 폴더 안의 모든 노트를 일괄 수집하며, 이미 수집한 파일은 자동으로 건너뜁니다. |
 | 📑 **여러 파일 수집** | `Cmd+P` / `Ctrl+P` → "여러 파일 수집" — 2패널 파일 트리에서 원하는 파일만 고릅니다(실시간 큐 + 파일별 취소). |
+| 🔄 **모든 소스에서 위키 재구성** | `Cmd+P` / `Ctrl+P` → "모든 소스에서 위키 재구성" — 현재 모델로 모든 소스를 다시 읽어 단일 소스 페이지는 재구성하고 다중 소스 페이지는 병합하며 `reviewed: true` 페이지는 건너뜁니다. |
 | 🔍 **위키 질의** | `Cmd+P` / `Ctrl+P` → "위키 질의" — 오른쪽 도킹 사이드 패널에서 위키와 대화하고, 답변에 `[[wiki-links]]`가 붙습니다. 또: 🖱️ 왼쪽 리본의 말풍선 아이콘. |
 | 🛠️ **위키 린트** | `Cmd+P` / `Ctrl+P` → "위키 린트" — 전체 점검: 중복, 데드 링크, 빈 페이지, 고아 페이지, 별칭 누락, 모순. |
 | ⚡ **스마트 전체 수정** | 린트 모달 안에서 — 한 번의 클릭으로 수리 순서를 지킵니다. 단계별 보고서도 함께 남깁니다. |
@@ -200,6 +201,7 @@ your-vault/
 <br/>
 
 - **MinerU 한도 & 토큰 수명** — 토큰은 SecretStorage에 보관되고 약 90 일 뒤 만료됩니다(`401` 알림이 갱신 페이지를 알려 줍니다). 한도는 PDF당 200 MB / 200 페이지, 아카이브당 256 MB / 10,000 파일입니다.
+- **MinerU 아카이브 이미지** — MinerU 아카이브에서 추출한 이미지는 콘텐츠 해시 폴더에 저장되고(개당 5 MB, 총 50 MB, 최대 50 파일), 변환된 노트의 링크를 갱신하며, 저장되지 못한 이미지 수와 이유를 수집 보고서에 표시합니다.
 - **임베드 이미지 한도 & 감사 흔적** — 시각 자료 묶음(20 MiB 단위)으로 보내며, 이미지 하나는 10 MiB로 제한합니다. 원격 URL은 절대 내려받지 않습니다. 원하면 **포함된 이미지 시각 증거를 출처 페이지에 저장**을 켜서 생성된 소스 페이지에 접이식 검토 구역을 추가할 수 있습니다.
 - **🗄️ 크기가 제한된 캐시** — `.obsidian/plugins/karpathywiki/pdf-cache/`에 변환된 Markdown을 콘텐츠 해시 + 모델 + converter 버전으로 키를 잡아 저장합니다. 전체 100 MB / 1,000 항목 / 항목당 10 MB 상한이고, mtime 기준 LRU로 밀어냅니다.
 - **📝 선택적 볼트 사이드카** — 설정 → Wiki 설정 → 위키 폴더 → **변환된 Markdown을 Vault에 기록**을 켜면 원본 PDF 옆에 `<basename>.pdf.md`를 씁니다(기본값은 꺼짐 — 캐시만 쓰는 것이 기본입니다).
@@ -228,6 +230,7 @@ your-vault/
 - 🔍 **위키 린트** — 명령 하나로 중복, 데드 링크, 빈 페이지, 고아 페이지, 누락된 별칭, 모순을 잡습니다. 주변 관계가 굳은 허브 페이지, 즉 이제는 내용으로 만들 수 없는 연결을 대신 떠받치는 허브 페이지도 함께 보고합니다.
 - ⚡ **스마트 전체 수정** — 한 번의 클릭으로 수리 순서를 지킵니다: 별칭 채우기 → 중복 병합 → 데드 링크 수정 → 고아 페이지 연결 → 빈 페이지 확장, 단계별 보고서 포함.
 - 📊 **작업 기록** — 지난 수집, 린트 보고서, 유지보수 실행을 검색하고 걸러 볼 수 있는 화면입니다.
+- 🔄 **모든 소스에서 위키 재구성** — 현재 모델과 설정으로 모든 소스를 다시 읽어 단일 소스 페이지를 재구성하고 공유 페이지를 병합하며 `reviewed: true` 페이지는 그대로 둡니다(실행 전 예상 토큰 및 페이지 수 표시).
 
 [![위키 린트 보고서 — 상태 줄, 발견된 데드 링크, 그리고 한 번에 고치는 스마트 전체 수정 버튼이 보입니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

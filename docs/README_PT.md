@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ your-vault/
 | 📥 **Ingerir fonte individual** | `Cmd+P` / `Ctrl+P` → "Ingerir fonte individual" — escolha um ficheiro Markdown ou PDF e obtenha páginas de entidade, conceito e wiki. Também: 🖱️ ícone de autocolante na faixa lateral, sobre a nota ativa. |
 | 📂 **Ingerir de pasta** | `Cmd+P` / `Ctrl+P` → "Ingerir de pasta" — ingere em lote todas as notas de uma pasta, ignorando os ficheiros já ingeridos. |
 | 📑 **Ingerir vários ficheiros** | `Cmd+P` / `Ctrl+P` → "Ingerir vários ficheiros" — escolha um subconjunto numa árvore de dois painéis (com fila em direto e cancelamento por ficheiro). |
+| 🔄 **Reconstruir wiki a partir de todas as fontes** | `Cmd+P` / `Ctrl+P` → "Reconstruir wiki a partir de todas as fontes" — relê cada fonte com o modelo atual: reconstrói páginas de fonte única, funde páginas partilhadas e ignora páginas marcadas com `reviewed: true`. |
 | 🔍 **Consultar Wiki** | `Cmd+P` / `Ctrl+P` → "Consultar Wiki" — converse com a sua wiki num painel lateral direito; as respostas trazem `[[wiki-links]]`. Também: 🖱️ ícone de balão de mensagem na faixa lateral. |
 | 🛠️ **Verificar Wiki** | `Cmd+P` / `Ctrl+P` → "Verificar Wiki" — verificação completa de saúde: duplicados, links quebrados, páginas vazias, órfãs, aliases ausentes, contradições. |
 | ⚡ **Correção inteligente de tudo** | dentro do modal do Lint — reparação em ordem causal com um clique, com relatório por fase. |
@@ -200,6 +201,7 @@ Seis caminhos de entrada, alternáveis em cada ingestão:
 <br/>
 
 - **Limites do MinerU e ciclo de vida do token** — o token vive no SecretStorage e expira ao fim de cerca de 90 dias (um aviso `401` indica a página onde o renovar). Os limites são 200 MB / 200 páginas por PDF e 256 MB / 10 000 ficheiros por pacote.
+- **Imagens dos pacotes MinerU** — as imagens extraídas dos arquivos do MinerU são guardadas em pastas do cofre com nome por hash de conteúdo (até 5 MB por imagem, 50 MB no total, 50 ficheiros), ligadas na nota convertida, e quaisquer imagens descartadas ou não gravadas aparecem no relatório de ingestão.
 - **Limites das imagens incorporadas e rasto de auditoria** — são enviadas em pacotes de evidência visual de 20 MiB, com um limite de 10 MiB por imagem; os URLs remotos nunca são descarregados. Ative opcionalmente **Salvar evidências visuais de imagens incorporadas na página de origem** para acrescentar uma secção de auditoria recolhível à página de origem gerada.
 - **🗄️ Cache limitada** — `.obsidian/plugins/karpathywiki/pdf-cache/` guarda o Markdown convertido, indexado por hash de conteúdo + modelo + versão do conversor; tetos de 100 MB no total / 1 000 entradas / 10 MB por entrada, com remoção LRU pela data de modificação.
 - **📝 Sidecar opcional no vault** — Configurações → Configuração do Wiki → Pasta Wiki → **Gravar o Markdown convertido no Vault** escreve `<basename>.pdf.md` ao lado do PDF de origem (desligado por padrão — só a cache é o padrão).
@@ -228,6 +230,7 @@ Seis caminhos de entrada, alternáveis em cada ingestão:
 - 🔍 **Verificação de saúde do Lint** — um único comando apanha duplicados, links quebrados, páginas vazias, órfãs, aliases ausentes e contradições. Também lista as páginas hub cuja vizinhança cristalizou — um hub que ocupa o lugar de ligações que o conteúdo já não consegue fazer.
 - ⚡ **Correção inteligente de tudo** — reparação em ordem causal com um clique: preencher aliases → fundir duplicados → corrigir links quebrados → ligar órfãos → expandir páginas vazias, com relatório por fase.
 - 📊 **Painel de histórico de operações** — interface pesquisável e filtrável das ingestões passadas, dos relatórios de Lint e das execuções de manutenção.
+- 🔄 **Reconstruir wiki a partir de todas as fontes** — relê todas as fontes com o modelo e definições atuais, reconstruindo páginas de fonte única, fundindo páginas partilhadas e preservando páginas `reviewed: true` (com contagens prévias de tokens e páginas).
 
 [![Relatório do Lint — a linha de estado, os links quebrados encontrados e o botão Correção inteligente de tudo que os repara numa só passagem](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

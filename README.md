@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ That's it. Both **Ingest** and **Query wiki** are pinned to the left ribbon for 
 | 📥 **Ingest single source** | `Cmd+P` / `Ctrl+P` → "Ingest single source" — pick a Markdown or PDF file, get entity/concept/wiki pages. Also: 🖱️ ribbon sticker icon on the active note. |
 | 📂 **Ingest from folder** | `Cmd+P` / `Ctrl+P` → "Ingest from folder" — batch-ingest every note in a folder, skipping the ones already ingested. |
 | 📑 **Ingest multiple files** | `Cmd+P` / `Ctrl+P` → "Ingest multiple files" — pick a subset via a two-pane file tree (with live queue + per-file cancel). |
+| 🔄 **Rebuild wiki from all sources** | `Cmd+P` / `Ctrl+P` → "Rebuild wiki from all sources" — re-read every source with the current model: rebuilds single-source pages, merges multi-source ones, and skips `reviewed: true` pages. |
 | 🔍 **Query wiki** | `Cmd+P` / `Ctrl+P` → "Query wiki" — chat with your wiki in a right-docked side panel; answers carry `[[wiki-links]]`. Also: 🖱️ ribbon message-circle icon. |
 | 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki" — full health scan: duplicates, dead links, empty pages, orphans, missing aliases, contradictions. |
 | ⚡ **Smart fix all** | Inside Lint Modal — one-click causal-order repair with per-phase report. |
@@ -200,6 +201,7 @@ Six on-ramps, switchable per ingest:
 <br/>
 
 - **MinerU caps & token lifecycle** — Token lives in SecretStorage and expires after about 90 days (a `401` notice names the renewal page). Caps are 200 MB / 200 pages per PDF and 256 MB / 10,000 files per archive.
+- **MinerU archive images** — Extracted images from MinerU archives are saved under content-hashed vault folders (up to 5 MB each, 50 MB total, 50 files), linked into the converted note, and any dropped or unwritten images are listed in the ingest report.
 - **Embedded image caps & audit trail** — Sent in 20 MiB visual-evidence packages, capped at 10 MiB per image; remote URLs are never downloaded. Optionally enable **Save embedded image visual evidence to source page** to add a collapsible audit section to the generated source page.
 - **🗄️ Bounded cache** — `.obsidian/plugins/karpathywiki/pdf-cache/` stores converted Markdown keyed by content hash + model + converter version; 100 MB total / 1,000 entries / 10 MB single-entry caps with LRU-by-mtime eviction.
 - **📝 Optional vault sidecar** — Settings → Wiki Configuration → Wiki Folder → **Write converted Markdown to Vault** writes `<basename>.pdf.md` next to the source PDF (off by default — cache-only is the default).
@@ -228,6 +230,7 @@ Six on-ramps, switchable per ingest:
 - 🔍 **Lint health scan** — a single command catches duplicates, dead links, empty pages, orphans, missing aliases, and contradictions. It also lists hub pages whose neighbourhood has crystallized — a hub standing in for connections that content can no longer make.
 - ⚡ **Smart fix all** — one-click causal-order repair: fill aliases → merge duplicates → fix dead links → link orphans → expand empty pages, with a per-phase report.
 - 📊 **Operation history panel** — searchable, filterable UI for past ingestions, lint reports, and maintenance runs.
+- 🔄 **Rebuild wiki from all sources** — re-reads every source with your current model and settings, rebuilding single-source pages, merging shared pages, and leaving `reviewed: true` pages untouched (with pre-run token and page counts).
 
 [![Wiki lint report — the status line, the dead links it found, and the Smart fix all button that repairs them in one pass](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
