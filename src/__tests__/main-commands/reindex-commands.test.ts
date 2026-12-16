@@ -196,7 +196,7 @@ describe('re-index — busy guard and cancellation handling', () => {
 
     expect(runBatchIngest).not.toHaveBeenCalled();
     expect(notices().length).toBeGreaterThanOrEqual(1);
-    expect(notices().some(n => n.message.includes('Re-index finished'))).toBe(false);
+    expect(notices().some(n => n.message.includes('Wiki rebuild finished'))).toBe(false);
   });
 
   it('suppresses the finished summary notice when the re-index run was cancelled', async () => {
@@ -206,6 +206,6 @@ describe('re-index — busy guard and cancellation handling', () => {
     await reindexCommands.runReindex.call(host, [dummy]);
 
     expect(runBatchIngest).toHaveBeenCalledTimes(1);
-    expect(notices().some(n => n.message.includes('Re-index finished'))).toBe(false);
+    expect(notices().some(n => n.message.includes('Wiki rebuild finished'))).toBe(false);
   });
 });

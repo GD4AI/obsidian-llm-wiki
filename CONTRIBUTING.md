@@ -54,12 +54,12 @@ The composite alias `pnpm gate:1` runs all seven in the correct order. Two of th
 
 ## Project Structure
 
-**This map is curated, not exhaustive.** `src/` holds 324 modules outside `src/__tests__/`. The entries below name the ones a new contributor needs before reading code; the rest are found by the import graph or by `pnpm arch-check`.
+**This map is curated, not exhaustive.** `src/` holds 333 modules outside `src/__tests__/`. The entries below name the ones a new contributor needs before reading code; the rest are found by the import graph or by `pnpm arch-check`.
 
 ```
 src/
 ├── main.ts              # Plugin entry point
-├── main-commands/       # Entry-point mixins, including Codex OAuth lifecycle commands
+├── main-commands/       # Entry-point mixins, including Codex OAuth lifecycle and full re-index commands (`reindex-commands.ts`)
 ├── types.ts             # Shared types + EngineContext
 ├── types/               # Split type modules (engine, ingest, settings, providers, query, task-policy, vocabulary, write)
 ├── constants.ts         # Centralized constants (token budgets, notice durations, WIKI_SUBFOLDERS)
@@ -92,8 +92,13 @@ src/
 │   ├── report.ts               # Report truncation + heading nesting
 │   ├── arrays.ts               # Array coercion + source tag extraction
 │   ├── markdown.ts             # Markdown cleanup + thinking block extraction/encoding
-│ ├── embedded-image-resolver.ts # Local `![[...]]` / `![](...)` image resolution through Obsidian
-│ ├── embedded-image-evidence.ts # Per-image context / evidence / skip reasons for the source-page audit section
+│   ├── conversion-assets.ts # MinerU archive image extraction, content-hash folders, and link rewriting
+│   ├── embedded-image-resolver.ts # Local `![[...]]` / `![](...)` image resolution through Obsidian
+│   ├── embedded-image-evidence.ts # Per-image context / evidence / skip reasons for the source-page audit section
+│   ├── granularity.ts # Granularity scope resolution (uniform vs per-mode single/batch)
+│   ├── locale-codec.ts # Lazy zlib inflation for compressed non-English locale packs (#1128)
+│   ├── markdown-escape.ts # Prompt fence escaping and sanitization helpers (#1114)
+│   ├── quote-locator.ts # Source quote line locator for Lint report jump links (#1058)
 │ ├── node-https-fetch.ts # Desktop `node:https` transport for origins that block the renderer
 │ ├── vocabulary.ts # One tag vocabulary read by the prompt, the gate, the lint and the retag paths
 │   ├── diff.ts                 # LCS line-level diff (schema diff Modal)
@@ -255,7 +260,7 @@ src/
 │   ├── settings.ts      # LLMWikiSettingTab + tempSettings (v1.25.1: split into 10 settings-sections/ + helpers)
 │   ├── settings-helpers.ts        # Pure helpers (commitTempSettings logic, classification, etc.)
 │ ├── settings-per-task-helpers.ts # Per-task model dropdown rendering
-│   ├── settings-sections/  # Per-section renderers, v1.25.1 + v1.26.0
+│   ├── settings-sections/  # Per-section renderers inside three tabs (v1.25.1 + v1.34.0)
 │ │ ├── shared-inputs.ts # Consolidated renderNumberInput
 │   │   ├── advanced-section.ts         # LLM Advanced (Custom mode: temperature, repetitionPenalty, forcePdfSupport)
 │ │ ├── advanced-settings-section.ts # Bottom "Advanced settings" panel — dedup thresholds + lintDedupIncludeSources
@@ -265,15 +270,18 @@ src/
 │   │   ├── status-section.ts
 │   │   ├── test-connection-section.ts
 │   │   ├── auto-maintain-section.ts
+│   │   ├── granularity-section.ts
+│   │   ├── settings-hero.ts
+│   │   ├── settings-tabs.ts
 │   │   └── wiki-config-section.ts
 │   ├── history-modal/  # 5 files (v1.24.0 split)
 │   │   ├── HistoryModal-class.ts
 │   │   └── renderers/  # pure-function modules (entry, ingest-details, fix-details, etc.)
-│   ├── modals/          # 11 files. `report-view.ts` is the shared skeleton (header, metrics strip, scrolling body, pinned footer) that `ingest-report-view.ts` and `lint-report-view.ts` fill with plain data; the three `*-class.ts` modals render it. The rest are suggest/confirm modals
+│   ├── modals/          # 13 files. `report-view.ts` is the shared skeleton (header, metrics strip, scrolling body, pinned footer) that `ingest-report-view.ts` and `lint-report-view.ts` fill with plain data; `UsageGuideModal-class.ts` / `usage-guide-view.ts` render quick-start commands; the rest are suggest/confirm modals
 │   ├── tag-chip-input.ts
 │   └── schema-diff-modal.ts
 ├── texts/               # i18n (14 locales: EN canonical + ZH/ZH-Hant/JA/KO/DE/FR/ES/PT/IT/RU/NL/PL/TH)
-└── __tests__/           # Unit tests (vitest, 5,964 tests / 423 files)
+└── __tests__/           # Unit tests (vitest, 6,261 tests passed / 447 passed of 449 files)
 
 tools/                  # Dev-only toolchain — NOT shipped (no `bin`, no user-facing script)
 └── dev-instrument/ # UPSTREAM DEV-ONLY INSTRUMENT — engine contributors only

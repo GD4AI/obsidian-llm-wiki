@@ -50,45 +50,43 @@ export type ExperimentalFlagKey =
 
 export const EXPERIMENTAL_FLAGS = {
 	legacyScorer: {
-		// 2026-11-17 — expiry moved 1.32.0 → 1.34.0 by the v1.32.0 release, which reached the
+		// 2026-12-16 — expiry moved 1.34.0 → 1.35.0 by the v1.34.0 release, which reached the
 		// date without a retirement measurement. Reason: this cycle carried no harness
-		// comparison of BM25F against the linear scorer on the same vault. A date moved
-		// without a reason is what the register forbids; this one is written down here
-		// and in docs/EXPERIMENTAL-FLAGS.md.
-		expiry: '1.34.0',
+		// comparison of BM25F against the linear scorer on the same vault. Deleting the flag
+		// in a MINOR release would fire MAJOR trigger 4 in AGENTS.md. Recorded here, in
+		// docs/EXPERIMENTAL-FLAGS.md and in CHANGELOG.md.
+		expiry: '1.35.0',
 		issue: 819,
 		retiresWhen:
 			'The accuracy harness shows BM25F is not worse than the linear scorer on the same vault. Today the only measurement is that the two orders differ.',
 	},
 	skipMentionOnlyCandidates: {
-		// 2026-11-17 — expiry moved 1.32.0 → 1.34.0 by the v1.32.0 release. Reason: no
+		// 2026-12-16 — expiry moved 1.34.0 → 1.35.0 by the v1.34.0 release. Reason: no
 		// wiki language gained a profile since #521 and no multi-language user report
-		// arrived this cycle. Moving without a reason is what the register forbids;
-		// this one is written down here and in docs/EXPERIMENTAL-FLAGS.md.
-		expiry: '1.34.0',
+		// arrived this cycle. Recorded here, in docs/EXPERIMENTAL-FLAGS.md and in CHANGELOG.md.
+		expiry: '1.35.0',
 		issue: 514,
 		retiresWhen:
 			'The candidate gate has an answer for every supported wiki language, and users on multi-language vaults report it as a net improvement.',
 	},
 	gateDissentStubs: {
-		// 2026-11-17 — expiry moved 1.32.0 → 1.34.0 by the v1.32.0 release. Reason:
-		// nobody asked for the drop-on-dissent behaviour, and the outcome-table
-		// measurement already exists — but "nobody asked" is not a decision this cycle
-		// is equipped to make. It retires after skipMentionOnlyCandidates, because it
-		// depends on it. Written down here and in docs/EXPERIMENTAL-FLAGS.md.
-		expiry: '1.34.0',
+		// 2026-12-16 — expiry moved 1.34.0 → 1.35.0 by the v1.34.0 release. Reason:
+		// this flag depends on skipMentionOnlyCandidates and retires after it once that
+		// gate's multi-language condition is met. Recorded here, in
+		// docs/EXPERIMENTAL-FLAGS.md and in CHANGELOG.md.
+		expiry: '1.35.0',
 		issue: 514,
 		retiresWhen:
 			'Nobody asks for the drop-on-dissent behaviour. The outcome table already measured equal to it over 1,153 items across three runs.',
 	},
 	createStubsForUnresolvableLinks: {
-		// 2026-12-03 — expiry moved 1.33.0 → 1.34.0 by the v1.33.0 release, which reached the
+		// 2026-12-16 — expiry moved 1.34.0 → 1.35.0 by the v1.34.0 release, which reached the
 		// date without the report it waits on. Reason: no user reported stub pages as worse than
 		// dead links this cycle. The flag is an opt-out that undoes a default, so the evidence it
 		// needs points the other way from the other three, and deleting a visible way back in a
 		// MINOR release is what makes `legacyScorer` a MAJOR trigger. Written down here, in
-		// docs/EXPERIMENTAL-FLAGS.md and in the CHANGELOG.
-		expiry: '1.34.0',
+		// docs/EXPERIMENTAL-FLAGS.md and in CHANGELOG.md.
+		expiry: '1.35.0',
 		issue: 75,
 		retiresWhen:
 			'Users report stub pages as worse than dead links. This flag undoes a default, so the evidence it waits on points the other way from the other three.',

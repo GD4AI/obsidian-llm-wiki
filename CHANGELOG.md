@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-16
+
+### Added
+
+- **Rebuild wiki from all sources rebuilds single-source pages and merges shared ones (Issue #785, PR #1134).** Adds the `Rebuild wiki from all sources` command (`reindex-sources`, internally `startReindex`). Re-reads every source with the current model and settings, replaces pages whose `originNoteRefs` count is 1 (using `restore: false` so stale weak-model Related links are omitted rather than restored), merges pages shared across multiple sources (`restore: true` with page-type section schema enforcement), and skips any page marked `reviewed: true`. Shows source, estimated token, single-source, shared, and reviewed counts in a confirmation dialog before spending tokens, guards against overlapping active ingest runs (`isIngestBusy`), and displays cancellation progress counts.
+- **Settings panel grouped into three tabs with a Hero card and Usage Guide (Issue #668, PR #1089).** Organizes settings into sticky tabs (`LLM Settings`, `Wiki Settings`, `Advanced settings`) with per-tab scroll preservation, adds a top hero card linking to quick actions (`UsageGuideModal`), and adopts CSS logical properties.
+- **MinerU archive images are carried into the vault and tracked on failure (Issue #1083, PRs #1098, #1106).** Extracts MinerU images into content-hashed vault folders (5 MB per image, 50 MB total, 50 files cap), rewrites proven Markdown image references (`conversion-assets.ts`), recycles unreferenced asset folders cleanly, and reports dropped or unwritten image counts and reasons in the ingest report.
+- **Task-scoped extraction granularity (`granularityScope`, Issue #168, PRs #1092, #1102).** Supports either a single granularity across all runs (`uniform`, default) or separate levels for single-file vs folder/multi-file ingest (`per-mode`), resolving granularity once at run start (`resolveRunGranularity`) so prompts, conversation ingest, and reports read one consistent value.
+- **Anthropic streaming prompt cache parity (Issue #468, PR #1147).** Extends `LLMClient.createMessageStream` with optional `cacheBreakpoint` and wires `buildMessagesWithCacheControl` into both primary and 404-retry paths in `AnthropicSdkClient`, backed by unit and SSE wire-level tests.
+- **Quote locator in Lint reports and failed-stage ingest reporting (Issue #1058, PRs #1091, #1097).** Quote findings in Lint jump to the matching line in source files (`quote-locator.ts`), and failed ingest runs record the active stage (`ingestReportFailedStage`) in the report modal.
+- **Repository security and community governance templates (Issues #1127, #1129, #1130, PRs #1138, #1139).** Adds `SECURITY.md`, private Conduct reporting instructions in `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`, structured YAML issue forms, `.github/CODEOWNERS`, `CONTRIBUTORS.md` (separated from Apache-2.0 legal notice in `NOTICE`), and English-first external PR documentation in `CONTRIBUTING.md`.
+
+### Changed
+
+- **Bundle size reduced by lazy-compressing non-English locale packs and stubbing `@ai-sdk/gateway` (Issue #1128, PR #1140).** Non-English locale tables are zlib-compressed at build time and inflated lazily on demand via `src/core/locale-codec.ts` (including `$&` / `$$`-safe substitution), and `@ai-sdk/gateway` is stubbed out of `main.js` via `scripts/esbuild-bundle-plugins.mjs`, shrinking `main.js` by ~23% while keeping `console.debug` stripped in production via esbuild `pure` (Issue #1119).
+- **Gate-zero Related link pruning and measurement harnesses (Issues #729, #664, PRs #1103, #1108, #1109, #1110, #1111, #1112).** Related entries pointing to non-existent wiki targets are pruned deterministically at write time (`related-links.ts`), paired with dev-instrument evaluation scripts under `tools/dev-instrument/` measuring cross-source share, source-page value, gate-zero populations, and ranked-cap pass conditions.
+- **Prompt hardening against untrusted retrieved text (Issue #1114, PRs #1118, #1149).** Wraps embedded-image vision descriptions inside escaped `<embedded-image-evidence>` tags (`markdown-escape.ts`) and explicitly marks visible image text and candidate Markdown passages as untrusted data in `analyzeEmbeddedImages`.
+- **CI, workflow, and repository hygiene (Issues #1126, #1131, PRs #1090, #1136, #1137, #1148).** SHA-pins GitHub Actions workflows, scopes `pr-ci.yml` concurrency per `event_name`, switches `release.yml` to `pnpm` with tag verification (`scripts/verify-release-tag.mjs`), runs Dependabot lockfile sync on push, prunes unused legacy PNG screenshots (`~2.0 MB`), splits `test:unit` / `test:artifact` scripts, and cleans duplicate `ignore@7.0.18` lockfile keys.
+- **Dev dependencies.** `eslint` `10.14.0 → 10.16.0`, `@typescript-eslint/eslint-plugin` `8.72.1 → 8.74.0`, `@typescript-eslint/parser` `8.72.1 → 8.75.0`, `jsdom` `^31.0.0` (31.2.0), `vite` `8.3.8 → 8.4.2`, `fast-uri` `4.2.3 → 4.2.4`.
+
+### Fixed
+
+- **Concept-page merge section schema enforcement (Issues #1087, #1094, PRs #1088, #1095).** Concept merges request concept-specific sections without entity `Description`, and `merge-page.ts` enforces page-type section schemas (`PAGE_SECTION_SCHEMA`) via `assembleRewrittenBody` while preserving unknown custom sections.
+- **Suppress empty visual-evidence blocks (Issue #1083 stage 0, PR #1096).** Stops writing an empty `(0)` embedded-image visual-evidence block onto source pages when zero images produced output.
+- **Runtime, transport, lifecycle, and MinerU error hardening (Issues #1119–#1125, PR #1135).** Replaces runtime `globalThis.console.debug` override with esbuild `pure` stripping (#1119); persists legacy MinerU SecretStorage token migration and cancels active wiki runs on plugin unload (#1120); adds a 24-hour TTL and offline guard to persisted CORS memory while preserving non-UTF-8 response bodies (#1121); removes abort listeners on completion and rejects invalid HTTP status codes in `node:https` transport (#1122); bounds MinerU archive inflation, validates reserved-IP URLs, and hardens extracted asset filenames (#1123); returns HTTP 400 on malformed Codex loopback callback URLs (#1124); stops shadowing MinerU auth errors as size-limit rejections (#1125).
+
+### Documentation
+
+- **All four experimental flags keep their escape hatches, and their deadlines moved to 1.35.0.** `legacyScorer` (#819), `skipMentionOnlyCandidates` (#514), `gateDissentStubs` (#514), and `createStubsForUnresolvableLinks` (#75) reached their `1.34.0` review checkpoint without BM25F-vs-linear accuracy harness runs, new wiki-language candidate profiles, or user reports opposing stub pages. Deleting `legacyScorer` or an opt-out without retirement evidence triggers the MINOR/MAJOR boundary in `AGENTS.md`. Reasons are recorded in `src/core/experimental-flags.ts`, `docs/EXPERIMENTAL-FLAGS.md`, and here.
+- **oMLX server-side PDF conversion and OCR engine tuning (Issue #1113, PRs #1115–#1117).** Updates `docs/PDF-OCR-GUIDE.md`, `docs/PDF-OCR-GUIDE_CN.md`, and all 14 READMEs to clarify server-side conversion and `baidu/Unlimited-OCR-2`, compresses `MEMORY.md` (#1105), and updates the README Graph View screenshot (#1093).
+
 ## [1.33.0] - 2026-12-03
 
 ### Added

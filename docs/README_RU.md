@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ your-vault/
 | 📥 **Импорт одного источника** | `Cmd+P` / `Ctrl+P` → «Импорт одного источника» — выберите файл Markdown или PDF, получите страницы сущностей, концепций и Wiki. Также: 🖱️ значок стикера на активной заметке. |
 | 📂 **Импорт из папки** | `Cmd+P` / `Ctrl+P` → «Импорт из папки» — пакетный импорт всех заметок папки, с пропуском уже обработанных файлов. |
 | 📑 **Импорт нескольких файлов** | `Cmd+P` / `Ctrl+P` → «Импорт нескольких файлов» — выберите подмножество в двухпанельном дереве файлов (с активной очередью и отменой по каждому файлу). |
+| 🔄 **Перестроить вики из всех источников** | `Cmd+P` / `Ctrl+P` → «Перестроить вики из всех источников» — перечитывает каждый источник с текущей моделью: перестраивает страницы с одним источником, объединяет общие и пропускает страницы с `reviewed: true`. |
 | 🔍 **Запрос к Wiki** | `Cmd+P` / `Ctrl+P` → «Запрос к Wiki» — разговор с вашей Wiki в закреплённой боковой панели справа; ответы несут `[[wiki-links]]`. Также: 🖱️ значок сообщения на ленте. |
 | 🛠️ **Lint Wiki** | `Cmd+P` / `Ctrl+P` → «Lint Wiki» — полная проверка: дубликаты, мёртвые ссылки, пустые страницы, висячие страницы, отсутствующие псевдонимы, противоречия. |
 | ⚡ **Smart fix всех** | Внутри модального окна Lint — починка одним кликом в порядке «сначала причины, потом следствия», с отчётом по фазам. |
@@ -200,6 +201,7 @@ your-vault/
 <br/>
 
 - **Лимиты MinerU и жизненный цикл токена** — токен хранится в SecretStorage и истекает примерно через 90 дней (уведомление `401` ведёт на страницу продления). Лимиты: 200 МБ / 200 страниц на PDF и 256 МБ / 10 000 файлов на архив.
+- **Изображения из архивов MinerU** — извлечённые из архивов MinerU изображения сохраняются в папках хранилища по хешу содержимого (до 5 МБ за файл, 50 МБ суммарно, до 50 файлов), подключаются к сконвертированной заметке, а отброшенные или незаписанные файлы перечисляются в отчёте об импорте.
 - **Лимиты встроенных изображений и раздел аудита** — отправляются пакетами визуальных свидетельств по 20 MiB, не более 10 MiB на изображение; удалённые URL никогда не скачиваются. По желанию включите **Сохранять визуальные свидетельства встроенных изображений на странице-источнике**, чтобы на сгенерированной странице-источнике появился сворачиваемый раздел аудита.
 - **🗄️ Ограниченный кэш** — `.obsidian/plugins/karpathywiki/pdf-cache/` хранит сконвертированный Markdown с ключом из хеша содержимого, модели и версии конвертера; лимиты 100 МБ всего / 1 000 записей / 10 МБ на запись, вытеснение LRU по mtime.
 - **📝 Необязательный sidecar в хранилище** — Настройки → Конфигурация Wiki → Папка Wiki → **Записать конвертированный Markdown в хранилище** кладёт `<basename>.pdf.md` рядом с исходным PDF (по умолчанию выключено; в режиме «только кэш» в хранилище не попадает ничего).
@@ -228,6 +230,7 @@ your-vault/
 - 🔍 **Проверка Lint** — одна команда находит дубликаты, мёртвые ссылки, пустые страницы, висячие страницы, отсутствующие псевдонимы и противоречия. Она же перечисляет хабы с кристаллизованным окружением: такой хаб занимает место связей, которые содержимое больше не создаёт.
 - ⚡ **Smart fix всех** — починка одним кликом, сначала причины, потом следствия: заполнить псевдонимы → слить дубликаты → исправить мёртвые ссылки → связать висячие страницы → расширить пустые, с отчётом по каждой фазе.
 - 📊 **Панель истории операций** — панель с поиском и фильтрами по прошлым импортам, отчётам lint и запускам обслуживания.
+- 🔄 **Перестроить вики из всех источников** — перечитывает все источники с текущей моделью и настройками: перестраивает страницы с одним источником, объединяет общие страницы и не трогает страницы `reviewed: true` (с предварительной оценкой токенов и страниц).
 
 [![Отчёт lint по Wiki: строка состояния, найденные мёртвые ссылки и кнопка Smart fix all, которая исправляет их за один проход](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

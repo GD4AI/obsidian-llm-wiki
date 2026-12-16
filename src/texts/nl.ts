@@ -918,14 +918,14 @@ export const NL_TEXTS = {
     // #785 — full re-index: rebuild one-source pages, merge shared ones,
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
-    cmdReindexSources: 'Alle bronnen opnieuw indexeren',
-    reindexLabel: 'Herindexeren',
-    reindexConfirmTitle: 'Alle bronnen opnieuw indexeren?',
+    cmdReindexSources: 'Wiki opnieuw opbouwen uit alle bronnen',
+    reindexLabel: 'Wiki opnieuw opbouwen',
+    reindexConfirmTitle: 'Wiki opnieuw opbouwen uit alle bronnen?',
     reindexConfirmBody: 'Elke bron wordt opnieuw gelezen met het huidige model en de huidige instellingen. Een pagina die één bron schreef wordt opnieuw opgebouwd uit de nieuwe extractie. Een pagina met meerdere bronnen wordt samengevoegd, en een pagina met reviewed blijft ongewijzigd.\n\n{sources} bronnen, ongeveer {tokens} tokens. Nu in de wiki: {single} pagina\'s met één bron, {shared} met meerdere, {reviewed} reviewed.\n\nEr wordt niets verwijderd: een pagina houdt de oude tekst tot de vervanging is geschreven.',
-    reindexConfirmYes: 'Herindexeren',
+    reindexConfirmYes: 'Opnieuw opbouwen',
     reindexConfirmCancel: 'Annuleren',
-    reindexNothing: 'Geen bronnen om opnieuw te indexeren.',
-    reindexSummary: 'Herindexeren klaar: {replaced} pagina\'s opnieuw opgebouwd, {merged} samengevoegd, {skipped} reviewed-pagina\'s ongewijzigd.',
+    reindexNothing: 'Geen bronnen om de wiki opnieuw uit op te bouwen.',
+    reindexSummary: 'Opbouwen van de wiki klaar: {replaced} pagina\'s opnieuw opgebouwd, {merged} samengevoegd, {skipped} reviewed-pagina\'s ongewijzigd.',
     // v1.26.0 (#382 item 1, Batch 2): sources participate in dedup by
     // default via the sourceFingerprint signal (body-hash equality). Off
     // here to exclude source pages from lint duplicate-detection.

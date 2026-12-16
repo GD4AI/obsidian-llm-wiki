@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ your-vault/
 | 📥 **単一ソースの取り込み** | `Cmd+P` / `Ctrl+P` →「単一ソースの取り込み」— Markdown か PDF のファイルを選ぶと、エンティティ・概念・Wiki のページができます。また：🖱️ 開いているノートでリボンのステッカーアイコンを押す。 |
 | 📂 **フォルダーからの取り込み** | `Cmd+P` / `Ctrl+P` →「フォルダーからの取り込み」— フォルダ内の全ノートをまとめて取り込み。取り込み済みのファイルは自動的にスキップされます。 |
 | 📑 **複数ファイルを取り込み** | `Cmd+P` / `Ctrl+P` →「複数ファイルを取り込み」— 2 ペインのファイルツリーで一部を選ぶ（ライブキューとファイル単位のキャンセル付き）。 |
+| 🔄 **全ソースから Wiki を再構築** | `Cmd+P` / `Ctrl+P` →「全ソースから Wiki を再構築」— 現在のモデルで全ソースを再読込します。単一ソースのページを再構築し、複数ソース共有ページをマージし、`reviewed: true` のページはスキップします。 |
 | 🔍 **Wikiに問い合わせ** | `Cmd+P` / `Ctrl+P` →「Wikiに問い合わせ」— 右側にドッキングしたサイドパネルで Wiki と会話。答えには `[[wiki-links]]` が付きます。また：🖱️ リボンのメッセージ円形アイコン。 |
 | 🛠️ **WikiのLint** | `Cmd+P` / `Ctrl+P` →「WikiのLint」— チェック一式：重複、リンク切れ、空ページ、孤立ページ、欠落エイリアス、矛盾。 |
 | ⚡ **一括スマート修復** | Lint モーダルの中 — 因果順にワンクリックで修復し、フェーズごとにレポートします。 |
@@ -200,6 +201,7 @@ your-vault/
 <br/>
 
 - **MinerU の上限とトークンの寿命** — トークンは SecretStorage にあり、およそ 90 日で失効します（`401` の通知は更新先のページを示します）。上限は PDF 1 件あたり 200 MB / 200 ページ、アーカイブ 1 件あたり 256 MB / 10,000 ファイルです。
+- **MinerU アーカイブの画像** — MinerU アーカイブから抽出した画像は、コンテンツハッシュ名のフォルダに保存され（1 枚あたり 5 MB、合計 50 MB、最大 50 ファイル）、変換ノートのリンクを書き換え、保存できなかった画像の件数と理由を取り込みレポートに表示します。
 - **埋め込み画像の上限と監査証跡** — 20 MiB 単位の視覚的エビデンスにまとめて送り、1 枚あたり 10 MiB が上限です。リモート URL は決してダウンロードしません。任意で **埋め込み画像の視覚的証拠をソースページに保存** をオンにすると、生成されたソースページに折りたたみ式の監査セクションが付きます。
 - **🗄️ 上限付きキャッシュ** — `.obsidian/plugins/karpathywiki/pdf-cache/` に、内容ハッシュ＋モデル＋変換器のバージョンでキー付けした変換済み Markdown を置きます。合計 100 MB / 1,000 エントリ / 単一 10 MB が上限で、mtime による LRU で追い出します。
 - **📝 任意のサイドカーファイル** — 設定 → Wiki設定 → Wiki フォルダー → **変換後の Markdown を Vault に書き込む** をオンにすると、元の PDF の隣に `<basename>.pdf.md` が書かれます（既定はオフ。プラグインの既定はキャッシュのみです）。
@@ -228,6 +230,7 @@ your-vault/
 - 🔍 **Lint チェック** — 1 つのコマンドで重複、リンク切れ、空ページ、孤立ページ、欠落エイリアス、矛盾を捕まえます。つながりが結晶化したハブページも一覧します。内容がもう作れないつながりの代わりを、ハブが黙って埋めている状態です。
 - ⚡ **一括スマート修復** — 因果順のワンクリック修復：エイリアス補完 → 重複マージ → リンク切れ修正 → 孤立ページの接続 → 空ページの拡張。フェーズごとにレポートします。
 - 📊 **操作履歴パネル** — 過去の取り込み、Lint レポート、保守の実行を検索・絞り込みできる UI。
+- 🔄 **全ソースから Wiki を再構築** — 現在のモデルと設定で全ソースを再読み込みし、単一ソースページを再構築、共有ページをマージ、`reviewed: true` ページは変更せず保持します（実行前に推定トークン数とページ数を表示）。
 
 [![Wiki の Lint レポート — 状態の行、見つかったリンク切れ、そして 1 回で修復する一括スマート修復ボタン](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

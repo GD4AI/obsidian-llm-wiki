@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.33.0
+- latest: v1.34.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.32.0 (MINOR — Dutch, Polish and Thai, and a wiki output language that stops falling back)
-- last-updated: 2026-12-03
+- previous: v1.33.0 (MINOR — Obsidian Graph View integration, query composer overhaul, sourceLemma opt-out, 3,000-char source evidence budget, and Gemini model catalogue)
+- last-updated: 2026-12-16
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -152,6 +152,7 @@ Dat is alles. **Inlezen** en **Wiki bevragen** staan allebei in de linkerzijlint
 | 📥 **Eén bron inlezen** | `Cmd+P` / `Ctrl+P` → "Eén bron inlezen" — kies een Markdown- of PDF-bestand en je krijgt pagina's voor entiteiten, concepten en de bron. Ook: 🖱️ het stickerpictogram bij de notitie die open staat. |
 | 📂 **Een map inlezen** | `Cmd+P` / `Ctrl+P` → "Een map inlezen" — leest elke notitie in een map in; bestanden die al ingelezen zijn, worden overgeslagen. |
 | 📑 **Meerdere bestanden inlezen** | `Cmd+P` / `Ctrl+P` → "Meerdere bestanden inlezen" — kies een deelverzameling in een boom met twee panelen (met wachtrij en stoppen per bestand). |
+| 🔄 **Wiki opnieuw opbouwen uit alle bronnen** | `Cmd+P` / `Ctrl+P` → "Wiki opnieuw opbouwen uit alle bronnen" — leest elke bron opnieuw met het huidige model: herbouwt pagina's uit één bron, voegt gedeelde pagina's samen en slaat pagina's met `reviewed: true` over. |
 | 🔍 **Wiki bevragen** | `Cmd+P` / `Ctrl+P` → "Wiki bevragen" — praat met je wiki in een zijpaneel rechts; de antwoorden dragen `[[wiki-links]]`s. Ook: 🖱️ het pictogram met de tekstballon. |
 | 🛠️ **Wiki controleren** | `Cmd+P` / `Ctrl+P` → "Wiki controleren" — volledige controle: dubbelen, dode koppelingen, lege pagina's, verweesde pagina's, ontbrekende aliassen, tegenstrijdigheden. |
 | ⚡ **Alles slim herstellen** | In het lintvenster — herstelt in één klik in de juiste volgorde, met een rapport per fase. |
@@ -200,6 +201,7 @@ Zes routes, per inleesronde te kiezen:
 <br/>
 
 - **Grenzen van MinerU & levensduur van het token** — het token staat in SecretStorage en verloopt na ongeveer 90 dagen (een melding met `401` noemt de pagina om het te vernieuwen). De grenzen zijn 200 MB en 200 pagina's per PDF, en 256 MB en 10.000 bestanden per archief.
+- **Afbeeldingen uit MinerU-archieven** — afbeeldingen uit MinerU-archieven worden opgeslagen in kluismappen op basis van een inhoudshash (tot 5 MB per afbeelding, 50 MB totaal, 50 bestanden), in de omgezette notitie gekoppeld, en overgeslagen of niet-opgeslagen afbeeldingen worden vermeld in het inleesrapport.
 - **Grenzen voor afbeeldingen & controlebewijs** — afbeeldingen worden verstuurd in pakketten van 20 MiB met beeldmateriaal, met een grens van 10 MiB per afbeelding; afbeeldingen op het internet worden nooit opgehaald. Zet je **Beeldmateriaal van afbeeldingen op de bronpagina bewaren** aan, dan krijgt de bronpagina een uitklapbare auditsectie.
 - **🗄️ Begrensde cache** — `.obsidian/plugins/karpathywiki/pdf-cache/` bewaart omgezette Markdown, met als sleutel de inhoudshash plus model plus versie van de omzetter; in totaal 100 MB, 1.000 onderdelen, 10 MB per onderdeel, waarbij het oudst gebruikte eerst verdwijnt.
 - **📝 Hulpbestand in de kluis, als je dat wilt** — Instellingen → Configuratie van de wiki → Wikimap → **Omgezette Markdown in de kluis opslaan** schrijft `<basename>.pdf.md` naast de PDF (standaard uit; alleen de cache is de standaard).
@@ -228,6 +230,7 @@ Zes routes, per inleesronde te kiezen:
 - 🔍 **Lintcontrole** — één opdracht vangt dubbelen, dode koppelingen, lege pagina's, verweesde pagina's, ontbrekende aliassen en tegenstrijdigheden. Hij noemt ook knooppunten waarvan de omgeving is uitgekristalliseerd: een knooppunt dat staat voor verbanden die de inhoud niet meer kan leggen.
 - ⚡ **Alles slim herstellen** — herstel in de juiste volgorde met één klik: aliassen aanvullen → dubbelen samenvoegen → dode koppelingen herstellen → verweesde pagina's koppelen → lege pagina's aanvullen, met een rapport per fase.
 - 📊 **Paneel met de geschiedenis** — doorzoekbaar en te filteren overzicht van eerdere inleesrondes, lintrapporten en onderhoud.
+- 🔄 **Wiki opnieuw opbouwen uit alle bronnen** — leest alle bronnen opnieuw met je huidige model en instellingen, herbouwt pagina's van één bron, voegt gedeelde pagina's samen en laat pagina's met `reviewed: true` ongemoeid (met aantallen vooraf).
 
 [![Lintrapport van de wiki — de statusregel, de gevonden dode koppelingen en de knop die ze in één keer herstelt](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

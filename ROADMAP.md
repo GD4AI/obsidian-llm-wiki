@@ -2,8 +2,8 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.33.0 MINOR (2026-12-03, 5,964 tests / 423 files). See [CHANGELOG.md §1.33.0](./CHANGELOG.md#1330---2026-12-03) for the canonical composition record. See [CHANGELOG.md §1.33.0](./CHANGELOG.md#1330---2026-12-03) for the canonical composition record. | **Updated:** 2026-12-03 — v1.33.0 released (tag `1.33.0`; 5,964 tests / 423 files)
-**Next MINOR candidate:** **v1.34.0 MINOR**, opened 2026-12-03. Six items moved here from the v1.33.0 window when it closed: the window released on what was complete, not on what its order table ranked. The table under §"The v1.34.0 window" states each item's state. Still deferred with a reason each: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
+**Latest shipped:** v1.34.0 MINOR (2026-12-16, 6,261 tests / 447 passed of 449 files). See [CHANGELOG.md §1.34.0](./CHANGELOG.md#1340---2026-12-16) for the canonical composition record. | **Updated:** 2026-12-16 — v1.34.0 released (tag `1.34.0`; 6,261 tests / 449 files)
+**Next MINOR candidate:** **v1.35.0 MINOR**, opened 2026-12-16 (and the deferred `Architecture refactor` track: `#925`, `#1132`, `#1133`). Eight open issues sit in `v1.35.0` (`#1114` Option B, `#891`, `#822`, `#729` Phase 2 ranked cap, `#664` ranked cap/lint migration, `#358`, `#326` PR `#1104`, `#295`). Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
 **Milestone move (2026-10-26).** `v1.29.0 MINOR`'s open items moved to the new `v1.30.0 MINOR`: #895 #886 #781 #729 #787 #822 #873 #880 #896 #677 #668 #664 #568. The `v1.28.x PATCH` line's five open items moved to the new `v1.29.x PATCH`: #792 #816 #825 #891 #882. A released milestone may not carry unstarted work, and both moves happen before the release so the milestone state matches what the tag contains.
@@ -29,7 +29,9 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ---
 
-## v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+## v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+
+**v1.34.0 — the wiki rebuild, settings, image-recovery, and hardening cycle.** Full wiki rebuild from all sources converting one-source pages cleanly and merging shared ones (`#785`, PR `#1134`); three-tab settings UI with hero card and usage guide (`#668`, PR `#1089`); MinerU extracted image recovery and missing-asset audit (`#1083` stages 0–1, PRs `#1096`, `#1098`, `#1106`); task-scoped `granularityScope` (`#168`, PRs `#1092`, `#1102`); Anthropic `createMessageStream` prompt-cache parity (`#468`, PR `#1147`); lazy-compressed locale packs and `@ai-sdk/gateway` bundle stub (`#1128`, PR `#1140`); gate-zero Related pruning (`#729` Phase 2, PR `#1110`); concept-page merge section schema enforcement (`#1087`, `#1094`, PRs `#1088`, `#1095`); untrusted-text prompt fences (`#1114` phase 1 + Option A, PRs `#1118`, `#1149`); P0 runtime/lifecycle/transport/MinerU hardening (`#1119`–`#1125`, PR `#1135`); and governance/CI hardening (`#1126`–`#1131`, PRs `#1136`–`#1139`). Composition: [CHANGELOG §1.34.0](./CHANGELOG.md#1340---2026-12-16).
 
 **v1.33.0 — the surface cycle.** The wiki opens in the native graph view, filtered to the wiki folder and coloured by tag (#1081); the query panel's send button moved into the field and the plugin gained one radius scale (#1080); the three report modals share one skeleton, and the ingest report was rebuilt on it (#1058 part 1); a source note may opt out of the lemma guarantee with `sourceLemma: false` (#787); the verbatim-evidence budget is 3,000 (#1054); Gemini's catalogue is read from the surface that answers it (#1062); the Copy button speaks the interface language and the README review's translation defects are fixed across six locales (#1066, #1067); and `cross-spawn` is pinned past GHSA-ghv9-86vm-4v8m. Composition: [CHANGELOG §1.33.0](./CHANGELOG.md#1330---2026-12-03).
 
@@ -69,9 +71,8 @@ The work is done or scoped, and the missing piece is a call. Everything here now
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.34.0` | The eight rows below, plus research items that are not yet work |
-| `v1.35.0` | Four items, each with a named prerequisite: #295, #468, #358, #822 |
-| `Architecture refactor` | One issue left (#925); the refactor track otherwise closed |
+| `v1.35.0` | Scheduled ingest (`#295`), EPUB zip-unpacking (`#822`), AI SDK alignment (`#891`), `#326` Track B (`#1104`), `#729` Phase 2 ranked cap & `#664`, `#1114` Option B, and complementary-memory design (`#358`) |
+| `Architecture refactor` | Three open items (`#925`, `#1132`, `#1133`) scheduled alongside `v1.35.0` |
 | `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation |
 
 **The per-milestone counts are deliberately not carried here.** This table held them until 2026-10-12, when they were found **wrong across all three rows** — the previous figures read 12 / 16 / 16 and `v1.29.0 MINOR` was five items high, because the move of #729's work into PRs (#781, #819) and the closure of #764 #752 #608 #687 by release had never been subtracted. Re-deriving them fixed that, and then they moved again inside the hour as four PRs and one issue arrived. **A number that changes hourly does not belong in a planning document; it belongs in a command.** Read them with `gh api "/repos/GD4AI/obsidian-llm-wiki/milestones?state=open" --jq '.[] | "\(.title): \(.open_issues)"'`.
@@ -96,11 +97,9 @@ The rule behind those moves: *a released milestone may not carry unstarted work*
 **Waiting on someone else, not on a decision:** **#891** — four AI SDK packages must ship one `provider-utils` copy, and 7.0.142 collapsed the duplicate, so what is left is an upstream version to wait for rather than work to do.
 **Shipped, and where that record lives:** [CHANGELOG.md](./CHANGELOG.md). A "resolved since this queue was written" list used to sit here. It was removed on 2026-10-12: it had been frozen at 2026-10-03, and a frozen resolve list reads as current state long after it stops being true. The per-version composition record is canonical in CHANGELOG, and a second copy here is a second place to be wrong.
 
-### The v1.34.0 window — opened 2026-12-03, revised 2026-12-07
+### The v1.35.0 window — opened 2026-12-16 (carried from v1.34.0 window)
 
-v1.33.0 shipped rows 1, 2 and 6 of the order it inherited, plus the defect fixes that order named. Six
-rows then shipped in the first four days of this window, so the table below is what is **left**, with the
-state each one is actually in measured against `main` rather than against the order it was planned in.
+v1.34.0 closed all 18 issues in the `v1.34.0` milestone, shipping `#785`, `#668`, `#168`, `#1083` stages 0–1, `#1058`, `#468`, `#1114` Option A, `#1119`–`#1131`, and `#729` Phase 2's gate-zero prune. The table below tracks the open items moved into or opened under `v1.35.0` alongside `Architecture refactor`.
 
 | # | Item | State |
 |---|---|---|
