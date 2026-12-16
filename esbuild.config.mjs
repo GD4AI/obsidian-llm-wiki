@@ -2,6 +2,7 @@ import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from "module";
 import { writeFileSync } from "fs";
+import { compressLocalesPlugin, stubUnusedAiGatewayPlugin } from "./scripts/esbuild-bundle-plugins.mjs";
 
 const banner =
 `/*
@@ -75,6 +76,8 @@ const context = await esbuild.context({
   // data esbuild used to decide what to include, and the generator reads that.
   metafile: true,
   plugins: [
+    compressLocalesPlugin(),
+    stubUnusedAiGatewayPlugin(),
     {
       name: 'write-metafile',
       setup(build) {
