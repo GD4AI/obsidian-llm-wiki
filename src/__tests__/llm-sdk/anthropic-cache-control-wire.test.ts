@@ -49,6 +49,43 @@ async function captureWireBody(cacheBreakpoint: number | undefined, text: string
   return captured as { messages: Array<{ role: string; content: Array<Record<string, unknown>> }> };
 }
 
+/** Minimal well-formed Anthropic SSE streaming response. */
+function anthropicStreamOk(): Response {
+  const events = [
+    'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_stream","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":1}}}',
+    'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}',
+    'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}',
+    'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":2}}',
+    'event: message_stop\ndata: {"type":"message_stop"}',
+  ].join('\n\n') + '\n\n';
+  return new Response(events, {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream' },
+  });
+}
+
+/** Runs one createMessageStream against a stub fetch and returns the parsed wire body. */
+async function captureStreamWireBody(cacheBreakpoint: number | undefined, text: string) {
+  let captured: Record<string, unknown> | undefined;
+  const stubFetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    captured = JSON.parse(String(init?.body));
+    return anthropicStreamOk();
+  }) as unknown as typeof fetch;
+
+  const client = new AnthropicSdkClient({ apiKey: 'test-key', streamFetch: stubFetch as never });
+  await client.createMessageStream({
+    model: 'claude-sonnet-4-5',
+    max_tokens: 16,
+    messages: [{ role: 'user', content: text }],
+    onChunk: () => {},
+    ...(cacheBreakpoint === undefined ? {} : { cacheBreakpoint }),
+  } as never);
+
+  if (!captured) throw new Error('stub streamFetch was never called');
+  return captured as { stream?: boolean; messages: Array<{ role: string; content: Array<Record<string, unknown>> }> };
+}
+
 const PREFIX = 'STATIC PREFIX — the part that is identical for every note. ';
 const SUFFIX = 'VARYING NOTE BODY';
 
@@ -90,6 +127,42 @@ describe('Issue #449/#493: cache_control on the wire, not just on the part we ha
     const body = await captureWireBody(nonAscii.length, nonAscii + SUFFIX);
     const blocks = body.messages[0].content;
 
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toMatchObject({ text: nonAscii, cache_control: { type: 'ephemeral' } });
+    expect(blocks[1]).toMatchObject({ text: SUFFIX });
+  });
+});
+
+describe('Issue #468: cache_control on the wire for createMessageStream', () => {
+  it('puts cache_control on the first user text block when streaming with a non-zero offset', async () => {
+    const body = await captureStreamWireBody(PREFIX.length, PREFIX + SUFFIX);
+    const blocks = body.messages[0].content;
+
+    expect(body.stream).toBe(true);
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toMatchObject({ type: 'text', text: PREFIX, cache_control: { type: 'ephemeral' } });
+    expect(blocks[1]).toMatchObject({ type: 'text', text: SUFFIX });
+    expect(blocks[1].cache_control).toBeUndefined();
+  });
+
+  it('ships no cache_control when streaming with offset 0 or undefined', async () => {
+    const zeroBody = await captureStreamWireBody(0, PREFIX + SUFFIX);
+    expect(zeroBody.stream).toBe(true);
+    expect(JSON.stringify(zeroBody)).not.toContain('cache_control');
+    expect(zeroBody.messages[0].content).toHaveLength(1);
+
+    const undefBody = await captureStreamWireBody(undefined, PREFIX + SUFFIX);
+    expect(undefBody.stream).toBe(true);
+    expect(JSON.stringify(undefBody)).not.toContain('cache_control');
+    expect(undefBody.messages[0].content).toHaveLength(1);
+  });
+
+  it('measures streaming cacheBreakpoint in UTF-16 code units, not UTF-8 bytes', async () => {
+    const nonAscii = 'Ü'.repeat(42);
+    const body = await captureStreamWireBody(nonAscii.length, nonAscii + SUFFIX);
+    const blocks = body.messages[0].content;
+
+    expect(body.stream).toBe(true);
     expect(blocks).toHaveLength(2);
     expect(blocks[0]).toMatchObject({ text: nonAscii, cache_control: { type: 'ephemeral' } });
     expect(blocks[1]).toMatchObject({ text: SUFFIX });
