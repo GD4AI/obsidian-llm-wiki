@@ -376,7 +376,7 @@ These four patterns appear throughout the engine. New contributors should recogn
 
 ## Pull Request Process
 
-1. Run `pnpm gate:1` — all seven checks must pass, in the order the alias runs them (for external PRs introducing new `src/texts/en.ts` keys, note any pending non-English translations in the PR body and maintainers will add the remaining 13 locales before merge)
+1. Run `pnpm gate:1` — all seven checks must pass, in the order the alias runs them (for external PRs introducing new `src/texts/en.ts` keys, `src/__tests__/core/i18n-parity.test.ts` is expected to fail until the other 13 locale files are filled — note the pending keys in the PR body and maintainers will backfill them before merge)
 2. Add or update unit tests for any changed pure logic
 3. Update `CHANGELOG.md` if the change is user-visible (maintainers can help place it in the right section)
 4. Update English `README.md` if the change affects user-facing features or workflow; maintainers sync the 13 translated READMEs at release time
