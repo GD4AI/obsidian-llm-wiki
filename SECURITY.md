@@ -6,7 +6,7 @@ Security fixes are shipped on the latest released minor version line. Older mino
 
 | Version | Supported |
 | --- | --- |
-| Latest minor release (`1.33.x` and newer) | Yes |
+| Latest minor release (see [Releases](https://github.com/GD4AI/obsidian-llm-wiki/releases/latest)) | Yes |
 | Earlier releases | No |
 
 ## Reporting a Vulnerability
@@ -17,7 +17,7 @@ Use GitHub Private Vulnerability Reporting to contact the maintainers directly:
 
 - https://github.com/GD4AI/obsidian-llm-wiki/security/advisories/new
 
-If you cannot access Private Vulnerability Reporting, contact the GD4AI organization maintainers privately (`@green-dalii` or `@DocTpoint`).
+If you cannot access Private Vulnerability Reporting, reach the GD4AI organization maintainers (`@green-dalii` or `@DocTpoint`) through the private contact channels listed on their profiles.
 
 Please include:
 
