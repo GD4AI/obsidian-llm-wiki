@@ -49,23 +49,28 @@ describe('GitHub Actions supply-chain and release hardening (#1126)', () => {
 		}
 	});
 
-	it('configures per-ref concurrency with cancel-in-progress: true in pr-ci.yml', () => {
+	it('configures event-scoped concurrency that only cancels pull_request runs in pr-ci.yml', () => {
 		const ci = readWorkflow('pr-ci.yml');
 
-		expect(ci).toMatch(/^concurrency:\n {2}group:\s*.+\n {2}cancel-in-progress:\s*true$/m);
+		expect(ci).toMatch(
+			/^concurrency:\n {2}group:\s*.*\$\{\{\s*github\.event_name\s*\}\}.*\n {2}cancel-in-progress:\s*\$\{\{\s*github\.event_name == 'pull_request'\s*\}\}$/m,
+		);
 	});
 
-	it('hardens release.yml with npm ci --legacy-peer-deps, tag parity, full gate, and 3-artifact attestation', () => {
+	it('hardens release.yml with pnpm --frozen-lockfile, tag parity, full gate, and 3-artifact attestation', () => {
 		const release = readWorkflow('release.yml');
 
-		// Deterministic lockfile-pinned install matching #907.
-		expect(release).toContain('npm ci --legacy-peer-deps');
-		expect(release).not.toMatch(/npm install\s+--legacy-peer-deps/);
+		// Lockfile-pinned pnpm install matches pr-ci.yml and produces the `.pnpm/`
+		// virtual-store layout required by `tools/generate-third-party-notices.mjs`.
+		expect(release).toContain('pnpm/action-setup@');
+		expect(release).toContain("cache: 'pnpm'");
+		expect(release).toContain('pnpm install --frozen-lockfile');
+		expect(release).not.toMatch(/\bnpm (?:ci|install)/);
 
 		// Tag parity script runs before build and release creation.
 		const tagCheckIdx = release.indexOf('node scripts/verify-release-tag.mjs');
-		const buildIdx = release.indexOf('npm run build');
-		const testIdx = release.indexOf('npm run test');
+		const buildIdx = release.indexOf('pnpm build');
+		const testIdx = release.indexOf('pnpm test');
 		const createIdx = release.indexOf('gh release create');
 
 		expect(tagCheckIdx).toBeGreaterThan(-1);
@@ -76,12 +81,12 @@ describe('GitHub Actions supply-chain and release hardening (#1126)', () => {
 
 		// Full verification commands present before release creation.
 		for (const cmd of [
-			'npm run lockfile-check',
-			'npm run lint',
-			'npm run arch-check',
-			'npm run typecheck',
-			'npm run typecheck:tools',
-			'npm run css-lint',
+			'pnpm lockfile-check',
+			'pnpm lint',
+			'pnpm arch-check',
+			'pnpm typecheck',
+			'pnpm typecheck:tools',
+			'pnpm css-lint',
 		]) {
 			const idx = release.indexOf(cmd);
 			expect(idx, `release.yml missing ${cmd}`).toBeGreaterThan(-1);

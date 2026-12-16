@@ -18,31 +18,36 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 10.14.0
+
       - name: Use Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24.x"
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Verify release tag parity
         run: node scripts/verify-release-tag.mjs "${GITHUB_REF#refs/tags/}"
 
       - name: Install dependencies (lockfile-pinned)
-        run: npm ci --legacy-peer-deps
+        run: pnpm install --frozen-lockfile
 
       - name: Verify release gate and build
-        # Order is non-negotiable: `npm run build` MUST run before `npm run test`
-        # because artifact tests read `main.js` directly.
+        # Order is non-negotiable: `pnpm build` MUST run before `pnpm test`
+        # because artifact tests read `main.js` directly and
+        # `third-party-notices.test.ts` inspects `.pnpm/` layout from `esbuild-meta.json`.
         run: |
           set -e
-          npm run lockfile-check
-          npm run lint
-          npm run arch-check
-          npm run typecheck
-          npm run typecheck:tools
-          npm run build
-          npm run test
-          npm run css-lint
+          pnpm lockfile-check
+          pnpm lint
+          pnpm arch-check
+          pnpm typecheck
+          pnpm typecheck:tools
+          pnpm build
+          pnpm test
+          pnpm css-lint
 
       - name: Generate artifact attestation for main.js
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
