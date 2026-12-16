@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible defect or unexpected behavior in Karpathy LLM Wiki.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search open issues before filing a duplicate. Redact all API keys, OAuth tokens, and private vault paths before submitting.
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: What happened, and what did you expect instead?
+      placeholder: Concise description of the actual vs. expected behavior.
+    validations:
+      required: true
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Plugin version
+      description: Check Settings -> Community plugins -> Karpathy LLM Wiki.
+      placeholder: "e.g. 1.33.0"
+    validations:
+      required: true
+  - type: input
+    id: obsidian_version
+    attributes:
+      label: Obsidian version & OS
+      description: Minimum supported Obsidian version is 1.11.4.
+      placeholder: "e.g. Obsidian 1.11.4 on macOS 15 / Windows 11 / iOS 18"
+    validations:
+      required: true
+  - type: input
+    id: provider_model
+    attributes:
+      label: LLM provider & model
+      description: Include custom base URL shape (local vs. cloud) if applicable, without credentials.
+      placeholder: "e.g. Anthropic / claude-sonnet-4-6, OpenAI, Gemini, Ollama, LM Studio, MinerU"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal numbered steps to reproduce the issue.
+      placeholder: |
+        1. Run command "..." on a note or folder
+        2. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages & logs (optional)
+      description: Paste relevant warnings/errors from Developer Tools (console.warn / console.error) or `wiki/log.md`. Production builds omit debug logs. Redact any secrets.
+      render: text
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context (optional)
+      description: Vault/wiki page count, fresh vs. existing wiki, parallel generation setting, or anything else that helps reproduce the problem.

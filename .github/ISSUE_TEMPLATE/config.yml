@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Ideas (GitHub Discussions)
+    url: https://github.com/GD4AI/obsidian-llm-wiki/discussions
+    about: Ask usage questions, share workflows, or discuss open design ideas before filing an issue.
+  - name: Security Vulnerability or Private Conduct Report
+    url: https://github.com/GD4AI/obsidian-llm-wiki/security/advisories/new
+    about: Report security vulnerabilities or sensitive Code of Conduct concerns privately to the maintainers.
