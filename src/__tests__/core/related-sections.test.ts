@@ -261,3 +261,73 @@ describe('#664 — a projection adds to the page instead of taking a note slot',
     expect(refused).toEqual(['Fresh']);
   });
 });
+
+describe('#729 Phase 2 — the gate-zero prune', () => {
+  // The Phase 2 decision (2026-11-17) puts the prune first: an entry that
+  // resolves to nothing is noise whatever its rank, so it goes before the
+  // comparator ever sees it.
+  //
+  // "Resolves to nothing" means both halves fail: the **name** answers to no
+  // page in the vault, and the **path** is not a page either. Either half alone
+  // is not enough — a page whose title changed still answers to its path, and
+  // a name the vault holds still answers to a page.
+  const paths = new Set(['entities/Metformin', 'entities/Vitamin-C']);
+
+  it('drops a kept entry whose name answers to nothing and whose path is not a page', () => {
+    // The path is not the slugified form of the name, so the writer never wrote it
+    // — it is the shape an earlier writer (or the model) left behind.
+    const before = `# X\n\n## ${E}\n\n- [[entities/Ghost Protocol|Ghost Protocol]]\n- [[entities/Metformin|Metformin]]\n\n## ${C}\n`;
+    const out = renderRelatedSections(before, [], [], E, C, { ...opts, keepFrom: before, paths });
+    expect(out).not.toContain('Ghost');
+    expect(out).toContain('- [[entities/Metformin|Metformin]]');
+  });
+
+  it('keeps a kept entry whose path is a page, even when the name answers to nothing', () => {
+    // The page was renamed: its path still resolves, so the link still works.
+    const before = `# X\n\n## ${E}\n\n- [[entities/Renamed|Renamed]]\n\n## ${C}\n`;
+    const out = renderRelatedSections(before, [], [], E, C, {
+      ...opts,
+      keepFrom: before,
+      paths: new Set(['entities/Renamed']),
+    });
+    expect(out).toContain('- [[entities/Renamed|Renamed]]');
+  });
+
+  it('keeps a planned entry — a page the vault does not hold yet is not noise', () => {
+    // The writer emits `${folder}/${slugify(name)}` for a name it does not hold,
+    // because that page is planned. Dropping it would break a relation the
+    // current ingest is about to create.
+    const before = `# X\n\n## ${E}\n\n- [[entities/Planned|Planned]]\n\n## ${C}\n`;
+    const out = renderRelatedSections(before, [], [], E, C, {
+      ...opts,
+      keepFrom: before,
+      paths: new Set(['entities/Metformin']),
+    });
+    expect(out).toContain('- [[entities/Planned|Planned]]');
+  });
+
+  it('hands the dropped names to the caller, so nothing is removed silently', () => {
+    const before = `# X\n\n## ${E}\n\n- [[entities/Ghost Protocol|Ghost Protocol]]\n\n## ${C}\n`;
+    const dropped: string[] = [];
+    renderRelatedSections(before, [], [], E, C, {
+      ...opts,
+      keepFrom: before,
+      paths,
+      onRefused: (_section, names, reason) => {
+        if (reason === 'unresolvable') dropped.push(...names);
+      },
+    });
+    expect(dropped).toEqual(['Ghost Protocol']);
+  });
+
+  it('is opt-in: without the vault paths nothing is pruned', () => {
+    const before = `# X\n\n## ${E}\n\n- [[entities/Ghost|Ghost]]\n\n## ${C}\n`;
+    const out = renderRelatedSections(before, [], [], E, C, { ...opts, keepFrom: before });
+    expect(out).toContain('- [[entities/Ghost|Ghost]]');
+  });
+
+  it('never prunes a new name — a name this write adds is the plan, not noise', () => {
+    const out = renderRelatedSections(page, ['Brand New'], [], E, C, { ...opts, paths });
+    expect(out).toContain('- [[entities/Brand-New|Brand New]]');
+  });
+});
