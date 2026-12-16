@@ -119,6 +119,49 @@ describe('reindex — one source owns the page', () => {
     expect(run.merged).toBe(0);
   });
 
+  it('drops stale Related links from the old weak-model body on rebuild', async () => {
+    const oldPageWithStaleRelated = [
+      '---',
+      'type: entity',
+      'title: Klotho',
+      'created: 2026-01-01',
+      'sources: ["[[sources/older-note]]"]',
+      '---',
+      '',
+      '## Description',
+      'Old body written by a budget model.',
+      '',
+      '## Related Entities',
+      '',
+      '- [[entities/OldNoise]]',
+    ].join('\n');
+
+    const { client } = makeClient([
+      '## Description\nRebuilt from the frontier model.\n\n## Related Entities\n\n- [[entities/FreshEntity]]',
+    ]);
+    const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
+
+    await mergePage(
+      ctx,
+      createMockEntity({ name: 'Klotho', related_entities: ['FreshEntity'] }),
+      'entity',
+      { path: 'sources/new-note.md', basename: 'new-note.md' },
+      oldPageWithStaleRelated,
+      [],
+      'wiki/entities/klotho.md',
+      'new-note',
+      undefined,
+      undefined,
+      run,
+    );
+
+    const written = ctx.written.get('wiki/entities/klotho.md');
+    expect(written).toBeDefined();
+    expect(written).toContain('[[entities/FreshEntity|FreshEntity]]');
+    expect(written).not.toContain('OldNoise');
+  });
+
   it('keeps the old page when the rebuild reply is NO_NEW_CONTENT', async () => {
     const { client } = makeClient(['NO_NEW_CONTENT']);
     const ctx = makeCtx(client);

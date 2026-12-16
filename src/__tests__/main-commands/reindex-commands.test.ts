@@ -10,9 +10,18 @@
 // rules are what a later change can get wrong; the Obsidian calls around them
 // are mechanical.
 
-import { describe, it, expect } from 'vitest';
-import { collectReindexSources, countPageClasses, estimateReindexTokens, REINDEX_TOKENS_PER_SOURCE } from '../../main-commands/reindex-commands';
-import type { App } from 'obsidian';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  collectReindexSources,
+  countPageClasses,
+  estimateReindexTokens,
+  readVaultPageClasses,
+  reindexCommands,
+  REINDEX_TOKENS_PER_SOURCE,
+  type ReindexHost,
+} from '../../main-commands/reindex-commands';
+import type { App, TFile } from 'obsidian';
+import { Notice } from 'obsidian';
 import type { LLMWikiSettings } from '../../types';
 import { shouldSkipAlreadyIngested } from '../../main-commands/ingest-commands';
 import type { ReindexRunState } from '../../types';
@@ -104,5 +113,99 @@ describe('re-index — which files count as sources', () => {
       path => path.startsWith('archive/'),
     );
     expect(collectReindexSources(app, settings).map(f => f.path)).toEqual(['notes/Klotho.md']);
+  });
+
+  it('includes MinerU conversion formats when markdownConversionBackend is mineru', () => {
+    const { app } = host([
+      'notes/Klotho.md',
+      'notes/report.docx',
+      'notes/photo.png',
+      'wiki/entities/Klotho.md',
+    ]);
+    const mineruSettings = {
+      wikiFolder: 'wiki',
+      markdownConversionBackend: 'mineru',
+    } as unknown as LLMWikiSettings;
+    expect(collectReindexSources(app, mineruSettings).map(f => f.path))
+      .toEqual(['notes/Klotho.md', 'notes/report.docx', 'notes/photo.png']);
+  });
+});
+
+describe('re-index — readVaultPageClasses parity with originNoteRefs', () => {
+  it('ignores blank entries in sources (counts as single, matching mergePage)', () => {
+    const f1 = { path: 'wiki/entities/a.md' } as unknown as TFile;
+    const app = {
+      vault: { getMarkdownFiles: () => [f1] },
+      metadataCache: {
+        getFileCache: () => ({ frontmatter: { sources: ['[[sources/one]]', '   '], reviewed: false } }),
+      },
+    } as unknown as App;
+    const settings = { wikiFolder: 'wiki' } as unknown as LLMWikiSettings;
+
+    expect(readVaultPageClasses(app, settings)).toEqual({ single: 1, shared: 0, reviewed: 0 });
+  });
+
+  it('counts legacy source_file alongside sources (counts as shared, matching mergePage)', () => {
+    const f2 = { path: 'wiki/concepts/b.md' } as unknown as TFile;
+    const app = {
+      vault: { getMarkdownFiles: () => [f2] },
+      metadataCache: {
+        getFileCache: () => ({
+          frontmatter: { source_file: '[[sources/one]]', sources: ['[[sources/two]]'], reviewed: true },
+        }),
+      },
+    } as unknown as App;
+    const settings = { wikiFolder: 'wiki' } as unknown as LLMWikiSettings;
+
+    expect(readVaultPageClasses(app, settings)).toEqual({ single: 0, shared: 1, reviewed: 1 });
+  });
+});
+
+describe('re-index — busy guard and cancellation handling', () => {
+  const notices = () => (Notice as unknown as { instances: Array<{ message: string }> }).instances;
+
+  beforeEach(() => {
+    notices().length = 0;
+  });
+
+  function makeHost(opts: { isIngesting?: boolean; batchActive?: boolean; cancelled?: boolean }) {
+    const runBatchIngest = vi.fn(async () => {});
+    const host: ReindexHost = {
+      app: {
+        vault: { getFiles: () => [], getMarkdownFiles: () => [], configDir: '.obsidian' },
+        metadataCache: {},
+      } as unknown as App,
+      settings: { wikiFolder: 'wiki', language: 'en' } as unknown as LLMWikiSettings,
+      wikiEngine: {
+        isIngesting: () => opts.isIngesting ?? false,
+        wasCancelled: opts.cancelled ?? false,
+      },
+      batchProgress: opts.batchActive ? { current: 1, total: 3 } : null,
+      requireLLMReady: () => true,
+      runBatchIngest,
+    };
+    return { host, runBatchIngest };
+  }
+
+  it('refuses to start a re-index while another ingest is already running', async () => {
+    const { host, runBatchIngest } = makeHost({ isIngesting: true });
+    const dummy = { path: 'notes/a.md', extension: 'md' } as unknown as TFile;
+
+    reindexCommands.startReindex.call(host);
+    await reindexCommands.runReindex.call(host, [dummy]);
+
+    expect(runBatchIngest).not.toHaveBeenCalled();
+    expect(notices().length).toBeGreaterThanOrEqual(1);
+    expect(notices().some(n => n.message.includes('Re-index finished'))).toBe(false);
+  });
+
+  it('suppresses the finished summary notice when the re-index run was cancelled', async () => {
+    const { host, runBatchIngest } = makeHost({ cancelled: true });
+    const dummy = { path: 'notes/a.md', extension: 'md' } as unknown as TFile;
+
+    await reindexCommands.runReindex.call(host, [dummy]);
+
+    expect(runBatchIngest).toHaveBeenCalledTimes(1);
+    expect(notices().some(n => n.message.includes('Re-index finished'))).toBe(false);
   });
 });

@@ -13,11 +13,13 @@
 import { Notice, TFile } from 'obsidian';
 import type { App } from 'obsidian';
 import type { LLMWikiSettings, ReindexRunState } from '../types';
+import type { BatchProgress } from '../core/status-bar';
 import { TEXTS } from '../texts';
 import { getText } from '../core/i18n';
+import { originNoteRefs } from '../core/frontmatter';
 import { isIngestableSource } from '../core/folder-scope';
 import { makeUserIgnorePredicate } from '../core/user-ignore';
-import { COMPATIBLE_SOURCE_EXTENSIONS, NOTICE_NORMAL } from '../constants';
+import { COMPATIBLE_SOURCE_EXTENSIONS, MINERU_CONVERSION_EXTENSIONS, NOTICE_NORMAL } from '../constants';
 import { ConfirmModal } from '../ui/modals';
 
 /**
@@ -32,6 +34,8 @@ export const REINDEX_TOKENS_PER_SOURCE = 2000;
 export interface ReindexHost {
   app: App;
   settings: LLMWikiSettings;
+  wikiEngine: { isIngesting(): boolean; wasCancelled: boolean };
+  batchProgress: BatchProgress | null;
   requireLLMReady(): boolean;
   /** Self-references: co-members of this mixin. */
   runBatchIngest?(files: TFile[], jobIds: string[], sourceLabel: string, run?: ReindexRunState): Promise<void>;
@@ -81,8 +85,11 @@ export function estimateReindexTokens(sourceCount: number): number {
  */
 export function collectReindexSources(app: App, settings: LLMWikiSettings): TFile[] {
   const isUserIgnored = makeUserIgnorePredicate(app.metadataCache);
+  const allowedExts: readonly string[] = settings.markdownConversionBackend === 'mineru'
+    ? [...COMPATIBLE_SOURCE_EXTENSIONS, ...MINERU_CONVERSION_EXTENSIONS]
+    : COMPATIBLE_SOURCE_EXTENSIONS;
   return app.vault.getFiles()
-    .filter(file => (COMPATIBLE_SOURCE_EXTENSIONS as readonly string[]).includes(file.extension.toLowerCase()))
+    .filter(file => allowedExts.includes(file.extension.toLowerCase()))
     .filter(file => isIngestableSource(
       file.path,
       '',
@@ -104,13 +111,17 @@ export function readVaultPageClasses(app: App, settings: LLMWikiSettings): Vault
   const entries = app.vault.getMarkdownFiles()
     .filter(file => roots.some(root => file.path.startsWith(root)))
     .map(file => {
-      const fm = app.metadataCache.getFileCache(file)?.frontmatter as
-        | { reviewed?: unknown; sources?: unknown }
-        | undefined;
-      const sources = Array.isArray(fm?.sources) ? fm.sources : [];
-      return { originCount: sources.length, reviewed: fm?.reviewed === true };
+      const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+      return {
+        originCount: fm ? originNoteRefs(fm).length : 0,
+        reviewed: fm?.reviewed === true,
+      };
     });
   return countPageClasses(entries);
+}
+
+function isIngestBusy(host: ReindexHost): boolean {
+  return host.wikiEngine.isIngesting() || host.batchProgress !== null;
 }
 
 export interface ReindexMethods {
@@ -121,6 +132,10 @@ export interface ReindexMethods {
 export const reindexCommands = {
   startReindex(this: ReindexHost): void {
     if (!this.requireLLMReady()) return;
+    if (isIngestBusy(this)) {
+      new Notice(getText(this.settings.language, 'ingestionStatusBar'), NOTICE_NORMAL);
+      return;
+    }
 
     const t = TEXTS[this.settings.language];
     const files = collectReindexSources(this.app, this.settings);
@@ -153,9 +168,14 @@ export const reindexCommands = {
   },
 
   async runReindex(this: ReindexHost, files: TFile[]): Promise<void> {
+    if (isIngestBusy(this)) {
+      new Notice(getText(this.settings.language, 'ingestionStatusBar'), NOTICE_NORMAL);
+      return;
+    }
     const t = TEXTS[this.settings.language];
     const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
     await this.runBatchIngest!(files, [], getText(this.settings.language, 'reindexLabel'), run);
+    if (this.wikiEngine.wasCancelled) return;
     new Notice(
       t.reindexSummary
         .replace('{replaced}', String(run.replaced))
