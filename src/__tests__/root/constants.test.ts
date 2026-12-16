@@ -129,7 +129,7 @@ describe('Reasoning-budget token caps (Issue #403)', () => {
   // well below the call's context window.
   //
   // Per-call reasoning-aware multiplier is deferred to v1.27.0's per-call
-  // `thinkingPolicy` enum (item 6 in [[project_v1_26_x_patch_scope]]).
+  // `thinkingPolicy` enum (tracked in #481 / PR #490).
   it('TOKENS_DEDUP_RESOLUTION is 3000 (reasoning-budget insurance)', () => {
     expect(TOKENS_DEDUP_RESOLUTION).toBe(3000);
   });

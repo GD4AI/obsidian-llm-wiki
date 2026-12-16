@@ -9,7 +9,7 @@ name: Gate 1 (Five-Gate)
 # maintainer is still required (CLAUDE.md "NEVER auto-merge PRs").
 #
 # Obsidian Bot review remains a separate pipeline; CI green ≠ Bot-approved.
-# See [[feedback_obsidian_bot_double_lint]] for the double-lint invariant.
+# See AGENTS.md §"Obsidian Bot compliance invariant" for the double-lint invariant.
 #
 # Lockfile-pinned install (`pnpm install --frozen-lockfile`) keeps the lockfile
 # authoritative AND prevents `eslint-plugin-obsidianmd` drift between local
