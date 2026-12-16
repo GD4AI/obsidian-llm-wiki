@@ -35,6 +35,8 @@ describe('locale-codec (#1128)', () => {
     expect(decoded.limit).toBe(50);
     expect(decoded.nested).toEqual({ entities: 'Entities', concepts: 'Concepts' });
     expect(decoded.shortcut('Ingest')).toBe('Cmd+P → «Ingest»');
+    // Dollar signs ($&, $$) in runtime args must be inserted verbatim, not expanded as replace patterns.
+    expect(decoded.shortcut('Cost $& $$100')).toBe('Cmd+P → «Cost $& $$100»');
   });
 
   it('throws on mismatched value count, null entries, or malformed payloads', () => {

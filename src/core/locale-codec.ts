@@ -58,7 +58,7 @@ export function decodeLocalePack<T extends Record<string, unknown>>(
     }
     if (isEncodedFn1(value)) {
       const template = value.__fn1;
-      out[keys[i]] = (arg: string): string => template.replace(LOCALE_FN1_SENTINEL, arg);
+      out[keys[i]] = (arg: string): string => template.replace(LOCALE_FN1_SENTINEL, () => arg);
     } else {
       out[keys[i]] = value;
     }
