@@ -190,7 +190,7 @@ your-vault/
 | --- | --- | --- |
 | **1. 🧾 組み込みの MinerU バックエンド** | PDF、画像（PNG/JPG/WebP/GIF/BMP）、Office（DOC/DOCX/PPT/PPTX/XLS/XLSX） | 設定 → Wiki設定 → Markdown 変換バックエンド → **MinerU オンライン API**。[MinerU の Precise パーサ](https://mineru.net/apiManage/docs) が動きます。レイアウトが意味を持つスキャン論文や Office ファイルに向いています。 |
 | **2. ☁️ ネイティブ PDF を持つクラウドプロバイダー** | PDF | Anthropic、OpenAI、Google Gemini、AWS Bedrock（Anthropic 版と OpenAI 版）は、PDF をファイルパーツとしてそのまま読みます。プロバイダーを選ぶほかの設定は要りません。 |
-| **3. 🖥️ Apple Silicon でのローカル OCR** | PDF | [oMLX](https://github.com/jundot/omlx) は Microsoft Markitdown とローカルの vision OCR（[Baidu Unlimited-OCR](https://huggingface.co/baidu/Unlimited-OCR)）を同梱しています。oMLX を OpenAI 互換のカスタムプロバイダーとして指定し、**PDF サポートを強制** を有効にします。PDF はマシンの外に出ません。 |
+| **3. 🖥️ Apple Silicon でのローカル PDF** | PDF | [oMLX](https://github.com/jundot/omlx) は Microsoft Markitdown を同梱し、サーバー側で PDF を変換するため、モデルはテキストを読みます。スキャン PDF は oMLX で OCR エンジンを選ぶ必要があります（[Unlimited-OCR-2](https://huggingface.co/baidu/Unlimited-OCR-2) は調整済みの選択肢で、PaddleOCR-VL は受け付けられますがレイアウト用トークンを出力します）。oMLX を OpenAI 互換のカスタムプロバイダーとして指定し、**PDF サポートを強制** を有効にします。PDF はマシンの外に出ません。 |
 | **4. 🛠️ サードパーティの抽出ツール（MinerU のオンライン UI）** | PDF、Office、画像 | [MinerU Extractor のオンラインサービス](https://mineru.net/OpenSourceTools/Extractor) なら、API トークンを設定せずに、ブラウザの UI からすぐ変換できます。ダウンロードした `.md` を vault に入れ、通常の Markdown ノートとして取り込みます。 |
 | **5. 🔌 PDF サポートを強制** | PDF | ファイルパーツを受け付けるほかの OpenAI / Anthropic 互換エンドポイント向けです（設定 → LLM 設定 → LLM 高度なパラメータ）。失敗はローカライズされた Notice で表示されます。 |
 | **6. 🖼️ Markdown 内の埋め込み画像** | `.md` の中のローカルの `![[image.png]]` と `![alt](image.png)` | 詳細設定で **Markdown 取り込み中に埋め込み画像を解析** をオンにします。各ローカル画像は、最も近い Markdown の段落と組にして解析されます。 |
@@ -475,4 +475,4 @@ Apache License, Version 2.0 — [LICENSE](https://github.com/GD4AI/obsidian-llm-
 
 **メンテナー：** [@green-dalii](https://github.com/green-dalii)（作者）· [@DocTpoint](https://github.com/DocTpoint)（2026 年 9 月から共同メンテナー）
 
-[![Star History Chart](https://api.star-history.com/chart?repos=GD4AI/obsidian-llm-wiki&type=timeline&legend=bottom-right&sealed_token=Xa2Oeo4ZXfP48muFa_nEj7wrUaENRLnE0bXSZM7EKTUhHHlmnDFmmxSW80NS8-kXm4kDDMbdzkrZ0MtcqUcmAxB1a1FVVmIIimncTWL9Zg7Ms7j8gnjdCpd0-SyvSc5ubCtUB2zkqtn_V4alrEi7UbBpTlNTdHPva_Vuar5lx9d-ousGG-zhpUk3cGaw)](https://www.star-history.com/?repos=green-dalii%2Fobsidian-llm-wiki&type=timeline&legend=bottom-right)
+[![Star History Chart](https://api.star-history.com/chart?repos=GD4AI/obsidian-llm-wiki&type=timeline&legend=bottom-right&sealed_token=Xa2Oeo4ZXfP48muFa_nEj7wrUaENRLnE0bXSZM7EKTUhHHlmnDFmmxSW80NS8-kXm4kDDMbdzkrZ0MtcqUcmAxB1a1FVVmIIimncTWL9Zg7Ms7j8gnjdCpd0-SyvSc5ubCtUB2zkqtn_V4alrEi7UbBpTlNTdHPva_Vuar5lx9d-ousGG-zhpUk3cGaw)](https://www.star-history.com/?repos=GD4AI%2Fobsidian-llm-wiki&type=timeline&legend=bottom-right)

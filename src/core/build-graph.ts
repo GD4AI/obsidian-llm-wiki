@@ -12,6 +12,7 @@
 // from wiki links. Deduplicates edges. Skips self-links.
 
 import type { Graph } from './monte-carlo-ppr';
+import { stripEmbeddedImageEvidenceSection } from './embedded-image-evidence';
 
 export type { Graph };
 
@@ -83,6 +84,10 @@ export function edgesForPage(
   allPaths: Set<string>,
   wikiFolder: string,
 ): string[] {
+  // The visual-evidence section is an audit trail the model wrote, not part of the page's content:
+  // a `[[...]]` inside it would be a link the page never asserted. Stripped here rather than at
+  // each call site, so the full build and the incremental one cannot disagree about it.
+  const body = stripEmbeddedImageEvidenceSection(content);
   const prefix = wikiFolder.endsWith('/') ? wikiFolder : wikiFolder + '/';
   const pathBySlug = new Map<string, string>();
   for (const p of allPaths) pathBySlug.set(p.split('/').pop() || p, p);
@@ -92,7 +97,7 @@ export function edgesForPage(
   WIKI_LINK_RE.lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = WIKI_LINK_RE.exec(content)) !== null) {
+  while ((match = WIKI_LINK_RE.exec(body)) !== null) {
     const rawTarget = match[1]; // e.g. "wiki/entities/dog"
     const fullTarget = rawTarget.startsWith(prefix) ? rawTarget.slice(prefix.length) : rawTarget;
     const resolvedPath =

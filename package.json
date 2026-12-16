@@ -16,6 +16,8 @@
     "css-lint": "node scripts/css-lint.mjs",
     "lockfile-check": "node scripts/check-lockfile-sync.mjs",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude src/__tests__/root/bundle-size.test.ts --exclude src/__tests__/root/bundle-optimization.test.ts --exclude src/__tests__/root/third-party-notices.test.ts --exclude src/__tests__/llm-sdk/openai-codex/openai-codex-loopback-flow.test.ts",
+    "test:artifact": "vitest run src/__tests__/root/bundle-size.test.ts src/__tests__/root/bundle-optimization.test.ts src/__tests__/root/third-party-notices.test.ts src/__tests__/llm-sdk/openai-codex/openai-codex-loopback-flow.test.ts",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "typecheck:tools": "tsc -p tools/dev-instrument/tsconfig.json --noEmit",
@@ -36,13 +38,21 @@
   ],
   "author": "Greener-Dalii, DocTpoint",
   "license": "Apache-2.0",
+  "homepage": "https://github.com/GD4AI/obsidian-llm-wiki#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GD4AI/obsidian-llm-wiki.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GD4AI/obsidian-llm-wiki/issues"
+  },
   "devDependencies": {
     "@types/node": "16.18.126",
-    "@typescript-eslint/eslint-plugin": "8.73.0",
-    "@typescript-eslint/parser": "8.74.0",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.75.0",
     "ajv": "^8.20.0",
     "esbuild": "0.28.2",
-    "eslint": "10.14.0",
+    "eslint": "10.16.0",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "fast-uri": "^4.2.2",
     "jsdom": "^31.0.0",

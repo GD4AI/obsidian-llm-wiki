@@ -20,8 +20,8 @@
 //   is noise-free on `no-undef` — those are real Node globals, not defects.
 // - Known structural warnings on tools/ are ACCEPTED (the CLI is a Node
 //   program): static `node:*` imports, the `console.log` output interface,
-//   the `globalThis` shim, the `.obsidian` literal. See CLAUDE.md "Bot
-//   compliance invariant" + [[feedback_obsidian_bot_tools_cli_warnings]].
+//   the `globalThis` shim, the `.obsidian` literal. See AGENTS.md "Obsidian Bot
+//   compliance invariant".
 import tsparser from "@typescript-eslint/parser";
 import tsplugin from "@typescript-eslint/eslint-plugin";
 import obsidianmd from "eslint-plugin-obsidianmd";

@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a new capability or workflow improvement for Karpathy LLM Wiki.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before proposing a large feature, check `ROADMAP.md` and GitHub Discussions to see if a design already exists.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What workflow gap or user pain point are you trying to solve?
+      placeholder: Describe the concrete scenario and why current behavior falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: How should the feature work from the user's perspective?
+      placeholder: Describe the expected command, setting, or output behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds considered (optional)
+      description: Have you tried any workarounds, and why are they insufficient?
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context (optional)
+      description: Vault size, provider setup, examples, or links to related issues.

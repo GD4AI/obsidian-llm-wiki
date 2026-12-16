@@ -848,6 +848,9 @@ export const DE_TEXTS = {
     ingestReportUpdatedPages: 'Aktualisierte Seiten: {count}',
     ingestReportEmbeddedImages: 'Eingebettete Bilder: {discovered} gefunden, {queued} vorgemerkt, {sent} gesendet, {analyzed} analysiert; {packages} Paket(e), {gifs} GIF-Erstbild(er) konvertiert, {failed} Paket(e) fehlgeschlagen',
     ingestReportEmbeddedEvidenceSaved: 'Visuelle Evidenz auf der Quellseite gespeichert',
+    ingestReportAssetsDropped: 'Nicht gespeicherte Bilder',
+    ingestReportAssetsWritten: 'Bild(er) geschrieben',
+    ingestReportAssetsDroppedDesc: 'Die Konvertierung erzeugte {dropped} Bild(er), von denen einige nicht gespeichert werden konnten: {reasons}. Weitere {writeFailed} konnten nicht geschrieben werden. Die Seite behält einen Link zu jedem davon, der sich nicht öffnen lässt.',
     ingestReportEmbeddedImageSkipped: 'Übersprungene eingebettete Bilder',
     embeddedImagesVisionUnsupported: 'Dieser Endpunkt hat die Bildanalyse abgelehnt. Die Texterfassung wird fortgesetzt; wählen Sie ein vision-fähiges Modell oder deaktivieren Sie die Bildanalyse.',
     // v1.22.2: log.md header content (Operation History Panel hint)

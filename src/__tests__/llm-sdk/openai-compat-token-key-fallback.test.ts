@@ -18,7 +18,7 @@ vi.mock('ai', async (importOriginal) => {
   };
 });
 
-import { OpenAICompatSdkClient } from '../openai-compat-sdk-client';
+import { OpenAICompatSdkClient } from '../../llm-sdk/openai-compat-sdk-client';
 
 describe('OpenAICompatSdkClient — token-key fallback integration', () => {
   let client: OpenAICompatSdkClient;

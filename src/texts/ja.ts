@@ -773,6 +773,9 @@ export const JA_TEXTS = {
     ingestReportUpdatedPages: '更新ページ：{count}',
     ingestReportEmbeddedImages: '埋め込み画像: {discovered} 枚を検出、{queued} 枚を待機列へ、{sent} 枚を送信、{analyzed} 枚を分析。{packages} パッケージ、GIF先頭フレーム変換 {gifs} 枚、失敗 {failed} パッケージ',
     ingestReportEmbeddedEvidenceSaved: '視覚的証拠をソースページに保存しました',
+    ingestReportAssetsDropped: '保存されなかった画像',
+    ingestReportAssetsWritten: '枚の画像を書き込み済み',
+    ingestReportAssetsDroppedDesc: '変換で {dropped} 枚の画像が生成されましたが、一部を保存できませんでした: {reasons}。さらに {writeFailed} 枚の書き込みに失敗しました。ページには各画像へのリンクが残りますが、開けません。',
     ingestReportEmbeddedImageSkipped: 'スキップされた埋め込み画像',
     embeddedImagesVisionUnsupported: 'このエンドポイントは画像分析を拒否しました。テキスト取り込みは継続します。視覚対応モデルに切り替えるか、埋め込み画像分析を無効にしてください。',
     // v1.22.2: log.md header content (Operation History Panel hint)

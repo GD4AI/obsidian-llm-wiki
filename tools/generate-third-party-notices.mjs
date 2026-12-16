@@ -153,14 +153,24 @@ export function collectPackages(root = REPO_ROOT) {
  * MIT needs no appendix: its "Permission is hereby granted…" paragraph is the
  * whole licence, and each MIT package here ships it with its own copyright line.
  */
-function apacheText(entries) {
+function apacheText(entries, root = REPO_ROOT) {
   const donor = entries.find(e => e.spdx.startsWith('Apache-2.0') && e.text.includes('Version 2.0, January 2004'));
-  if (!donor) {
-    // Not fatal for the document, but it means §4(a) is unmet for every
-    // Apache-2.0 package, so it is worth failing over rather than shipping.
-    throw new Error('no bundled package carries the full Apache-2.0 text, and it cannot be invented');
+  if (donor) {
+    return { text: donor.text, from: `${donor.name} ${donor.version}` };
   }
-  return { text: donor.text, from: `${donor.name} ${donor.version}` };
+  const rootLicensePath = join(root, 'LICENSE');
+  if (existsSync(rootLicensePath)) {
+    const rootLicense = trimTrailingBlank(replaceCrlf(readFileSync(rootLicensePath, 'utf8')));
+    if (
+      rootLicense.includes('Version 2.0, January 2004') &&
+      rootLicense.includes('TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION')
+    ) {
+      return { text: rootLicense, from: 'repository LICENSE' };
+    }
+  }
+  // Not fatal for the document, but it means §4(a) is unmet for every
+  // Apache-2.0 package, so it is worth failing over rather than shipping.
+  throw new Error('no bundled package or root LICENSE carries the full Apache-2.0 text, and it cannot be invented');
 }
 
 /** The notices document. Pure, so the test can compare it against the committed file. */

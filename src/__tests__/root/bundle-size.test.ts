@@ -113,4 +113,12 @@ describe('shipped bundle size', () => {
     // mangled encoding is a defect in both.
     expect(bundleText.includes('\uFFFD')).toBe(false);
   });
+
+  it('never overwrites global console.debug in the shared Obsidian renderer', () => {
+    expect(/\bconsole\.debug\s*=/.test(bundleText)).toBe(false);
+  });
+
+  it.skipIf(isDevBuild)('strips console.debug calls at build time in production bundles', () => {
+    expect(/\bconsole\.debug\s*\(/.test(bundleText)).toBe(false);
+  });
 });

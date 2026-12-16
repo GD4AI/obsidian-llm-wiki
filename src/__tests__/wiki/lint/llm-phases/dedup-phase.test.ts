@@ -1058,7 +1058,7 @@ describe('runDedupPhase — batch failure diagnostic (throwOnEmpty)', () => {
 //
 // Regression guard for the dedup-phase halving counter being declared
 // INSIDE the chunk-iteration for-loop (where it reset every chunk).
-// See [[feedback_dedup_phase_halving_dead_code]] for the post-mortem;
+// See CHANGELOG.md §1.26.x (CR-1) for the post-mortem;
 // the hoist to dedup-phase.ts:415-416 is the fix.
 
 describe('runDedupPhase — in-scan concurrency halving (CR-1 regression guard)', () => {

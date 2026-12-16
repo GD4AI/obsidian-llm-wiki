@@ -8,7 +8,7 @@
 // is a property of the backend behind the model, not of the gateway URL.
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { TokenKeyProber } from '../token-key-probe';
+import { TokenKeyProber } from '../../llm-sdk/token-key-probe';
 
 const MODEL = 'qwen3-30b';
 const SIBLING = 'gemma-4-26b';

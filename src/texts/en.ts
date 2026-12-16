@@ -836,6 +836,9 @@ export const EN_TEXTS = {
     ingestReportUpdatedPages: 'Updated pages: {count}',
     ingestReportEmbeddedImages: 'Embedded images: {analyzed}/{discovered} analyzed; {sent} sent from {queued} queued in {packages} package(s), {gifs} GIF first frame(s) converted, {failed} package(s) failed',
     ingestReportEmbeddedEvidenceSaved: 'Visual evidence saved to the source page',
+    ingestReportAssetsDropped: 'Images not saved',
+    ingestReportAssetsWritten: 'image(s) written',
+    ingestReportAssetsDroppedDesc: 'The conversion produced {dropped} image(s) that could not be saved: {reasons}. {writeFailed} could not be written. The page keeps a link to each one, and it will not open.',
     ingestReportEmbeddedImageSkipped: 'Embedded images skipped',
     embeddedImagesVisionUnsupported: 'Image analysis was rejected by this endpoint. Text ingestion will continue; use a vision-capable model or disable embedded image analysis.',
     // v1.22.2: log.md header content (Operation History Panel hint)

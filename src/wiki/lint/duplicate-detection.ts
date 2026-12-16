@@ -4,6 +4,7 @@
 
 import { parseFrontmatter } from '../../core/frontmatter';
 import { hashBody } from '../../core/source-requirements';
+import { stripEmbeddedImageEvidenceSection } from '../../core/embedded-image-evidence';
 import {
   LINT_YIELD_EVERY_PHASE1,
   LINT_YIELD_EVERY_COMPARISON,
@@ -371,8 +372,12 @@ export function buildIncomingLinkIndex(
   for (const source of pages) {
     const targets: string[] = [];
     const seenTargets = new Set<string>();
+    // #1083: the evidence audit trail is not asserted links. `edgesForPage` and the
+    // scanners strip it; dedup must agree or a model-written mention manufactures
+    // a shared-incoming signal.
+    const scannable = stripEmbeddedImageEvidenceSection(source.content);
     let match: RegExpExecArray | null;
-    while ((match = linkRegex.exec(source.content)) !== null) {
+    while ((match = linkRegex.exec(scannable)) !== null) {
       const linkText = match[1].trim();
       const targetPath =
         titleToPath.get(linkText) ??
@@ -426,7 +431,11 @@ export async function generateDuplicateCandidates(
     const aliases = Array.isArray(fm?.aliases) ? fm.aliases : [];
 
     const links = new Set<string>();
-    const body = page.content.replace(/---[\s\S]*?---/, '');
+    // #1083: strip the visual-evidence audit trail before link/body signals —
+    // same rule as the graph and the scanners. Body fingerprint then also excludes
+    // a model-written block, so two sources are not fingerprinted as duplicates
+    // because their vision models said similar things.
+    const body = stripEmbeddedImageEvidenceSection(page.content.replace(/---[\s\S]*?---/, ''));
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(body)) !== null) {
       links.add(match[1].trim().toLowerCase());

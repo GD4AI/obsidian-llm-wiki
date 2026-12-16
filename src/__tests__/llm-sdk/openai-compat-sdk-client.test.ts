@@ -165,7 +165,7 @@ describe('OpenAICompatSdkClient', () => {
 
   // v1.26.0 Batch 6: force-disable thinking via `reasoningEffort: 'none'`.
   //
-  // History (per [[project_v1_26_0_batch_6_real_wire_thinking_disable]]):
+  // History (Issue #382 / PR #410 / v1.26.0 Batch 6):
   //   - v1.23.0:  `reasoningEffort: 'low'` (OpenAI gpt-5.x style) — DeepSeek
   //               silently mapped `'low'` → `'high'`, intent lost
   //   - PR #410:  `thinking: { type: 'disabled' }` +

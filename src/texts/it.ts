@@ -856,6 +856,9 @@ export const IT_TEXTS = {
     ingestReportUpdatedPages: 'Pagine aggiornate: {count}',
     ingestReportEmbeddedImages: 'Immagini incorporate: {discovered} trovate, {queued} in coda, {sent} inviate, {analyzed} analizzate; {packages} pacchetto/i, {gifs} primo/i fotogramma/i GIF convertito/i, {failed} pacchetto/i non riusciti',
     ingestReportEmbeddedEvidenceSaved: 'Evidenza visiva salvata nella pagina sorgente',
+    ingestReportAssetsDropped: 'Immagini non salvate',
+    ingestReportAssetsWritten: 'immagine/i scritte',
+    ingestReportAssetsDroppedDesc: 'La conversione ha prodotto {dropped} immagine/i e alcune non è stato possibile salvarle: {reasons}. Altre {writeFailed} non è stato possibile scriverle. La pagina conserva un collegamento a ciascuna, che non si aprirà.',
     ingestReportEmbeddedImageSkipped: 'Immagini incorporate ignorate',
     embeddedImagesVisionUnsupported: 'Questo endpoint ha rifiutato l’analisi delle immagini. L’acquisizione del testo continuerà; usa un modello con visione o disattiva l’analisi delle immagini incorporate.',
     // v1.22.2: log.md header content (Operation History Panel hint)

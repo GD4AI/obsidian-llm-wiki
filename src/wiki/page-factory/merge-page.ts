@@ -52,7 +52,7 @@ import { describeDemotion } from './contradiction-gates';
 import { isStubPage, stripStubMarker } from './stub-page';
 import { injectMentionsSection } from '../../core/mentions-injector';
 import { renderTemplate } from '../../core/template-renderer';
-import { applySectionLabels, getSectionLabels } from '../system-prompts';
+import { applySectionLabels, getPageSectionSchema, getSectionLabels } from '../system-prompts';
 import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
 import { classifyMergeNeed, isSourceOwnPageLemma, type ComplementaryItem } from './merge-triage';
 import { assembleFinalContent } from './mentions-integration';
@@ -67,6 +67,53 @@ import { generatePageText } from '../../core/generation-ceiling';
  * Minimal context contract required by mergePage / appendToReviewedPage.
  * Production callers pass the real EngineContext.
  */
+/**
+ * Step 3 of a rewrite merge: canonicalize, prune to this page type's sections,
+ * re-assert the related-link types, then restore whatever the rewrite dropped.
+ *
+ * Extracted from `mergePage` so the function stays inside the project's
+ * max-lines-per-function budget; the sequence is one idea and reads better as
+ * one unit anyway.
+ */
+async function assembleRewrittenBody(args: {
+  ctx: MergeContext;
+  cleanedBody: string;
+  existingBody: string;
+  info: EntityInfo | ConceptInfo;
+  labels: ReturnType<typeof getSectionLabels>;
+  pageType: 'entity' | 'concept';
+  sourceFile: TFile | { path: string; basename: string };
+  projected?: RelatedProjection;
+}): Promise<string> {
+  const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected } = args;
+  const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
+  const canonicalizedBody = canonicalizeSectionHeaders(
+    cleanedBody,
+    sectionSchema.canonicalLabels,
+    sectionSchema.renames,
+  );
+  const prunedBody = stripUnknownSections(canonicalizedBody, sectionSchema.labels);
+  // Related links resolved against every page, sections written from the
+  // lists with the page's earlier entries in front — see page-factory/related-links.ts.
+  const correctedBody = await applyRelatedLinks(ctx, prunedBody, info, labels, relatedWriteOpts(pageType, { keepFrom: existingBody }, projected));
+  // Completeness is the schema's call, not the model's: sections the rewrite
+  // dropped or collapsed come back (#618), footnoted paragraphs another source
+  // owns come back, the H1 comes back (#419). The Mentions section is
+  // re-attached by assembleFinalContent below.
+  const existingForGuard = canonicalizeSectionHeaders(
+    existingBody,
+    sectionSchema.canonicalLabels,
+    sectionSchema.renames,
+  );
+  return guardBodyRewrite(
+    existingForGuard,
+    correctedBody,
+    sourceFile.basename,
+    sectionSchema.labels,
+    labels.mentions_in_source,
+  );
+}
+
 export interface MergeContext {
   app: unknown;
   settings: LLMWikiSettings;
@@ -348,22 +395,9 @@ export async function mergePage(
     }
 
     // 3. Assemble final content (re-assert related-link types deterministically).
-    const canonicalizedBody = canonicalizeSectionHeaders(cleanedBody, Object.values(labels));
-    const prunedBody = stripUnknownSections(canonicalizedBody, Object.values(labels));
-    // Related links resolved against every page, sections written from the
-    // lists with the page's earlier entries in front — see page-factory/related-links.ts.
-    const correctedBody = await applyRelatedLinks(ctx, prunedBody, info, labels, relatedWriteOpts(pageType, { keepFrom: existingBody }, projected));
-    // Completeness is the schema's call, not the model's: sections the rewrite
-    // dropped or collapsed come back (#618), footnoted paragraphs another source
-    // owns come back, the H1 comes back (#419). The Mentions section is
-    // re-attached by assembleFinalContent below.
-    const titledBody = guardBodyRewrite(
-      existingBody,
-      correctedBody,
-      sourceFile.basename,
-      Object.values(labels),
-      labels.mentions_in_source,
-    );
+    const titledBody = await assembleRewrittenBody({
+      ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected,
+    });
     await ctx.createOrUpdateFile(
       path,
       await assembleFinalContent(

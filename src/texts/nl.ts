@@ -836,6 +836,9 @@ export const NL_TEXTS = {
     ingestReportUpdatedPages: 'Bijgewerkte pagina\'s: {count}',
     ingestReportEmbeddedImages: 'Afbeeldingen in de notitie: {analyzed}/{discovered} bekeken; {sent} verstuurd uit {queued} in de wachtrij, in {packages} pakket(ten); {gifs} eerste beeld(en) van GIF\'s omgezet; {failed} pakket(ten) mislukt',
     ingestReportEmbeddedEvidenceSaved: 'Het beeldmateriaal is op de bronpagina bewaard',
+    ingestReportAssetsDropped: 'Niet opgeslagen afbeeldingen',
+    ingestReportAssetsWritten: 'afbeelding(en) geschreven',
+    ingestReportAssetsDroppedDesc: 'De conversie leverde {dropped} afbeelding(en) op en enkele konden niet worden opgeslagen: {reasons}. Nog {writeFailed} konden niet worden geschreven. De pagina houdt een link naar elk daarvan, die niet opent.',
     ingestReportEmbeddedImageSkipped: 'Afbeeldingen in de notitie zijn overgeslagen',
     embeddedImagesVisionUnsupported: 'Dit eindpunt weigerde de beelden te bekijken. Het inlezen van tekst gaat door; gebruik een model dat beelden kan zien of zet het bekijken van afbeeldingen uit.',
     // v1.22.2: log.md header content (Operation History Panel hint)

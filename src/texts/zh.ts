@@ -779,6 +779,9 @@ export const ZH_TEXTS = {
     ingestReportUpdatedPages: '更新页面：{count}',
     ingestReportEmbeddedImages: '内嵌图片：发现 {discovered} 张，排队 {queued} 张，发送 {sent} 张，成功分析 {analyzed} 张；共 {packages} 包，GIF 首帧转换 {gifs} 张，失败 {failed} 包',
     ingestReportEmbeddedEvidenceSaved: '图片视觉证据已保存到来源页',
+    ingestReportAssetsDropped: '未能保存的图片',
+    ingestReportAssetsWritten: '张图片已写入',
+    ingestReportAssetsDroppedDesc: '转换产生了 {dropped} 张图片，其中部分无法保存：{reasons}。另有 {writeFailed} 张写入失败。页面上仍保留指向它们的链接，这些链接打不开。',
     ingestReportEmbeddedImageSkipped: '已跳过的内嵌图片',
     embeddedImagesVisionUnsupported: '当前端点拒绝图片分析。文字摄入将继续；请改用支持视觉的模型或关闭内嵌图片分析。',
     // v1.22.2: log.md header content (Operation History Panel hint)

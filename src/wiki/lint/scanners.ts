@@ -13,6 +13,7 @@ import { normalizeQuote, isQuoteGrounded } from './utils';
 import { isStubPage } from '../page-factory/stub-page';
 import { LLMWikiSettings } from '../../types';
 import { linkReducedBody } from '../../core/ingest-state';
+import { stripEmbeddedImageEvidenceSection } from '../../core/embedded-image-evidence';
 
 export interface ScannerPage {
   path: string;
@@ -21,6 +22,9 @@ export interface ScannerPage {
 }
 
 // Build a set of all known link targets across the vault for dead link detection.
+// Callers feed this from `vault.getFiles()` (every file), not `getMarkdownFiles()`:
+// an image embed `![[wiki/assets/<hash>/fig.png]]` is a link the dead-link scanner
+// legitimately judges, and it can only be judged against the files that exist.
 export function buildKnownTargets(allVaultFiles: Array<{ basename: string; path: string }>): { known: Set<string>; knownLower: Set<string> } {
   const known = new Set<string>();
   const knownLower = new Set<string>();
@@ -177,7 +181,12 @@ export function scanDeadLinks(
   const linkRegex = /\[\[([^\]|#]+)(?:[|#][^\]]+)?\]\]/g;
   for (const { path, content } of pageMap.values()) {
     // #827: scan the masked text, so a link written as an example is not a target.
-    const scannable = maskCodeRegions(content);
+    // #1083: strip the visual-evidence audit trail for the same reason. It is prose
+    // the vision model wrote, not the page asserting a link — and its `![[assets/…]]`
+    // embeds are images, which `buildKnownTargets` (now fed from `getFiles()`) knows,
+    // but a model-written `[[entities/x]]` inside a description is not an assertion
+    // the page made. `edgesForPage` already strips it; the scanners must agree.
+    const scannable = maskCodeRegions(stripEmbeddedImageEvidenceSection(content));
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
       const target = match[1].trim();
@@ -215,7 +224,10 @@ export function scanOrphans(
   for (const { path, content } of pageMap.values()) {
     const sourceRel = path.replace(wikiFolder + '/', '').replace('.md', '');
     // #827: an incoming link written as a code example does not un-orphan a page.
-    const scannable = maskCodeRegions(content);
+    // #1083: a link inside the evidence audit trail does not either — it is a mention
+    // the vision model wrote in a description, not a link the page asserts. (`scanDeadLinks`
+    // strips it for the same reason; keep the two in step.)
+    const scannable = maskCodeRegions(stripEmbeddedImageEvidenceSection(content));
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
       const target = match[1].trim();

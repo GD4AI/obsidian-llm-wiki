@@ -40,6 +40,7 @@ vi.mock('@ai-sdk/anthropic', async () => {
 import { generateText, streamText } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { AnthropicSdkClient } from '../../llm-sdk/anthropic-sdk-client';
+import { wrapWithAdvancedSettings } from '../../llm-client-wrapper';
 
 const mockGenerateText = vi.mocked(generateText);
 const mockStreamText = vi.mocked(streamText);
@@ -593,6 +594,138 @@ describe('AnthropicSdkClient', () => {
       for (const m of messages) {
         expect(m.role).not.toBe('system');
       }
+    });
+
+    it('splits the first user message at cacheBreakpoint and attaches cacheControl on the stream path (#468)', async () => {
+      mockStreamText.mockReturnValue(makeStreamResult(['cached ', 'stream']));
+
+      const client = new AnthropicSdkClient({ apiKey: 'sk-ant-test' });
+      const longContent = 'A'.repeat(42) + 'B'.repeat(18);
+      const chunks: string[] = [];
+
+      const out = await client.createMessageStream({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 100,
+        system: 'You are helpful.',
+        messages: [{ role: 'user', content: longContent }],
+        cacheBreakpoint: 42,
+        enableThinking: false,
+        onChunk: (c: string) => chunks.push(c),
+      });
+
+      expect(out).toBe('cached stream');
+      expect(chunks).toEqual(['cached ', 'stream']);
+
+      const call = mockStreamText.mock.calls[0][0] as Record<string, unknown>;
+      expect(call.system).toBe('You are helpful.');
+      expect(call.reasoning).toBe('none');
+      const messages = call.messages as Array<{
+        role: string;
+        content: Array<{ type: string; text: string; providerOptions?: unknown }>;
+      }>;
+      expect(Array.isArray(messages[0].content)).toBe(true);
+      expect(messages[0].content).toHaveLength(2);
+      expect(messages[0].content[0]).toEqual({
+        type: 'text',
+        text: 'A'.repeat(42),
+        providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+      });
+      expect(messages[0].content[1]).toEqual({
+        type: 'text',
+        text: 'B'.repeat(18),
+      });
+    });
+
+    it('keeps streamed messages[0].content as a plain string when cacheBreakpoint is omitted or 0 (#468)', async () => {
+      mockStreamText
+        .mockReturnValueOnce(makeStreamResult(['one']))
+        .mockReturnValueOnce(makeStreamResult(['two']));
+
+      const client = new AnthropicSdkClient({ apiKey: 'sk-ant-test' });
+      await client.createMessageStream({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 100,
+        messages: [{ role: 'user', content: 'plain' }],
+        onChunk: () => {},
+      });
+      await client.createMessageStream({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 100,
+        messages: [{ role: 'user', content: 'zero-offset' }],
+        cacheBreakpoint: 0,
+        onChunk: () => {},
+      });
+
+      const firstMsgs = (mockStreamText.mock.calls[0][0] as { messages: Array<{ content: unknown }> }).messages;
+      const secondMsgs = (mockStreamText.mock.calls[1][0] as { messages: Array<{ content: unknown }> }).messages;
+      expect(firstMsgs[0].content).toBe('plain');
+      expect(secondMsgs[0].content).toBe('zero-offset');
+    });
+
+    it('preserves cacheBreakpoint when wrapped by wrapWithAdvancedSettings (#468)', async () => {
+      mockStreamText.mockReturnValue(makeStreamResult(['ok']));
+
+      const raw = new AnthropicSdkClient({ apiKey: 'sk-ant-test' });
+      const wrapped = wrapWithAdvancedSettings(raw, {
+        maxTokensPerCall: 2000,
+        extractionTemperature: 0.2,
+      });
+
+      await wrapped.createMessageStream!({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 500,
+        messages: [{ role: 'user', content: 'PREFIX_12345' + 'SUFFIX' }],
+        cacheBreakpoint: 12,
+        onChunk: () => {},
+      });
+
+      const call = mockStreamText.mock.calls[0][0] as Record<string, unknown>;
+      const messages = call.messages as Array<{
+        content: Array<{ text: string; providerOptions?: unknown }>;
+      }>;
+      expect(Array.isArray(messages[0].content)).toBe(true);
+      expect(messages[0].content[0]).toEqual({
+        type: 'text',
+        text: 'PREFIX_12345',
+        providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+      });
+      expect(messages[0].content[1]).toEqual({ type: 'text', text: 'SUFFIX' });
+    });
+
+    it('re-applies cacheBreakpoint on the streaming URL-fallback retry path (#468)', async () => {
+      const notFound = Object.assign(new Error('404 Not Found'), { statusCode: 404 });
+      mockStreamText
+        .mockImplementationOnce(() => {
+          throw notFound;
+        })
+        .mockReturnValueOnce(makeStreamResult(['retried']));
+      // Probe call inside resolveBaseUrlWithFallback succeeds on the first candidate URL.
+      mockGenerateText.mockResolvedValueOnce({ text: 'ok', finishReason: 'stop' } as never);
+
+      const client = new AnthropicSdkClient({
+        apiKey: 'sk-ant-test',
+        baseURL: 'https://custom-stream-468.example.com',
+      });
+      const out = await client.createMessageStream({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 100,
+        messages: [{ role: 'user', content: 'STATIC_PREFIX' + 'DYNAMIC' }],
+        cacheBreakpoint: 13,
+        onChunk: () => {},
+      });
+
+      expect(out).toBe('retried');
+      expect(mockStreamText).toHaveBeenCalledTimes(2);
+      const retryCall = mockStreamText.mock.calls[1][0] as {
+        messages: Array<{ content: Array<{ text: string; providerOptions?: unknown }> }>;
+      };
+      expect(Array.isArray(retryCall.messages[0].content)).toBe(true);
+      expect(retryCall.messages[0].content[0]).toEqual({
+        type: 'text',
+        text: 'STATIC_PREFIX',
+        providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+      });
+      expect(retryCall.messages[0].content[1]).toEqual({ type: 'text', text: 'DYNAMIC' });
     });
   });
 

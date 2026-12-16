@@ -261,9 +261,47 @@ export interface IngestReport {
   cancelled?: boolean;
   /** True when the file was skipped by the pre-ingest requirements gate (#164). */
   skipped?: boolean;
+  /** What happened to the images a PDF conversion produced (#1083 stage 2). */
+  conversionAssets?: ConversionAssetsReport;
   /** Files rejected by the requirements gate, with the reason for each. */
   rejectedFiles?: Array<{ path: string; reason: RejectionReason; detail?: string }>;
   embeddedImageAnalysis?: EmbeddedImageAnalysisReport;
+}
+
+/**
+ * Why one image the converter produced did not reach the vault (#1083).
+ *
+ * Declared here rather than next to `ConversionAssetDrop` so the report type and the converter
+ * share one definition: `core/` imports `types/`, not the other way round.
+ */
+export type ConversionAssetDropReason =
+  | 'per-image-size'
+  | 'document-size'
+  | 'count-limit'
+  | 'unsupported-type';
+
+/**
+ * What happened to the images a PDF conversion produced (#1083 stage 2).
+ *
+ * `assetsDropped` and the write-failure count reached only a `console.debug`, so a run that carried
+ * 30 of 52 images said nothing anywhere a user would look, and a `createBinary` failure left a
+ * reference in the page pointing at a file that was never written. Both are counted here.
+ *
+ * Absent when the backend produced no images at all — a native-provider conversion, or a document
+ * with no figures. That is why every consumer must treat the field as optional: "no images" and
+ * "all images dropped" are different outcomes and only one of them needs a report row.
+ */
+export interface ConversionAssetsReport {
+  /** Images written into the vault. */
+  written: number;
+  /** Images the caps refused, with the reason each one was refused. */
+  dropped: Array<{ archivePath: string; reason: ConversionAssetDropReason }>;
+  /**
+   * Images the caps accepted whose write then failed. These are the worst case: the page keeps a
+   * reference to a file nothing wrote, so the report must name the count even though the converter
+   * believed it had carried them.
+   */
+  writeFailed?: number;
 }
 
 /** Cross-file dedup state shared across a folder/batch ingest run (#164). */
@@ -296,4 +334,12 @@ export interface IngestOptions {
    * (slug, frontmatter inheritance) still use `file`.
    */
   contentOverride?: string;
+  /**
+   * What the conversion behind `contentOverride` did with its images (#1083 stage 2).
+   *
+   * Rides the same option channel because the PDF path re-enters `ingestSource` with the converted
+   * markdown and nothing else — the counts were computed one call up and would otherwise be dropped
+   * before the report that exists to state them is built.
+   */
+  conversionAssets?: ConversionAssetsReport;
 }

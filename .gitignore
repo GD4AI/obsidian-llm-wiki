@@ -29,3 +29,4 @@ data.json
 # neither belongs in the plugin repo)
 .claude/
 esbuild-meta.json
+HANDOFF.local.md
