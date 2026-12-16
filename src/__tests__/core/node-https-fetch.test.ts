@@ -38,6 +38,8 @@ interface FakeResponseSpec {
   error?: Error;
   /** When set, the response emits `error` after the first chunk. */
   streamError?: Error;
+  /** Keep the stream open (suppress the synthetic `end` microtask) for mid-stream abort tests. */
+  keepOpen?: boolean;
 }
 
 function makeFakeHttps(spec: FakeResponseSpec) {
@@ -67,7 +69,7 @@ function makeFakeHttps(spec: FakeResponseSpec) {
             if (event === 'data') {
               for (const c of spec.chunks ?? []) queueMicrotask(() => handler(new TextEncoder().encode(c)));
             }
-            if (event === 'end') queueMicrotask(() => handler(undefined));
+            if (event === 'end' && !spec.keepOpen) queueMicrotask(() => handler(undefined));
             if (event === 'error' && spec.streamError) {
               queueMicrotask(() => handler(spec.streamError));
             }
@@ -172,9 +174,11 @@ describe('nodeHttpsFetch (desktop-only streaming transport — #741)', () => {
     ).rejects.toBeInstanceOf(TypeError);
   });
 
-  it('destroys the request when the signal aborts', async () => {
+  it('destroys the request when the signal aborts mid-stream', async () => {
     const controller = new AbortController();
-    const fake = makeFakeHttps({ chunks: ['first'] });
+    // Keep the fake response open; otherwise its queued `end` microtask fires
+    // before `await nodeHttpsFetch(...)` resumes and cleans up the listener.
+    const fake = makeFakeHttps({ chunks: ['first'], keepOpen: true });
 
     const res = await nodeHttpsFetch('https://opencode.ai/v1/chat', { signal: controller.signal }, true, async () => fake.module);
     expect(res.body).toBeInstanceOf(ReadableStream);
@@ -201,5 +205,37 @@ describe('nodeHttpsFetch (desktop-only streaming transport — #741)', () => {
     await readAll(res);
 
     expect(fake.destroyCount).toBe(0);
+  });
+
+  it('removes the abort listener after the response stream finishes', async () => {
+    const controller = new AbortController();
+    const removeSpy = vi.spyOn(controller.signal, 'removeEventListener');
+    const fake = makeFakeHttps({ chunks: ['done'] });
+
+    const res = await nodeHttpsFetch('https://opencode.ai/v1/chat', { signal: controller.signal }, true, async () => fake.module);
+    await readAll(res);
+
+    expect(removeSpy).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+
+  it('removes the abort listener when the request emits an error', async () => {
+    const controller = new AbortController();
+    const removeSpy = vi.spyOn(controller.signal, 'removeEventListener');
+    const fake = makeFakeHttps({ error: new Error('ECONNRESET') });
+
+    await expect(
+      nodeHttpsFetch('https://opencode.ai/v1/chat', { signal: controller.signal }, true, async () => fake.module)
+    ).rejects.toBeInstanceOf(TypeError);
+
+    expect(removeSpy).toHaveBeenCalledWith('abort', expect.any(Function));
+  });
+
+  it.each([0, 101, 600])('rejects invalid HTTP status %i with TypeError instead of coercing to 200', async (statusCode) => {
+    const fake = makeFakeHttps({ statusCode });
+
+    await expect(
+      nodeHttpsFetch('https://opencode.ai/v1/chat', undefined, true, async () => fake.module)
+    ).rejects.toBeInstanceOf(TypeError);
+    expect(fake.destroyCount).toBe(1);
   });
 });

@@ -273,6 +273,39 @@ describe('extractMineruMarkdown', () => {
     expect(requestUrlMock).toHaveBeenCalledTimes(3);
   });
 
+  it('rejects reserved IPv4 and IPv6 literal result hosts before downloading', async () => {
+    const hosts = [
+      ['0', '0', '0', '0'].join('.'),
+      ['100', '64', '0', '1'].join('.'),
+      '[::1]',
+      `[::ffff:${['127', '0', '0', '1'].join('.')}]`,
+      '[fe80::1]',
+      '[fd00::1]',
+    ];
+    for (const host of hosts) {
+      requestUrlMock.mockReset();
+      mockLeaseAndUpload();
+      requestUrlMock.mockResolvedValueOnce({
+        status: 200,
+        json: { code: 0, data: { extract_result: [{ state: 'done', full_zip_url: `https://${host}/result.zip` }] } },
+      });
+
+      await expect(convertPdfWithMineru(context())).rejects.toThrow(/safe HTTPS/);
+      expect(requestUrlMock).toHaveBeenCalledTimes(3);
+    }
+  });
+
+  it('wraps malformed JSON responses from MinerU in MineruPdfError', async () => {
+    requestUrlMock.mockResolvedValueOnce({
+      status: 200,
+      get json() {
+        throw new SyntaxError('Unexpected token');
+      },
+    });
+
+    await expect(convertPdfWithMineru(context())).rejects.toThrow(MineruPdfError);
+  });
+
   it('returns promptly with AbortError when a request is still pending', async () => {
     const controller = new AbortController();
     requestUrlMock.mockReturnValueOnce(new Promise(() => undefined));
@@ -402,5 +435,43 @@ describe('extractMineruArchive — images', () => {
     expect(extracted.markdown).toBe('# Plain');
     expect(extracted.assets).toHaveLength(0);
     expect(extracted.assetsDropped).toHaveLength(0);
+  });
+
+  it('does not count unreferenced oversized or post-limit images in assetsDropped', () => {
+    const files: Record<string, Uint8Array | string> = {
+      'result/images/unused-huge.png': new Uint8Array(CONVERSION_ASSET_MAX_BYTES + 1),
+    };
+    let markdown = '';
+    for (let i = 0; i < CONVERSION_ASSET_MAX_COUNT; i++) {
+      files[`result/images/used-${i}.jpg`] = new Uint8Array([1]);
+      markdown += `![](images/used-${i}.jpg)\n`;
+    }
+    files['result/images/unused-extra.jpg'] = new Uint8Array([2]);
+    files['result/full.md'] = markdown;
+
+    const extracted = extractMineruArchive(archive(files));
+    expect(extracted.assets).toHaveLength(CONVERSION_ASSET_MAX_COUNT);
+    expect(extracted.assetsDropped).toEqual([]);
+  });
+
+  it('skips inflating unreferenced and oversized images up front', () => {
+    const payload = new Uint8Array(64).map((_, i) => i % 7);
+    const oversized = new Uint8Array(CONVERSION_ASSET_MAX_BYTES + 1);
+    const raw = zipSync({
+      'result/full.md': encoder.encode('![](images/huge.png)'),
+      'result/images/unused.png': [payload, { level: 6 }],
+      'result/images/huge.png': [oversized, { level: 1 }],
+    });
+    const marker = encoder.encode('result/images/unused.png');
+    const pos = raw.findIndex((_, i) => marker.every((b, j) => raw[i + j] === b));
+    expect(pos).toBeGreaterThan(-1);
+    raw[pos + marker.length] = raw[pos + marker.length] ^ 0xff;
+    raw[pos + marker.length + 1] = raw[pos + marker.length + 1] ^ 0xff;
+
+    const extracted = extractMineruArchive(raw);
+    expect(extracted.assets).toEqual([]);
+    expect(extracted.assetsDropped).toEqual([
+      { archivePath: 'result/images/huge.png', reason: 'per-image-size' },
+    ]);
   });
 });

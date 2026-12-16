@@ -126,6 +126,57 @@ describe('OpenAI Codex plugin lifecycle', () => {
     const saved = saveData.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(saved.mineruApiToken).toBeUndefined();
   });
+  it('persists MinerU legacy token removal even when all earlier migrations are already applied', async () => {
+    const setSecret = vi.fn();
+    const app = { secretStorage: { getSecret: () => null, setSecret } };
+    const plugin = new LLMWikiPlugin(app as never, {} as never);
+    vi.spyOn(plugin, 'loadData').mockResolvedValue({
+      provider: 'openai',
+      language: 'en',
+      wikiLanguage: 'en',
+      openAICodexSecretId: 'karpathywiki-openai-codex',
+      _migrated_v1_20_0_thinking: true,
+      _migrated_v1_23_0_startup_notice: true,
+      _migrated_v1_25_3_secret_storage: true,
+      _migrated_v1_27_0_markdown_conversion_backend: true,
+      mineruApiToken: 'legacy-mineru-token',
+      mineruTaskTimeoutMinutes: 15,
+    });
+    const saveData = vi.spyOn(plugin, 'saveData').mockResolvedValue();
+
+    await plugin.loadSettings();
+
+    expect(setSecret).toHaveBeenCalledWith('karpathywiki-mineru-api-token', 'legacy-mineru-token');
+    expect(saveData).toHaveBeenCalledTimes(1);
+    const saved = saveData.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(saved.mineruApiToken).toBeUndefined();
+    expect(saved.mineruTaskTimeoutMinutes).toBeUndefined();
+  });
+  it('does not persist MinerU cleanup when SecretStorage.setSecret throws', async () => {
+    const app = {
+      secretStorage: {
+        getSecret: () => null,
+        setSecret: vi.fn(() => { throw new Error('keychain locked'); }),
+      },
+    };
+    const plugin = new LLMWikiPlugin(app as never, {} as never);
+    vi.spyOn(plugin, 'loadData').mockResolvedValue({
+      provider: 'openai',
+      language: 'en',
+      wikiLanguage: 'en',
+      openAICodexSecretId: 'karpathywiki-openai-codex',
+      _migrated_v1_23_0_startup_notice: true,
+      _migrated_v1_25_3_secret_storage: true,
+      _migrated_v1_27_0_markdown_conversion_backend: true,
+      mineruApiToken: 'keep-me-until-saved',
+    });
+    const saveData = vi.spyOn(plugin, 'saveData').mockResolvedValue();
+
+    await plugin.loadSettings();
+
+    expect(saveData).not.toHaveBeenCalled();
+    expect((plugin.settings as unknown as Record<string, unknown>).mineruApiToken).toBe('keep-me-until-saved');
+  });
   it('does not initialize Codex without a stored credential', () => {
     const plugin = pluginWith(new CodexAuthManager({ store: memoryCredentialStore() }));
     plugin.initializeLLMClient();
@@ -348,5 +399,20 @@ describe('OpenAI Codex plugin lifecycle', () => {
     plugin.onunload();
     await expect(prompt.complete).rejects.toMatchObject({ name: 'AbortError' });
     expect(aborted).toBe(true);
+  });
+  it('cancels active wiki ingestion and lint and hides open progress notice on unload', () => {
+    const plugin = pluginWith(new CodexAuthManager({ store: memoryCredentialStore() }));
+    const cancelIngestion = vi.fn();
+    const cancelLint = vi.fn();
+    const hide = vi.fn();
+    plugin.wikiEngine = { cancelIngestion, cancelLint } as never;
+    plugin.progressNotice = { hide } as never;
+
+    plugin.onunload();
+
+    expect(cancelIngestion).toHaveBeenCalledOnce();
+    expect(cancelLint).toHaveBeenCalledOnce();
+    expect(hide).toHaveBeenCalledOnce();
+    expect(plugin.progressNotice).toBeNull();
   });
 });

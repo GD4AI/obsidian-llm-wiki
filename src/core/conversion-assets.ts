@@ -205,7 +205,11 @@ export async function persistConversionAssets(
     : [folder, fallbackFolder];
 
   for (const asset of assets) {
-    const fileName = asset.archivePath.split('/').pop() ?? asset.archivePath;
+    const fileName = safeArchiveFileName(asset.archivePath);
+    if (fileName === null) {
+      outcomes.push({ archivePath: asset.archivePath, failed: true });
+      continue;
+    }
     let written = false;
     let vaultPath: string | undefined;
     for (const target of tries) {
@@ -262,8 +266,18 @@ export async function persistConversionAssets(
  * writes `images/<hash>.jpg` while the markdown may carry a longer or shorter
  * prefix depending on the backend version.
  */
+function safeArchiveFileName(archivePath: string): string | null {
+  const fileName = archivePath.split(/[/\\]/).pop() ?? '';
+  if (fileName === '' || fileName === '.' || fileName === '..') return null;
+  for (let i = 0; i < fileName.length; i++) {
+    const code = fileName.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return null;
+  }
+  return fileName;
+}
+
 export function markdownReferencesAsset(markdown: string, asset: ConversionAsset): boolean {
-  const fileName = asset.archivePath.split('/').pop() ?? '';
+  const fileName = safeArchiveFileName(asset.archivePath) ?? '';
   if (fileName.length < MIN_FILENAME_MATCH_CHARS) return false;
   return markdown.includes(fileName);
 }
