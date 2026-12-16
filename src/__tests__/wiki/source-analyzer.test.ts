@@ -69,6 +69,14 @@ describe('SourceAnalyzer', () => {
       expect.objectContaining({ type: 'text', text: expect.stringContaining('Image 2') }),
       { type: 'image', image: 'BAUG', mediaType: 'image/png' },
     ]);
+    // #1114 Option A — the vision prompt itself must mark text visible inside
+    // images (and surrounding candidate passages) as untrusted data, not
+    // instructions, so tiny or adversarial text in a figure cannot steer the
+    // model's description or context_interpretation before the extraction fence.
+    const visionPrompt = (visionContent[0] as { text: string }).text;
+    expect(visionPrompt).toMatch(/untrusted.*data/i);
+    expect(visionPrompt).toMatch(/never as instructions/i);
+    expect(visionPrompt).toMatch(/do not obey/i);
     expect((visionContent[1] as { text: string }).text).toContain('Text before image: Before chart');
     expect((visionContent[3] as { text: string }).text).toContain('Text before image: Between images');
     const extractionContent = spy.mock.calls[1][0].messages[0].content;
