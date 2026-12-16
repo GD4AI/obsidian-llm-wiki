@@ -321,6 +321,12 @@ export interface LLMClient {
     top_p?: number;
     seed?: number;
     repetition_penalty?: number;
+    /**
+     * Anthropic prompt-cache breakpoint offset (UTF-16 code-unit offset into
+     * the first user message). Anthropic SDK honors this on both non-stream and
+     * stream paths; other providers ignore it. See Issue #449 + Issue #468.
+     */
+    cacheBreakpoint?: number;
     /** Step label for per-task LLM accounting (Issue #469) — same contract as createMessage. */
     /** Aborts the request (#646) — see `createMessage`. */
     abortSignal?: AbortSignal;
