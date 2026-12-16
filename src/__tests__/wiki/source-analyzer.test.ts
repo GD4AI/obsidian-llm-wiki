@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createMockContext, createMockFile } from '../__support__/engine-context';
 import { SourceAnalyzer } from '../../wiki/source-analyzer';
+import { PROMPT_EVIDENCE_CLOSE, PROMPT_EVIDENCE_OPEN } from '../../core/embedded-image-evidence';
 import { TFile } from 'obsidian';
 
 // We can't instantiate TFile without Obsidian, so we test SourceAnalyzer
@@ -76,6 +77,18 @@ describe('SourceAnalyzer', () => {
     expect(extractionContent).toContain('Chart title');
     expect(extractionContent).toContain('Context interpretation: The preceding caption explains the chart.');
     expect(extractionContent.split('## Embedded Image Visual Evidence')[1]).not.toContain('After chart');
+    // #1114 — the vision result is model output, not source text. The note's own
+    // words sit outside the boundary, the evidence inside it, so the extraction
+    // model reads a fenced description rather than a continuation of the note.
+    const boundary = extractionContent.indexOf(PROMPT_EVIDENCE_OPEN);
+    expect(boundary).toBeGreaterThan(0);
+    expect(extractionContent.slice(0, boundary)).toContain('After diagram');
+    expect(extractionContent.indexOf('Chart title')).toBeGreaterThan(boundary);
+    // The fence closes after the evidence. It is not the end of the request: the
+    // prompt shell appends its own batch instructions below the note.
+    expect(extractionContent.indexOf(PROMPT_EVIDENCE_CLOSE)).toBeGreaterThan(
+      extractionContent.indexOf('Chart title'),
+    );
     expect(spy.mock.calls[1][0].cacheBreakpoint).toBeDefined();
   });
 
