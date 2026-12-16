@@ -37,7 +37,7 @@ import { parseFrontmatter, enforceFrontmatterConstraints, mergeFrontmatterArrayF
 import { activeVocabulary } from '../../core/vocabulary';
 import { injectMentionsSection } from '../../core/mentions-injector';
 import { renderTemplate } from '../../core/template-renderer';
-import { applySectionLabels, getSectionLabels } from '../system-prompts';
+import { applySectionLabels, getPageSectionSchema, getSectionLabels } from '../system-prompts';
 import { resolvePagePath, type PathResolutionContext } from './path-resolution';
 import { mergePage } from './merge-page';
 import { appendToReviewedPage } from './merge-page';
@@ -237,13 +237,18 @@ export async function createNewPage(
       domainVocabulary: activeVocabulary(ctx.app as never, ctx.settings, pageType),
     });
     const labels = getSectionLabels(ctx.settings);
+    const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
     // Re-assert the known section labels before the link corrector runs, so a
     // garbled `## Verwandte …` header still resolves its section for prefix
     // correction.
-    const canonicalizedContent = canonicalizeSectionHeaders(enforcedContent, Object.values(labels));
-    // Drop prompt-scaffolding sections the model copied into the body (e.g.
-    // `## Active Tag Vocabulary`) — the schema decides which sections exist.
-    const prunedContent = stripUnknownSections(canonicalizedContent, Object.values(labels));
+    const canonicalizedContent = canonicalizeSectionHeaders(
+      enforcedContent,
+      sectionSchema.canonicalLabels,
+      sectionSchema.renames,
+    );
+    // Drop prompt-scaffolding and other page-type sections the model copied
+    // into the body — the schema decides which sections exist for this type.
+    const prunedContent = stripUnknownSections(canonicalizedContent, sectionSchema.labels);
     // Related links resolved against every page, sections written from the
     // lists — see page-factory/related-links.ts.
     const correctedContent = await applyRelatedLinks(ctx, prunedContent, info, labels, relatedWriteOpts(pageType, {}, projected));

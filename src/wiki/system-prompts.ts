@@ -191,6 +191,56 @@ export function getSectionLabels(settings: LLMWikiSettings): Record<string, stri
   return SECTION_LABELS[lang] || SECTION_LABELS.en;
 }
 
+export type WikiPageType = 'entity' | 'concept';
+
+// Sections the generation prompt asks for, in prompt order. The default schema
+// template carries the same list, and `page-section-schema.test.ts` compares all
+// three, so a drift between them fails a test instead of a vault.
+// Mentions is appended by the writer and is included here so body guards
+// recognize it.
+export const PAGE_SECTION_KEYS: Record<WikiPageType, readonly string[]> = {
+  entity: ['description', 'related_entities', 'related_concepts', 'mentions_in_source'],
+  concept: [
+    'definition',
+    'key_characteristics',
+    'applications',
+    'related_concepts',
+    'related_entities',
+    'mentions_in_source',
+  ],
+};
+
+// Sections **other writers** add after generation, on any page type. They are
+// not in the prompt and not in the schema template, so they must stay out of
+// `PAGE_SECTION_KEYS` — but a merge has to keep them, because dropping one
+// loses content that nothing regenerates:
+// - `related_pages` — written by the orphan repair (`lint/link-orphan.ts:125`).
+// - `new_information` — written by the complementary fallback when a target
+//   section cannot be found (`page-factory/complementary-appends.ts:366`).
+export const ADDED_BY_WRITERS_KEYS = ['related_pages', 'new_information'] as const;
+
+export interface PageSectionSchema {
+  labels: string[];
+  canonicalLabels: string[];
+  renames: Record<string, string>;
+}
+
+export function getPageSectionSchema(settings: LLMWikiSettings, pageType: WikiPageType): PageSectionSchema {
+  const allLabels = getSectionLabels(settings);
+  const labels = [...PAGE_SECTION_KEYS[pageType], ...ADDED_BY_WRITERS_KEYS].map(key => allLabels[key]);
+  if (pageType === 'concept') {
+    // Pages merged before #1088 can still carry Description. Treat it as the
+    // identity of Definition while canonicalizing, then drop the old header
+    // from newly written output through `labels`.
+    return {
+      labels,
+      canonicalLabels: [...labels, allLabels.description],
+      renames: { [allLabels.description]: allLabels.definition },
+    };
+  }
+  return { labels, canonicalLabels: labels, renames: {} };
+}
+
 export interface SourcePageHeadLabels {
   /** H1 suffix: `# <title> - <summary>`. */
   summary: string;

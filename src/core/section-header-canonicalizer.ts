@@ -131,13 +131,18 @@ export function sectionIdentityKey(header: string, canonicalLabels: string[]): s
   return id ? (id.suffix === null ? id.label : `${id.label} (${id.suffix})`) : null;
 }
 
-export function canonicalizeSectionHeaders(content: string, canonicalLabels: string[]): string {
+export function canonicalizeSectionHeaders(
+  content: string,
+  canonicalLabels: string[],
+  renames: Record<string, string> = {},
+): string {
   const snap = (header: string): string | null => snapHeaderToCanonical(header, canonicalLabels);
   return content.split('\n').map(line => {
     const m = /^(##\s+)(.+?)\s*$/.exec(line);
     if (!m) return line;
     const target = snap(m[2]);
-    return target ? `${m[1]}${target}` : line;
+    if (!target) return line;
+    return `${m[1]}${renames[target] ?? target}`;
   }).join('\n');
 }
 
@@ -424,7 +429,11 @@ export function stripUnknownSections(content: string, canonicalLabels: string[])
   for (const line of content.split('\n')) {
     const m = /^##\s+(.+?)\s*$/.exec(line);
     if (m) {
-      dropping = snapHeaderToCanonical(m[1], canonicalLabels) === null;
+      // `classifyHeader`, not the bare snapper: New Information carries a
+      // trailing `(date)` or `(source)` by design, and the bare snapper's
+      // distance window rejects it, so that section was dropped on every
+      // merge after the complementary fallback wrote it.
+      dropping = classifyHeader(m[1], canonicalLabels) === null;
       if (dropping) {
         // Trim the blank lines that trailed the previous kept section so the
         // removal leaves no widening gap.
