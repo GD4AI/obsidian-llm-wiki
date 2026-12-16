@@ -891,6 +891,17 @@ export const RU_TEXTS = {
     reingestConfirmBody: 'Содержимое «{filename}» уже в Wiki. Повторно импортировать?',
     reingestConfirmYes: 'Повторно импортировать',
     reingestConfirmNo: 'Пропустить',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Переиндексировать все источники',
+    reindexLabel: 'Переиндексация',
+    reindexConfirmTitle: 'Переиндексировать все источники?',
+    reindexConfirmBody: 'Каждый источник читается заново текущей моделью и настройками. Страница, которую написал один источник, собирается заново из нового извлечения. Страница с несколькими источниками объединяется, а страница с reviewed остаётся нетронутой.\n\n{sources} источников, около {tokens} токенов. Сейчас в вики: {single} страниц с одним источником, {shared} с несколькими, {reviewed} reviewed.\n\nНичего не удаляется: страница сохраняет старый текст, пока не записан заменитель.',
+    reindexConfirmYes: 'Переиндексировать',
+    reindexConfirmCancel: 'Отмена',
+    reindexNothing: 'Нет источников для переиндексации.',
+    reindexSummary: 'Переиндексация завершена: {replaced} страниц собраны заново, {merged} объединены, {skipped} страниц reviewed не тронуты.',
     lintDedupIncludeSourcesName: 'Включать источники в дедупликацию',
     lintDedupIncludeSourcesDesc: 'Включено по умолчанию. Если включено, источники с идентичным содержимым помечаются как дубликаты во время lint. Отключите, если ваш корпус источников даёт ложные срабатывания.',
     legacyScorerName: 'Устаревший алгоритм оценки запросов',

@@ -12,6 +12,7 @@ import {
   IngestReport,
   IngestStage,
   IngestOptions,
+  ReindexRunState,
   BatchRequirementsContext,
   EngineContext,
   WikiPageRef,
@@ -1363,6 +1364,7 @@ export class WikiEngine {
         totalSteps,
         step,
         failedItems,
+        reindex: opts?.reindex,
       });
       step = pageGen.stepAfter;
       const related = await this.updateRelatedPagesPhase({ analysis, file, sourceSlug, totalSteps, step });
@@ -1721,8 +1723,10 @@ export class WikiEngine {
     totalSteps: number;
     step: number;
     failedItems: Array<{ type: 'entity' | 'concept'; name: string; reason: string }>;
+    /** #785 — absent outside a re-index run. */
+    reindex?: ReindexRunState;
   }): Promise<{ count: number; elapsedMs: number; concurrency: number; stepAfter: number }> {
-    const { analysis, file, sourceSlug, totalSteps, failedItems } = args;
+    const { analysis, file, sourceSlug, totalSteps, failedItems, reindex } = args;
     let step = args.step;
     // Stage 3: Entity/Concept Page Generation
     // v1.25.1 Phase C-PR1: retry + rate-limit template extracted to
@@ -1782,7 +1786,7 @@ export class WikiEngine {
         if (task.type === 'entity') {
           const entity = analysis.entities[task.index];
           try {
-            const entityResult = await this.pageFactory.createOrUpdateEntityPage(entity, analysis, file, [], sourceSlug, this.pendingProjected.get(`entities:${nameKey(entity.name)}`));
+            const entityResult = await this.pageFactory.createOrUpdateEntityPage(entity, analysis, file, [], sourceSlug, this.pendingProjected.get(`entities:${nameKey(entity.name)}`), reindex);
             if (entityResult.path) {
               if (entityResult.created) analysis.created_pages.push(entityResult.path);
               else recordUpdatedPage(analysis, entityResult.path);
@@ -1796,7 +1800,7 @@ export class WikiEngine {
         }
         const concept = analysis.concepts[task.index];
         try {
-          const conceptResult = await this.pageFactory.createOrUpdateConceptPage(concept, analysis, file, [], sourceSlug, this.pendingProjected.get(`concepts:${nameKey(concept.name)}`));
+          const conceptResult = await this.pageFactory.createOrUpdateConceptPage(concept, analysis, file, [], sourceSlug, this.pendingProjected.get(`concepts:${nameKey(concept.name)}`), reindex);
           if (conceptResult.path) {
             if (conceptResult.created) analysis.created_pages.push(conceptResult.path);
             else recordUpdatedPage(analysis, conceptResult.path);

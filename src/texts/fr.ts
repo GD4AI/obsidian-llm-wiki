@@ -854,6 +854,17 @@ export const FR_TEXTS = {
     reingestConfirmBody: 'Le contenu de « {filename} » est déjà dans le wiki. Le ré-ingérer quand même ?',
     reingestConfirmYes: 'Ré-ingérer',
     reingestConfirmNo: 'Ignorer',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Réindexer toutes les sources',
+    reindexLabel: 'Réindexation',
+    reindexConfirmTitle: 'Réindexer toutes les sources ?',
+    reindexConfirmBody: 'Chaque source est relue avec le modèle et les réglages actuels. Une page écrite par une seule source est reconstruite à partir de la nouvelle extraction. Une page écrite par plusieurs sources est fusionnée, et une page marquée reviewed reste intacte.\n\n{sources} sources, environ {tokens} jetons. Dans le wiki aujourd\'hui : {single} pages à une source, {shared} à plusieurs, {reviewed} reviewed.\n\nRien n\'est supprimé : une page garde son ancien texte jusqu\'à ce que son remplacement soit écrit.',
+    reindexConfirmYes: 'Réindexer',
+    reindexConfirmCancel: 'Annuler',
+    reindexNothing: 'Aucune source à réindexer.',
+    reindexSummary: 'Réindexation terminée : {replaced} pages reconstruites, {merged} fusionnées, {skipped} pages reviewed intactes.',
     lintDedupIncludeSourcesName: 'Inclure les sources dans la déduplication',
     lintDedupIncludeSourcesDesc: 'Activé par défaut. Quand activé, les sources avec un corps identique sont signalées comme doublons pendant le lint. Désactivez si votre corpus de sources génère des faux positifs.',
     legacyScorerName: 'Ancien scoreur de requête',

@@ -612,6 +612,17 @@ export const KO_TEXTS = {
     reingestConfirmBody: '「{filename}」의 내용이 이미 위키에 있습니다. 그래도 다시 가져올까요?',
     reingestConfirmYes: '다시 가져오기',
     reingestConfirmNo: '건너뛰기',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: '모든 소스 다시 인덱싱',
+    reindexLabel: '다시 인덱싱',
+    reindexConfirmTitle: '모든 소스를 다시 인덱싱할까요?',
+    reindexConfirmBody: '각 소스를 현재 모델과 설정으로 다시 읽습니다. 한 소스만 쓴 페이지는 새 추출로 다시 만들고, 여러 소스가 쓴 페이지는 병합하며, reviewed 페이지는 그대로 둡니다.\n\n소스 {sources}개, 약 {tokens} 토큰. 현재 위키: 단일 소스 페이지 {single}개, 다중 소스 {shared}개, reviewed {reviewed}개.\n\n삭제는 없습니다. 대체본이 기록되기 전까지 페이지는 기존 본문을 유지합니다.',
+    reindexConfirmYes: '실행',
+    reindexConfirmCancel: '취소',
+    reindexNothing: '다시 인덱싱할 소스가 없습니다.',
+    reindexSummary: '다시 인덱싱 완료: {replaced}개 재생성, {merged}개 병합, reviewed {skipped}개 유지.',
     lintDedupIncludeSourcesName: '중복 검사에 소스 포함',
     lintDedupIncludeSourcesDesc: '기본값은 켜짐. 켜져 있으면 본문이 동일한 소스가 lint에서 중복으로 표시됩니다. 소스 모음집에서 오탐이 많으면 끄세요.',
     legacyScorerName: '이전 쿼리 점수기',

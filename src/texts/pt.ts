@@ -612,6 +612,17 @@ export const PT_TEXTS = {
     reingestConfirmBody: 'O conteúdo de "{filename}" já está no wiki. Reingerir mesmo assim?',
     reingestConfirmYes: 'Reingerir',
     reingestConfirmNo: 'Ignorar',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Reindexar todas as fontes',
+    reindexLabel: 'Reindexação',
+    reindexConfirmTitle: 'Reindexar todas as fontes?',
+    reindexConfirmBody: 'Cada fonte é lida de novo com o modelo e as configurações atuais. Uma página escrita por uma só fonte é reconstruída com a nova extração. Uma página escrita por várias fontes é mesclada, e uma página marcada como reviewed fica intacta.\n\n{sources} fontes, cerca de {tokens} tokens. No wiki hoje: {single} páginas de uma fonte, {shared} de várias, {reviewed} reviewed.\n\nNada é apagado: a página mantém o texto antigo até a substituição ser escrita.',
+    reindexConfirmYes: 'Reindexar',
+    reindexConfirmCancel: 'Cancelar',
+    reindexNothing: 'Não há fontes para reindexar.',
+    reindexSummary: 'Reindexação concluída: {replaced} páginas reconstruídas, {merged} mescladas, {skipped} páginas reviewed intactas.',
     lintDedupIncludeSourcesName: 'Incluir fontes na deduplicação',
     lintDedupIncludeSourcesDesc: 'Ativado por padrão. Quando ativado, fontes com corpos idênticos são sinalizadas como duplicatas durante o lint. Desative se o seu corpus de fontes gerar falsos positivos.',
     legacyScorerName: 'Antigo avaliador de consultas',

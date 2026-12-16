@@ -915,6 +915,17 @@ export const PL_TEXTS = {
     reingestConfirmBody: 'Treść pliku "{filename}" jest już w wiki. Wczytać go ponownie?',
     reingestConfirmYes: 'Wczytaj ponownie',
     reingestConfirmNo: 'Pomiń',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Przeindeksuj wszystkie źródła',
+    reindexLabel: 'Przeindeksowanie',
+    reindexConfirmTitle: 'Przeindeksować wszystkie źródła?',
+    reindexConfirmBody: 'Każde źródło jest czytane ponownie bieżącym modelem i ustawieniami. Strona napisana przez jedno źródło jest budowana od nowa z nowego wydobycia. Strona z kilkoma źródłami jest scalana, a strona oznaczona reviewed pozostaje nietknięta.\n\n{sources} źródeł, około {tokens} tokenów. Teraz w wiki: {single} stron z jednym źródłem, {shared} z kilkoma, {reviewed} reviewed.\n\nNic nie jest usuwane: strona zachowuje stary tekst, dopóki nie zostanie zapisany zamiennik.',
+    reindexConfirmYes: 'Przeindeksuj',
+    reindexConfirmCancel: 'Anuluj',
+    reindexNothing: 'Brak źródeł do przeindeksowania.',
+    reindexSummary: 'Przeindeksowanie zakończone: {replaced} stron odbudowanych, {merged} scalonych, {skipped} stron reviewed nietkniętych.',
     // v1.26.0 (#382 item 1, Batch 2): sources participate in dedup by
     // default via the sourceFingerprint signal (body-hash equality). Off
     // here to exclude source pages from lint duplicate-detection.

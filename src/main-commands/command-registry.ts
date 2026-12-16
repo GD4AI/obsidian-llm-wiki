@@ -36,6 +36,8 @@ export interface CommandRegistryHost extends Plugin {
   ingestStatusBar: HTMLElement | null;
   selectSourceToIngest(): void;
   selectFolderToIngest(): void;
+  /** #785 — rebuild the whole wiki from its sources with the current model. */
+  startReindex(): void;
   selectMultipleFilesToIngest(): void;
   ingestActiveFile(): void;
   queryWiki(): void;
@@ -74,6 +76,12 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
     id: 'ingest-folder',
     name: t.cmdIngestFolder,
     callback: () => plugin.selectFolderToIngest()
+  });
+
+  plugin.addCommand({
+    id: 'reindex-sources',
+    name: t.cmdReindexSources,
+    callback: () => plugin.startReindex()
   });
 
   plugin.addCommand({

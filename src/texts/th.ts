@@ -915,6 +915,17 @@ export const TH_TEXTS = {
     reingestConfirmBody: 'เนื้อหาของ "{filename}" อยู่ในวิกิแล้ว ต้องการนำเข้าใหม่หรือไม่',
     reingestConfirmYes: 'นำเข้าใหม่',
     reingestConfirmNo: 'ข้าม',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'จัดทำดัชนีแหล่งข้อมูลทั้งหมดใหม่',
+    reindexLabel: 'จัดทำดัชนีใหม่',
+    reindexConfirmTitle: 'จัดทำดัชนีทุกแหล่งข้อมูลใหม่หรือไม่?',
+    reindexConfirmBody: 'แต่ละแหล่งจะถูกอ่านใหม่ด้วยโมเดลและการตั้งค่าปัจจุบัน หน้าที่มีแหล่งเดียวเป็นผู้เขียนจะถูกสร้างใหม่จากการสกัดครั้งใหม่ หน้าที่มีหลายแหล่งจะถูกผสาน และหน้าที่ทำเครื่องหมาย reviewed จะไม่ถูกแตะต้อง\n\n{sources} แหล่ง ประมาณ {tokens} โทเคน ในวิกิปัจจุบัน: หน้าแหล่งเดียว {single} หน้า หลายแหล่ง {shared} หน้า reviewed {reviewed} หน้า\n\nไม่มีการลบข้อมูล: หน้าจะเก็บเนื้อหาเดิมไว้จนกว่าจะเขียนฉบับแทนสำเร็จ',
+    reindexConfirmYes: 'เริ่มจัดทำดัชนี',
+    reindexConfirmCancel: 'ยกเลิก',
+    reindexNothing: 'ไม่มีแหล่งข้อมูลให้จัดทำดัชนีใหม่',
+    reindexSummary: 'จัดทำดัชนีเสร็จ: สร้างใหม่ {replaced} หน้า ผสาน {merged} หน้า หน้า reviewed ไม่ถูกแตะ {skipped} หน้า',
     // v1.26.0 (#382 item 1, Batch 2): sources participate in dedup by
     // default via the sourceFingerprint signal (body-hash equality). Off
     // here to exclude source pages from lint duplicate-detection.

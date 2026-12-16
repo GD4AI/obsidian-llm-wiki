@@ -17,7 +17,7 @@
 
 import { Notice, TFile } from 'obsidian';
 import type { App } from 'obsidian';
-import type { LLMWikiSettings, LLMClient, IngestReport } from '../types';
+import type { LLMWikiSettings, LLMClient, IngestReport, ReindexRunState } from '../types';
 import type { WikiEngine } from '../wiki/wiki-engine';
 import type { IngestQueue } from '../core/ingest-queue';
 import type { BatchProgress } from '../core/status-bar';
@@ -45,6 +45,49 @@ export interface IngestHost {
   /** Self-references: co-members of this mixin. */
   runBatchIngest?(files: TFile[], jobIds: string[], sourceLabel: string): Promise<void>;
   isAlreadyIngested?(sourceFile: TFile): Promise<boolean>;
+}
+
+/**
+ * #785 — should this batch leave a note alone because the wiki already records it?
+ *
+ * `isAlreadyIngested` answers "does a page already name this note". During a
+ * re-index that page is exactly the one the run exists to rebuild with the
+ * current model, so the answer must not stop it. Exported so the rule can be
+ * tested without a batch host.
+ */
+export function shouldSkipAlreadyIngested(
+  run: ReindexRunState | undefined,
+  alreadyIngested: boolean,
+): boolean {
+  return run === undefined && alreadyIngested;
+}
+
+/**
+ * Split a batch into the notes to ingest and the ones the wiki already records.
+ *
+ * Extracted from `runBatchIngest` to keep that method inside the project's
+ * max-lines-per-function budget; the job-id alignment is the only subtle part,
+ * so it lives in one place.
+ */
+async function partitionUnseen(
+  host: IngestHost,
+  files: TFile[],
+  jobIds: string[],
+  run: ReindexRunState | undefined,
+): Promise<{ newFiles: TFile[]; alignedJobIds: string[]; skippedCount: number }> {
+  const newFiles: TFile[] = [];
+  const alignedJobIds: string[] = [];
+  let skippedCount = 0;
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (shouldSkipAlreadyIngested(run, await host.isAlreadyIngested!(file))) {
+      skippedCount++;
+      continue;
+    }
+    newFiles.push(file);
+    alignedJobIds.push(jobIds[i] ?? '');
+  }
+  return { newFiles, alignedJobIds, skippedCount };
 }
 
 export interface IngestMethods {
@@ -185,28 +228,20 @@ export const ingestCommands = {
     ).open();
   },
 
-  async runBatchIngest(this: IngestHost, files: TFile[], jobIds: string[], sourceLabel: string): Promise<void> {
+  async runBatchIngest(
+    this: IngestHost,
+    files: TFile[],
+    jobIds: string[],
+    sourceLabel: string,
+    run?: ReindexRunState,
+  ): Promise<void> {
     void this.preparePdfCacheForBatchIngest();
 
     this.showProgressFor(ProgressScope.IngestManual,
       getText(this.settings.language, 'ingestCheckingExisting'));
-    const alreadyIngestedFiles: TFile[] = [];
-    const newFiles: TFile[] = [];
-    const alignedJobIds: string[] = [];
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const jobId = jobIds[i] ?? '';
-      if (await this.isAlreadyIngested!(file)) {
-        alreadyIngestedFiles.push(file);
-      } else {
-        newFiles.push(file);
-        alignedJobIds.push(jobId);
-      }
-    }
+    const { newFiles, alignedJobIds, skippedCount } = await partitionUnseen(this, files, jobIds, run);
 
     const totalFiles = files.length;
-    const skippedCount = alreadyIngestedFiles.length;
     const ingestCount = newFiles.length;
 
     if (skippedCount > 0) {
@@ -260,7 +295,7 @@ export const ingestCommands = {
         }
         this.batchProgress = { current: i + 1, total: ingestCount };
         this.showProgressFor(ProgressScope.IngestManual, `[${i + 1}/${ingestCount}] ${file.basename}`);
-        await this.wikiEngine.ingestSource(file, { batchCtx });
+        await this.wikiEngine.ingestSource(file, run ? { batchCtx, reindex: run } : { batchCtx });
         if (this.wikiEngine.wasCancelled) {
           if (jobId) {
             this.ingestQueue.complete(jobId, false, 'Cancelled by user');

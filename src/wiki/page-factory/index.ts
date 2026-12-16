@@ -31,7 +31,7 @@ import type {
   SourceAnalysis,
   PageCreationResult,
 } from '../../types';
-import type { EngineContext } from '../../types';
+import type { EngineContext, ReindexRunState } from '../../types';
 
 import {
   createOrUpdateEntityPage,
@@ -108,6 +108,7 @@ export class PageFactory {
     extraPagePaths: string[] = [],
     sourceSlug?: string,
     projected?: RelatedProjection,
+    reindex?: ReindexRunState,
   ): Promise<PageCreationResult> {
     return createOrUpdateEntityPage(
       this.createCtx,
@@ -117,6 +118,7 @@ export class PageFactory {
       extraPagePaths,
       sourceSlug,
       projected,
+      reindex,
     );
   }
 
@@ -131,6 +133,7 @@ export class PageFactory {
     extraPagePaths: string[] = [],
     sourceSlug?: string,
     projected?: RelatedProjection,
+    reindex?: ReindexRunState,
   ): Promise<PageCreationResult> {
     return createOrUpdateConceptPage(
       this.createCtx,
@@ -140,6 +143,7 @@ export class PageFactory {
       extraPagePaths,
       sourceSlug,
       projected,
+      reindex,
     );
   }
 

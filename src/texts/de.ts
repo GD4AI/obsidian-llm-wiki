@@ -612,6 +612,17 @@ export const DE_TEXTS = {
     reingestConfirmBody: 'Der Inhalt von „{filename}" ist bereits im Wiki. Trotzdem erneut einlesen?',
     reingestConfirmYes: 'Erneut einlesen',
     reingestConfirmNo: 'Überspringen',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Alle Quellen neu indexieren',
+    reindexLabel: 'Neu indexieren',
+    reindexConfirmTitle: 'Alle Quellen neu indexieren?',
+    reindexConfirmBody: 'Jede Quelle wird mit dem aktuellen Modell und den aktuellen Einstellungen erneut gelesen. Eine Seite, die nur eine Quelle geschrieben hat, wird aus der neuen Extraktion neu aufgebaut. Eine Seite mit mehreren Quellen wird zusammengeführt, eine Seite mit reviewed bleibt unverändert.\n\n{sources} Quellen, etwa {tokens} Token. Im Wiki heute: {single} Seiten mit einer Quelle, {shared} mit mehreren, {reviewed} reviewed.\n\nNichts wird gelöscht: eine Seite behält ihren alten Text, bis der Ersatz geschrieben ist.',
+    reindexConfirmYes: 'Neu indexieren',
+    reindexConfirmCancel: 'Abbrechen',
+    reindexNothing: 'Keine Quellen zum Neu-Indexieren.',
+    reindexSummary: 'Neu-Indexierung fertig: {replaced} Seiten neu aufgebaut, {merged} zusammengeführt, {skipped} reviewed-Seiten unverändert.',
     lintDedupIncludeSourcesName: 'Quellen in Deduplizierung einbeziehen',
     lintDedupIncludeSourcesDesc: 'Standardmäßig aktiviert. Wenn aktiv, werden Quellen mit identischem Body während lint als Duplikate markiert. Deaktivieren, wenn Ihr Quellkorpus Falsch-Positiv-Meldungen erzeugt.',
     legacyScorerName: 'Älterer Such-Scorer',

@@ -26,6 +26,7 @@ import type {
   LLMClient,
   SourceAnalysis,
   SourceContext,
+  ReindexRunState,
 } from '../../types';
 import { PROMPTS } from '../../prompts';
 import { resolveModelForTask } from '../../core/model-resolver';
@@ -87,6 +88,7 @@ export async function createOrUpdatePage(
   sourceSlug?: string,
   sourceContext?: SourceContext,
   projected?: RelatedProjection,
+  reindex?: ReindexRunState,
 ): Promise<PageCreationResult> {
   if (!info.name || info.name.trim().length === 0) {
     console.warn(`${pageType} name is empty, skipping creation`);
@@ -117,12 +119,21 @@ export async function createOrUpdatePage(
   const isReviewed = parseFrontmatter(existingContent)?.reviewed === true;
 
   if (isReviewed) {
+    // #785 — a re-index does not rebuild a page the user verified by hand. The
+    // count reaches the run report, so the confirmation can say how many pages
+    // will be left alone *before* the run starts and the summary can say it
+    // happened. An opt-in rebuild of reviewed pages is a separate decision.
+    if (reindex?.replace === true) {
+      reindex.skippedReviewed++;
+      console.debug(`${pageType} page has reviewed: true, left untouched by this re-index:`, result.path);
+      return { path: result.path, created: false };
+    }
     console.debug(`${pageType} page has reviewed: true, using minimal append mode:`, result.path);
     const updatedPath = await appendToReviewedPage(ctx, info, sourceFile, existingContent, result.path, sourceSlug);
     return { path: updatedPath, created: false };
   }
 
-  const mergedPath = await mergePage(ctx, info, pageType, sourceFile, existingContent, extraPagePaths, result.path, sourceSlug, sourceContext, projected);
+  const mergedPath = await mergePage(ctx, info, pageType, sourceFile, existingContent, extraPagePaths, result.path, sourceSlug, sourceContext, projected, reindex);
   return { path: mergedPath, created: false };
 }
 
@@ -138,10 +149,11 @@ export async function createOrUpdateEntityPage(
   extraPagePaths: string[] = [],
   sourceSlug?: string,
   projected?: RelatedProjection,
+  reindex?: ReindexRunState,
 ): Promise<PageCreationResult> {
   return createOrUpdatePage(
     ctx, entity, 'entity', sourceFile, extraPagePaths, sourceSlug,
-    sourceContextFromAnalysis(analysis), projected,
+    sourceContextFromAnalysis(analysis), projected, reindex,
   );
 }
 
@@ -157,10 +169,11 @@ export async function createOrUpdateConceptPage(
   extraPagePaths: string[] = [],
   sourceSlug?: string,
   projected?: RelatedProjection,
+  reindex?: ReindexRunState,
 ): Promise<PageCreationResult> {
   return createOrUpdatePage(
     ctx, concept, 'concept', sourceFile, extraPagePaths, sourceSlug,
-    sourceContextFromAnalysis(analysis), projected,
+    sourceContextFromAnalysis(analysis), projected, reindex,
   );
 }
 

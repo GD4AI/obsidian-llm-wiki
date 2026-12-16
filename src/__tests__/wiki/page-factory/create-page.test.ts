@@ -14,7 +14,7 @@ import {
   type CreatePageContext,
 } from '../../../wiki/page-factory/create-page';
 import { createMockEntity, createMockConcept } from '../../__support__/factories';
-import type { LLMWikiSettings, LLMClient } from '../../../types';
+import type { LLMWikiSettings, LLMClient, ReindexRunState } from '../../../types';
 import { localDateStamp } from '../../../core/format';
 import { mockExistingWikiPages } from '../../__support__/engine-context';
 import type { WikiPageRef } from '../../../types';
@@ -108,6 +108,48 @@ describe('createOrUpdatePage — existing reviewed page routes to appendToReview
     // The `reviewed: true` marker survived the routing.
     expect(written).toMatch(/reviewed:\s*true/);
     expect(written).toContain('LLM body.');
+  });
+});
+
+describe('createOrUpdatePage — a re-index leaves reviewed pages alone', () => {
+  const REVIEWED = `---\ncreated: 2026-07-10\nupdated: 2026-07-10\nsources:\n  - "[[existing]]"\ntags: []\nreviewed: true\n---\n\n## Curated\nHand-written.\n`;
+
+  it('writes nothing and counts the skip', async () => {
+    const ctx = makeCtx({ files: { 'wiki/entities/X.md': REVIEWED }, llmResponse: '## New\nLLM body.' });
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
+    const result = await createOrUpdateEntityPage(
+      ctx,
+      createMockEntity({ name: 'X' }),
+      EMPTY_ANALYSIS,
+      { path: 'notes/article.md', basename: 'article.md' },
+      [],
+      undefined,
+      undefined,
+      run,
+    );
+    // The path is still reported: the page exists, the run simply left it as is.
+    expect(result.path).toBe('wiki/entities/X.md');
+    // Not even the append path ran: a mass re-run must not touch this page.
+    expect(ctx.written.get('wiki/entities/X.md')).toBe(REVIEWED);
+    expect(run.skippedReviewed).toBe(1);
+    expect(run.replaced).toBe(0);
+  });
+
+  it('still appends when the run is not a replace run', async () => {
+    const ctx = makeCtx({ files: { 'wiki/entities/X.md': REVIEWED }, llmResponse: '## New\nLLM body.' });
+    const run: ReindexRunState = { replace: false, replaced: 0, merged: 0, skippedReviewed: 0 };
+    await createOrUpdateEntityPage(
+      ctx,
+      createMockEntity({ name: 'X' }),
+      EMPTY_ANALYSIS,
+      { path: 'notes/article.md', basename: 'article.md' },
+      [],
+      undefined,
+      undefined,
+      run,
+    );
+    expect(ctx.written.get('wiki/entities/X.md')).toContain('LLM body.');
+    expect(run.skippedReviewed).toBe(0);
   });
 });
 

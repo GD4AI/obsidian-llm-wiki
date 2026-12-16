@@ -612,6 +612,17 @@ export const ES_TEXTS = {
     reingestConfirmBody: 'El contenido de "{filename}" ya está en el wiki. ¿Volver a ingerirlo de todos modos?',
     reingestConfirmYes: 'Volver a ingerir',
     reingestConfirmNo: 'Omitir',
+    // #785 — full re-index: rebuild one-source pages, merge shared ones,
+    // leave reviewed pages alone. {sources}/{tokens} are quoted before the
+    // run; {replaced}/{merged}/{skipped} come from the run itself.
+    cmdReindexSources: 'Reindexar todas las fuentes',
+    reindexLabel: 'Reindexación',
+    reindexConfirmTitle: '¿Reindexar todas las fuentes?',
+    reindexConfirmBody: 'Cada fuente se vuelve a leer con el modelo y los ajustes actuales. Una página escrita por una sola fuente se reconstruye con la nueva extracción. Una página escrita por varias fuentes se fusiona, y una página marcada como reviewed no se toca.\n\n{sources} fuentes, unos {tokens} tokens. En el wiki ahora: {single} páginas de una fuente, {shared} de varias, {reviewed} reviewed.\n\nNo se borra nada: una página conserva su texto anterior hasta que se escribe su reemplazo.',
+    reindexConfirmYes: 'Reindexar',
+    reindexConfirmCancel: 'Cancelar',
+    reindexNothing: 'No hay fuentes para reindexar.',
+    reindexSummary: 'Reindexación terminada: {replaced} páginas reconstruidas, {merged} fusionadas, {skipped} páginas reviewed sin tocar.',
     lintDedupIncludeSourcesName: 'Incluir fuentes en deduplicación',
     lintDedupIncludeSourcesDesc: 'Activado por defecto. Cuando está activo, las fuentes con cuerpos idénticos se marcan como duplicados durante el lint. Desactívalo si tu corpus de fuentes genera falsos positivos.',
     legacyScorerName: 'Puntuador de consultas heredado',
