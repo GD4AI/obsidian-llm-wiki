@@ -84,6 +84,8 @@ export class HistoryModal extends Modal {
     const entries = parseLogEntries(rawContent);
 
     // State
+    const pageSize = t.historyLimit || 50;
+    let currentLimit = pageSize;
     let currentSearch = '';
     let currentFilter: import('./types').HistoryFilter = 'all';
     let currentRange: import('./types').TimeRange = 'all';
@@ -155,72 +157,32 @@ export class HistoryModal extends Modal {
     const ctx: RendererContext = { app: this.app, logPath: this.logPath };
 
     const render = () => {
-      resultsContainer.empty();
-      const result = renderHistoryEntries(entries, t, {
+      this.renderResults(resultsContainer, subtitle, entries, t, ctx, {
         search: currentSearch,
         filter: currentFilter,
         timeRange: currentRange,
         customFrom,
         customTo,
+        limit: currentLimit,
+      }, () => {
+        currentLimit += pageSize;
+        render();
       });
-
-      subtitle.textContent = t.historyModalSubtitleWithCount.replace(
-        '{count}', String(entries.length),
-      );
-
-      if (result.kind === 'empty') {
-        resultsContainer.createEl('p', {
-          text: t.historyEmpty,
-          attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
-        });
-        return;
-      }
-      if (result.kind === 'noMatch') {
-        resultsContainer.createEl('p', {
-          text: t.historyNoMatch,
-          attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
-        });
-        return;
-      }
-
-      if (result.globalInsight) {
-        renderGlobalInsight(resultsContainer, result.globalInsight, t);
-      }
-
-      for (const group of result.groups) {
-        const dayEl = resultsContainer.createDiv({
-          attr: { style: 'margin-bottom: 16px;' },
-        });
-        dayEl.createEl('strong', {
-          text: group.date,
-          attr: { style: 'display: block; font-size: 0.9em; color: var(--text-muted); margin-bottom: 6px;' },
-        });
-        for (const entry of group.entries) {
-          renderEntry(dayEl, entry, t, ctx);
-        }
-      }
-
-      if (result.overflow > 0) {
-        const showMoreBtn = resultsContainer.createEl('button', {
-          text: t.historyShowMore.replace('{count}', String(result.overflow)),
-          attr: { style: 'margin-top: 8px; padding: 6px 12px; border-radius: 4px; cursor: pointer;' },
-        });
-        showMoreBtn.addEventListener('click', () => {
-          // TODO: lazy-load expansion (out of scope for v3)
-        });
-      }
     };
 
     searchInput.addEventListener('input', () => {
       currentSearch = searchInput.value.trim();
+      currentLimit = pageSize;
       render();
     });
     filterSelect.addEventListener('change', () => {
       currentFilter = filterSelect.value as import('./types').HistoryFilter;
+      currentLimit = pageSize;
       render();
     });
     rangeSelect.addEventListener('change', () => {
       currentRange = rangeSelect.value as import('./types').TimeRange;
+      currentLimit = pageSize;
       if (currentRange === 'custom') {
         customRangeContainer.classList.add('llm-wiki-custom-range-visible');
       } else {
@@ -232,6 +194,7 @@ export class HistoryModal extends Modal {
       if (fromDate.value || toDate.value) {
         customFrom = fromDate.value || undefined;
         customTo = toDate.value || undefined;
+        currentLimit = pageSize;
         render();
       }
     });
@@ -240,6 +203,7 @@ export class HistoryModal extends Modal {
       toDate.value = '';
       customFrom = undefined;
       customTo = undefined;
+      currentLimit = pageSize;
       render();
     });
     refreshBtn.addEventListener('click', () => {
@@ -256,5 +220,62 @@ export class HistoryModal extends Modal {
 
     render();
     renderCloseFooter(container, t, () => this.close());
+  }
+
+  private renderResults(
+    resultsContainer: HTMLElement,
+    subtitle: HTMLElement,
+    entries: ReturnType<typeof parseLogEntries>,
+    t: HistoryTexts,
+    ctx: RendererContext,
+    params: import('./types').HistoryRenderParams,
+    onShowMore: () => void,
+  ): void {
+    resultsContainer.empty();
+    const result = renderHistoryEntries(entries, t, params);
+
+    subtitle.textContent = t.historyModalSubtitleWithCount.replace(
+      '{count}', String(entries.length),
+    );
+
+    if (result.kind === 'empty') {
+      resultsContainer.createEl('p', {
+        text: t.historyEmpty,
+        attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
+      });
+      return;
+    }
+    if (result.kind === 'noMatch') {
+      resultsContainer.createEl('p', {
+        text: t.historyNoMatch,
+        attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
+      });
+      return;
+    }
+
+    if (result.globalInsight) {
+      renderGlobalInsight(resultsContainer, result.globalInsight, t);
+    }
+
+    for (const group of result.groups) {
+      const dayEl = resultsContainer.createDiv({
+        attr: { style: 'margin-bottom: 16px;' },
+      });
+      dayEl.createEl('strong', {
+        text: group.date,
+        attr: { style: 'display: block; font-size: 0.9em; color: var(--text-muted); margin-bottom: 6px;' },
+      });
+      for (const entry of group.entries) {
+        renderEntry(dayEl, entry, t, ctx);
+      }
+    }
+
+    if (result.overflow > 0) {
+      const showMoreBtn = resultsContainer.createEl('button', {
+        text: t.historyShowMore.replace('{count}', String(result.overflow)),
+        attr: { type: 'button', style: 'margin-top: 8px; padding: 6px 12px; border-radius: 4px; cursor: pointer;' },
+      });
+      showMoreBtn.addEventListener('click', onShowMore);
+    }
   }
 }

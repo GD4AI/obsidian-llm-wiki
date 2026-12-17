@@ -35,6 +35,8 @@ export interface HistoryRenderParams {
   customFrom?: string;
   /** For custom range: end date (YYYY-MM-DD, inclusive). */
   customTo?: string;
+  /** Max visible entries before overflow; defaults to `t.historyLimit || 50` (#1156). */
+  limit?: number;
 }
 
 /** Delta of a KPI vs the previous entry of the same kind (e.g. +3 dead links). */

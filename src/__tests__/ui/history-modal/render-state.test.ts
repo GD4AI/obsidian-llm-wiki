@@ -23,6 +23,7 @@ import {
   computeGlobalInsight,
   deltaChip,
   formatBytesShort,
+  renderHistoryEntries,
 } from '../../../ui/history-modal/render-state';
 import type { HistoryTexts } from '../../../ui/history-modal/types';
 
@@ -351,10 +352,61 @@ describe('matchesFilter', () => {
     expect(matchesFilter(makeEntry({ kind: 'fix' }), 'fix')).toBe(true);
     expect(matchesFilter(makeEntry({ kind: 'maintenance' }), 'fix')).toBe(false);
   });
-  it('keeps only ingest entries for filter=contradictions (legacy alias)', () => {
-    // v3.1: 'contradictions' filter is an alias for ingest — historical behavior.
-    expect(matchesFilter(makeEntry({ kind: 'ingest' }), 'contradictions')).toBe(true);
+  it('keeps only entries that actually carry contradictions (#1156)', () => {
+    expect(matchesFilter(makeEntry({ kind: 'ingest' }), 'contradictions')).toBe(false);
     expect(matchesFilter(makeEntry({ kind: 'fix' }), 'contradictions')).toBe(false);
+    expect(matchesFilter(makeEntry({
+      kind: 'ingest',
+      rawDetails: '**Contradictions found**:\n- [[entities/A]]: old vs new',
+    }), 'contradictions')).toBe(true);
+    expect(matchesFilter(makeEntry({
+      kind: 'ingest',
+      details: [{ isBullet: false, links: [], textWithoutLinks: '**发现矛盾**：', raw: '**发现矛盾**：' }],
+    }), 'contradictions')).toBe(true);
+    expect(matchesFilter(makeEntry({
+      kind: 'maintenance',
+      sections: [{
+        kind: 'llmAnalysis',
+        heading: 'LLM analysis',
+        items: [{ links: [], text: 'conflict', raw: '- [矛盾]: conflict', llmType: '矛盾', severity: 'high' }],
+      }],
+    }), 'contradictions')).toBe(true);
+    expect(matchesFilter(makeEntry({
+      kind: 'maintenance',
+      sections: [{
+        kind: 'llmAnalysis',
+        heading: 'LLM analysis',
+        items: [{ links: [], text: 'stale', raw: '- [过时]: stale', llmType: '过时', severity: 'medium' }],
+      }],
+    }), 'contradictions')).toBe(false);
+  });
+});
+
+describe('renderHistoryEntries pagination limit (#1156)', () => {
+  it('expands visible entries when params.limit increases', () => {
+    const entries = Array.from({ length: 120 }, (_, i) =>
+      makeEntry({ kind: 'ingest', date: '2026-06-21', sourceTitle: `file-${i}.md` })
+    );
+    const firstPage = renderHistoryEntries(entries, t, { search: '', filter: 'all', limit: 50 });
+    expect(firstPage.kind).toBe('groups');
+    if (firstPage.kind === 'groups') {
+      expect(firstPage.overflow).toBe(70);
+      expect(firstPage.groups[0].entries).toHaveLength(50);
+    }
+
+    const secondPage = renderHistoryEntries(entries, t, { search: '', filter: 'all', limit: 100 });
+    expect(secondPage.kind).toBe('groups');
+    if (secondPage.kind === 'groups') {
+      expect(secondPage.overflow).toBe(20);
+      expect(secondPage.groups[0].entries).toHaveLength(100);
+    }
+
+    const allPages = renderHistoryEntries(entries, t, { search: '', filter: 'all', limit: 150 });
+    expect(allPages.kind).toBe('groups');
+    if (allPages.kind === 'groups') {
+      expect(allPages.overflow).toBe(0);
+      expect(allPages.groups[0].entries).toHaveLength(120);
+    }
   });
 });
 

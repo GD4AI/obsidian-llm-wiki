@@ -12,12 +12,15 @@
 // behavior regression unless explicitly called out in a release commit.
 
 import type { LogEntry, KpiSummary } from '../../core/log-parser';
+import { logLabelLineRe } from '../../core/log-labels';
 import type {
   EntryInsight, HistoryDayGroup, HistoryFilter, HistoryRenderParams,
   HistoryRenderResult, HistoryTexts, KpiDelta, RenderedEntry, TimeRange,
 } from './types';
 
 const HISTORY_LIMIT = 50;
+const CONTRADICTIONS_LINE_RE = logLabelLineRe('contradictionsFound');
+const CONTRADICTION_TYPE_RE = /矛盾|contradict/i;
 
 /**
  * Build the delta chip string ('↗ +3', '↘ -1', '→ same'). Returns undefined
@@ -179,13 +182,32 @@ export function matchesSearch(e: LogEntry, search: string): boolean {
   return false;
 }
 
+/** True when an entry actually records at least one contradiction (#1156). */
+export function hasContradictions(e: LogEntry): boolean {
+  for (const sec of e.sections) {
+    if (CONTRADICTION_TYPE_RE.test(sec.heading)) return true;
+    for (const item of sec.items) {
+      if (item.llmType && CONTRADICTION_TYPE_RE.test(item.llmType)) return true;
+    }
+  }
+  for (const row of e.details) {
+    if (CONTRADICTIONS_LINE_RE.test(row.raw.trim())) return true;
+  }
+  if (e.rawDetails) {
+    for (const line of e.rawDetails.split('\n')) {
+      if (CONTRADICTIONS_LINE_RE.test(line.trim())) return true;
+    }
+  }
+  return false;
+}
+
 export function matchesFilter(e: LogEntry, filter: HistoryFilter): boolean {
   switch (filter) {
     case 'all': return true;
     case 'ingest': return e.kind === 'ingest';
     case 'maintenance': return e.kind === 'maintenance';
     case 'fix': return e.kind === 'fix';
-    case 'contradictions': return e.kind === 'ingest';
+    case 'contradictions': return hasContradictions(e);
   }
 }
 
@@ -287,7 +309,7 @@ export function renderHistoryEntries(
   if (filtered.length === 0) {
     return { kind: 'noMatch' };
   }
-  const limit = t.historyLimit || HISTORY_LIMIT;
+  const limit = params.limit ?? (t.historyLimit || HISTORY_LIMIT);
   const visible = filtered.slice(0, limit);
   const overflow = filtered.length - visible.length;
 

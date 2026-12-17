@@ -1017,6 +1017,7 @@
 }
 /* Date input: calendar icon left-aligned, text right-aligned */
 .llm-wiki-date-input {
+  position: relative;
   padding: 4px 8px 4px 28px;
   border-radius: var(--radius-s);
   border: 1px solid var(--background-modifier-border);
@@ -1032,11 +1033,7 @@
 
 /* v1.22.0 #97: Schema diff Modal — IDE-style dual-pane preview. */
 .llm-wiki-schema-diff-modal {
-  /* The Modal element itself is a child of the Obsidian modal container.
-   * We size the inner content here, but Obsidian constrains the
-   * .modal-container max-width. We override the container so the
-   * diff has enough horizontal space for two side-by-side panes. */
-  min-width: 720px;
+  min-width: 0;
 }
 
 /* Obsidian's default modal width is too narrow for a side-by-side
@@ -1206,7 +1203,7 @@
   width: min(90vw, 1100px);
 }
 .llm-wiki-multi-file-modal {
-  min-width: 720px;
+  min-width: 0;
   max-height: 80vh;
 }
 .llm-wiki-multi-file-modal .llm-wiki-modal-hint {
@@ -1342,6 +1339,10 @@
 }
 .llm-wiki-multi-file-basename {
   flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-monospace);
 }
 .llm-wiki-multi-file-parent {
@@ -1769,9 +1770,9 @@
   margin-bottom: 12px;
 }
 
-.llm-wiki-report-section.is-success { border-left-color: var(--color-green); }
-.llm-wiki-report-section.is-warning { border-left-color: var(--color-orange); }
-.llm-wiki-report-section.is-danger  { border-left-color: var(--color-red); }
+.llm-wiki-report-section.is-success { border-inline-start-color: var(--color-green); }
+.llm-wiki-report-section.is-warning { border-inline-start-color: var(--color-orange); }
+.llm-wiki-report-section.is-danger  { border-inline-start-color: var(--color-red); }
 
 .llm-wiki-report-section-head {
   display: flex;
@@ -2190,4 +2191,16 @@
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
   line-height: 1.45;
+}
+
+/* Narrow desktop / mobile viewports: stack dual-pane modals vertically (#1156). */
+@media (max-width: 680px) {
+  .modal.llm-wiki-schema-diff-modal,
+  .modal.llm-wiki-multi-file-modal {
+    width: 95vw;
+  }
+  .llm-wiki-schema-diff-panes,
+  .llm-wiki-multi-file-panes {
+    flex-direction: column;
+  }
 }
