@@ -547,6 +547,8 @@ export const IT_TEXTS = {
     batchIngestStarting: 'Acquisizione di {count} file da "{folder}" — potrebbe richiedere alcuni minuti. Un report apparirà al completamento.',
     batchIngestComplete: 'Acquisizione batch completata: {success}/{total} riusciti, {fail} falliti',
     batchIngestFailedFiles: 'File falliti:',
+    batchSourceFolder: '{count} file da {folder}',
+    batchSourceManual: '{count} file selezionati',
     historyTruncated: 'Cronologia troncata agli ultimi {max} turni',
     historyCleared: 'Cronologia cancellata',
 
@@ -818,6 +820,9 @@ export const IT_TEXTS = {
     lintModalFixDeadLinks: 'Correggi collegamenti interrotti ({count})',
     lintModalExpandEmpty: 'Espandi pagine vuote ({count})',
     lintModalDeleteEmpty: 'Elimina stub vuoti ({count})',
+    lintDeleteConfirmTitle: 'Eliminare le pagine vuote?',
+    lintDeleteConfirmBody: 'Questa azione eliminerà definitivamente {count} pagina/e vuota/e dal wiki. I link che puntano a esse verranno ripristinati in testo semplice dove possibile.',
+    lintDeleteConfirmYes: 'Elimina',
     lintModalLinkOrphans: 'Collega pagine orfane ({count})',
     lintModalAnalyzeSchema: 'Analizza schema',
     lintModalMergeDuplicates: 'Unisci duplicati ({count})',

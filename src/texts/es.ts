@@ -538,6 +538,8 @@ export const ES_TEXTS = {
     batchIngestStarting: 'Ingestando {count} archivo(s) de "{folder}" — esto puede tardar varios minutos. Aparecerá un informe al finalizar.',
     batchIngestComplete: 'Ingestión por lotes completada: {success}/{total} correctas, {fail} fallidas',
     batchIngestFailedFiles: 'Archivos fallidos:',
+    batchSourceFolder: '{count} archivos de {folder}',
+    batchSourceManual: '{count} archivos seleccionados',
     historyTruncated: 'Historial reducido a las últimas {max} rondas',
     historyCleared: 'Historial limpiado',
 
@@ -808,6 +810,9 @@ export const ES_TEXTS = {
     lintModalFixDeadLinks: 'Corregir enlaces rotos ({count})',
     lintModalExpandEmpty: 'Expandir páginas vacías ({count})',
     lintModalDeleteEmpty: 'Eliminar stubs vacíos ({count})',
+    lintDeleteConfirmTitle: '¿Eliminar páginas vacías?',
+    lintDeleteConfirmBody: 'Esto eliminará permanentemente {count} página(s) vacía(s) de tu wiki. Los enlaces que apunten a ellas se restaurarán a texto plano cuando sea posible.',
+    lintDeleteConfirmYes: 'Eliminar',
     lintModalLinkOrphans: 'Enlazar páginas huérfanas ({count})',
     lintModalAnalyzeSchema: 'Analizar esquema',
     lintModalMergeDuplicates: 'Fusionar duplicados ({count})',

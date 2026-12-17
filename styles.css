@@ -1286,6 +1286,7 @@
   border: none;
   border-radius: var(--radius-s);
   padding: 1px 8px;
+  height: auto;
   font-size: var(--font-ui-smaller);
   cursor: pointer;
 }
@@ -1388,6 +1389,7 @@
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-s);
   padding: 0 6px;
+  height: auto;
   margin-left: auto;
   cursor: pointer;
   font-size: var(--font-ui-small);
@@ -1731,6 +1733,8 @@
   cursor: pointer;
   font: inherit;
   text-align: start;
+  align-items: flex-start;
+  justify-content: flex-start;
   color: var(--text-normal);
   box-shadow: none;
   appearance: none;
@@ -1838,6 +1842,7 @@
   border: 1px solid var(--background-modifier-border);
   box-shadow: none;
   padding: 3px 10px;
+  height: auto;
   cursor: pointer;
   border-radius: var(--radius-s);
 }
@@ -1854,6 +1859,7 @@
   border: 1px solid var(--background-modifier-border);
   box-shadow: none;
   padding: 4px 10px;
+  height: auto;
   cursor: pointer;
   border-radius: var(--radius-s);
 }
@@ -1867,23 +1873,26 @@
   background: var(--background-modifier-hover);
 }
 
+.llm-wiki-report-item.is-prose-row {
+  flex-wrap: wrap;
+}
+
 .llm-wiki-report-item-label {
+  display: block;
+  height: auto;
   color: var(--text-normal);
   background: none;
   border: none;
   padding: 0;
   font: inherit;
   text-align: left;
-  /* Same trap on the label side: a long file name would otherwise push the
-   * path out of the row instead of shortening.
-   *
-   * `min-width` is 6em and not 0: with both halves able to shrink to zero, a
-   * 60 px name and a 170 px path split the shortfall in proportion, so the row
-   * read `Klo…` while the path kept its space — the name is the content and the
-   * path is the qualifier, so the qualifier must give way first. Below 6em the
-   * name still truncates, which is what a genuinely long title needs. */
+  /* Override Obsidian's `button { display: inline-flex; justify-content: center;
+   * height: var(--input-height); }`. A block container aligns short filenames
+   * flush-left and lets `text-overflow: ellipsis` truncate long filenames on the
+   * right instead of clipping both ends inside a flex box (#1155). */
   flex: 0 1 auto;
-  min-width: 6em;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1892,15 +1901,14 @@
 /* Only a row with a `target` gets a button, so the affordance and the class
  * stay in step: `is-target` means "this opens something".
  *
- * `background: transparent` is repeated on `:hover` and `:focus-visible` on
- * purpose. Obsidian styles `button:hover` with a filled background, and
- * `button:hover` (0,1,1) outranks `.llm-wiki-report-item-label` (0,1,0), so
- * resetting the base rule alone leaves the fill appearing exactly when the
- * pointer reaches the text. A transparent fill plus an accent colour plus a
- * hover underline keeps the row readable and still obviously clickable. */
+ * `background: transparent`, `display: block`, and `height: auto` are repeated
+ * on `:hover` and `:focus-visible` so Obsidian's `button` / `button:hover`
+ * rules never re-apply flex centering or a filled hover box. */
 .llm-wiki-report-item-label.is-target,
 .llm-wiki-report-item-label.is-target:hover,
 .llm-wiki-report-item-label.is-target:focus-visible {
+  display: block;
+  height: auto;
   background: transparent;
   box-shadow: none;
   border: none;
@@ -1932,22 +1940,22 @@
 .llm-wiki-report-item-detail {
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  /* A flex item defaults to `min-width: auto` — its own content width — so it
-   * refuses to shrink and the ellipsis above never engages: the row simply
-   * overflows, and the body band's `overflow-x: hidden` clips the path with no
-   * truncation marker. `min-width: 0` is what lets the text box get smaller than
-   * its content, which is the only condition `text-overflow` responds to. */
-  flex: 0 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex: 1 1 200px;
   min-width: 0;
 }
 
-/* A vault path is read character by character; prose is read by word. Only the
- * path form gets the monospace face. */
+/* A vault path qualifier stays compact on the same row and shrinks before the
+ * filename (100x higher flex-shrink weight), truncating cleanly with ellipsis
+ * while full paths remain on hover (#1155). */
 .llm-wiki-report-item-detail.is-path {
   font-family: var(--font-monospace);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 100 auto;
+  min-width: 0;
 }
 
 .llm-wiki-report-empty {
@@ -2018,6 +2026,7 @@
    * mixed-length labels, centring makes a short and a long button look like
    * different controls, so the text starts at the same edge as the label above
    * it. */
+  justify-content: flex-start;
   text-align: start;
   padding: 6px 12px;
   line-height: 1.35;

@@ -536,6 +536,8 @@ export const JA_TEXTS = {
     batchIngestStarting: '「{folder}」から{count}件を取り込み中 — 数分かかる場合があります。完了後にレポートが表示されます。',
     batchIngestComplete: 'バッチ取り込み完了：成功 {success}/{total}件、失敗 {fail}件',
     batchIngestFailedFiles: '失敗したファイル：',
+    batchSourceFolder: '{folder} の {count} 件のファイル',
+    batchSourceManual: '選択した {count} 件のファイル',
     historyTruncated: '履歴を直近の{max}ラウンドに切り捨てました',
     historyCleared: '履歴をクリアしました',
 
@@ -724,6 +726,9 @@ export const JA_TEXTS = {
     lintModalFixDeadLinks: 'リンク切れを修復（{count}件）',
     lintModalExpandEmpty: '空ページを拡充（{count}件）',
     lintModalDeleteEmpty: '空のスタブを削除（{count}件）',
+    lintDeleteConfirmTitle: '空のスタブページを削除しますか？',
+    lintDeleteConfirmBody: 'Wiki から {count} 件の空のスタブページを完全に削除します。それらへのリンクは可能な限りプレーンテキストに戻されます。',
+    lintDeleteConfirmYes: '削除',
     lintModalLinkOrphans: '孤立ページにリンク（{count}件）',
     lintModalAnalyzeSchema: 'スキーマを分析',
     lintModalMergeDuplicates: '重複をマージ（{count}件）',

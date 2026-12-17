@@ -560,6 +560,8 @@ export const EN_TEXTS = {
     batchIngestStarting: 'Ingesting {count} file(s) from "{folder}" — this may take several minutes. A report will appear when complete.',
     batchIngestComplete: 'Batch ingest complete: {success}/{total} succeeded, {fail} failed',
     batchIngestFailedFiles: 'Failed files:',
+    batchSourceFolder: '{count} files from {folder}',
+    batchSourceManual: '{count} selected files',
     historyTruncated: 'History truncated to last {max} rounds',
     historyCleared: 'History cleared',
 
@@ -787,6 +789,9 @@ export const EN_TEXTS = {
     lintModalFixDeadLinks: 'Fix dead links ({count})',
     lintModalExpandEmpty: 'Expand empty pages ({count})',
     lintModalDeleteEmpty: 'Delete empty stubs ({count})',
+    lintDeleteConfirmTitle: 'Delete empty stubs?',
+    lintDeleteConfirmBody: 'This will permanently delete {count} empty stub page(s) from your wiki. Links pointing to them will be restored to plain text where possible.',
+    lintDeleteConfirmYes: 'Delete',
     lintModalLinkOrphans: 'Link orphan pages ({count})',
     lintModalAnalyzeSchema: 'Analyze schema',
     lintModalMergeDuplicates: 'Merge duplicates ({count})',

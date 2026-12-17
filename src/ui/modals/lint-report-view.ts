@@ -93,16 +93,35 @@ export function isSingleEmptyState(model: LintReportModel): boolean {
  * strip after every run, and "duplicates 0" is a finding: the run looked.
  */
 export function buildLintMetrics(counts: LintCounts, t: Texts): MetricStat[] {
+  const card = (
+    label: string,
+    value: number,
+    activeTone: 'danger' | 'warning' | 'neutral',
+    anchor: string,
+  ): MetricStat => (value > 0
+    ? { label, value, tone: activeTone, anchor }
+    : { label, value, tone: 'neutral' });
+
   return [
-    { label: t.lintMetricDeadLinks, value: counts.deadLinks, tone: 'danger', anchor: 'deadLinks' },
-    { label: t.lintMetricDuplicates, value: counts.duplicates, tone: 'danger', anchor: 'duplicates' },
-    { label: t.lintMetricPolluted, value: counts.pollutedPages, tone: 'danger', anchor: 'pollutedPages' },
-    { label: t.lintMetricEmptyPages, value: counts.emptyPages, tone: 'warning', anchor: 'emptyPages' },
-    { label: t.lintMetricOrphans, value: counts.orphans, tone: 'warning', anchor: 'orphans' },
-    { label: t.lintMetricQuotes, value: counts.ungroundedQuotes, tone: 'warning', anchor: 'ungroundedQuotes' },
-    { label: t.lintMetricTags, value: counts.tagViolations, tone: 'neutral', anchor: 'tagViolations' },
-    { label: t.lintMetricAliases, value: counts.pagesMissingAliases, tone: 'neutral', anchor: 'aliases' },
+    card(t.lintMetricDeadLinks, counts.deadLinks, 'danger', 'deadLinks'),
+    card(t.lintMetricDuplicates, counts.duplicates, 'danger', 'duplicates'),
+    card(t.lintMetricPolluted, counts.pollutedPages, 'danger', 'pollutedPages'),
+    card(t.lintMetricEmptyPages, counts.emptyPages, 'warning', 'emptyPages'),
+    card(t.lintMetricOrphans, counts.orphans, 'warning', 'orphans'),
+    card(t.lintMetricQuotes, counts.ungroundedQuotes, 'warning', 'ungroundedQuotes'),
+    card(t.lintMetricTags, counts.tagViolations, 'neutral', 'tagViolations'),
+    card(t.lintMetricAliases, counts.pagesMissingAliases, 'neutral', 'aliases'),
   ];
+}
+
+/** Total fixable count shown on Smart Fix All — matches `controller.ts` (#1155). */
+export function computeTotalFixable(counts: LintCounts): number {
+  return counts.deadLinks
+    + counts.emptyPages
+    + counts.orphans
+    + counts.duplicates
+    + counts.pagesMissingAliases
+    + counts.pollutedPages;
 }
 
 /**

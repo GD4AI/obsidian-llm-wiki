@@ -536,6 +536,8 @@ export const ZH_HANT_TEXTS = {
     batchIngestStarting: '正在從 "{folder}" 攝入 {count} 個檔案 — 可能需要數分鐘。完成後會顯示報告。',
     batchIngestComplete: '批次攝入完成: 成功 {success}/{total}, 失敗 {fail}',
     batchIngestFailedFiles: '失敗的檔案:',
+    batchSourceFolder: '來自 {folder} 的 {count} 個檔案',
+    batchSourceManual: '已選的 {count} 個檔案',
     historyTruncated: '歷史已截斷至最近 {max} 輪對話',
     historyCleared: '歷史已清空',
 
@@ -717,6 +719,9 @@ export const ZH_HANT_TEXTS = {
     lintModalFixDeadLinks: '修復斷鏈（{count}）',
     lintModalExpandEmpty: '擴充空洞頁面（{count}）',
     lintModalDeleteEmpty: '刪除空洞頁面（{count}）',
+    lintDeleteConfirmTitle: '確認刪除空洞頁面？',
+    lintDeleteConfirmBody: '這將從 Wiki 中永久刪除 {count} 個空洞頁面。指向這些頁面的連結將盡可能恢復為純文字。',
+    lintDeleteConfirmYes: '刪除',
     lintModalLinkOrphans: '連結孤立頁面（{count}）',
     lintModalAnalyzeSchema: '分析 Schema',
     lintModalMergeDuplicates: '合併重複頁面（{count}）',

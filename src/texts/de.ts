@@ -538,6 +538,8 @@ export const DE_TEXTS = {
     batchIngestStarting: '{count} Datei(en) aus "{folder}" werden aufgenommen — dies kann mehrere Minuten dauern. Ein Bericht erscheint bei Abschluss.',
     batchIngestComplete: 'Batch-Aufnahme abgeschlossen: {success}/{total} erfolgreich, {fail} fehlgeschlagen',
     batchIngestFailedFiles: 'Fehlgeschlagene Dateien:',
+    batchSourceFolder: '{count} Dateien aus {folder}',
+    batchSourceManual: '{count} ausgewählte Dateien',
     historyTruncated: 'Verlauf auf letzte {max} Runden gekürzt',
     historyCleared: 'Verlauf gelöscht',
 
@@ -810,6 +812,9 @@ export const DE_TEXTS = {
     lintModalFixDeadLinks: 'Defekte Links beheben ({count})',
     lintModalExpandEmpty: 'Leere Seiten erweitern ({count})',
     lintModalDeleteEmpty: 'Leere Stubs löschen ({count})',
+    lintDeleteConfirmTitle: 'Leere Platzhalterseiten löschen?',
+    lintDeleteConfirmBody: 'Dadurch werden {count} leere Platzhalterseite(n) dauerhaft aus dem Wiki gelöscht. Links darauf werden nach Möglichkeit als Klartext wiederhergestellt.',
+    lintDeleteConfirmYes: 'Löschen',
     lintModalLinkOrphans: 'Verwaiste Seiten verlinken ({count})',
     lintModalAnalyzeSchema: 'Schema analysieren',
     lintModalMergeDuplicates: 'Duplikate zusammenführen ({count})',

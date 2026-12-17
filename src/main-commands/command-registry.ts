@@ -33,6 +33,7 @@ export interface CommandRegistryHost extends Plugin {
   autoMaintainManager: AutoMaintainManager;
   ingestQueue: IngestQueue;
   batchProgress: BatchProgress | null;
+  activeIngestFilename: string | undefined;
   ingestStatusBar: HTMLElement | null;
   selectSourceToIngest(): void;
   selectFolderToIngest(): void;
@@ -168,7 +169,11 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
   });
 
   registerRibbonIcons(plugin, t);
+  registerStatusBarAndCallbacks(plugin);
+  plugin.addSettingTab(new LLMWikiSettingTab(plugin.app, plugin as never));
+}
 
+function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void {
   plugin.ingestStatusBar = plugin.addStatusBarItem();
   plugin.ingestStatusBar.addClass('llm-wiki-status-bar');
   plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
@@ -183,6 +188,7 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
 
   plugin.wikiEngine.setIngestionCallbacks(
     (filename?: string) => {
+      plugin.activeIngestFilename = filename;
       const label = getText(plugin.settings.language, 'ingestionStatusBar');
       if (plugin.ingestStatusBar) {
         plugin.ingestStatusBar.setText(
@@ -192,6 +198,7 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
       }
     },
     () => {
+      plugin.activeIngestFilename = undefined;
       if (plugin.ingestStatusBar) {
         plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
       }
@@ -231,6 +238,8 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
           isLintRunning: plugin.wikiEngine.isLintRunning(),
           ingestLabel: getText(plugin.settings.language, 'ingestionStatusBar'),
           lintLabel: getText(plugin.settings.language, 'lintStatusBar'),
+          filename: plugin.activeIngestFilename,
+          batch: plugin.batchProgress,
           updateText: text,
         });
         if (composed === null) {
@@ -242,6 +251,4 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
       }
     }
   );
-
-  plugin.addSettingTab(new LLMWikiSettingTab(plugin.app, plugin as never));
 }

@@ -85,25 +85,34 @@ describe('report modals — the link row must not sit on a theme fill', () => {
 });
 
 describe('report modals — truncation', () => {
-  it('lets a row detail shrink, so its ellipsis can engage', () => {
-    // A flex item defaults to `min-width: auto`, its content width, so
-    // `overflow: hidden` plus `text-overflow: ellipsis` never fire and the path
-    // is clipped by the body band instead of truncated with a marker. This is
-    // invisible in jsdom and in a narrow fixture, which is why it is asserted on
-    // the rule rather than on a rendered element.
+  it('lets a path detail shrink and ellipsis while prose details wrap', () => {
     const detail = rulesFor('.llm-wiki-report-item-detail');
     expect(detail.length).toBe(1);
     expect(detail[0]).toContain('min-width: 0');
-    expect(detail[0]).toContain('text-overflow: ellipsis');
+    expect(detail[0]).toContain('white-space: normal');
+    expect(detail[0]).toContain('overflow-wrap: anywhere');
+
+    const pathDetail = rulesFor('.llm-wiki-report-item-detail.is-path');
+    expect(pathDetail.length).toBe(1);
+    expect(pathDetail[0]).toContain('text-overflow: ellipsis');
+    expect(pathDetail[0]).toContain('white-space: nowrap');
   });
 
-  it('does the same for the label, so a long file name shortens', () => {
+  it('overrides Obsidian button flex-centering and fixed height so labels align flush-left and ellipsis on the right', () => {
+    // Obsidian styles `button` with `display: inline-flex; justify-content: center;
+    // height: var(--input-height);`. Without `display: block; height: auto; min-width: 0;`,
+    // short filenames center inside a minimum width and long filenames clip from both sides
+    // with no ellipsis (#1155).
     const label = rulesFor('.llm-wiki-report-item-label');
     expect(label.length).toBe(1);
-    // 6em rather than 0: see the "qualifier gives way before the name" case in
-    // the action-area block. Truncation still engages below 6em.
-    expect(label[0]).toContain('min-width: 6em');
+    expect(label[0]).toContain('display: block');
+    expect(label[0]).toContain('height: auto');
+    expect(label[0]).toContain('min-width: 0');
     expect(label[0]).toContain('text-overflow: ellipsis');
+
+    const target = rulesFor('.llm-wiki-report-item-label.is-target');
+    expect(target.some(body => body.includes('display: block'))).toBe(true);
+    expect(target.some(body => body.includes('height: auto'))).toBe(true);
   });
 
   it('caps nothing in the footer, because nothing is ellipsised there', () => {
@@ -182,6 +191,7 @@ describe('report modals — the metrics strip reflows without a media query', ()
     const action = rulesFor('.llm-wiki-report-action');
     expect(action.length).toBe(1);
     expect(action[0]).toContain('white-space: normal');
+    expect(action[0]).toContain('justify-content: flex-start');
     expect(action[0]).not.toContain('text-overflow');
     expect(rulesFor('.llm-wiki-btn-ellipsis').length).toBe(0);
   });
@@ -190,7 +200,22 @@ describe('report modals — the metrics strip reflows without a media query', ()
     const nav = rulesFor('.llm-wiki-metric-stat.is-nav');
     expect(nav[0]).toContain('font: inherit');
     expect(nav[0]).toContain('text-align: start');
+    expect(nav[0]).toContain('align-items: flex-start');
+    expect(nav[0]).toContain('justify-content: flex-start');
     expect(rulesFor('.llm-wiki-metric-stat.is-nav:focus-visible').length).toBe(1);
+  });
+
+  it('resets Obsidian fixed button height on compact modal buttons', () => {
+    for (const sel of [
+      '.llm-wiki-report-section-action',
+      '.llm-wiki-report-more',
+      '.llm-wiki-multi-file-folder-bulk',
+      '.llm-wiki-multi-file-cancel',
+    ]) {
+      const rules = rulesFor(sel);
+      expect(rules.length).toBeGreaterThan(0);
+      expect(rules.some(body => body.includes('height: auto'))).toBe(true);
+    }
   });
 
   it('hides a collapsed row without removing it', () => {
@@ -198,11 +223,12 @@ describe('report modals — the metrics strip reflows without a media query', ()
     expect(collapsed[0]).toContain('display: none');
   });
 
-  it('makes the qualifier give way before the name', () => {
-    // Both halves shrank to zero, so the row read `Klo…` while the path kept
-    // its space. The name is the content; the path is the qualifier.
-    const label = rulesFor('.llm-wiki-report-item-label');
-    expect(label[0]).toContain('min-width: 6em');
+  it('makes the folder qualifier give way before the filename', () => {
+    // Path detail uses a much higher flex-shrink weight than the filename so the
+    // folder qualifier shrinks first while short filenames stay flush-left without
+    // a fixed min-width box (#1155).
+    const pathDetail = rulesFor('.llm-wiki-report-item-detail.is-path');
+    expect(pathDetail[0]).toContain('flex: 0 100 auto');
   });
 
   it('caps the footer so eleven actions cannot push Close off-screen', () => {

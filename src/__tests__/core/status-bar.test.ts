@@ -81,11 +81,36 @@ describe('buildIngestStatusBarText', () => {
 // `composeStatusBarUpdate` (a thin wrapper that picks the active label
 // and appends it as a stage segment), restoring the
 // buildIngestStatusBarText contract documented above.
-import { composeStatusBarUpdate } from '../../core/status-bar';
+import { composeStatusBarUpdate, isDiagnosticProgressMessage } from '../../core/status-bar';
+
+describe('isDiagnosticProgressMessage (#1155)', () => {
+  it('identifies internal candidate-gate and related-list diagnostics', () => {
+    expect(isDiagnosticProgressMessage('Candidate gate: 3 dropped — Foo (entity, mention-only)')).toBe(true);
+    expect(isDiagnosticProgressMessage('Related lists: 12 sibling edges, 4 cross-source edges')).toBe(true);
+  });
+
+  it('allows user-facing stage progress messages through', () => {
+    expect(isDiagnosticProgressMessage('Analyzing batch 1/3...')).toBe(false);
+    expect(isDiagnosticProgressMessage('Generating summary...')).toBe(false);
+    expect(isDiagnosticProgressMessage('')).toBe(false);
+  });
+});
 
 describe('composeStatusBarUpdate (B2 fix)', () => {
   const INGEST_LABEL = 'Ingesting... click to cancel';
   const LINT_LABEL = 'Linting... click to cancel';
+
+  it('preserves batch counter and filename alongside stage and cancel hint', () => {
+    expect(composeStatusBarUpdate({
+      isIngesting: true,
+      isLintRunning: false,
+      ingestLabel: INGEST_LABEL,
+      lintLabel: LINT_LABEL,
+      filename: 'My Note',
+      batch: { current: 4, total: 10 },
+      updateText: 'Analyzing batch 2/3...',
+    })).toBe('[4/10] My Note · Analyzing batch 2/3... · Ingesting... click to cancel');
+  });
 
   it('returns null when nothing is running (status bar should hide)', () => {
     expect(composeStatusBarUpdate({
@@ -127,6 +152,28 @@ describe('composeStatusBarUpdate (B2 fix)', () => {
       lintLabel: LINT_LABEL,
       updateText: 'progress',
     })).toBe('progress · Ingesting... click to cancel');
+  });
+
+  it('deduplicates leading filename prefix emitted by PDF stage progress (#1155)', () => {
+    expect(composeStatusBarUpdate({
+      isIngesting: true,
+      isLintRunning: false,
+      ingestLabel: INGEST_LABEL,
+      lintLabel: LINT_LABEL,
+      filename: 'paper',
+      updateText: 'paper · Reading PDF',
+    })).toBe('paper · Reading PDF · Ingesting... click to cancel');
+  });
+
+  it('omits stale ingest filename when linting is active (#1155)', () => {
+    expect(composeStatusBarUpdate({
+      isIngesting: false,
+      isLintRunning: true,
+      ingestLabel: INGEST_LABEL,
+      lintLabel: LINT_LABEL,
+      filename: 'stale-note',
+      updateText: 'Checking duplicates...',
+    })).toBe('Checking duplicates... · Linting... click to cancel');
   });
 
   it('returns bare active label when update text is empty', () => {

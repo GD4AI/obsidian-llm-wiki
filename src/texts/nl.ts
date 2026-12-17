@@ -560,6 +560,8 @@ export const NL_TEXTS = {
     batchIngestStarting: '{count} bestand(en) uit "{folder}" worden ingelezen — dat kan een paar minuten duren. Als het klaar is, verschijnt er een rapport.',
     batchIngestComplete: 'Inlezen in één keer klaar: {success}/{total} gelukt, {fail} mislukt',
     batchIngestFailedFiles: 'Bestanden die mislukten:',
+    batchSourceFolder: '{count} bestanden uit {folder}',
+    batchSourceManual: '{count} geselecteerde bestanden',
     historyTruncated: 'De geschiedenis is teruggebracht tot de laatste {max} rondes',
     historyCleared: 'De geschiedenis is gewist',
 
@@ -787,6 +789,9 @@ export const NL_TEXTS = {
     lintModalFixDeadLinks: 'Koppelingen naar niet-bestaande pagina\'s herstellen ({count})',
     lintModalExpandEmpty: 'Lege pagina\'s aanvullen ({count})',
     lintModalDeleteEmpty: 'Lege pagina\'s zonder inhoud verwijderen ({count})',
+    lintDeleteConfirmTitle: 'Lege stub-pagina\'s verwijderen?',
+    lintDeleteConfirmBody: 'Hiermee worden {count} lege stub-pagina(\'s) permanent uit je wiki verwijderd. Links ernaar worden waar mogelijk hersteld naar platte tekst.',
+    lintDeleteConfirmYes: 'Verwijderen',
     lintModalLinkOrphans: 'Verweesde pagina\'s koppelen ({count})',
     lintModalAnalyzeSchema: 'Schema bekijken',
     lintModalMergeDuplicates: 'Dubbele pagina\'s samenvoegen ({count})',

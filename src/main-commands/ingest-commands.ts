@@ -206,7 +206,10 @@ export const ingestCommands = {
         return;
       }
 
-      void this.runBatchIngest!(files, [], `${files.length} files from ${folder.path}`);
+      const sourceLabel = getText(this.settings.language, 'batchSourceFolder')
+        .replace('{count}', String(files.length))
+        .replace('{folder}', folder.path);
+      void this.runBatchIngest!(files, [], sourceLabel);
     }).open();
   },
 
@@ -223,7 +226,9 @@ export const ingestCommands = {
       this.ingestQueue,
       (ids: string[], files: TFile[]) => {
         if (files.length === 0 || ids.length === 0) return;
-        void this.runBatchIngest!(files, ids, `${files.length} manually-selected files`);
+        const sourceLabel = getText(this.settings.language, 'batchSourceManual')
+          .replace('{count}', String(files.length));
+        void this.runBatchIngest!(files, ids, sourceLabel);
       },
     ).open();
   },
@@ -256,6 +261,7 @@ export const ingestCommands = {
     }
 
     if (ingestCount === 0) {
+      this.dismissProgress();
       const texts = TEXTS[this.settings.language];
       new Notice(texts.batchIngestAllIngested.replace('{total}', String(totalFiles)), NOTICE_NORMAL);
       return;
@@ -310,6 +316,19 @@ export const ingestCommands = {
         const errMsg = error instanceof Error ? error.message : String(error);
         new Notice(texts.errorIngestFailed + file.basename + ': ' + errMsg, NOTICE_ERROR);
         if (jobId) this.ingestQueue.complete(jobId, false, errMsg);
+        if (!reports.some(r => r.sourceFile === file.path && !r.success)) {
+          reports.push({
+            sourceFile: file.path,
+            createdPages: [],
+            updatedPages: [],
+            entitiesCreated: 0,
+            conceptsCreated: 0,
+            failedItems: [],
+            contradictionsFound: 0,
+            success: false,
+            errorMessage: errMsg,
+          });
+        }
       }
     }
 
@@ -318,44 +337,11 @@ export const ingestCommands = {
     this.dismissProgress();
 
     if (reports.length > 0) {
-      const allCreated = [...new Set(reports.flatMap(r => r.createdPages))];
-      const allUpdated = [...new Set(reports.flatMap(r => r.updatedPages))];
-      const totalEntities = reports.reduce((sum, r) => sum + r.entitiesCreated, 0);
-      const totalConcepts = reports.reduce((sum, r) => sum + r.conceptsCreated, 0);
-      const totalContradictions = reports.reduce((sum, r) => sum + r.contradictionsFound, 0);
-      const totalElapsed = reports.reduce((sum, r) => sum + (r.elapsedSeconds || 0), 0);
-      const allFailedItems = reports.flatMap(r => r.failedItems);
-      const allRejectedFiles = reports.flatMap(r => r.rejectedFiles || []);
-      const allSuccess = reports.every(r => r.success);
-      const imageReports = reports.map(r => r.embeddedImageAnalysis).filter((r): r is NonNullable<typeof r> => r !== undefined);
-      const embeddedImageAnalysis = imageReports.length > 0 ? {
-        discovered: imageReports.reduce((sum, r) => sum + r.discovered, 0),
-        queued: imageReports.reduce((sum, r) => sum + r.queued, 0),
-        sent: imageReports.reduce((sum, r) => sum + r.sent, 0),
-        analyzed: imageReports.reduce((sum, r) => sum + r.analyzed, 0),
-        packages: imageReports.reduce((sum, r) => sum + r.packages, 0),
-        convertedGifs: imageReports.reduce((sum, r) => sum + r.convertedGifs, 0),
-        failedPackages: imageReports.reduce((sum, r) => sum + r.failedPackages, 0),
-        skipped: imageReports.flatMap(r => r.skipped),
-        evidence: imageReports.flatMap(r => r.evidence),
-        evidenceSaved: imageReports.some(r => r.evidenceSaved),
-      } : undefined;
-
-      const aggregated: IngestReport = {
-        sourceFile: sourceLabel,
-        createdPages: allCreated,
-        updatedPages: allUpdated,
-        entitiesCreated: totalEntities,
-        conceptsCreated: totalConcepts,
-        failedItems: allFailedItems,
-        contradictionsFound: totalContradictions,
-        success: allSuccess,
-        elapsedSeconds: totalElapsed,
+      const aggregated = aggregateBatchIngestReports(reports, {
+        sourceLabel,
         skippedFiles: skippedCount,
         totalFilesInFolder: totalFiles,
-        rejectedFiles: allRejectedFiles,
-        ...(embeddedImageAnalysis ? { embeddedImageAnalysis } : {}),
-      };
+      });
 
       new IngestReportModal(this.app, aggregated, this.settings.language).open();
     } else {
@@ -367,3 +353,94 @@ export const ingestCommands = {
     }
   },
 };
+
+export interface BatchAggregationOptions {
+  readonly sourceLabel: string;
+  readonly skippedFiles: number;
+  readonly totalFilesInFolder: number;
+}
+
+/**
+ * Pure aggregation for batch/rebuild ingest reports (#1155).
+ * Preserves per-file failures, `errorMessage`, `failedStage`, and `conversionAssets`
+ * so a failed batch never renders `❌ Failed` with `Failed: 0` and no explanation.
+ */
+export function aggregateBatchIngestReports(
+  reports: readonly IngestReport[],
+  opts: BatchAggregationOptions,
+): IngestReport {
+  const allCreated = [...new Set(reports.flatMap(r => r.createdPages))];
+  const allUpdated = [...new Set(reports.flatMap(r => r.updatedPages))];
+  const totalEntities = reports.reduce((sum, r) => sum + r.entitiesCreated, 0);
+  const totalConcepts = reports.reduce((sum, r) => sum + r.conceptsCreated, 0);
+  const totalContradictions = reports.reduce((sum, r) => sum + r.contradictionsFound, 0);
+  const totalElapsed = reports.reduce((sum, r) => sum + (r.elapsedSeconds || 0), 0);
+  const allFailedItems = reports.flatMap(r => r.failedItems);
+  const allRejectedFiles = reports.flatMap(r => r.rejectedFiles || []);
+  const cancelled = reports.some(r => r.cancelled === true);
+  const failedReports = reports.filter(r => !r.success && !r.cancelled);
+  const allSuccess = !cancelled && failedReports.length === 0;
+
+  const failedSources = failedReports.map(r => ({
+    path: r.sourceFile,
+    reason: r.errorMessage?.trim() ?? '',
+    ...(r.failedStage ? { stage: r.failedStage } : {}),
+  }));
+
+  const firstFailed = failedReports[0];
+  const firstReason = failedSources.find(s => s.reason.length > 0)?.reason;
+  const cancelledMessage = cancelled
+    ? reports.find(r => r.cancelled && r.errorMessage?.trim())?.errorMessage?.trim()
+    : undefined;
+  const errorMessage = firstReason ?? cancelledMessage;
+  const failedStage = failedReports.length === 1 ? firstFailed?.failedStage : undefined;
+
+  const assetReports = reports
+    .map(r => r.conversionAssets)
+    .filter((a): a is NonNullable<IngestReport['conversionAssets']> => a !== undefined);
+  const conversionAssets = assetReports.length > 0 ? {
+    written: assetReports.reduce((sum, a) => sum + a.written, 0),
+    dropped: assetReports.flatMap(a => a.dropped),
+    ...(assetReports.some(a => (a.writeFailed ?? 0) > 0)
+      ? { writeFailed: assetReports.reduce((sum, a) => sum + (a.writeFailed ?? 0), 0) }
+      : {}),
+  } : undefined;
+
+  const imageReports = reports
+    .map(r => r.embeddedImageAnalysis)
+    .filter((r): r is NonNullable<typeof r> => r !== undefined);
+  const embeddedImageAnalysis = imageReports.length > 0 ? {
+    discovered: imageReports.reduce((sum, r) => sum + r.discovered, 0),
+    queued: imageReports.reduce((sum, r) => sum + r.queued, 0),
+    sent: imageReports.reduce((sum, r) => sum + r.sent, 0),
+    analyzed: imageReports.reduce((sum, r) => sum + r.analyzed, 0),
+    packages: imageReports.reduce((sum, r) => sum + r.packages, 0),
+    convertedGifs: imageReports.reduce((sum, r) => sum + r.convertedGifs, 0),
+    failedPackages: imageReports.reduce((sum, r) => sum + r.failedPackages, 0),
+    skipped: imageReports.flatMap(r => r.skipped),
+    evidence: imageReports.flatMap(r => r.evidence),
+    evidenceSaved: imageReports.some(r => r.evidenceSaved),
+  } : undefined;
+
+  return {
+    sourceFile: opts.sourceLabel,
+    isBatch: true,
+    createdPages: allCreated,
+    updatedPages: allUpdated,
+    entitiesCreated: totalEntities,
+    conceptsCreated: totalConcepts,
+    failedItems: allFailedItems,
+    ...(failedSources.length > 0 ? { failedSources } : {}),
+    contradictionsFound: totalContradictions,
+    success: allSuccess,
+    ...(cancelled ? { cancelled: true } : {}),
+    ...(errorMessage !== undefined ? { errorMessage } : {}),
+    ...(failedStage !== undefined ? { failedStage } : {}),
+    elapsedSeconds: totalElapsed,
+    skippedFiles: opts.skippedFiles,
+    totalFilesInFolder: opts.totalFilesInFolder,
+    rejectedFiles: allRejectedFiles,
+    ...(conversionAssets ? { conversionAssets } : {}),
+    ...(embeddedImageAnalysis ? { embeddedImageAnalysis } : {}),
+  };
+}

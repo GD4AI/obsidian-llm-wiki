@@ -14,7 +14,14 @@ export class ConfirmModal extends Modal {
 
   constructor(
     app: App,
-    private opts: { title: string; body: string; confirmText: string; cancelText: string; onChoice: (confirmed: boolean) => void }
+    private opts: {
+      title: string;
+      body: string;
+      confirmText: string;
+      cancelText: string;
+      destructive?: boolean;
+      onChoice: (confirmed: boolean) => void;
+    }
   ) {
     super(app);
   }
@@ -25,7 +32,11 @@ export class ConfirmModal extends Modal {
     const btnRow = this.contentEl.createDiv({ attr: { style: 'margin-top: 16px; text-align: right;' } });
     btnRow.createEl('button', { text: this.opts.cancelText })
       .addEventListener('click', () => this.decide(false));
-    btnRow.createEl('button', { text: this.opts.confirmText, cls: 'mod-cta', attr: { style: 'margin-left: 8px;' } })
+    btnRow.createEl('button', {
+      text: this.opts.confirmText,
+      cls: this.opts.destructive ? 'mod-warning' : 'mod-cta',
+      attr: { style: 'margin-left: 8px;' },
+    })
       .addEventListener('click', () => this.decide(true));
   }
 

@@ -51,6 +51,7 @@ const EN: Record<string, string> = {
   ingestReportConceptsCount: '{count} concepts',
   reportMetricContradictions: 'Contradictions',
   reportMetricFailed: 'Failed',
+  reportStatusFailed: 'Failed',
   rejectionReasonEmpty: 'Empty',
   rejectionReasonDuplicate: 'Duplicate',
   timeMinutes: 'min',
@@ -157,12 +158,105 @@ describe('ingest report — the sections', () => {
     expect(titles).not.toContain('Rejected files');
   });
 
-  it('shows a page name as the label and its path as the detail', () => {
+  it('shows a page name as the label and its parent folder as the detail (Layout 1)', () => {
     const view = buildIngestReportView(report(), t);
     const created = view.sections.find(s => s.title === 'Created');
     expect(created?.items[0].label).toBe('Klotho');
-    expect(created?.items[0].detail).toBe('wiki/entities/Klotho.md');
+    expect(created?.items[0].detail).toBe('wiki/entities/');
+    expect(created?.items[0].detailKind).toBe('path');
     expect(created?.items[0].target).toBe('wiki/entities/Klotho.md');
+  });
+
+  it('omits folder detail for a vault-root file instead of duplicating its filename', () => {
+    const item = pageItem('Standalone.md');
+    expect(item).toEqual({
+      label: 'Standalone',
+      detail: undefined,
+      detailKind: 'path',
+      target: 'Standalone.md',
+    });
+  });
+
+  it('guards trailing-slash paths in pageItem so label is never blank', () => {
+    expect(pageItem('Notes/')).toEqual({
+      label: 'Notes/',
+      detail: undefined,
+      detailKind: 'path',
+      target: 'Notes/',
+    });
+  });
+
+  it('falls back to localized reportStatusFailed when a failedSource has an empty reason', () => {
+    const view = buildIngestReportView(
+      report({
+        isBatch: true,
+        sourceFile: '2 files from Notes',
+        success: false,
+        failedSources: [{ path: 'Notes/EmptyErr.md', reason: '' }],
+      }),
+      t,
+    );
+    const failedSection = view.sections.find(s => s.title === 'Failed to ingest');
+    expect(failedSection?.items[0].detail).toBe('Failed');
+  });
+
+  it('marks embeddedImageAnalysis.skipped details as prose', () => {
+    const view = buildIngestReportView(
+      report({
+        embeddedImageAnalysis: {
+          discovered: 1,
+          queued: 1,
+          sent: 0,
+          analyzed: 0,
+          packages: 0,
+          convertedGifs: 0,
+          failedPackages: 0,
+          skipped: [{ path: 'assets/img.png', reason: 'Too large / >20MB' }],
+          evidence: [],
+          evidenceSaved: false,
+        },
+      }),
+      t,
+    );
+    const diag = view.sections.find(s => s.title === t('ingestReportEmbeddedImageSkipped'));
+    expect(diag?.items[0].detailKind).toBe('prose');
+  });
+
+  it('renders batch source labels as plain non-link text without path splitting', () => {
+    const view = buildIngestReportView(
+      report({ isBatch: true, sourceFile: '5 files from Notes/Research' }),
+      t,
+    );
+    const source = view.sections.find(s => s.title === 'Source');
+    expect(source?.items).toEqual([{ label: '5 files from Notes/Research' }]);
+  });
+
+  it('counts batch failedSources in the Failed metric and renders clickable failed-source rows', () => {
+    const view = buildIngestReportView(
+      report({
+        isBatch: true,
+        sourceFile: '3 files from Notes',
+        success: false,
+        failedItems: [],
+        errorMessage: 'HTTP 429 from https://api.example.com/v1',
+        failedSources: [
+          { path: 'Notes/Paper.pdf', reason: 'HTTP 429 from https://api.example.com/v1', stage: 'analyze' },
+        ],
+      }),
+      t,
+    );
+    const failedMetric = view.metrics.find(m => m.label === 'Failed');
+    expect(failedMetric?.value).toBe(1);
+    expect(failedMetric?.tone).toBe('danger');
+
+    const failedSection = view.sections.find(s => s.title === 'Failed to ingest');
+    expect(failedSection?.items[0]).toEqual({
+      label: 'Paper.pdf',
+      detail: 'HTTP 429 from https://api.example.com/v1',
+      detailKind: 'prose',
+      target: 'Notes/Paper.pdf',
+      tone: 'danger',
+    });
   });
 
   it('carries the failure guidance as the section note', () => {
@@ -185,6 +279,7 @@ describe('ingest report — the sections', () => {
     expect(rejected?.items[0]).toEqual({
       label: 'Dup.md',
       detail: 'Duplicate',
+      detailKind: 'prose',
       target: 'notes/Dup.md',
     });
   });
@@ -280,7 +375,7 @@ describe('ingest report — diagnostics last', () => {
     }), t);
     const diag = view.sections.find(s => s.title === 'Embedded images skipped');
     expect(diag?.tone).toBe('warning');
-    expect(diag?.items[0]).toEqual({ label: 'diagram.png', detail: 'too large' });
+    expect(diag?.items[0]).toEqual({ label: 'diagram.png', detail: 'too large', detailKind: 'prose' });
   });
 
   it('keeps the batch skip count', () => {

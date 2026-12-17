@@ -36,12 +36,14 @@ import {
 } from './report-view';
 import {
   buildLintMetrics,
+  computeTotalFixable,
   isSingleEmptyState,
   lintStatus,
   orderSectionsForDisplay,
   quoteTargetForLink,
   sectionBodyMarkdown,
 } from './lint-report-view';
+import { ConfirmModal } from './ConfirmModal-class';
 import { openQuoteInPage } from '../../core/quote-locator';
 
 export class LintReportModal extends Modal {
@@ -226,14 +228,33 @@ export class LintReportModal extends Modal {
         '🧭', this.counts.orphans > 0 ? this.fixCallbacks.onLinkOrphans : undefined),
       action(t.lintModalExpandEmpty.replace('{count}', String(this.counts.emptyPages)),
         '🌱', this.counts.emptyPages > 0 ? this.fixCallbacks.onFillEmptyPages : undefined),
-      // Destructive: it removes pages rather than rewriting them.
-      action(t.lintModalDeleteEmpty.replace('{count}', String(this.counts.emptyPages)),
-        '🗑️', this.counts.emptyPages > 0 ? this.fixCallbacks.onDeleteEmptyStubs : undefined,
-        { destructive: true }),
+      // Destructive: confirms via ConfirmModal before removing vault files (#1155).
+      this.counts.emptyPages > 0 && this.fixCallbacks.onDeleteEmptyStubs !== undefined
+        ? {
+            label: t.lintModalDeleteEmpty.replace('{count}', String(this.counts.emptyPages)),
+            icon: '🗑️',
+            destructive: true,
+            onClick: () => {
+              const onDelete = this.fixCallbacks.onDeleteEmptyStubs;
+              if (!onDelete) return;
+              new ConfirmModal(this.app, {
+                title: t.lintDeleteConfirmTitle,
+                body: t.lintDeleteConfirmBody.replace('{count}', String(this.counts.emptyPages)),
+                confirmText: t.lintDeleteConfirmYes,
+                cancelText: t.cancelButton,
+                destructive: true,
+                onChoice: (confirmed) => {
+                  if (!confirmed) return;
+                  onDelete();
+                  this.close();
+                },
+              }).open();
+            },
+          }
+        : null,
     ];
 
-    const totalFixable = this.counts.deadLinks + this.counts.emptyPages
-      + this.counts.orphans + this.counts.duplicates + this.counts.pagesMissingAliases;
+    const totalFixable = computeTotalFixable(this.counts);
     // Both act on the whole vault at once, so they are one row: the report's
     // own bulk repair, and the analysis that says whether the bulk repair is
     // worth running.

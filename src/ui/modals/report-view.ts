@@ -56,6 +56,11 @@ export interface ReportItem {
   /** Secondary text shown muted on the same row. */
   readonly detail?: string;
   /**
+   * Explicit hint for how `detail` renders: `'path'` stays compact single-line
+   * monospace with ellipsis; `'prose'` wraps cleanly even if it contains `/`.
+   */
+  readonly detailKind?: 'path' | 'prose';
+  /**
    * Vault path this row points at. When present the row is rendered as a
    * button so the user can open the page, by keyboard as well as by mouse.
    */
@@ -354,11 +359,17 @@ export function renderSection(
     const open = onOpenTarget;
     const isLinkRow = target !== undefined && open !== undefined;
 
+    const hasDetail = item.detail !== undefined && item.detail.length > 0;
+    const isPathDetail = hasDetail
+      ? (item.detailKind !== undefined ? item.detailKind === 'path' : item.detail.includes('/'))
+      : false;
+    const isProseRow = hasDetail && !isPathDetail;
+
     // `is-link-row` is what keeps a theme fill from appearing behind an
     // accent-coloured label: the row hover background is scoped to rows that
     // are not links, and the label carries its own hover underline instead.
     const row = list.createEl('li', {
-      cls: `llm-wiki-report-item${toneClass(item.tone ?? section.tone)}${isLinkRow ? ' is-link-row' : ''}`,
+      cls: `llm-wiki-report-item${toneClass(item.tone ?? section.tone)}${isLinkRow ? ' is-link-row' : ''}${isProseRow ? ' is-prose-row' : ''}`,
       attr: { role: 'listitem' },
     });
     // Hidden by CSS, not removed: the toggle reveals rows without re-rendering,
@@ -372,25 +383,24 @@ export function renderSection(
       const label = row.createEl('button', {
         cls: 'llm-wiki-report-item-label is-target',
         text: item.label,
-        // The label is ellipsised when the row is narrow, and CSS truncation
-        // does not change the accessible name — but a sighted reader loses the
-        // words, so the full string travels in the tooltip.
-        attr: { type: 'button', title: item.label },
+        // Hover reveals the full vault path (when `detail` shows only the parent
+        // directory) or full label if truncated (#1155).
+        attr: { type: 'button', title: target },
       });
       label.addEventListener('click', () => { open(target); });
     } else {
-      row.createSpan({ cls: 'llm-wiki-report-item-label', text: item.label });
+      row.createSpan({
+        cls: 'llm-wiki-report-item-label',
+        text: item.label,
+        attr: { title: item.label },
+      });
     }
 
-    if (item.detail !== undefined && item.detail.length > 0) {
-      // Obsidian renders a path better monospaced, but the detail is not
-      // always a path (a failure reason is prose), so the class carries the
-      // muted colour and only the `is-path` variant switches the font.
-      const looksLikePath = item.detail.includes('/');
+    if (hasDetail && item.detail !== undefined) {
       row.createSpan({
-        cls: `llm-wiki-report-item-detail${looksLikePath ? ' is-path' : ''}`,
+        cls: `llm-wiki-report-item-detail${isPathDetail ? ' is-path' : ''}`,
         text: item.detail,
-        attr: { title: item.detail },
+        attr: { title: isPathDetail && target !== undefined ? target : item.detail },
       });
     }
   }

@@ -261,6 +261,10 @@ export interface IngestReport {
   cancelled?: boolean;
   /** True when the file was skipped by the pre-ingest requirements gate (#164). */
   skipped?: boolean;
+  /** True when the report summarizes a multi-file batch or rebuild rather than one vault file (#1155). */
+  isBatch?: boolean;
+  /** Per-file failures collected across a batch run so the aggregated report names each failed source (#1155). */
+  failedSources?: Array<{ path: string; reason: string; stage?: IngestStage }>;
   /** What happened to the images a PDF conversion produced (#1083 stage 2). */
   conversionAssets?: ConversionAssetsReport;
   /** Files rejected by the requirements gate, with the reason for each. */
