@@ -288,11 +288,27 @@ describe('report-view — sections', () => {
       items: [
         { label: 'Atemmasken', detail: 'entities/Atemmasken' },
         { label: 'Klotho', detail: 'type undecided' },
+        { label: 'Paper', detail: 'HTTP 500 at https://api.example.com/v1 (3/5)', detailKind: 'prose' },
       ],
     });
     const details = Array.from(body.querySelectorAll('.llm-wiki-report-item-detail'));
     expect(details[0].className).toContain('is-path');
     expect(details[1].className).not.toContain('is-path');
+    expect(details[2].className).not.toContain('is-path');
+  });
+
+  it('uses the full target path as the tooltip on link rows so parent-only details keep full path on hover', () => {
+    const body = host();
+    renderSection(body, {
+      title: 'Created',
+      items: [
+        { label: 'Klotho', detail: 'wiki/entities/', detailKind: 'path', target: 'wiki/entities/Klotho.md' },
+      ],
+    }, () => {});
+    const button = body.querySelector('button.llm-wiki-report-item-label');
+    const detail = body.querySelector('.llm-wiki-report-item-detail');
+    expect(button?.getAttribute('title')).toBe('wiki/entities/Klotho.md');
+    expect(detail?.getAttribute('title')).toBe('wiki/entities/Klotho.md');
   });
 
   it('carries the section tone onto its rows when a row has none of its own', () => {

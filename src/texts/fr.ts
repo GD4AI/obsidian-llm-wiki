@@ -539,6 +539,8 @@ export const FR_TEXTS = {
     batchIngestStarting: "Import de {count} fichier(s) depuis « {folder} » — cela peut prendre plusieurs minutes. Un rapport apparaîtra une fois terminé.",
     batchIngestComplete: "Import par lot terminé : {success}/{total} réussi(s), {fail} échoué(s)",
     batchIngestFailedFiles: 'Fichiers ayant échoué :',
+    batchSourceFolder: '{count} fichiers depuis {folder}',
+    batchSourceManual: '{count} fichiers sélectionnés',
     historyTruncated: 'Historique tronqué aux {max} derniers tours',
     historyCleared: 'Historique effacé',
 
@@ -728,6 +730,9 @@ export const FR_TEXTS = {
     lintModalFixDeadLinks: 'Réparer les liens cassés ({count})',
     lintModalExpandEmpty: 'Étendre les pages vides ({count})',
     lintModalDeleteEmpty: 'Supprimer les stubs vides ({count})',
+    lintDeleteConfirmTitle: 'Supprimer les pages vides ?',
+    lintDeleteConfirmBody: 'Cela supprimera définitivement {count} page(s) vide(s) du wiki. Les liens pointant vers elles seront restaurés en texte brut lorsque possible.',
+    lintDeleteConfirmYes: 'Supprimer',
     lintModalLinkOrphans: 'Lier les pages orphelines ({count})',
     lintModalAnalyzeSchema: 'Analyser le schéma',
     lintModalMergeDuplicates: 'Fusionner les doublons ({count})',

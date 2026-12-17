@@ -564,6 +564,8 @@ export const RU_TEXTS = {
     batchIngestStarting: 'Импорт {count} файл(ов) из «{folder}» — это может занять несколько минут. По завершении появится отчёт.',
     batchIngestComplete: 'Пакетный импорт завершён: {success}/{total} успешно, {fail} не удалось',
     batchIngestFailedFiles: 'Не удалось импортировать:',
+    batchSourceFolder: '{count} файлов из {folder}',
+    batchSourceManual: '{count} выбранных файлов',
     historyTruncated: 'История обрезана до последних {max} раундов',
     historyCleared: 'История очищена',
 
@@ -763,6 +765,9 @@ export const RU_TEXTS = {
     lintModalFixDeadLinks: 'Исправить мёртвые ссылки ({count})',
     lintModalExpandEmpty: 'Расширить пустые страницы ({count})',
     lintModalDeleteEmpty: 'Удалить пустые заглушки ({count})',
+    lintDeleteConfirmTitle: 'Удалить пустые страницы-заглушки?',
+    lintDeleteConfirmBody: 'Это безвозвратно удалит {count} пустых страниц-заглушек из вашей вики. Ссылки на них будут по возможности восстановлены как обычный текст.',
+    lintDeleteConfirmYes: 'Удалить',
     lintModalLinkOrphans: 'Привязать висячие страницы ({count})',
     lintModalAnalyzeSchema: 'Анализ схемы',
     lintModalMergeDuplicates: 'Объединить дубликаты ({count})',

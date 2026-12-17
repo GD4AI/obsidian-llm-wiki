@@ -71,20 +71,30 @@ export function buildIngestStatusBarText(
  * Precedence: ingest > lint (they are mutex in practice; this is
  * defensive in case a future bug lets them overlap).
  */
+/**
+ * Internal engine diagnostics emitted on `onProgress` for tests and debug logs.
+ * Must not overwrite the user-facing status bar or persistent progress Notice (#1155).
+ */
+export function isDiagnosticProgressMessage(msg: string): boolean {
+  return msg.startsWith('Candidate gate:') || msg.startsWith('Related lists:');
+}
+
 export interface ComposeStatusBarUpdateOptions {
   isIngesting: boolean;
   isLintRunning: boolean;
   ingestLabel: string;
   lintLabel: string;
   updateText: string;
+  filename?: string;
+  batch?: BatchProgress | null;
 }
 
 export function composeStatusBarUpdate(opts: ComposeStatusBarUpdateOptions): string | null {
   if (opts.isIngesting) {
-    return buildIngestStatusBarText(opts.ingestLabel, undefined, undefined, opts.updateText);
+    return buildIngestStatusBarText(opts.ingestLabel, opts.filename, opts.batch, opts.updateText);
   }
   if (opts.isLintRunning) {
-    return buildIngestStatusBarText(opts.lintLabel, undefined, undefined, opts.updateText);
+    return buildIngestStatusBarText(opts.lintLabel, opts.filename, undefined, opts.updateText);
   }
   return null;
 }

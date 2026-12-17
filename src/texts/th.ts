@@ -560,6 +560,8 @@ export const TH_TEXTS = {
     batchIngestStarting: 'กำลังนำเข้า {count} ไฟล์จาก "{folder}" — อาจใช้เวลาหลายนาที เมื่อเสร็จจะมีรายงานแสดงขึ้น',
     batchIngestComplete: 'นำเข้าแบบกลุ่มเสร็จ: สำเร็จ {success}/{total} ล้มเหลว {fail}',
     batchIngestFailedFiles: 'ไฟล์ที่ล้มเหลว:',
+    batchSourceFolder: '{count} ไฟล์จาก {folder}',
+    batchSourceManual: '{count} ไฟล์ที่เลือก',
     historyTruncated: 'ตัดประวัติเหลือ {max} รอบล่าสุด',
     historyCleared: 'ล้างประวัติแล้ว',
 
@@ -787,6 +789,9 @@ export const TH_TEXTS = {
     lintModalFixDeadLinks: 'ซ่อมลิงก์ที่ไม่มีปลายทาง ({count})',
     lintModalExpandEmpty: 'เติมหน้าว่าง ({count})',
     lintModalDeleteEmpty: 'ลบหน้าว่างที่ไม่มีเนื้อหา ({count})',
+    lintDeleteConfirmTitle: 'ลบหน้าว่างหรือไม่?',
+    lintDeleteConfirmBody: 'การดำเนินการนี้จะลบหน้าว่าง {count} หน้าออกจากวิกิอย่างถาวร ลิงก์ที่ชี้ไปยังหน้าเหล่านั้นจะถูกกู้คืนเป็นข้อความธรรมดาเท่าที่ทำได้',
+    lintDeleteConfirmYes: 'ลบ',
     lintModalLinkOrphans: 'ใส่ลิงก์ให้หน้าที่ไม่มีใครลิงก์ถึง ({count})',
     lintModalAnalyzeSchema: 'วิเคราะห์สคีมา',
     lintModalMergeDuplicates: 'รวมหน้าซ้ำ ({count})',

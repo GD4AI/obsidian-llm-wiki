@@ -39,7 +39,7 @@ import { getText } from './core/i18n';
 import { applySettingsMigrations, commitSettingsMigrationV1_25_3 } from './core/settings-migrations';
 import { normalizeVocabularyCsv } from './core/tag-vocab';
 import { detectStaleWikiFolders } from './core/query-history-migration-check';
-import { BatchProgress } from './core/status-bar';
+import { BatchProgress, composeStatusBarUpdate, isDiagnosticProgressMessage } from './core/status-bar';
 import { IngestQueue } from './core/ingest-queue';
 import { decideProgressDisplay, noticeWithStage, ProgressScope } from './core/progress-notification';
 import { WikiEngine } from './wiki/wiki-engine';
@@ -88,6 +88,7 @@ export class LLMWikiPlugin extends Plugin {
   private progressOpenedWith = '';
   ingestStatusBar: HTMLElement | null = null;
   batchProgress: BatchProgress | null = null;
+  activeIngestFilename: string | undefined = undefined;
   /**
    * Issue #668: every ribbon registration as it happened, icon and title.
    * The settings hero draws these instead of keeping its own list, so a
@@ -131,9 +132,24 @@ export class LLMWikiPlugin extends Plugin {
       // to exist. This is intentional — reordering the assignments would break it.
       (path: string) => this.autoMaintainManager.watchWrite(path),
       (msg: string) => {
+        if (isDiagnosticProgressMessage(msg)) {
+          console.debug('[LLM Wiki]', msg);
+          return;
+        }
         if (this.ingestStatusBar) {
-          this.ingestStatusBar.setText(msg);
-          this.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
+          const composed = composeStatusBarUpdate({
+            isIngesting: this.wikiEngine.isIngesting(),
+            isLintRunning: this.wikiEngine.isLintRunning(),
+            ingestLabel: getText(this.settings.language, 'ingestionStatusBar'),
+            lintLabel: getText(this.settings.language, 'lintStatusBar'),
+            filename: this.activeIngestFilename,
+            batch: this.batchProgress,
+            updateText: msg,
+          });
+          if (composed !== null) {
+            this.ingestStatusBar.setText(composed);
+            this.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
+          }
         }
         // A Notice only exists when a user-triggered operation opened one;
         // a watcher ingest stays in the status bar.
@@ -449,6 +465,9 @@ export class LLMWikiPlugin extends Plugin {
       this.progressNotice.hide();
       this.progressNotice = null;
       this.progressOpenedWith = '';
+    }
+    if (this.ingestStatusBar && !this.wikiEngine?.isIngesting() && !this.wikiEngine?.isLintRunning()) {
+      this.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
     }
   }
 

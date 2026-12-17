@@ -54,12 +54,16 @@ export function rejectionReasonLabelKey(reason: RejectionReason): string {
 }
 
 /**
- * `wiki/entities/Klotho.md` renders as `Klotho`, with the path kept as the
- * row's detail and as its navigation target.
+ * Compact Layout 1 (#1155): `wiki/entities/Klotho.md` renders as `Klotho` with
+ * only its parent folder `wiki/entities/` as the qualifier so the filename is
+ * never duplicated on the same row. The full path stays on `target` (and hover).
  */
 export function pageItem(page: string): ReportItem {
-  const name = page.split('/').pop()?.replace(/\.md$/, '') ?? page;
-  return { label: name, detail: page, target: page };
+  const slash = page.lastIndexOf('/');
+  const rawName = slash >= 0 ? page.slice(slash + 1) : page;
+  const name = rawName.replace(/\.md$/, '');
+  const folder = slash >= 0 ? page.slice(0, slash + 1) : undefined;
+  return { label: name, detail: folder, detailKind: 'path', target: page };
 }
 
 /**
@@ -92,6 +96,7 @@ function breakdownOf(report: IngestReport, t: ReportTranslator): string | undefi
 }
 
 function buildMetrics(report: IngestReport, t: ReportTranslator): MetricStat[] {
+  const totalFailed = report.failedItems.length + (report.failedSources?.length ?? 0);
   return [
     {
       label: t('ingestReportCreated'),
@@ -110,8 +115,8 @@ function buildMetrics(report: IngestReport, t: ReportTranslator): MetricStat[] {
     },
     {
       label: t('reportMetricFailed'),
-      value: report.failedItems.length,
-      tone: report.failedItems.length > 0 ? 'danger' : 'neutral',
+      value: totalFailed,
+      tone: totalFailed > 0 ? 'danger' : 'neutral',
     },
   ];
 }
@@ -136,7 +141,9 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
 
   sections.push({
     title: t('ingestReportSourceFile'),
-    items: [pageItem(report.sourceFile)],
+    items: report.isBatch === true
+      ? [{ label: report.sourceFile }]
+      : [pageItem(report.sourceFile)],
   });
 
   if (report.createdPages.length > 0) {
@@ -152,16 +159,25 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
       items: report.updatedPages.map(page => pageItem(page)),
     });
   }
-  if (report.failedItems.length > 0) {
+  const failedSourceItems: ReportItem[] = (report.failedSources ?? []).map(src => ({
+    label: src.path.split('/').pop() ?? src.path,
+    detail: src.reason,
+    detailKind: 'prose' as const,
+    target: src.path,
+    tone: 'danger' as const,
+  }));
+  const failedEntityItems: ReportItem[] = report.failedItems.map(item => ({
+    label: item.name,
+    detail: `${item.type === 'entity' ? t('ingestReportEntityType') : t('ingestReportConceptType')} — ${item.reason}`,
+    detailKind: 'prose' as const,
+    tone: 'danger' as const,
+  }));
+  if (failedSourceItems.length > 0 || failedEntityItems.length > 0) {
     sections.push({
       title: t('ingestReportFailedTitle'),
       tone: 'danger',
-      items: report.failedItems.map(item => ({
-        label: item.name,
-        detail: `${item.type === 'entity' ? t('ingestReportEntityType') : t('ingestReportConceptType')} — ${item.reason}`,
-        tone: 'danger' as const,
-      })),
-      note: t('ingestReportFailedGuidance'),
+      items: [...failedSourceItems, ...failedEntityItems],
+      note: failedEntityItems.length > 0 ? t('ingestReportFailedGuidance') : undefined,
     });
   }
   if (report.rejectedFiles !== undefined && report.rejectedFiles.length > 0) {
@@ -171,6 +187,7 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
       items: report.rejectedFiles.map(r => ({
         label: r.path.split('/').pop() ?? r.path,
         detail: t(rejectionReasonLabelKey(r.reason)),
+        detailKind: 'prose' as const,
         target: r.path,
       })),
     });
@@ -203,7 +220,7 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
  */
 function buildWhyFailed(report: IngestReport, t: ReportTranslator): ReportSection | null {
   const message = report.errorMessage?.trim() ?? '';
-  const failed = report.failedItems.length;
+  const failed = report.failedItems.length + (report.failedSources?.length ?? 0);
   const refused = report.rejectedFiles?.length ?? 0;
   const skipped = report.skippedFiles ?? 0;
   if (message.length === 0 && failed === 0 && refused === 0) return null;
@@ -282,6 +299,7 @@ function buildConversionAssets(report: IngestReport, t: ReportTranslator): Repor
         .replace('{dropped}', String(assets.dropped.length))
         .replace('{reasons}', reasons || '—')
         .replace('{writeFailed}', String(writeFailed)),
+      detailKind: 'prose' as const,
     }],
     note: `${assets.written} ${t('ingestReportAssetsWritten')}`,
   };

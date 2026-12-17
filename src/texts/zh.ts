@@ -537,6 +537,8 @@ export const ZH_TEXTS = {
     batchIngestStarting: '正在从 "{folder}" 摄入 {count} 个文件 — 可能需要数分钟。完成后会显示报告。',
     batchIngestComplete: '批量摄入完成: 成功 {success}/{total}, 失败 {fail}',
     batchIngestFailedFiles: '失败的文件:',
+    batchSourceFolder: '来自 {folder} 的 {count} 个文件',
+    batchSourceManual: '已选的 {count} 个文件',
     historyTruncated: '历史已截断至最近 {max} 轮对话',
     historyCleared: '历史已清空',
 
@@ -724,6 +726,9 @@ export const ZH_TEXTS = {
     lintModalFixDeadLinks: '修复断链（{count}）',
     lintModalExpandEmpty: '扩充空洞页面（{count}）',
     lintModalDeleteEmpty: '删除空洞页面（{count}）',
+    lintDeleteConfirmTitle: '确认删除空洞页面？',
+    lintDeleteConfirmBody: '这将从 Wiki 中永久删除 {count} 个空洞页面。指向这些页面的链接将尽可能恢复为纯文本。',
+    lintDeleteConfirmYes: '删除',
     lintModalLinkOrphans: '链接孤立页面（{count}）',
     lintModalAnalyzeSchema: '分析 Schema',
     lintModalMergeDuplicates: '合并重复页面（{count}）',

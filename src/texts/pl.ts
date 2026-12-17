@@ -560,6 +560,8 @@ export const PL_TEXTS = {
     batchIngestStarting: 'Wczytywanie {count} plików z "{folder}" — to może potrwać kilka minut. Po zakończeniu pojawi się raport.',
     batchIngestComplete: 'Wczytywanie zbiorcze zakończone: {success}/{total} udanych, {fail} nieudanych',
     batchIngestFailedFiles: 'Pliki, które się nie udały:',
+    batchSourceFolder: '{count} plików z {folder}',
+    batchSourceManual: '{count} wybranych plików',
     historyTruncated: 'Historię skrócono do ostatnich {max} rund',
     historyCleared: 'Historia wyczyszczona',
 
@@ -787,6 +789,9 @@ export const PL_TEXTS = {
     lintModalFixDeadLinks: 'Napraw odsyłacze do nieistniejących stron ({count})',
     lintModalExpandEmpty: 'Uzupełnij puste strony ({count})',
     lintModalDeleteEmpty: 'Usuń puste strony bez treści ({count})',
+    lintDeleteConfirmTitle: 'Usunąć puste strony zastępcze?',
+    lintDeleteConfirmBody: 'Spowoduje to trwałe usunięcie {count} pustych stron zastępczych z wiki. Linki wskazujące na nie zostaną w miarę możliwości przywrócone jako zwykły tekst.',
+    lintDeleteConfirmYes: 'Usuń',
     lintModalLinkOrphans: 'Podlinkuj osierocone strony ({count})',
     lintModalAnalyzeSchema: 'Przeanalizuj schemat',
     lintModalMergeDuplicates: 'Scal duplikaty ({count})',

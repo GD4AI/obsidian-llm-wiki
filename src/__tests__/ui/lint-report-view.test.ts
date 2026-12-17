@@ -9,6 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildLintMetrics,
+  computeTotalFixable,
   lintStatus,
   orderSectionsForDisplay,
   sectionBodyMarkdown,
@@ -173,10 +174,22 @@ describe('lint report — the overview strip', () => {
     expect(byAnchor.get('orphans')).toBe('warning');
   });
 
-  it('keeps a zero visible instead of dropping the card', () => {
-    const empty = { ...allCounts, duplicates: 0 };
-    const duplicates = buildLintMetrics(empty, texts).find(m => m.anchor === 'duplicates');
+  it('keeps a zero visible, neutral, and non-interactive instead of red/clickable', () => {
+    const empty = { ...allCounts, duplicates: 0, orphans: 0 };
+    const metrics = buildLintMetrics(empty, texts);
+    const duplicates = metrics.find(m => m.label === texts.lintMetricDuplicates);
+    const orphans = metrics.find(m => m.label === texts.lintMetricOrphans);
     expect(duplicates?.value).toBe(0);
+    expect(duplicates?.tone).toBe('neutral');
+    expect(duplicates?.anchor).toBeUndefined();
+    expect(orphans?.value).toBe(0);
+    expect(orphans?.tone).toBe('neutral');
+    expect(orphans?.anchor).toBeUndefined();
+  });
+
+  it('includes pollutedPages in computeTotalFixable so Smart Fix All matches controller', () => {
+    expect(computeTotalFixable(counts({ pollutedPages: 3 }))).toBe(3);
+    expect(computeTotalFixable(allCounts)).toBe(41 + 3 + 1 + 2 + 7 + 12);
   });
 });
 

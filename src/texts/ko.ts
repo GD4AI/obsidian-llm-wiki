@@ -538,6 +538,8 @@ export const KO_TEXTS = {
     batchIngestStarting: '"{folder}"에서 {count}개의 파일 수집 중 — 몇 분 정도 소요될 수 있습니다. 완료 시 보고서가 표시됩니다.',
     batchIngestComplete: '배치 수집 완료: {success}/{total} 성공, {fail} 실패',
     batchIngestFailedFiles: '실패한 파일:',
+    batchSourceFolder: '{folder}의 파일 {count}개',
+    batchSourceManual: '선택한 파일 {count}개',
     historyTruncated: '최근 {max} 라운드로 기록이 잘렸습니다',
     historyCleared: '기록이 지워졌습니다',
 
@@ -811,6 +813,9 @@ export const KO_TEXTS = {
     lintModalFixDeadLinks: '깨진 링크 수정 ({count})',
     lintModalExpandEmpty: '빈 페이지 확장 ({count})',
     lintModalDeleteEmpty: '빈 스텁 삭제 ({count})',
+    lintDeleteConfirmTitle: '빈 스텁 페이지를 삭제하시겠습니까?',
+    lintDeleteConfirmBody: '위키에서 빈 스텁 페이지 {count}개를 영구적으로 삭제합니다. 해당 페이지를 가리키는 링크는 가능한 경우 일반 텍스트로 복원됩니다.',
+    lintDeleteConfirmYes: '삭제',
     lintModalLinkOrphans: '고아 페이지 링크 ({count})',
     lintModalAnalyzeSchema: '스키마 분석',
     lintModalMergeDuplicates: '중복 병합 ({count})',
