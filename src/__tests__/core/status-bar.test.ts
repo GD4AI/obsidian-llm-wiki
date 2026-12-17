@@ -154,6 +154,28 @@ describe('composeStatusBarUpdate (B2 fix)', () => {
     })).toBe('progress · Ingesting... click to cancel');
   });
 
+  it('deduplicates leading filename prefix emitted by PDF stage progress (#1155)', () => {
+    expect(composeStatusBarUpdate({
+      isIngesting: true,
+      isLintRunning: false,
+      ingestLabel: INGEST_LABEL,
+      lintLabel: LINT_LABEL,
+      filename: 'paper',
+      updateText: 'paper · Reading PDF',
+    })).toBe('paper · Reading PDF · Ingesting... click to cancel');
+  });
+
+  it('omits stale ingest filename when linting is active (#1155)', () => {
+    expect(composeStatusBarUpdate({
+      isIngesting: false,
+      isLintRunning: true,
+      ingestLabel: INGEST_LABEL,
+      lintLabel: LINT_LABEL,
+      filename: 'stale-note',
+      updateText: 'Checking duplicates...',
+    })).toBe('Checking duplicates... · Linting... click to cancel');
+  });
+
   it('returns bare active label when update text is empty', () => {
     expect(composeStatusBarUpdate({
       isIngesting: true,

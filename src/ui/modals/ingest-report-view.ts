@@ -61,8 +61,8 @@ export function rejectionReasonLabelKey(reason: RejectionReason): string {
 export function pageItem(page: string): ReportItem {
   const slash = page.lastIndexOf('/');
   const rawName = slash >= 0 ? page.slice(slash + 1) : page;
-  const name = rawName.replace(/\.md$/, '');
-  const folder = slash >= 0 ? page.slice(0, slash + 1) : undefined;
+  const name = rawName.replace(/\.md$/, '') || page;
+  const folder = slash >= 0 && rawName.length > 0 ? page.slice(0, slash + 1) : undefined;
   return { label: name, detail: folder, detailKind: 'path', target: page };
 }
 
@@ -161,7 +161,7 @@ function buildSections(report: IngestReport, t: ReportTranslator): ReportSection
   }
   const failedSourceItems: ReportItem[] = (report.failedSources ?? []).map(src => ({
     label: src.path.split('/').pop() ?? src.path,
-    detail: src.reason,
+    detail: src.reason || t('reportStatusFailed'),
     detailKind: 'prose' as const,
     target: src.path,
     tone: 'danger' as const,
@@ -333,6 +333,7 @@ function buildDiagnostics(report: IngestReport, t: ReportTranslator): ReportSect
     items: analysis.skipped.map(s => ({
       label: s.path.split('/').pop() ?? s.path,
       detail: s.reason,
+      detailKind: 'prose' as const,
     })),
     note,
   };

@@ -389,7 +389,11 @@ export function renderSection(
       });
       label.addEventListener('click', () => { open(target); });
     } else {
-      row.createSpan({ cls: 'llm-wiki-report-item-label', text: item.label });
+      row.createSpan({
+        cls: 'llm-wiki-report-item-label',
+        text: item.label,
+        attr: { title: item.label },
+      });
     }
 
     if (hasDetail && item.detail !== undefined) {

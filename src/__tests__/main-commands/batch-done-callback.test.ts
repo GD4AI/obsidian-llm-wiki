@@ -115,4 +115,42 @@ describe('aggregateBatchIngestReports (#1155)', () => {
       writeFailed: 1,
     });
   });
+
+  it('propagates cancelled batches without polluting failedSources and avoids hardcoded English on multi-file failures (#1155)', () => {
+    const base: IngestReport = {
+      sourceFile: 'Notes/A.md',
+      createdPages: [],
+      updatedPages: [],
+      entitiesCreated: 0,
+      conceptsCreated: 0,
+      failedItems: [],
+      contradictionsFound: 0,
+      success: false,
+    };
+
+    const cancelledBatch = aggregateBatchIngestReports(
+      [{ ...base, sourceFile: 'Notes/Cancel.md', cancelled: true, errorMessage: '已取消' }],
+      { sourceLabel: '1 file', skippedFiles: 0, totalFilesInFolder: 1 },
+    );
+    expect(cancelledBatch.cancelled).toBe(true);
+    expect(cancelledBatch.success).toBe(false);
+    expect(cancelledBatch.failedSources).toBeUndefined();
+    expect(cancelledBatch.errorMessage).toBe('已取消');
+
+    const multiFail = aggregateBatchIngestReports(
+      [
+        { ...base, sourceFile: 'Notes/One.md', errorMessage: 'Rate limit', failedStage: 'analyze', rejectedFiles: [{ path: 'Notes/Skip.md', reason: 'duplicate' }] },
+        { ...base, sourceFile: 'Notes/Two.md', errorMessage: '', failedStage: 'entity' },
+      ],
+      { sourceLabel: '2 files', skippedFiles: 0, totalFilesInFolder: 2 },
+    );
+    expect(multiFail.success).toBe(false);
+    expect(multiFail.errorMessage).toBe('Rate limit');
+    expect(multiFail.failedStage).toBeUndefined();
+    expect(multiFail.failedSources).toEqual([
+      { path: 'Notes/One.md', reason: 'Rate limit', stage: 'analyze' },
+      { path: 'Notes/Two.md', reason: '', stage: 'entity' },
+    ]);
+    expect(multiFail.rejectedFiles).toEqual([{ path: 'Notes/Skip.md', reason: 'duplicate' }]);
+  });
 });

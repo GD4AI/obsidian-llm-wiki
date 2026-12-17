@@ -91,10 +91,15 @@ export interface ComposeStatusBarUpdateOptions {
 
 export function composeStatusBarUpdate(opts: ComposeStatusBarUpdateOptions): string | null {
   if (opts.isIngesting) {
-    return buildIngestStatusBarText(opts.ingestLabel, opts.filename, opts.batch, opts.updateText);
+    let stage = opts.updateText.trim();
+    const fname = opts.filename?.trim();
+    if (fname && stage.startsWith(`${fname} · `)) {
+      stage = stage.slice(fname.length + 3);
+    }
+    return buildIngestStatusBarText(opts.ingestLabel, opts.filename, opts.batch, stage);
   }
   if (opts.isLintRunning) {
-    return buildIngestStatusBarText(opts.lintLabel, opts.filename, undefined, opts.updateText);
+    return buildIngestStatusBarText(opts.lintLabel, undefined, undefined, opts.updateText);
   }
   return null;
 }

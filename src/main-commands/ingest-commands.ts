@@ -377,21 +377,22 @@ export function aggregateBatchIngestReports(
   const totalElapsed = reports.reduce((sum, r) => sum + (r.elapsedSeconds || 0), 0);
   const allFailedItems = reports.flatMap(r => r.failedItems);
   const allRejectedFiles = reports.flatMap(r => r.rejectedFiles || []);
-  const failedReports = reports.filter(r => !r.success);
-  const allSuccess = failedReports.length === 0;
+  const cancelled = reports.some(r => r.cancelled === true);
+  const failedReports = reports.filter(r => !r.success && !r.cancelled);
+  const allSuccess = !cancelled && failedReports.length === 0;
 
   const failedSources = failedReports.map(r => ({
     path: r.sourceFile,
-    reason: r.errorMessage?.trim() || 'Ingestion failed',
+    reason: r.errorMessage?.trim() ?? '',
     ...(r.failedStage ? { stage: r.failedStage } : {}),
   }));
 
   const firstFailed = failedReports[0];
-  const errorMessage = failedSources.length === 0
-    ? undefined
-    : failedSources.length === 1
-      ? failedSources[0].reason
-      : `${failedSources.length} files failed — ${failedSources[0].reason}`;
+  const firstReason = failedSources.find(s => s.reason.length > 0)?.reason;
+  const cancelledMessage = cancelled
+    ? reports.find(r => r.cancelled && r.errorMessage?.trim())?.errorMessage?.trim()
+    : undefined;
+  const errorMessage = firstReason ?? cancelledMessage;
   const failedStage = failedReports.length === 1 ? firstFailed?.failedStage : undefined;
 
   const assetReports = reports
@@ -432,6 +433,7 @@ export function aggregateBatchIngestReports(
     ...(failedSources.length > 0 ? { failedSources } : {}),
     contradictionsFound: totalContradictions,
     success: allSuccess,
+    ...(cancelled ? { cancelled: true } : {}),
     ...(errorMessage !== undefined ? { errorMessage } : {}),
     ...(failedStage !== undefined ? { failedStage } : {}),
     elapsedSeconds: totalElapsed,

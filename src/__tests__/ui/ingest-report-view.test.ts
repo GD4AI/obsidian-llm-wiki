@@ -51,6 +51,7 @@ const EN: Record<string, string> = {
   ingestReportConceptsCount: '{count} concepts',
   reportMetricContradictions: 'Contradictions',
   reportMetricFailed: 'Failed',
+  reportStatusFailed: 'Failed',
   rejectionReasonEmpty: 'Empty',
   rejectionReasonDuplicate: 'Duplicate',
   timeMinutes: 'min',
@@ -174,6 +175,51 @@ describe('ingest report — the sections', () => {
       detailKind: 'path',
       target: 'Standalone.md',
     });
+  });
+
+  it('guards trailing-slash paths in pageItem so label is never blank', () => {
+    expect(pageItem('Notes/')).toEqual({
+      label: 'Notes/',
+      detail: undefined,
+      detailKind: 'path',
+      target: 'Notes/',
+    });
+  });
+
+  it('falls back to localized reportStatusFailed when a failedSource has an empty reason', () => {
+    const view = buildIngestReportView(
+      report({
+        isBatch: true,
+        sourceFile: '2 files from Notes',
+        success: false,
+        failedSources: [{ path: 'Notes/EmptyErr.md', reason: '' }],
+      }),
+      t,
+    );
+    const failedSection = view.sections.find(s => s.title === 'Failed to ingest');
+    expect(failedSection?.items[0].detail).toBe('Failed');
+  });
+
+  it('marks embeddedImageAnalysis.skipped details as prose', () => {
+    const view = buildIngestReportView(
+      report({
+        embeddedImageAnalysis: {
+          discovered: 1,
+          queued: 1,
+          sent: 0,
+          analyzed: 0,
+          packages: 0,
+          convertedGifs: 0,
+          failedPackages: 0,
+          skipped: [{ path: 'assets/img.png', reason: 'Too large / >20MB' }],
+          evidence: [],
+          evidenceSaved: false,
+        },
+      }),
+      t,
+    );
+    const diag = view.sections.find(s => s.title === t('ingestReportEmbeddedImageSkipped'));
+    expect(diag?.items[0].detailKind).toBe('prose');
   });
 
   it('renders batch source labels as plain non-link text without path splitting', () => {
@@ -329,7 +375,7 @@ describe('ingest report — diagnostics last', () => {
     }), t);
     const diag = view.sections.find(s => s.title === 'Embedded images skipped');
     expect(diag?.tone).toBe('warning');
-    expect(diag?.items[0]).toEqual({ label: 'diagram.png', detail: 'too large' });
+    expect(diag?.items[0]).toEqual({ label: 'diagram.png', detail: 'too large', detailKind: 'prose' });
   });
 
   it('keeps the batch skip count', () => {

@@ -136,8 +136,9 @@ export class LLMWikiPlugin extends Plugin {
           console.debug('[LLM Wiki]', msg);
           return;
         }
+        let composed: string | null = null;
         if (this.ingestStatusBar) {
-          const composed = composeStatusBarUpdate({
+          composed = composeStatusBarUpdate({
             isIngesting: this.wikiEngine.isIngesting(),
             isLintRunning: this.wikiEngine.isLintRunning(),
             ingestLabel: getText(this.settings.language, 'ingestionStatusBar'),
@@ -152,9 +153,12 @@ export class LLMWikiPlugin extends Plugin {
           }
         }
         // A Notice only exists when a user-triggered operation opened one;
-        // a watcher ingest stays in the status bar.
+        // a watcher ingest stays in the status bar. Only un-hide the status bar
+        // when an ingest or lint operation is actually active (#1155).
         this.progressNotice?.setMessage(noticeWithStage(this.progressOpenedWith, msg));
-        this.showProgressFor(ProgressScope.IngestAutoWatch, msg);
+        if (composed !== null) {
+          this.showProgressFor(ProgressScope.IngestAutoWatch, msg);
+        }
       },
       (report: IngestReport) => this.onIngestDoneDispatch(report),
       (typeof activeWindow !== 'undefined' ? activeWindow.crypto : undefined)?.subtle
