@@ -32,15 +32,15 @@ function makeTab(failSave = false) {
 }
 
 describe('flushBedrockIamKeys — triad', () => {
-  it('partial entry persists nothing and keeps buffers for retry', () => {
+  it('partial entry persists nothing, returns false, and keeps buffers for retry', () => {
     const { tab, savedKeys } = makeTab();
     tab.bedrockIamKeyBuffer = 'AKIA';
-    tab.flushBedrockIamKeys();
+    expect(tab.flushBedrockIamKeys()).toBe(false);
     expect(savedKeys).toHaveLength(0);
     expect(tab.bedrockIamKeyBuffer).toBe('AKIA'); // kept for retry
   });
 
-  it('complete entry writes to SecretStorage THEN clears the buffers', () => {
+  it('complete entry writes to SecretStorage THEN clears the buffers and returns true', () => {
     const { tab, manager } = makeTab();
     tab.bedrockIamKeyBuffer = 'AKIA';
     tab.bedrockIamSecretBuffer = 'sk';
@@ -49,7 +49,7 @@ describe('flushBedrockIamKeys — triad', () => {
     manager.saveIamKeys.mockImplementation(() => {
       wipedDuringWrite = tab.bedrockIamKeyBuffer === '' && tab.bedrockIamSecretBuffer === '';
     });
-    tab.flushBedrockIamKeys();
+    expect(tab.flushBedrockIamKeys()).toBe(true);
     expect(wipedDuringWrite).toBe(false); // #339 invariant holds by construction
     expect(manager.saveIamKeys).toHaveBeenCalledWith({ accessKeyId: 'AKIA', secretAccessKey: 'sk' });
     expect(tab.bedrockIamKeyBuffer).toBe('');
@@ -61,15 +61,15 @@ describe('flushBedrockIamKeys — triad', () => {
     tab.bedrockIamKeyBuffer = 'ASIA';
     tab.bedrockIamSecretBuffer = 'sk';
     tab.bedrockIamSessionTokenBuffer = 'tok';
-    tab.flushBedrockIamKeys();
+    expect(tab.flushBedrockIamKeys()).toBe(true);
     expect(manager.saveIamKeys).toHaveBeenCalledWith({ accessKeyId: 'ASIA', secretAccessKey: 'sk', sessionToken: 'tok' });
   });
 
-  it('IO failure keeps the buffers for retry', () => {
+  it('IO failure returns false and keeps the buffers for retry', () => {
     const { tab } = makeTab(true);
     tab.bedrockIamKeyBuffer = 'AKIA';
     tab.bedrockIamSecretBuffer = 'sk';
-    tab.flushBedrockIamKeys();
+    expect(tab.flushBedrockIamKeys()).toBe(false);
     expect(tab.bedrockIamKeyBuffer).toBe('AKIA');
     expect(tab.bedrockIamSecretBuffer).toBe('sk');
   });

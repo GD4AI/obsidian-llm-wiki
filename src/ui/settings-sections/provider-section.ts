@@ -80,6 +80,11 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
       dropdown.setValue(tempSettings.provider);
       dropdown.onChange((value) => {
         tempSettings.provider = value;
+        if (value !== 'bedrock-anthropic' && value !== 'bedrock-openai') {
+          tab.bedrockIamKeyBuffer = '';
+          tab.bedrockIamSecretBuffer = '';
+          tab.bedrockIamSessionTokenBuffer = '';
+        }
         tempSettings.llmReady = false;
         tempSettings.availableModels = [];
         tempSettings.useCustomModel = false;
@@ -149,7 +154,7 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
             // tempSettings.apiKey carries the pending value until the
             // tab's hide() runs flushApiKey() against ProviderSecretStore.
             tempSettings.apiKey = value;
-            tempSettings.llmReady = false;
+            tab.markLLMConfigStale();
           });
         text.inputEl.type = 'password';
       });
@@ -158,7 +163,7 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
       text: tab.getText('lmstudioHint'),
       cls: 'llm-wiki-ollama-hint'
     });
-  } else {
+  } else if (isOllama) {
     containerEl.createEl('p', {
       text: tab.getText('ollamaHint'),
       cls: 'llm-wiki-ollama-hint'
@@ -177,7 +182,7 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
       .addText(text => text
         .setPlaceholder(providerConfig?.baseUrl || 'https://api.example.com/v1')
         .setValue(tempSettings.baseUrl)
-        .onChange((value) => { tempSettings.baseUrl = value; tempSettings.llmReady = false; }));
+        .onChange((value) => { tempSettings.baseUrl = value; tab.markLLMConfigStale(); }));
 
     // Issue #723: custom request headers, placed directly below the base URL
     // rather than in the bottom Advanced panel — the two are configured
@@ -208,7 +213,7 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
           .setValue(tempSettings.customHeaders ?? '')
           .onChange((value) => {
             tempSettings.customHeaders = value;
-            tempSettings.llmReady = false;
+            tab.markLLMConfigStale();
             headersSetting.setDesc(describeHeaders(value));
           }));
     }
@@ -218,126 +223,7 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
   // is one of the two bedrock-* ids). Region drives the baseURL the
   // factory resolves; the user does NOT edit baseURL for Bedrock.
   if (isBedrock) {
-    const currentRegion = tempSettings.bedrockRegion || BEDROCK_DEFAULT_REGION;
-    new Setting(containerEl)
-      .setName(tab.getText('bedrockRegionName'))
-      .setDesc(`${tab.getText('bedrockRegionDesc')} ${tab.getText('bedrockRegionHint')}`)
-      .addDropdown(dropdown => {
-        BEDROCK_REGIONS.forEach(region => {
-          dropdown.addOption(region, region);
-        });
-        dropdown.setValue(currentRegion);
-        dropdown.onChange((value) => {
-          tempSettings.bedrockRegion = value;
-          tempSettings.llmReady = false;
-          tempSettings.availableModels = [];
-          tempSettings.useCustomModel = false;
-          // Issue #467 — see the provider dropdown above for why empty is safe.
-          tab.setFieldValue('model', '');
-        });
-      });
-
-    // #425 Bedrock Stage 2 — auth method + credential surfaces. Secrets
-    // never live in settings: SSO runs a device login, IAM keys buffer
-    // in-memory and flush to SecretStorage on tab close.
-    const currentAuthMethod = tempSettings.bedrockAuthMethod ?? 'api-key';
-    new Setting(containerEl)
-      .setName(tab.getText('bedrockAuthMethodName'))
-      .setDesc(tab.getText('bedrockAuthMethodDesc'))
-      .addDropdown(dropdown => {
-        dropdown.addOption('api-key', tab.getText('bedrockAuthOptionApiKey'));
-        dropdown.addOption('sso', tab.getText('bedrockAuthOptionSso'));
-        dropdown.addOption('iam', tab.getText('bedrockAuthOptionIam'));
-        dropdown.setValue(currentAuthMethod);
-        dropdown.onChange((value) => {
-          const previous = tempSettings.bedrockAuthMethod ?? 'api-key';
-          tempSettings.bedrockAuthMethod = value as LLMWikiSettings['bedrockAuthMethod'];
-          // Leaving iam mode abandons any half-typed key buffers — wipe
-          // them so a later tab close cannot persist abandoned secrets.
-          if (previous === 'iam' && value !== 'iam') {
-            tab.bedrockIamKeyBuffer = '';
-            tab.bedrockIamSecretBuffer = '';
-            tab.bedrockIamSessionTokenBuffer = '';
-          }
-          tempSettings.llmReady = false;
-          tab.display();
-        });
-      });
-
-    const bedrockAuthMethod = currentAuthMethod;
-    if (bedrockAuthMethod === 'sso') {
-      new Setting(containerEl)
-        .setName(tab.getText('bedrockSsoStartUrlName'))
-        .setDesc(tab.getText('bedrockSsoStartUrlDesc'))
-        .addText(text => text
-          .setValue(tempSettings.bedrockSsoStartUrl ?? '')
-          .onChange((value) => { tempSettings.bedrockSsoStartUrl = value; }));
-      new Setting(containerEl)
-        .setName(tab.getText('bedrockSsoAccountIdName'))
-        .setDesc(tab.getText('bedrockSsoAccountIdDesc'))
-        .addText(text => text
-          .setValue(tempSettings.bedrockSsoAccountId ?? '')
-          .onChange((value) => { tempSettings.bedrockSsoAccountId = value; tempSettings.llmReady = false; }));
-      new Setting(containerEl)
-        .setName(tab.getText('bedrockSsoRoleNameName'))
-        .setDesc(tab.getText('bedrockSsoRoleNameDesc'))
-        .addText(text => text
-          .setValue(tempSettings.bedrockSsoRoleName ?? '')
-          .onChange((value) => { tempSettings.bedrockSsoRoleName = value; tempSettings.llmReady = false; }));
-
-      const ssoSignedIn = tab.plugin.bedrockAuthManager?.hasSsoToken() === true;
-      const ssoState = getBedrockAuthUiState({ isBusy: tab.bedrockAuthBusy, isSignedIn: ssoSignedIn });
-      const expiryMs = tab.plugin.bedrockAuthManager?.ssoTokenExpiry() ?? null;
-      const status = tab.bedrockAuthBusy
-        ? tab.getText('bedrockSsoBusy')
-        : ssoSignedIn && expiryMs !== null
-          ? tab.getText('bedrockSsoStatusSignedIn').replace('{}', new Date(expiryMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
-          : tab.getText('bedrockSsoStatusSignedOut');
-      const authSetting = new Setting(containerEl)
-        .setName(tab.getText('bedrockAuthOptionSso'))
-        .setDesc(status);
-      if (ssoState.showLogin) authSetting.addButton(button => button.setButtonText(tab.getText('bedrockSsoLoginButton')).onClick(() => { void tab.loginBedrockSso(); }));
-      if (ssoState.showSignOut) authSetting.addButton(button => button.setButtonText(tab.getText('bedrockSsoSignOutButton')).setWarning().onClick(() => { void tab.signOutBedrock(); }));
-      if (tab.bedrockDevicePrompt) {
-        const prompt = tab.bedrockDevicePrompt;
-        new Setting(containerEl)
-          .setName(tab.getText('bedrockSsoUserCodeInstructions').replace('{}', prompt.userCode))
-          .setDesc(prompt.verificationUriComplete ?? prompt.verificationUri)
-          .addButton(button => button.setButtonText(tab.getText('bedrockSsoCopyCode')).onClick(() => { void tab.copyBedrockUserCode(); }))
-          .addButton(button => button.setButtonText(tab.getText('cancelButton')).setWarning().onClick(() => { prompt.cancel(); }));
-      }
-    } else if (bedrockAuthMethod === 'iam') {
-      new Setting(containerEl)
-        .setName(tab.getText('bedrockIamKeyName'))
-        .setDesc(tab.getText('bedrockIamKeyDesc'))
-        .addText(text => text
-          .setValue(tab.bedrockIamKeyBuffer)
-          .onChange((value) => { tab.bedrockIamKeyBuffer = value; tempSettings.llmReady = false; }));
-      new Setting(containerEl)
-        .setName(tab.getText('bedrockIamSecretName'))
-        .setDesc(tab.getText('bedrockIamSecretDesc'))
-        .addText(text => {
-          text.inputEl.type = 'password';
-          text.setValue(tab.bedrockIamSecretBuffer).onChange((value) => { tab.bedrockIamSecretBuffer = value; tempSettings.llmReady = false; });
-        });
-      new Setting(containerEl)
-        .setName(tab.getText('bedrockIamSessionTokenName'))
-        .setDesc(tab.getText('bedrockIamSessionTokenDesc'))
-        .addText(text => text
-          .setValue(tab.bedrockIamSessionTokenBuffer)
-          .onChange((value) => { tab.bedrockIamSessionTokenBuffer = value; tempSettings.llmReady = false; }));
-      // Destructive-credential control for iam mode: without this there
-      // is no UI path to remove saved keys (sign-out lives in sso mode).
-      if (tab.plugin.bedrockAuthManager?.hasIamKeys() === true) {
-        new Setting(containerEl)
-          .setName(tab.getText('bedrockIamClearButton'))
-          .addButton(button => button.setButtonText(tab.getText('bedrockIamClearButton')).setWarning().onClick(() => {
-            tab.plugin.bedrockAuthManager?.clearIamKeys();
-            tempSettings.llmReady = false;
-            tab.display();
-          }));
-      }
-    }
+    renderBedrockSection(tab, containerEl);
   }
 
   // Page Generation Concurrency + Batch Delay — both rendered via the
@@ -363,4 +249,130 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
     formatDesc: (v) => tab.getText('batchDelayDesc').replace('{}', String(v)),
     onChange: (v) => { tempSettings.batchDelayMs = v; },
   });
+}
+
+function renderBedrockSection(
+  tab: LLMWikiSettingTab,
+  containerEl: HTMLElement,
+): void {
+  const { tempSettings } = tab;
+  const currentRegion = tempSettings.bedrockRegion || BEDROCK_DEFAULT_REGION;
+  new Setting(containerEl)
+    .setName(tab.getText('bedrockRegionName'))
+    .setDesc(`${tab.getText('bedrockRegionDesc')} ${tab.getText('bedrockRegionHint')}`)
+    .addDropdown(dropdown => {
+      BEDROCK_REGIONS.forEach(region => {
+        dropdown.addOption(region, region);
+      });
+      dropdown.setValue(currentRegion);
+      dropdown.onChange((value) => {
+        tempSettings.bedrockRegion = value;
+        tempSettings.availableModels = [];
+        tempSettings.useCustomModel = false;
+        // Issue #467: setFieldValue already marks config stale.
+        tab.setFieldValue('model', '');
+        tab.display();
+      });
+    });
+
+  // #425 Bedrock Stage 2 — auth method + credential surfaces. Secrets
+  // never live in settings: SSO runs a device login, IAM keys buffer
+  // in-memory and flush to SecretStorage on save/close.
+  const currentAuthMethod = tempSettings.bedrockAuthMethod ?? 'api-key';
+  new Setting(containerEl)
+    .setName(tab.getText('bedrockAuthMethodName'))
+    .setDesc(tab.getText('bedrockAuthMethodDesc'))
+    .addDropdown(dropdown => {
+      dropdown.addOption('api-key', tab.getText('bedrockAuthOptionApiKey'));
+      dropdown.addOption('sso', tab.getText('bedrockAuthOptionSso'));
+      dropdown.addOption('iam', tab.getText('bedrockAuthOptionIam'));
+      dropdown.setValue(currentAuthMethod);
+      dropdown.onChange((value) => {
+        const previous = tempSettings.bedrockAuthMethod ?? 'api-key';
+        tempSettings.bedrockAuthMethod = value as LLMWikiSettings['bedrockAuthMethod'];
+        // Leaving iam mode abandons any half-typed key buffers — wipe
+        // them so a later tab close cannot persist abandoned secrets.
+        if (previous === 'iam' && value !== 'iam') {
+          tab.bedrockIamKeyBuffer = '';
+          tab.bedrockIamSecretBuffer = '';
+          tab.bedrockIamSessionTokenBuffer = '';
+        }
+        tab.markLLMConfigStale();
+        tab.display();
+      });
+    });
+
+  if (currentAuthMethod === 'sso') {
+    new Setting(containerEl)
+      .setName(tab.getText('bedrockSsoStartUrlName'))
+      .setDesc(tab.getText('bedrockSsoStartUrlDesc'))
+      .addText(text => text
+        .setValue(tempSettings.bedrockSsoStartUrl ?? '')
+        .onChange((value) => { tempSettings.bedrockSsoStartUrl = value; tab.markLLMConfigStale(); }));
+    new Setting(containerEl)
+      .setName(tab.getText('bedrockSsoAccountIdName'))
+      .setDesc(tab.getText('bedrockSsoAccountIdDesc'))
+      .addText(text => text
+        .setValue(tempSettings.bedrockSsoAccountId ?? '')
+        .onChange((value) => { tempSettings.bedrockSsoAccountId = value; tab.markLLMConfigStale(); }));
+    new Setting(containerEl)
+      .setName(tab.getText('bedrockSsoRoleNameName'))
+      .setDesc(tab.getText('bedrockSsoRoleNameDesc'))
+      .addText(text => text
+        .setValue(tempSettings.bedrockSsoRoleName ?? '')
+        .onChange((value) => { tempSettings.bedrockSsoRoleName = value; tab.markLLMConfigStale(); }));
+
+    const ssoSignedIn = tab.plugin.bedrockAuthManager?.hasSsoToken() === true;
+    const ssoState = getBedrockAuthUiState({ isBusy: tab.bedrockAuthBusy, isSignedIn: ssoSignedIn });
+    const expiryMs = tab.plugin.bedrockAuthManager?.ssoTokenExpiry() ?? null;
+    const status = tab.bedrockAuthBusy
+      ? tab.getText('bedrockSsoBusy')
+      : ssoSignedIn && expiryMs !== null
+        ? tab.getText('bedrockSsoStatusSignedIn').replace('{}', new Date(expiryMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        : tab.getText('bedrockSsoStatusSignedOut');
+    const authSetting = new Setting(containerEl)
+      .setName(tab.getText('bedrockAuthOptionSso'))
+      .setDesc(status);
+    if (ssoState.showLogin) authSetting.addButton(button => button.setButtonText(tab.getText('bedrockSsoLoginButton')).onClick(() => { void tab.loginBedrockSso(); }));
+    if (ssoState.showSignOut) authSetting.addButton(button => button.setButtonText(tab.getText('bedrockSsoSignOutButton')).setWarning().onClick(() => { void tab.signOutBedrock(); }));
+    if (tab.bedrockDevicePrompt) {
+      const prompt = tab.bedrockDevicePrompt;
+      new Setting(containerEl)
+        .setName(tab.getText('bedrockSsoUserCodeInstructions').replace('{}', prompt.userCode))
+        .setDesc(prompt.verificationUriComplete ?? prompt.verificationUri)
+        .addButton(button => button.setButtonText(tab.getText('bedrockSsoCopyCode')).onClick(() => { void tab.copyBedrockUserCode(); }))
+        .addButton(button => button.setButtonText(tab.getText('cancelButton')).setWarning().onClick(() => { prompt.cancel(); }));
+    }
+  } else if (currentAuthMethod === 'iam') {
+    new Setting(containerEl)
+      .setName(tab.getText('bedrockIamKeyName'))
+      .setDesc(tab.getText('bedrockIamKeyDesc'))
+      .addText(text => text
+        .setValue(tab.bedrockIamKeyBuffer)
+        .onChange((value) => { tab.bedrockIamKeyBuffer = value; tab.markLLMConfigStale(); }));
+    new Setting(containerEl)
+      .setName(tab.getText('bedrockIamSecretName'))
+      .setDesc(tab.getText('bedrockIamSecretDesc'))
+      .addText(text => {
+        text.inputEl.type = 'password';
+        text.setValue(tab.bedrockIamSecretBuffer).onChange((value) => { tab.bedrockIamSecretBuffer = value; tab.markLLMConfigStale(); });
+      });
+    new Setting(containerEl)
+      .setName(tab.getText('bedrockIamSessionTokenName'))
+      .setDesc(tab.getText('bedrockIamSessionTokenDesc'))
+      .addText(text => text
+        .setValue(tab.bedrockIamSessionTokenBuffer)
+        .onChange((value) => { tab.bedrockIamSessionTokenBuffer = value; tab.markLLMConfigStale(); }));
+    // Destructive-credential control for iam mode: without this there
+    // is no UI path to remove saved keys (sign-out lives in sso mode).
+    if (tab.plugin.bedrockAuthManager?.hasIamKeys() === true) {
+      new Setting(containerEl)
+        .setName(tab.getText('bedrockIamClearButton'))
+        .addButton(button => button.setButtonText(tab.getText('bedrockIamClearButton')).setWarning().onClick(() => {
+          tab.plugin.bedrockAuthManager?.clearIamKeys();
+          tab.markLLMConfigStale();
+          tab.display();
+        }));
+    }
+  }
 }

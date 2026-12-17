@@ -57,17 +57,15 @@ vi.mock('../../ui/tag-chip-input', () => ({ TagChipInputComponent: class {} }));
 import { renderWikiConfigSection } from '../../ui/settings-sections/wiki-config-section';
 
 describe('MinerU settings', () => {
-  it('reads and writes the token through a password SecretStorage control', () => {
+  it('reads from SecretStorage and buffers token edits in memory instead of writing per keystroke (#1157)', () => {
     controls.clear();
     const getSecret = vi.fn(() => 'stored-token');
     const setSecret = vi.fn();
     const tab = {
       tempSettings: { ...DEFAULT_SETTINGS, markdownConversionBackend: 'mineru' },
+      mineruApiTokenBuffer: null as string | null,
       app: { secretStorage: { getSecret, setSecret }, workspace: { openLinkText: () => undefined } },
       getText: (key: string) => key,
-      // The prompt-focus rows moved to the Advanced panel, so this section no
-      // longer touches the schema manager. Kept as a minimal stub so a future
-      // move back does not turn this test into a puzzle.
       plugin: { schemaManager: {} },
     } as unknown as LLMWikiSettingTab;
 
@@ -77,7 +75,8 @@ describe('MinerU settings', () => {
     expect(getSecret).toHaveBeenCalledWith('karpathywiki-mineru-api-token');
     expect(token?.inputEl.type).toBe('password');
     token?.change?.(' new-token ');
-    expect(setSecret).toHaveBeenCalledWith('karpathywiki-mineru-api-token', 'new-token');
+    expect(setSecret).not.toHaveBeenCalled();
+    expect(tab.mineruApiTokenBuffer).toBe(' new-token ');
     expect(tab.tempSettings).not.toHaveProperty('mineruApiToken');
   });
 });

@@ -148,4 +148,20 @@ describe('#168 — one dropdown by default, two when the scope says so', () => {
 		// The uniform field is untouched: switching back must keep the old choice.
 		expect(shown.tab.tempSettings.extractionGranularity).toBe('standard');
 	});
+
+	it('keeps custom limits visible in per-mode when changing one mode while the other is still custom (#1157)', () => {
+		const shown = render({
+			granularityScope: 'per-mode',
+			singleFileGranularity: 'custom',
+			batchGranularity: 'standard',
+		});
+		const [, , batchOnChange] = shown.changes;
+
+		batchOnChange('coarse');
+
+		const customRows = rows.filter(
+			r => r.name === 'Custom entity limit' || r.name === 'Custom concept limit',
+		);
+		expect(customRows.every(r => r.el.style.display !== 'none')).toBe(true);
+	});
 });
