@@ -18,6 +18,24 @@ function rulesFor(selector: string): string[] {
   return bodies;
 }
 
+function mediaBlocksFor(query: string): string[] {
+  const blocks: string[] = [];
+  const headerRe = new RegExp(`@media\\s*\\(\\s*${query}\\s*\\)\\s*\\{`, 'g');
+  let match: RegExpExecArray | null;
+  while ((match = headerRe.exec(cssNoComments)) !== null) {
+    const start = match.index + match[0].length;
+    let depth = 1;
+    let i = start;
+    while (i < cssNoComments.length && depth > 0) {
+      if (cssNoComments[i] === '{') depth++;
+      else if (cssNoComments[i] === '}') depth--;
+      i++;
+    }
+    if (depth === 0) blocks.push(cssNoComments.slice(start, i - 1));
+  }
+  return blocks;
+}
+
 describe('modal responsive & layout CSS contracts (#1156)', () => {
   it('does not hardcode min-width: 720px on SchemaDiffModal or MultiFileSuggestModal', () => {
     for (const sel of ['.llm-wiki-schema-diff-modal', '.llm-wiki-multi-file-modal']) {
@@ -27,13 +45,16 @@ describe('modal responsive & layout CSS contracts (#1156)', () => {
     }
   });
 
-  it('stacks dual-pane modals vertically on narrow viewports (max-width: 680px)', () => {
-    const mediaMatch = /@media\s*\(\s*max-width:\s*680px\s*\)\s*\{([\s\S]*?)\n\}/.exec(cssNoComments);
-    expect(mediaMatch).not.toBeNull();
-    const block = mediaMatch?.[1] ?? '';
-    expect(block).toContain('.llm-wiki-schema-diff-panes');
-    expect(block).toContain('.llm-wiki-multi-file-panes');
-    expect(block).toContain('flex-direction: column');
+  it('stacks dual-pane modals vertically with bounded flex heights on narrow viewports (max-width: 680px)', () => {
+    const blocks = mediaBlocksFor('max-width:\\s*680px');
+    expect(blocks.length).toBeGreaterThan(0);
+    const combined = blocks.join('\n');
+    expect(combined).toContain('.llm-wiki-schema-diff-panes');
+    expect(combined).toContain('.llm-wiki-multi-file-panes');
+    expect(combined).toContain('flex-direction: column');
+    expect(combined).toContain('min-height: 0');
+    expect(combined).toContain('.llm-wiki-multi-file-left');
+    expect(combined).toContain('.llm-wiki-multi-file-right');
   });
 
   it('truncates long filenames in MultiFileSuggestModal with ellipsis', () => {

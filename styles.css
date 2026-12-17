@@ -1355,6 +1355,8 @@
   text-overflow: ellipsis;
 }
 .llm-wiki-multi-file-ingested-tag {
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-muted);
   font-style: italic;
   font-size: var(--font-ui-smaller);
@@ -1369,6 +1371,8 @@
   margin-inline-end: 4px;
 }
 .llm-wiki-multi-file-status {
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
   margin-inline-end: 8px;
@@ -2202,5 +2206,13 @@
   .llm-wiki-schema-diff-panes,
   .llm-wiki-multi-file-panes {
     flex-direction: column;
+  }
+  .llm-wiki-multi-file-panes {
+    min-height: 0;
+    height: 55vh;
+  }
+  .llm-wiki-multi-file-left,
+  .llm-wiki-multi-file-right {
+    min-height: 0;
   }
 }

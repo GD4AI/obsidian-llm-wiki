@@ -8,7 +8,7 @@
 // moment to give each helper its own focused regression net.
 
 import { describe, it, expect } from 'vitest';
-import type { LogEntry } from '../../../core/log-parser';
+import { parseLogEntries, type LogEntry } from '../../../core/log-parser';
 import {
   maintenanceInsight,
   fixInsight,
@@ -379,6 +379,39 @@ describe('matchesFilter', () => {
         items: [{ links: [], text: 'stale', raw: '- [过时]: stale', llmType: '过时', severity: 'medium' }],
       }],
     }), 'contradictions')).toBe(false);
+  });
+
+  it('matches real parseLogEntries output across locales and English [contradiction] bullets (#1156)', () => {
+    const rawLog = [
+      '## [2026-06-21 10:00] Wiki Maintenance Report',
+      '### LLM Analysis',
+      '- [contradiction] [[entities/A]]: conflicting launch year',
+      '',
+      '## [2026-06-21 10:05] Wiki-Wartungsbericht',
+      '### Widersprüche (erkannt)',
+      '- [Erkannt] [[entities/B]] — Datum weicht ab',
+      '',
+      '## [2026-06-21 10:10] Informe de mantenimiento',
+      '### Contradicciones (detectadas)',
+      '- [Detectada] [[entities/C]] — valor distinto',
+      '',
+      '## [2026-06-21 10:15] 위키 유지보수 보고서',
+      '### 모순 (감지됨)',
+      '- [감지됨] [[entities/D]] — 수치 불일치',
+      '',
+      '## [2026-06-21 10:20] Отчёт обслуживания вики',
+      '### Противоречия (обнаружено)',
+      '- [Обнаружено] [[entities/E]] — расхождение',
+      '',
+      '## [2026-06-21 10:25] Ingest | On Contradictions in Physics.md',
+      '**Created pages**: [[concepts/physics]]',
+    ].join('\n');
+
+    const entries = parseLogEntries(rawLog);
+    expect(entries).toHaveLength(6);
+    // First 5 (en [contradiction], de, es, ko, ru) must match; 6th (title only) must not.
+    expect(entries.slice(0, 5).map(e => matchesFilter(e, 'contradictions'))).toEqual([true, true, true, true, true]);
+    expect(matchesFilter(entries[5], 'contradictions')).toBe(false);
   });
 });
 
