@@ -4,27 +4,47 @@
 // listeners that route through Obsidian's workspace API. Pure with respect
 // to QueryView — no `this`, no instance state.
 
-import type { App } from 'obsidian';
+import type { App, HoverParent } from 'obsidian';
+
+export interface WikiLinkBindOptions {
+  readonly hoverParent?: HoverParent;
+  readonly hoverSource?: string;
+}
 
 /**
- * Bind click handlers on every `.internal-link` inside `container` so they
- * open via `app.workspace.openLinkText` regardless of where the container
- * is mounted in the DOM tree. Obsidian's global delegated handler on
- * document.body does not always see events from ItemView content.
+ * Bind click and hover-preview handlers on every `.internal-link` inside
+ * `container` so they open via `app.workspace.openLinkText` (respecting
+ * Cmd/Ctrl+click for a new tab) and trigger Obsidian's native Page Preview
+ * hover event. Idempotent via `dataset.llmWikiBound` (#1158).
  */
 export function bindWikiLinkClicks(
   container: HTMLElement,
   app: App,
   sourcePath: string,
+  opts?: WikiLinkBindOptions,
 ): void {
   container.querySelectorAll('.internal-link').forEach(link => {
     const el = link as HTMLAnchorElement;
+    if (el.dataset.llmWikiBound === '1') return;
     const href = el.getAttribute('data-href') || el.getAttribute('href');
     if (!href) return;
+    el.dataset.llmWikiBound = '1';
     el.addEventListener('click', (evt) => {
       evt.preventDefault();
       evt.stopPropagation();
-      void app.workspace.openLinkText(href, sourcePath);
+      const newLeaf = evt.metaKey || evt.ctrlKey;
+      void app.workspace.openLinkText(href, sourcePath, newLeaf);
+    });
+    el.addEventListener('mouseover', (evt) => {
+      const workspace = app.workspace as unknown as { trigger?: (name: string, payload: Record<string, unknown>) => void };
+      workspace.trigger?.('hover-link', {
+        event: evt,
+        source: opts?.hoverSource ?? 'llm-wiki-query-view',
+        hoverParent: opts?.hoverParent ?? null,
+        targetEl: el,
+        linktext: href,
+        sourcePath,
+      });
     });
   });
 }

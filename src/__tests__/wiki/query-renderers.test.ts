@@ -89,6 +89,42 @@ describe('bindWikiLinkClicks', () => {
     expect(calls).toEqual(['wiki/entities/foo']);
   });
 
+  it('passes mod-click newLeaf flag, triggers hover-link on mouseover, and stays idempotent (#1158)', () => {
+    const doc = activeDocument;
+    const container = doc.createElement('div');
+    const a = doc.createElement('a');
+    a.className = 'internal-link';
+    a.setAttribute('data-href', 'wiki/entities/foo');
+    container.appendChild(a);
+
+    const openCalls: Array<{ path: string; sourcePath: string; newLeaf: unknown }> = [];
+    const hoverCalls: Array<{ name: string; payload: Record<string, unknown> }> = [];
+    const app = {
+      workspace: {
+        openLinkText: (path: string, sourcePath: string, newLeaf?: unknown) => {
+          openCalls.push({ path, sourcePath, newLeaf });
+          return Promise.resolve();
+        },
+        trigger: (name: string, payload: Record<string, unknown>) => {
+          hoverCalls.push({ name, payload });
+        },
+      },
+    } as unknown as import('obsidian').App;
+
+    bindWikiLinkClicks(container, app, 'wiki', { hoverSource: 'llm-wiki-query-view' });
+    bindWikiLinkClicks(container, app, 'wiki', { hoverSource: 'llm-wiki-query-view' });
+
+    const modEvt = new doc.defaultView!.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    a.dispatchEvent(modEvt);
+    expect(openCalls).toEqual([{ path: 'wiki/entities/foo', sourcePath: 'wiki', newLeaf: true }]);
+
+    const hoverEvt = new doc.defaultView!.MouseEvent('mouseover', { bubbles: true });
+    a.dispatchEvent(hoverEvt);
+    expect(hoverCalls).toHaveLength(1);
+    expect(hoverCalls[0].name).toBe('hover-link');
+    expect(hoverCalls[0].payload.linktext).toBe('wiki/entities/foo');
+  });
+
   it('does not throw if a link has no data-href or href attribute', () => {
     const doc = activeDocument;
     const container = doc.createElement('div');
@@ -119,9 +155,14 @@ describe('renderRetrievalLabel', () => {
 
     const label = parent.querySelector('.llm-wiki-query-retrieval-label');
     expect(label).not.toBeNull();
+    expect(label?.tagName).toBe('BUTTON');
+    expect(label?.getAttribute('aria-expanded')).toBe('false');
     expect(label?.textContent).toContain('2');
     expect(label?.textContent).toContain('PPR');
     expect(label?.textContent).toContain('LLM');
+
+    (label as HTMLElement).click();
+    expect(label?.getAttribute('aria-expanded')).toBe('true');
 
     const detail = parent.querySelector('.llm-wiki-query-retrieval-detail');
     expect(detail).not.toBeNull();
@@ -129,6 +170,10 @@ describe('renderRetrievalLabel', () => {
     expect(pages.length).toBe(2);
     expect(pages[0].textContent).toContain('foo');
     expect(pages[1].textContent).toContain('bar');
+    const links = detail!.querySelectorAll('a.internal-link');
+    expect(links.length).toBe(2);
+    expect(links[0].getAttribute('data-href')).toBe('wiki/entities/foo.md');
+    expect(links[1].getAttribute('data-href')).toBe('wiki/concepts/bar.md');
   });
 
   it('handles empty topPaths and "none" arm gracefully', () => {

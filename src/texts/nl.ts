@@ -297,6 +297,7 @@ export const NL_TEXTS = {
     queryPhaseGenerating: 'Bezig met maken... ({time}s verstreken)',
     queryPhaseNonStreaming: 'Zonder streamen, het antwoord wordt gemaakt... ({time}s verstreken)',
     queryModalErrorPrefix: 'Fout: ',
+    queryReferencesHeading: 'Bronnen',
     queryModalHint: 'Vragen gaan over de inhoud van je wiki. Klik op "Naar de wiki opslaan" om een waardevol gesprek als wiki-pagina\'s te bewaren.',
 
     // v1.20.0: Query Wiki thinking-block collapsible summary

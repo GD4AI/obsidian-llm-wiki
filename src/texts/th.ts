@@ -297,6 +297,7 @@ export const TH_TEXTS = {
     queryPhaseGenerating: 'กำลังสร้าง... (ผ่านไป {time} วินาที)',
     queryPhaseNonStreaming: 'โหมดไม่สตรีม กำลังสร้างคำตอบ... (ผ่านไป {time} วินาที)',
     queryModalErrorPrefix: 'ข้อผิดพลาด: ',
+    queryReferencesHeading: 'เอกสารอ้างอิง',
     queryModalHint: 'คำถามอ้างอิงเนื้อหาในวิกิของคุณ กด "บันทึกลงวิกิ" เพื่อเก็บบทสนทนาที่มีค่าไว้เป็นหน้าวิกิ',
 
     // v1.20.0: Query Wiki thinking-block collapsible summary

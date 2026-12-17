@@ -435,15 +435,20 @@
 }
 
 .llm-wiki-query-message-body {
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: var(--font-text-size, 14px);
+  line-height: var(--line-height-normal, 1.6);
+  overflow-wrap: anywhere;
   user-select: text;
 }
 
 /* Markdown element styles — mirror Obsidian's native rendering */
 .llm-wiki-query-message-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
   border-collapse: collapse;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   margin: 12px 0;
 }
 
@@ -538,14 +543,23 @@
 
 /* Retrieval-arm label (persistent after response) */
 .llm-wiki-query-retrieval-label {
+  display: block;
+  width: 100%;
+  height: auto;
   margin-top: 6px;
-  padding: 2px 8px;
+  padding: 6px 8px 2px;
   font-size: 11px;
+  font-weight: normal;
+  white-space: normal;
+  border-radius: 0;
   color: var(--text-muted);
   font-family: var(--font-monospace);
+  text-align: start;
   opacity: 0.85;
+  background: transparent;
+  border: none;
   border-top: 1px solid var(--background-modifier-border-hover);
-  padding-top: 6px;
+  box-shadow: none;
 }
 
 .llm-wiki-query-retrieval-label-clickable {
@@ -554,6 +568,7 @@
 .llm-wiki-query-retrieval-label-clickable:hover {
   opacity: 1;
   color: var(--text-normal);
+  background: transparent;
 }
 
 .llm-wiki-query-retrieval-detail {
@@ -808,10 +823,29 @@
 .llm-wiki-query-stream-text {
   white-space: pre-wrap;
   word-break: break-word;
-  font-size: var(--font-text-size);
-  line-height: var(--line-height);
+  font-size: var(--font-text-size, 14px);
+  line-height: var(--line-height-normal, 1.6);
   color: var(--text-normal);
   padding: 0;
+}
+
+.llm-wiki-query-error {
+  color: var(--text-error);
+  background: var(--background-secondary);
+  border-inline-start: 3px solid var(--text-error);
+  border-radius: var(--radius-s);
+  padding: 8px 10px;
+  margin: 4px 0;
+}
+
+.llm-wiki-query-truncation-hint {
+  color: var(--text-warning);
+  background: var(--background-secondary);
+  border-inline-start: 3px solid var(--text-warning);
+  border-radius: var(--radius-s);
+  padding: 8px 10px;
+  margin: 8px 0 0;
+  font-size: var(--font-ui-smaller);
 }
 
 /* Suggest Save Modal (post-query feedback) */
@@ -1557,27 +1591,14 @@
    reference list keeps the two from competing.
    The container is `.llm-wiki-query-message-body` (renderers/history-message.ts),
    not `.llm-wiki-answer-modal` — that selector was the bug. */
-.llm-wiki-query-message-body .internal-link,
-.llm-wiki-query-message-body a.internal-link,
-.llm-wiki-query-message-body a[href] {
+/* #756 / #1158: scope small italic styling strictly to inline `.llm-wiki-citation`
+   marks so bibliography links and normal prose links stay body-sized and upright. */
+.llm-wiki-query-message-body .llm-wiki-citation,
+.llm-wiki-citation {
   font-size: 0.82em;
   font-style: italic;
   font-weight: 600;
-  /* The accent colour at full strength. The earlier  faded
-     the accent into the prose and made the citation hard to read; the
-     smaller size and the italic are what say "this is a reference". */
   text-decoration: underline;
-}
-
-/* #756 follow-up: the two kinds of reference need different treatments.
-   The inline marks at the end of a paragraph are metadata about the
-   sentence: small, italic, bold, accent-coloured. The bibliography at the
-   bottom is the list: body size, no italic, no bold — it is a list, not
-   prose. */
-.llm-wiki-citation {
-  font-size: 0.85em;
-  font-style: italic;
-  font-weight: 600;
   vertical-align: baseline;
 }
 

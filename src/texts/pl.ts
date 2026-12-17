@@ -297,6 +297,7 @@ export const PL_TEXTS = {
     queryPhaseGenerating: 'Tworzenie... (minęło {time}s)',
     queryPhaseNonStreaming: 'Tryb bez strumieniowania, tworzenie odpowiedzi... (minęło {time}s)',
     queryModalErrorPrefix: 'Błąd: ',
+    queryReferencesHeading: 'Źródła',
     queryModalHint: 'Pytania dotyczą treści twojej wiki. Kliknij "Zapisz do wiki", aby zachować wartościową rozmowę jako strony wiki.',
 
     // v1.20.0: Query Wiki thinking-block collapsible summary

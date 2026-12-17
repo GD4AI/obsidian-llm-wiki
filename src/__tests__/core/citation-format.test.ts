@@ -15,7 +15,7 @@
  * answer text in, cited text and the reference list out.
  */
 import { describe, it, expect } from 'vitest';
-import { citeAnswer, reformatReferenceList, type Citation } from '../../core/citation-format';
+import { citeAnswer, reformatReferenceList, renderReferenceList, type Citation } from '../../core/citation-format';
 
 describe('inline citations in academic form (#756 follow-up)', () => {
   it('replaces a wiki-link with its number', () => {
@@ -111,5 +111,30 @@ describe('the reference list the model wrote is reformatted', () => {
 
   it('a line with no number passes through', () => {
     expect(reformatReferenceList('some prose', [])).toBe('some prose');
+  });
+});
+
+describe('renderReferenceList produces clickable markdown list items (#1158)', () => {
+  it('renders each reference as a markdown bullet with an .internal-link anchor', () => {
+    const refs: Citation[] = [
+      { n: 1, label: 'Klotho', path: 'entities/klotho' },
+      { n: 2, label: 'Aging', path: 'concepts/aging' },
+    ];
+    const out = renderReferenceList(refs);
+    expect(out).toBe(
+      '- <a class="internal-link" data-href="entities/klotho" href="entities/klotho">[1] Klotho</a>\n'
+      + '- <a class="internal-link" data-href="concepts/aging" href="concepts/aging">[2] Aging</a>'
+    );
+  });
+
+  it('escapes HTML and attribute metacharacters in both path and label to prevent XSS (#1158 review)', () => {
+    const out = citeAnswer('See [[entities/x" onmouseover="alert(1)|</a><img src=x onerror=alert(1)> & A < B\nline2]].');
+    expect(out.text).not.toContain('" onmouseover="');
+    expect(out.text).toContain('&quot;');
+    const list = renderReferenceList(out.references);
+    expect(list).not.toContain('<img');
+    expect(list).not.toContain('</a><');
+    expect(list).toContain('&lt;img');
+    expect(list).toContain('&amp; A &lt; B line2');
   });
 });

@@ -102,7 +102,10 @@ export function renderRetrievalLabel(
   onClick?: (label: HTMLElement, detail: HTMLElement) => void,
 ): void {
   const r = retrieval;
-  const label = messageWrapper.createDiv({ cls: 'llm-wiki-query-retrieval-label' });
+  const label = messageWrapper.createEl('button', {
+    cls: 'llm-wiki-query-retrieval-label llm-wiki-query-retrieval-label-clickable',
+    attr: { type: 'button', 'aria-expanded': 'false' },
+  });
   const layered = buildRetrievalLabel(r);
   label.setText(layered.text);
   label.setAttribute('title', layered.detail);
@@ -111,16 +114,20 @@ export function renderRetrievalLabel(
   r.topPaths.forEach(p => {
     const rel = p.replace(wikiFolder + '/', '').replace('.md', '');
     const pageDiv = detail.createDiv({ cls: 'llm-wiki-query-retrieval-page' });
-    pageDiv.setText('📄 [[' + rel + ']]');
+    pageDiv.createEl('a', {
+      cls: 'internal-link llm-wiki-query-retrieval-link',
+      text: `📄 ${rel}`,
+      attr: { 'data-href': p, href: p, title: p },
+    });
   });
 
-  label.addClass('llm-wiki-query-retrieval-label-clickable');
   label.addEventListener('click', (evt) => {
     evt.stopPropagation();
     if (onClick) {
       onClick(label, detail);
     } else {
-      detail.classList.toggle('llm-wiki-query-retrieval-detail-open');
+      const open = detail.classList.toggle('llm-wiki-query-retrieval-detail-open');
+      label.setAttribute('aria-expanded', String(open));
     }
   });
 }

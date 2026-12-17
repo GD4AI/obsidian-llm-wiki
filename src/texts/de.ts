@@ -286,6 +286,7 @@ export const DE_TEXTS = {
     queryPhaseGenerating: 'Generierung... (verstrichen {time}s)',
     queryPhaseNonStreaming: 'Nicht-Streaming-Modus, Antwort wird generiert... (verstrichen {time}s)',
     queryModalErrorPrefix: 'Fehler: ',
+    queryReferencesHeading: 'Quellen',
     queryModalHint: 'Anfragen basieren auf Wiki-Inhalten. Klicken Sie auf "Im Wiki speichern", um wertvolle Konversationen als Wiki-Seiten zu extrahieren.',
 
     // v1.20.0: Query Wiki Denkblock-Einklapp-Zusammenfassung
