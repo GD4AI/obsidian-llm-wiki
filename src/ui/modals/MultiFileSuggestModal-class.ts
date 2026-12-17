@@ -407,7 +407,11 @@ export class MultiFileSuggestModal extends Modal {
     // queue changes externally, e.g. the background worker
     // completes a job — handled by updateLeftPaneSelections).
     const basename = file.path.split('/').pop() ?? file.path;
-    row.createSpan({ text: basename, cls: 'llm-wiki-multi-file-basename' });
+    row.createSpan({
+      text: basename,
+      cls: 'llm-wiki-multi-file-basename',
+      attr: { title: file.path },
+    });
     // Whole row toggles the checkbox (skip the checkbox itself).
     row.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).tagName !== 'INPUT') {
@@ -601,7 +605,11 @@ export class MultiFileSuggestModal extends Modal {
         '❌';
       row.createSpan({ text: statusIcon, cls: 'llm-wiki-multi-file-status-icon' });
       const basename = job.file.path.split('/').pop() ?? job.file.path;
-      row.createSpan({ text: basename, cls: 'llm-wiki-multi-file-basename' });
+      row.createSpan({
+        text: basename,
+        cls: 'llm-wiki-multi-file-basename',
+        attr: { title: job.file.path },
+      });
       // Status text is i18n'd. The internal `job.status` enum
       // string stays English (data attribute on the row's class is
       // used for CSS styling — `llm-wiki-multi-file-row-pending`
@@ -614,7 +622,11 @@ export class MultiFileSuggestModal extends Modal {
         'multiFileStatusFailed';
       row.createSpan({ text: getText(this.settings.language, statusTextKey), cls: 'llm-wiki-multi-file-status' });
       if (job.error) {
-        row.createSpan({ text: job.error, cls: 'llm-wiki-multi-file-error' });
+        row.createSpan({
+          text: job.error,
+          cls: 'llm-wiki-multi-file-error',
+          attr: { title: job.error },
+        });
       }
       // Per-row cancel button. Disabled for terminal-state jobs
       // (completed / failed) — remove() would drop the error

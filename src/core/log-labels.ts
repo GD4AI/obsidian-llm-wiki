@@ -51,3 +51,10 @@ export function logLabelLineRe(field: keyof LogLabels): RegExp {
   const labels = [...new Set(Object.values(LOG_LABELS).map(l => l[field]))].map(escapeRegex);
   return new RegExp(`^\\*\\*(?:${labels.join('|')})\\*\\*[：:]\\s*(.*)$`);
 }
+
+/**
+ * Multi-locale stem regex matching contradiction headings and LLM type chips
+ * across all 14 supported locales (`WIKI_LANGUAGES`) (#1156).
+ */
+export const CONTRADICTION_KEYWORD_RE =
+  /contradict|contradicc|contraddiz|contradiç|widerspr|tegenstrijdig|sprzeczn|противореч|ขัดแย้ง|모순|矛盾/i;

@@ -12,12 +12,17 @@
 // behavior regression unless explicitly called out in a release commit.
 
 import type { LogEntry, KpiSummary } from '../../core/log-parser';
+import { CONTRADICTION_KEYWORD_RE, logLabelLineRe } from '../../core/log-labels';
 import type {
   EntryInsight, HistoryDayGroup, HistoryFilter, HistoryRenderParams,
   HistoryRenderResult, HistoryTexts, KpiDelta, RenderedEntry, TimeRange,
 } from './types';
 
 const HISTORY_LIMIT = 50;
+const CONTRADICTIONS_LINE_RE = logLabelLineRe('contradictionsFound');
+const MARKDOWN_HEADING_RE = /^#{2,4}\s+(.+)/;
+const LEADING_BRACKET_TAG_RE = /^\[([^\]]+)\]/;
+const BULLET_BRACKET_TAG_RE = /^-\s+\[([^\]]+)\]/;
 
 /**
  * Build the delta chip string ('↗ +3', '↘ -1', '→ same'). Returns undefined
@@ -179,13 +184,43 @@ export function matchesSearch(e: LogEntry, search: string): boolean {
   return false;
 }
 
+function lineRecordsContradiction(trimmed: string): boolean {
+  if (CONTRADICTIONS_LINE_RE.test(trimmed)) return true;
+  const heading = MARKDOWN_HEADING_RE.exec(trimmed);
+  if (heading && CONTRADICTION_KEYWORD_RE.test(heading[1])) return true;
+  const bulletTag = BULLET_BRACKET_TAG_RE.exec(trimmed);
+  if (bulletTag && CONTRADICTION_KEYWORD_RE.test(bulletTag[1])) return true;
+  return false;
+}
+
+/** True when an entry actually records at least one contradiction (#1156). */
+export function hasContradictions(e: LogEntry): boolean {
+  for (const sec of e.sections) {
+    if (CONTRADICTION_KEYWORD_RE.test(sec.heading)) return true;
+    for (const item of sec.items) {
+      if (item.llmType && CONTRADICTION_KEYWORD_RE.test(item.llmType)) return true;
+      const bracketTag = LEADING_BRACKET_TAG_RE.exec(item.raw.trim());
+      if (bracketTag && CONTRADICTION_KEYWORD_RE.test(bracketTag[1])) return true;
+    }
+  }
+  for (const row of e.details) {
+    if (lineRecordsContradiction(row.raw.trim())) return true;
+  }
+  if (e.rawDetails) {
+    for (const line of e.rawDetails.split('\n')) {
+      if (lineRecordsContradiction(line.trim())) return true;
+    }
+  }
+  return false;
+}
+
 export function matchesFilter(e: LogEntry, filter: HistoryFilter): boolean {
   switch (filter) {
     case 'all': return true;
     case 'ingest': return e.kind === 'ingest';
     case 'maintenance': return e.kind === 'maintenance';
     case 'fix': return e.kind === 'fix';
-    case 'contradictions': return e.kind === 'ingest';
+    case 'contradictions': return hasContradictions(e);
   }
 }
 
@@ -287,7 +322,7 @@ export function renderHistoryEntries(
   if (filtered.length === 0) {
     return { kind: 'noMatch' };
   }
-  const limit = t.historyLimit || HISTORY_LIMIT;
+  const limit = params.limit ?? (t.historyLimit || HISTORY_LIMIT);
   const visible = filtered.slice(0, limit);
   const overflow = filtered.length - visible.length;
 
