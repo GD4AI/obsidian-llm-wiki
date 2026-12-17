@@ -2,7 +2,7 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.34.0 MINOR (2026-12-16, 6,261 tests / 447 passed of 449 files). See [CHANGELOG.md §1.34.0](./CHANGELOG.md#1340---2026-12-16) for the canonical composition record. | **Updated:** 2026-12-16 — v1.34.0 released (tag `1.34.0`; 6,261 tests / 449 files)
+**Latest shipped:** v1.34.1 PATCH (2026-12-17, 6,306 tests / 450 passed of 452 files). See [CHANGELOG.md §1.34.1](./CHANGELOG.md#1341---2026-12-17) for the canonical composition record. | **Updated:** 2026-12-17 — v1.34.1 released (tag `1.34.1`; 6,306 tests / 452 files)
 **Next MINOR candidate:** **v1.35.0 MINOR**, opened 2026-12-16 (and the deferred `Architecture refactor` track: `#925`, `#1132`, `#1133`). Eight open issues sit in `v1.35.0` (`#1114` Option B, `#891`, `#822`, `#729` Phase 2 ranked cap, `#664` ranked cap/lint migration, `#358`, `#326` PR `#1104`, `#295`). Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
@@ -29,7 +29,9 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ---
 
-## v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+## v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+
+**v1.34.1 PATCH — the UI/UX P0 correctness patch (`#1155`–`#1158`, PRs `#1160`–`#1163`).** Report modal left alignment, prose wrapping, batch failure aggregation, diagnostic status-bar filtering, and `Delete empty stubs` confirmation (`#1155`, PR `#1160`); `HistoryModal` progressive pagination, 14-locale contradiction detection, and responsive narrow-viewport modal stacking (`#1156`, PR `#1161`); default-mode token fields, Bedrock hint/region/IAM save-rollback fixes, stale LLM status invalidation, and `mineruApiTokenBuffer` keystroke debouncing (`#1157`, PR `#1162`); and Query Wiki `AbortController` Stop wiring, clickable references/retrieved pages with `HoverParent` preview, sticky scroll, error state styling, and table overflow (`#1158`, PR `#1163`). Composition: [CHANGELOG §1.34.1](./CHANGELOG.md#1341---2026-12-17).
 
 **v1.34.0 — the wiki rebuild, settings, image-recovery, and hardening cycle.** Full wiki rebuild from all sources converting one-source pages cleanly and merging shared ones (`#785`, PR `#1134`); three-tab settings UI with hero card and usage guide (`#668`, PR `#1089`); MinerU extracted image recovery and missing-asset audit (`#1083` stages 0–1, PRs `#1096`, `#1098`, `#1106`); task-scoped `granularityScope` (`#168`, PRs `#1092`, `#1102`); Anthropic `createMessageStream` prompt-cache parity (`#468`, PR `#1147`); lazy-compressed locale packs and `@ai-sdk/gateway` bundle stub (`#1128`, PR `#1140`); gate-zero Related pruning (`#729` Phase 2, PR `#1110`); concept-page merge section schema enforcement (`#1087`, `#1094`, PRs `#1088`, `#1095`); untrusted-text prompt fences (`#1114` phase 1 + Option A, PRs `#1118`, `#1149`); P0 runtime/lifecycle/transport/MinerU hardening (`#1119`–`#1125`, PR `#1135`); and governance/CI hardening (`#1126`–`#1131`, PRs `#1136`–`#1139`). Composition: [CHANGELOG §1.34.0](./CHANGELOG.md#1340---2026-12-16).
 
