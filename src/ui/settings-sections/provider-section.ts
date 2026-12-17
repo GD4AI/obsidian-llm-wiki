@@ -80,6 +80,11 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
       dropdown.setValue(tempSettings.provider);
       dropdown.onChange((value) => {
         tempSettings.provider = value;
+        if (value !== 'bedrock-anthropic' && value !== 'bedrock-openai') {
+          tab.bedrockIamKeyBuffer = '';
+          tab.bedrockIamSecretBuffer = '';
+          tab.bedrockIamSessionTokenBuffer = '';
+        }
         tempSettings.llmReady = false;
         tempSettings.availableModels = [];
         tempSettings.useCustomModel = false;
@@ -264,9 +269,8 @@ function renderBedrockSection(
         tempSettings.bedrockRegion = value;
         tempSettings.availableModels = [];
         tempSettings.useCustomModel = false;
-        // Issue #467 — see the provider dropdown above for why empty is safe.
+        // Issue #467: setFieldValue already marks config stale.
         tab.setFieldValue('model', '');
-        tab.markLLMConfigStale();
         tab.display();
       });
     });

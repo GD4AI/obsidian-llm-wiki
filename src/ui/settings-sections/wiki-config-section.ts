@@ -64,6 +64,9 @@ export function renderWikiConfigSection(tab: LLMWikiSettingTab, containerEl: HTM
       .setValue(tempSettings.markdownConversionBackend ?? 'native')
       .onChange(value => {
         tempSettings.markdownConversionBackend = value as 'native' | 'mineru';
+        if (value !== 'mineru') {
+          tab.mineruApiTokenBuffer = null;
+        }
         setSettingsVisible([mineruTokenSetting], value === 'mineru');
       }));
 

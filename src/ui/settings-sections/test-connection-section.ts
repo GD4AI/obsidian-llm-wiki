@@ -26,6 +26,55 @@ import type { LLMWikiSettingTab } from '../settings';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 import { preserveCodexRuntimeModelState } from '../../llm-sdk/openai-codex/model-policy';
 
+interface PendingIamFlush {
+  ok: boolean;
+  rollback: () => void;
+}
+
+/**
+ * Flush pending Bedrock IAM keys before Test Connection while keeping a
+ * snapshot of both SecretStorage and the user's draft buffers so a failed
+ * connection probe never clobbers previously working keys (#1157).
+ */
+function prepareIamFlushForTest(tab: LLMWikiSettingTab): PendingIamFlush {
+  const noop = (): void => {};
+  const isBedrock = tab.tempSettings.provider === 'bedrock-anthropic'
+    || tab.tempSettings.provider === 'bedrock-openai';
+  if (!isBedrock || (tab.tempSettings.bedrockAuthMethod ?? 'api-key') !== 'iam') {
+    return { ok: true, rollback: noop };
+  }
+  const hasPending = (tab.bedrockIamKeyBuffer ?? '').trim().length > 0
+    || (tab.bedrockIamSecretBuffer ?? '').trim().length > 0;
+  if (!hasPending) return { ok: true, rollback: noop };
+
+  const prevKeys = tab.plugin.bedrockAuthManager?.loadIamKeys?.() ?? null;
+  const prevBuffers = {
+    key: tab.bedrockIamKeyBuffer,
+    secret: tab.bedrockIamSecretBuffer,
+    sessionToken: tab.bedrockIamSessionTokenBuffer,
+  };
+  if (!tab.flushBedrockIamKeys()) {
+    return { ok: false, rollback: noop };
+  }
+  return {
+    ok: true,
+    rollback: () => {
+      try {
+        if (prevKeys) {
+          tab.plugin.bedrockAuthManager?.saveIamKeys(prevKeys);
+        } else {
+          tab.plugin.bedrockAuthManager?.clearIamKeys();
+        }
+      } catch {
+        // Best-effort rollback so UI reset still runs on keychain IO error.
+      }
+      tab.bedrockIamKeyBuffer = prevBuffers.key;
+      tab.bedrockIamSecretBuffer = prevBuffers.secret;
+      tab.bedrockIamSessionTokenBuffer = prevBuffers.sessionToken;
+    },
+  };
+}
+
 export function renderTestConnectionSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
   // v1.25.1 Phase C-PR2 simplify pass: applySettings triad (assign
   // plugin.settings + reinit LLM client + propagate to wikiEngine)
@@ -44,8 +93,11 @@ export function renderTestConnectionSection(tab: LLMWikiSettingTab, containerEl:
       .onClick(async () => {
         button.setButtonText(tab.getText('testing'));
         button.setDisabled(true);
-        if ((tab.tempSettings.bedrockAuthMethod ?? 'api-key') === 'iam') {
-          tab.flushBedrockIamKeys();
+        const iamFlush = prepareIamFlushForTest(tab);
+        if (!iamFlush.ok) {
+          button.setButtonText(tab.getText('testButton'));
+          button.setDisabled(false);
+          return;
         }
         const testSettings = { ...tab.tempSettings };
         const oldSettings = tab.plugin.settings;
@@ -68,7 +120,8 @@ export function renderTestConnectionSection(tab: LLMWikiSettingTab, containerEl:
         };
 
         if (!result.success) {
-          // Restore live settings on test failure - do not persist broken config.
+          // Restore live settings and any snapshotted IAM keys on test failure - do not persist broken config.
+          iamFlush.rollback();
           if (testSettings.provider === 'openai-codex') {
             preserveCodexRuntimeModelState(oldSettings, tab.plugin.settings);
             preserveCodexRuntimeModelState(tab.tempSettings, tab.plugin.settings);
@@ -108,6 +161,7 @@ export function renderTestConnectionSection(tab: LLMWikiSettingTab, containerEl:
         // already surfaced the apiKeyMigrationFailedNotice.
         const commitSucceeded = tab.commitTempSettings();
         if (!commitSucceeded) {
+          iamFlush.rollback();
           // Roll back plugin.settings AND persist it: testLLMConnection
           // already fired a fire-and-forget `void this.saveSettings()`
           // (line 128) that captured `testSettings.apiKey` as a plaintext

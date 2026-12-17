@@ -83,6 +83,11 @@ export class BedrockAuthManager {
     return this.iamStore.hasKeys();
   }
 
+  /** Read the stored static IAM keys for snapshot/rollback during Test Connection (#1157). */
+  loadIamKeys(): BedrockIamKeys | null {
+    return this.iamStore.load();
+  }
+
   saveIamKeys(keys: { accessKeyId: string; secretAccessKey: string; sessionToken?: string }): void {
     this.iamStore.save(keys);
     this.iamKeyMirror = keys;

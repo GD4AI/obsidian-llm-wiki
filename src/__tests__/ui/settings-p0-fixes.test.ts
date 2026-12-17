@@ -15,6 +15,9 @@ interface RecordedSetting {
   name: string;
   placeholders: string[];
   onChange?: (value: string) => void;
+  onClick?: () => Promise<void> | void;
+  buttonText?: string;
+  disabled?: boolean;
 }
 
 const { recordedSettings, createdParagraphs } = vi.hoisted(() => ({
@@ -30,12 +33,12 @@ vi.mock('obsidian', () => {
     addOption(): this { return this; }
     setValue(): this { return this; }
     setPlaceholder(p: string): this { this.rec.placeholders.push(p); return this; }
-    setButtonText(): this { return this; }
+    setButtonText(t: string): this { this.rec.buttonText = t; return this; }
     setWarning(): this { return this; }
-    setDisabled(): this { return this; }
+    setDisabled(d: boolean): this { this.rec.disabled = d; return this; }
     setLimits(): this { return this; }
     setDynamicTooltip(): this { return this; }
-    onClick(): this { return this; }
+    onClick(cb: () => Promise<void> | void): this { this.rec.onClick = cb; return this; }
     onChange(cb: (value: string) => void): this { this.rec.onChange = cb; return this; }
   }
   class SettingMock {
@@ -79,6 +82,7 @@ vi.mock('obsidian', () => {
 import { renderAdvancedSection } from '../../ui/settings-sections/advanced-section';
 import { renderProviderSection } from '../../ui/settings-sections/provider-section';
 import { renderNumberInput } from '../../ui/settings-sections/shared-inputs';
+import { renderTestConnectionSection } from '../../ui/settings-sections/test-connection-section';
 import { LLMWikiSettingTab } from '../../ui/settings';
 
 function fakeContainer(): HTMLElement {
@@ -163,15 +167,15 @@ describe('#1157 — Settings Panel P0 fixes', () => {
     bedrock.display.mockClear();
     bedrock.markLLMConfigStale.mockClear();
     recordedSettings.find(s => s.name === 'bedrockRegionName')?.onChange?.('eu-west-1');
-    expect(bedrock.markLLMConfigStale).toHaveBeenCalledTimes(1);
+    expect(bedrock.setFieldValue).toHaveBeenCalledWith('model', '');
     expect(bedrock.display).toHaveBeenCalledTimes(1);
 
     recordedSettings.find(s => s.name === 'bedrockIamKeyName')?.onChange?.('AKIA');
-    expect(bedrock.markLLMConfigStale).toHaveBeenCalledTimes(2);
+    expect(bedrock.markLLMConfigStale).toHaveBeenCalledTimes(1);
     expect(display).not.toHaveBeenCalled();
   });
 
-  it('flushes Bedrock IAM keys and buffered MinerU token on saveFromTabBar', async () => {
+  it('flushes Bedrock IAM keys and buffered MinerU token on saveFromTabBar and halts on partial IAM (#1157)', async () => {
     const setSecret = vi.fn();
     const saveIamKeys = vi.fn();
     const saveSettings = vi.fn(async () => {});
@@ -186,13 +190,22 @@ describe('#1157 — Settings Panel P0 fixes', () => {
       ...DEFAULT_SETTINGS,
       provider: 'bedrock-anthropic',
       bedrockAuthMethod: 'iam',
+      markdownConversionBackend: 'mineru',
       language: 'en',
     };
-    tab.bedrockIamKeyBuffer = 'AKIA123';
-    tab.bedrockIamSecretBuffer = 'SECRET456';
+
+    // Partial IAM entry must abort saveFromTabBar before saveSettings() runs.
+    tab.bedrockIamKeyBuffer = 'AKIA-ONLY';
+    tab.bedrockIamSecretBuffer = '';
     tab.bedrockIamSessionTokenBuffer = '';
     tab.mineruApiTokenBuffer = ' mineru-tok ';
+    await (tab as unknown as { saveFromTabBar: () => Promise<void> }).saveFromTabBar();
+    expect(saveIamKeys).not.toHaveBeenCalled();
+    expect(saveSettings).not.toHaveBeenCalled();
 
+    // Complete IAM entry flushes both secrets and saves settings.
+    tab.bedrockIamKeyBuffer = 'AKIA123';
+    tab.bedrockIamSecretBuffer = 'SECRET456';
     await (tab as unknown as { saveFromTabBar: () => Promise<void> }).saveFromTabBar();
 
     expect(saveIamKeys).toHaveBeenCalledWith({ accessKeyId: 'AKIA123', secretAccessKey: 'SECRET456' });
@@ -201,10 +214,121 @@ describe('#1157 — Settings Panel P0 fixes', () => {
     expect(saveSettings).toHaveBeenCalledTimes(1);
   });
 
+  it('does not double-flush MinerU token on hide() failure, skips IAM when non-Bedrock, and discards abandoned MinerU buffer', () => {
+    const setSecret = vi.fn(() => { throw new Error('keychain locked'); });
+    const saveIamKeys = vi.fn();
+    const saveSettings = vi.fn();
+    const tab = Object.create(LLMWikiSettingTab.prototype) as LLMWikiSettingTab;
+    (tab as unknown as { app: unknown }).app = { secretStorage: { getSecret: () => null, setSecret } };
+    (tab as unknown as { plugin: unknown }).plugin = {
+      settings: { ...DEFAULT_SETTINGS, markdownConversionBackend: 'native' },
+      bedrockAuthManager: { saveIamKeys },
+      saveSettings,
+    };
+    (tab as unknown as { tempSettings: LLMWikiSettings }).tempSettings = {
+      ...DEFAULT_SETTINGS,
+      provider: 'openai',
+      bedrockAuthMethod: 'iam',
+      markdownConversionBackend: 'mineru',
+      language: 'en',
+    };
+    tab.bedrockIamKeyBuffer = 'AKIA-ABANDONED';
+    tab.bedrockIamSecretBuffer = 'SECRET-ABANDONED';
+    tab.bedrockIamSessionTokenBuffer = '';
+    tab.mineruApiTokenBuffer = 'tok-123';
+
+    tab.hide();
+    // Non-Bedrock provider must not flush abandoned IAM keys.
+    expect(saveIamKeys).not.toHaveBeenCalled();
+    // MinerU flush failed once and returned early — no second call inside commitTempSettings.
+    expect(setSecret).toHaveBeenCalledTimes(1);
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(tab.mineruApiTokenBuffer).toBe('tok-123');
+
+    // Switching back to native discards the abandoned MinerU buffer without touching SecretStorage.
+    tab.tempSettings.markdownConversionBackend = 'native';
+    setSecret.mockClear();
+    expect(tab.flushMineruApiToken()).toBe(true);
+    expect(setSecret).not.toHaveBeenCalled();
+    expect(tab.mineruApiTokenBuffer).toBeNull();
+  });
+
   it('uses an explicit placeholder in renderNumberInput instead of temperaturePlaceholder', () => {
     recordedSettings.length = 0;
     const { tab } = makeSectionTab();
     renderNumberInput(tab, fakeContainer(), 'lintDedupJaccardLinkThresholdName', 'lintDedupJaccardLinkThresholdDesc', 'lintJaccardLinkThreshold', '1', '0.4');
     expect(recordedSettings[0].placeholders).toEqual(['0.4']);
+  });
+
+  it('flushes an explicitly cleared MinerU token as empty string', () => {
+    const setSecret = vi.fn();
+    const tab = Object.create(LLMWikiSettingTab.prototype) as LLMWikiSettingTab;
+    (tab as unknown as { app: unknown }).app = { secretStorage: { getSecret: () => 'old', setSecret } };
+    (tab as unknown as { tempSettings: LLMWikiSettings }).tempSettings = {
+      ...DEFAULT_SETTINGS,
+      markdownConversionBackend: 'mineru',
+      language: 'en',
+    };
+    tab.mineruApiTokenBuffer = '   ';
+    expect(tab.flushMineruApiToken()).toBe(true);
+    expect(setSecret).toHaveBeenCalledWith(MINERU_API_TOKEN_SECRET_ID, '');
+    expect(tab.mineruApiTokenBuffer).toBeNull();
+  });
+
+  it('aborts Test Connection on partial IAM entry and rolls back IAM keys on test failure (#1157)', async () => {
+    recordedSettings.length = 0;
+    let storedIam: { accessKeyId: string; secretAccessKey: string; sessionToken?: string } | null = {
+      accessKeyId: 'AKIA-WORKING',
+      secretAccessKey: 'SECRET-WORKING',
+    };
+    const saveIamKeys = vi.fn((keys: { accessKeyId: string; secretAccessKey: string; sessionToken?: string }) => {
+      storedIam = { ...keys };
+    });
+    const clearIamKeys = vi.fn(() => { storedIam = null; });
+    const loadIamKeys = vi.fn(() => (storedIam ? { ...storedIam } : null));
+    const testLLMConnection = vi.fn(async () => ({ success: false, message: 'Invalid signature' }));
+    const saveSettings = vi.fn(async () => {});
+    const initializeLLMClient = vi.fn();
+    const display = vi.fn();
+
+    const tab = Object.create(LLMWikiSettingTab.prototype) as LLMWikiSettingTab;
+    (tab as unknown as { app: unknown }).app = { secretStorage: { getSecret: () => null, setSecret: vi.fn() } };
+    (tab as unknown as { plugin: unknown }).plugin = {
+      settings: { ...DEFAULT_SETTINGS, provider: 'bedrock-anthropic', bedrockAuthMethod: 'iam' },
+      bedrockAuthManager: { saveIamKeys, clearIamKeys, loadIamKeys },
+      initializeLLMClient,
+      testLLMConnection,
+      saveSettings,
+    };
+    (tab as unknown as { tempSettings: LLMWikiSettings }).tempSettings = {
+      ...DEFAULT_SETTINGS,
+      provider: 'bedrock-anthropic',
+      bedrockAuthMethod: 'iam',
+      language: 'en',
+    };
+    (tab as unknown as { display: () => void }).display = display;
+
+    renderTestConnectionSection(tab, fakeContainer());
+    const btn = recordedSettings[0];
+
+    // 1. Partial IAM entry must abort before calling testLLMConnection and re-enable button.
+    tab.bedrockIamKeyBuffer = 'AKIA-BROKEN';
+    tab.bedrockIamSecretBuffer = '';
+    tab.bedrockIamSessionTokenBuffer = '';
+    await btn.onClick?.();
+    expect(testLLMConnection).not.toHaveBeenCalled();
+    expect(btn.disabled).toBe(false);
+    expect(storedIam).toEqual({ accessKeyId: 'AKIA-WORKING', secretAccessKey: 'SECRET-WORKING' });
+
+    // 2. Complete bad IAM entry fails Test Connection -> must restore previous working keys and draft buffers.
+    tab.bedrockIamKeyBuffer = 'AKIA-BROKEN';
+    tab.bedrockIamSecretBuffer = 'SECRET-BROKEN';
+    tab.bedrockIamSessionTokenBuffer = 'TOK-BROKEN';
+    await btn.onClick?.();
+    expect(testLLMConnection).toHaveBeenCalledTimes(1);
+    expect(storedIam).toEqual({ accessKeyId: 'AKIA-WORKING', secretAccessKey: 'SECRET-WORKING' });
+    expect(tab.bedrockIamKeyBuffer).toBe('AKIA-BROKEN');
+    expect(tab.bedrockIamSecretBuffer).toBe('SECRET-BROKEN');
+    expect(tab.bedrockIamSessionTokenBuffer).toBe('TOK-BROKEN');
   });
 });
