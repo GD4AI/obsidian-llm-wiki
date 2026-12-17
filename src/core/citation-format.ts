@@ -78,20 +78,28 @@ export function citeAnswer(answer: string): CiteResult {
 /** The inline mark. A link so the citation is clickable; the class is so the
  *  stylesheet can size and colour it.  is what the wiki-link click
  *  binder reads. */
-function renderCitationMark(n: number, path: string): string {
-  return '<a class="llm-wiki-citation internal-link" data-href="' + path + '" href="' + path + '">[' + String(n) + ']</a>';
+function escapeHtml(value: string): string {
+  return value
+    .replace(/\r?\n/g, ' ')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+function renderCitationMark(n: number, path: string): string {
+  const safePath = escapeHtml(path);
+  return '<a class="llm-wiki-citation internal-link" data-href="' + safePath + '" href="' + safePath + '">[' + String(n) + ']</a>';
 }
 
 export function renderReferenceList(references: readonly Citation[]): string {
   if (references.length === 0) return '';
   return references
     .map(r => {
-      const href = escapeAttr(r.path);
-      return `- <a class="internal-link" data-href="${href}" href="${href}">[${r.n}] ${r.label}</a>`;
+      const href = escapeHtml(r.path);
+      const label = escapeHtml(r.label);
+      return `- <a class="internal-link" data-href="${href}" href="${href}">[${r.n}] ${label}</a>`;
     })
     .join('\n');
 }
@@ -180,7 +188,9 @@ function reformatReferenceSectionLine(line: string, references: readonly Citatio
     // Keep the entry clickable. The house form is `[N] Display - description`
     // and the whole `[N] Display` is the link; `data-href` is what the
     // wiki-link click binder reads.
-    const link = '<a class="internal-link" data-href="' + path + '" href="' + path + '">[' + n + '] ' + display + '</a>';
+    const safePath = escapeHtml(path);
+    const safeDisplay = escapeHtml(display);
+    const link = '<a class="internal-link" data-href="' + safePath + '" href="' + safePath + '">[' + n + '] ' + safeDisplay + '</a>';
     return description ? link + ' - ' + description : link;
   }
   return reformatReferenceList(line, references);

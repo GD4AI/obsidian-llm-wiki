@@ -549,6 +549,9 @@
   margin-top: 6px;
   padding: 6px 8px 2px;
   font-size: 11px;
+  font-weight: normal;
+  white-space: normal;
+  border-radius: 0;
   color: var(--text-muted);
   font-family: var(--font-monospace);
   text-align: start;

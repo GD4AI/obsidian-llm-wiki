@@ -132,12 +132,59 @@ describe('#1158 — QueryView P0 fixes', () => {
     view.stopGeneration();
     expect(receivedSignal?.aborted).toBe(true);
 
-    // Even if the stream resolves after abort, it must not render or push assistant history.
+    // Even if the stream resolves after abort, it must not render or push assistant history,
+    // and the orphaned user turn must be popped so role alternation stays valid (#1158 review).
     resolveStream('Late response after abort');
     await pending;
 
     expect(view.renderMarkdownContent).not.toHaveBeenCalled();
-    expect(view.history.messages.filter(m => m.role === 'assistant')).toHaveLength(0);
+    expect(view.history.messages).toHaveLength(0);
+    expect(view.historyContainer.querySelector('.llm-wiki-query-response-live')).toBeNull();
+  });
+
+  it('Q1-review: aborting during non-streaming or onClose() does not render error or trigger fallback', async () => {
+    const createMessage = vi.fn((opts: { abortSignal?: AbortSignal }) => new Promise<string>((_resolve, reject) => {
+      opts.abortSignal?.addEventListener('abort', () => { reject(new Error('The operation was aborted')); });
+    }));
+    const view = makeView({ createMessage });
+    const pending = view.sendMessage('Non-stream question?');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    view.stopGeneration();
+    await pending;
+
+    expect(view.historyContainer.querySelector('.llm-wiki-query-error')).toBeNull();
+    expect(view.history.messages).toHaveLength(0);
+
+    // onClose() during streaming must set aborted=true so catch does NOT run fallback createMessage.
+    const fallbackCreate = vi.fn().mockResolvedValue('should not run');
+    const streamAbort = vi.fn((opts: { abortSignal?: AbortSignal }) => new Promise<string>((_resolve, reject) => {
+      opts.abortSignal?.addEventListener('abort', () => { reject(new Error('Aborted')); });
+    }));
+    const v2 = makeView({ createMessageStream: streamAbort, createMessage: fallbackCreate });
+    (v2 as unknown as { contentEl: HTMLElement }).contentEl = globalThis.document.createElement('div');
+    const p2 = v2.sendMessage('Close mid-stream?');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    await (v2 as unknown as { onClose: () => Promise<void> }).onClose();
+    await p2;
+    expect(fallbackCreate).not.toHaveBeenCalled();
+    expect(v2.historyContainer.querySelector('.llm-wiki-query-error')).toBeNull();
+  });
+
+  it('Q1-review: fallback createMessage success renders Markdown once (no duplicate concurrent render)', async () => {
+    const view = makeView({
+      createMessageStream: vi.fn().mockRejectedValue(new Error('stream unavailable')),
+      createMessage: vi.fn().mockResolvedValue('Fallback answer'),
+    });
+    view.renderMarkdownContent = vi.fn();
+
+    await view.sendMessage('Fallback test?');
+
+    expect(view.renderMarkdownContent).toHaveBeenCalledTimes(1);
+    expect(view.history.messages).toHaveLength(2);
   });
 
   it('Q2: awaits async MarkdownRenderer.render before binding wiki-links and preserves activeRenderComponent across turns', async () => {
@@ -200,10 +247,16 @@ describe('#1158 — QueryView P0 fixes', () => {
     expect(view.scrollToStartOfCurrentTurn).not.toHaveBeenCalled();
   });
 
-  it('Q6: pops orphaned user turn, restores prompt into inputArea, and removes live class on LLM error', async () => {
+  it('Q6: pops orphaned user turn, strips data-turn on failed bubbles, restores prompt, and removes live class', async () => {
     const view = makeView({
       createMessageStream: vi.fn().mockRejectedValue(new Error('HTTP 429')),
       createMessage: vi.fn().mockRejectedValue(new Error('HTTP 429')),
+    });
+    view.renderHistoryMessage = vi.fn((role: string, _content: string, turnIdx?: number) => {
+      const el = globalThis.document.createElement('div');
+      el.className = `llm-wiki-query-message-wrapper llm-wiki-query-message-${role}`;
+      if (turnIdx !== undefined) el.setAttribute('data-turn', String(turnIdx));
+      view.historyContainer.appendChild(el);
     });
 
     await view.sendMessage('Retryable question?');
@@ -211,6 +264,7 @@ describe('#1158 — QueryView P0 fixes', () => {
     expect(view.history.messages).toHaveLength(0);
     expect(view.inputArea.value).toBe('Retryable question?');
     expect(view.historyContainer.querySelector('.llm-wiki-query-response-live')).toBeNull();
+    expect(view.historyContainer.querySelectorAll('[data-turn="0"]')).toHaveLength(0);
   });
 });
 
@@ -252,5 +306,9 @@ describe('#1158 — Query panel CSS contracts', () => {
     expect(table[0]).toContain('display: block');
     expect(table[0]).toContain('max-width: 100%');
     expect(table[0]).toContain('overflow-x: auto');
+
+    const retrievalLabel = rulesFor('.llm-wiki-query-retrieval-label');
+    expect(retrievalLabel[0]).toContain('white-space: normal');
+    expect(retrievalLabel[0]).toContain('border-radius: 0');
   });
 });

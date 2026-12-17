@@ -373,6 +373,7 @@ export class QueryView extends ItemView {
   async onClose() {
     const { contentEl } = this;
 
+    this.aborted = true;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
 
@@ -567,9 +568,8 @@ export class QueryView extends ItemView {
         statusIndicator.setText(phase);
       });
 
-      if (this.aborted) {
-        cleanupTimer();
-        this.finishGeneration(texts as unknown as Record<string, string>);
+      if (this.aborted || abortController.signal.aborted) {
+        this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
         return;
       }
 
@@ -641,9 +641,8 @@ export class QueryView extends ItemView {
           });
           cleanupTimer();
         } catch (streamErr) {
-          if (this.aborted) {
-            cleanupTimer();
-            this.finishGeneration(texts as unknown as Record<string, string>);
+          if (this.aborted || abortController.signal.aborted) {
+            this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
             return;
           }
           console.warn('Streaming query failed, falling back to non-streaming:', streamErr);
@@ -671,26 +670,23 @@ export class QueryView extends ItemView {
                 ...(this.plugin.settings.disableThinking ? { enableThinking: false } : {}),
                 ...(this.plugin.settings.chatTemperature !== undefined ? { temperature: this.plugin.settings.chatTemperature } : {}),
               });
-              if (this.aborted) {
-                cleanupTimer();
-                this.finishGeneration(texts as unknown as Record<string, string>);
+              if (this.aborted || abortController.signal.aborted) {
+                this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
                 return;
               }
-              // v1.23.0 P2: Streaming never started — remove the preview div.
-              streamTextDiv.remove();
-              this.renderMarkdownContent(fullResponse, contentDiv);
-              this.appendTruncationHint(contentDiv);
-              this.scrollToBottom();
             } catch (fallbackErr) {
+              if (this.aborted || abortController.signal.aborted) {
+                this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
+                return;
+              }
               console.error('Non-streaming fallback also failed:', fallbackErr);
-              streamTextDiv.remove();
-              this.renderQueryError(contentDiv, userMessage, messageDiv, fallbackErr, texts.queryModalErrorPrefix);
+              this.renderQueryError(contentDiv, streamTextDiv, userMessage, messageDiv, fallbackErr, texts.queryModalErrorPrefix);
               cleanupTimer();
               this.finishGeneration(texts as unknown as Record<string, string>);
               return;
             }
           } else {
-            this.renderQueryError(contentDiv, userMessage, messageDiv, streamErr, texts.queryModalErrorPrefix);
+            this.renderQueryError(contentDiv, streamTextDiv, userMessage, messageDiv, streamErr, texts.queryModalErrorPrefix);
             cleanupTimer();
             this.finishGeneration(texts as unknown as Record<string, string>);
             return;
@@ -702,16 +698,17 @@ export class QueryView extends ItemView {
           window.cancelAnimationFrame(this._streamRafHandle);
           this._streamRafHandle = null;
         }
-        if (!this.aborted && fullResponse !== undefined && fullResponse !== null) {
+        if (this.aborted || abortController.signal.aborted) {
+          this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
+          return;
+        }
+        if (fullResponse !== undefined && fullResponse !== null) {
           streamTextDiv.remove();
           this.renderMarkdownContent(fullResponse, contentDiv);
           this.appendTruncationHint(contentDiv);
           if (!this.userScrolledAway) this.scrollToBottom();
         }
-
-        if (!this.aborted) {
-          this.persistAssistantTurn(fullResponse, 'stream');
-        }
+        this.persistAssistantTurn(fullResponse, 'stream');
       } else {
         statusTemplate = foundPagesInfo
           ? `${foundPagesInfo}, ${texts.queryPhaseNonStreaming}`
@@ -735,9 +732,8 @@ export class QueryView extends ItemView {
           ...(this.plugin.settings.chatTemperature !== undefined ? { temperature: this.plugin.settings.chatTemperature } : {}),
         });
 
-        if (this.aborted) {
-          cleanupTimer();
-          this.finishGeneration(texts as unknown as Record<string, string>);
+        if (this.aborted || abortController.signal.aborted) {
+          this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
           return;
         }
 
@@ -748,8 +744,12 @@ export class QueryView extends ItemView {
       }
 
     } catch (error) {
+      if (this.aborted || abortController.signal.aborted) {
+        this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
+        return;
+      }
       console.error('Query failed:', error);
-      this.renderQueryError(contentDiv, userMessage, messageDiv, error, texts.queryModalErrorPrefix);
+      this.renderQueryError(contentDiv, streamTextDiv, userMessage, messageDiv, error, texts.queryModalErrorPrefix);
       cleanupTimer();
     }
 
@@ -825,11 +825,13 @@ export class QueryView extends ItemView {
   /** Render an inline error message and clean up the failed turn (#1158). */
   private renderQueryError(
     contentDiv: HTMLElement,
+    streamTextDiv: HTMLElement,
     userMessage: string,
     messageDiv: HTMLElement,
     err: unknown,
     errorPrefix: string,
   ): void {
+    streamTextDiv.remove();
     const errMsg = err instanceof Error ? err.message : String(err);
     contentDiv.createEl('p', {
       text: errorPrefix + errMsg,
@@ -839,9 +841,38 @@ export class QueryView extends ItemView {
   }
 
   /**
-   * Clean up a failed turn so retrying does not send consecutive user messages
-   * (which breaks strict user/assistant alternation on Anthropic/Bedrock) and
-   * restores the user's typed question if the composer is empty (#1158).
+   * Unified cleanup when a turn is aborted via Stop or onClose() (#1158).
+   * Preserves valid role alternation: finalizes partial streamed text as an
+   * assistant turn when non-empty, or pops the orphaned user turn otherwise.
+   */
+  private handleAbortedTurn(
+    userMessage: string,
+    messageDiv: HTMLElement,
+    contentDiv: HTMLElement,
+    streamTextDiv: HTMLElement,
+    cleanupTimer: () => void,
+    texts: Record<string, string>,
+  ): void {
+    cleanupTimer();
+    streamTextDiv.remove();
+    messageDiv.removeClass('llm-wiki-query-response-live');
+    if (this.accumulatedResponse.trim().length > 0) {
+      this.renderMarkdownContent(this.accumulatedResponse, contentDiv);
+      this.persistAssistantTurn(this.accumulatedResponse, 'stream');
+      contentDiv.setAttribute('data-raw-content', this.accumulatedResponse);
+      this.addCopyButton(messageDiv, contentDiv);
+      this.addRetrievalLabel(messageDiv);
+    } else {
+      this.handleFailedTurn(userMessage, messageDiv);
+    }
+    this.finishGeneration(texts);
+  }
+
+  /**
+   * Clean up a failed or empty-aborted turn so retrying does not send
+   * consecutive user messages (which breaks strict user/assistant alternation
+   * on Anthropic/Bedrock), does not leave duplicate `data-turn` attributes on
+   * retry, and restores the user's typed question if the composer is empty (#1158).
    */
   private handleFailedTurn(userMessage: string, messageDiv?: HTMLElement): void {
     const last = this.history.messages[this.history.messages.length - 1];
@@ -851,7 +882,14 @@ export class QueryView extends ItemView {
     if (!this.pendingInput && this.inputArea.value.trim().length === 0) {
       this.pendingInput = userMessage;
     }
-    messageDiv?.removeClass('llm-wiki-query-response-live');
+    if (messageDiv) {
+      messageDiv.removeClass('llm-wiki-query-response-live');
+      messageDiv.removeAttribute('data-turn');
+      const prev = messageDiv.previousElementSibling;
+      if (prev?.classList.contains('llm-wiki-query-message-user')) {
+        prev.removeAttribute('data-turn');
+      }
+    }
   }
 
   private finishGeneration(texts: Record<string, string>) {
@@ -969,6 +1007,8 @@ export class QueryView extends ItemView {
       ),
     ).then(() => {
       bindWikiLinkClicks(container, this.app, sourcePath, linkOpts);
+    }).catch((err: unknown) => {
+      console.error('[QueryView] MarkdownRenderer.render failed:', err);
     });
 
     // Bind synchronously as well for synchronous DOM renders; `dataset.llmWikiBound`

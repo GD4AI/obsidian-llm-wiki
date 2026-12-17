@@ -126,4 +126,15 @@ describe('renderReferenceList produces clickable markdown list items (#1158)', (
       + '- <a class="internal-link" data-href="concepts/aging" href="concepts/aging">[2] Aging</a>'
     );
   });
+
+  it('escapes HTML and attribute metacharacters in both path and label to prevent XSS (#1158 review)', () => {
+    const out = citeAnswer('See [[entities/x" onmouseover="alert(1)|</a><img src=x onerror=alert(1)> & A < B\nline2]].');
+    expect(out.text).not.toContain('" onmouseover="');
+    expect(out.text).toContain('&quot;');
+    const list = renderReferenceList(out.references);
+    expect(list).not.toContain('<img');
+    expect(list).not.toContain('</a><');
+    expect(list).toContain('&lt;img');
+    expect(list).toContain('&amp; A &lt; B line2');
+  });
 });
