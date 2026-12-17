@@ -8,6 +8,14 @@
 
 import { scrollTurnToStart } from '../../turn-indicator';
 
+/** True when the scroll container is within `thresholdPx` of its bottom (#1158). */
+export function isNearBottom(
+  el: { readonly scrollHeight: number; readonly scrollTop: number; readonly clientHeight: number },
+  thresholdPx: number = 48,
+): boolean {
+  return el.scrollHeight - el.scrollTop - el.clientHeight <= thresholdPx;
+}
+
 /** Scroll historyContainer to its bottom — used after each stream chunk finishes. */
 export function scrollToBottom(historyContainer: HTMLElement): void {
   historyContainer.scrollTop = historyContainer.scrollHeight;

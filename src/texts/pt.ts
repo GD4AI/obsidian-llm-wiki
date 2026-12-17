@@ -286,6 +286,7 @@ export const PT_TEXTS = {
     queryPhaseGenerating: 'Gerando... ({time}s decorrido)',
     queryPhaseNonStreaming: 'Modo não transmissivo, gerando resposta... ({time}s decorrido)',
     queryModalErrorPrefix: 'Erro: ',
+    queryReferencesHeading: 'Referências',
     queryModalHint: 'Consultas baseadas no conteúdo da Wiki. Clique em "Salvar na Wiki" para extrair conversas valiosas como páginas.',
 
     // v1.20.0: Resumo do bloco de raciocínio colapsável do Query Wiki

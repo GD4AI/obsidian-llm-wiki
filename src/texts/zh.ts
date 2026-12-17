@@ -285,6 +285,7 @@ export const ZH_TEXTS = {
     queryPhaseGenerating: '正在生成回复...（已等待 {time}s）',
     queryPhaseNonStreaming: '非流式模式，生成中，请耐心等待...（已等待 {time}s）',
     queryModalErrorPrefix: '错误：',
+    queryReferencesHeading: '参考文献',
     queryModalHint: '查询基于Wiki内容。点击"保存到Wiki"可将有价值对话提炼为Wiki页面。',
 
     // v1.20.0: Query Wiki 思考内容折叠摘要

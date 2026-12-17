@@ -298,6 +298,7 @@ export const IT_TEXTS = {
     queryPhaseGenerating: 'Generazione... (trascorsi {time}s)',
     queryPhaseNonStreaming: 'Modalità non-streaming, generazione della risposta... (trascorsi {time}s)',
     queryModalErrorPrefix: 'Errore: ',
+    queryReferencesHeading: 'Riferimenti',
     queryModalHint: 'Le query si basano sul contenuto della Wiki. Clicca "Salva nella Wiki" per estrarre le conversazioni preziose come pagine Wiki.',
 
     // v1.20.0: riepilogo collassabile del blocco di ragionamento in Query Wiki

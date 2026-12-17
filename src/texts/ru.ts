@@ -306,6 +306,7 @@ export const RU_TEXTS = {
     queryPhaseGenerating: 'Генерация... (прошло {time} с)',
     queryPhaseNonStreaming: 'Непотоковый режим, генерация ответа... (прошло {time} с)',
     queryModalErrorPrefix: 'Ошибка: ',
+    queryReferencesHeading: 'Источники',
     queryModalHint: 'Запросы на основе содержимого Wiki. Нажмите «Сохранить в Wiki», чтобы извлечь ценные беседы как страницы Wiki.',
 
     // v1.20.0: сворачиваемое summary блока мышления Query Wiki

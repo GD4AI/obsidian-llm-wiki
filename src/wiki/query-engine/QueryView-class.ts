@@ -15,7 +15,7 @@
 //   select-seeds, load-pages, assemble-context) but `_graph` /
 //   `_lastRetrieval` writes remain on the class (the cache lives here).
 
-import { ItemView, WorkspaceLeaf, Notice, MarkdownRenderer, Component } from 'obsidian';
+import { ItemView, WorkspaceLeaf, Notice, MarkdownRenderer, Component, type HoverPopover } from 'obsidian';
 // Type-only: `main.ts` owns this view, so a value import closes a cycle (#930).
 import type LLMWikiPlugin from '../../main';
 import { TEXTS } from '../../texts';
@@ -37,6 +37,7 @@ import { normalizeMathDelimiters } from './math-delimiters';
 import { renderHistoryMessage as buildHistoryMessage, addCopyButton, type CopyButtonText } from './renderers/history-message';
 import { QueryViewValueSchema } from '../../llm-sdk/output-schemas';
 import {
+  isNearBottom,
   scrollToBottom,
   scrollToStartOfCurrentTurn,
   scrollToTurn,
@@ -67,6 +68,8 @@ export const VIEW_TYPE_QUERY = 'llm-wiki-query-view';
 
 export class QueryView extends ItemView {
   plugin: LLMWikiPlugin;
+  /** Obsidian HoverParent contract for native Page Preview on citations (#1158). */
+  hoverPopover: HoverPopover | null = null;
   history: {
     messages: Array<{
       role: 'user' | 'assistant';
@@ -94,6 +97,8 @@ export class QueryView extends ItemView {
   private _customInstructionsPanel: CustomInstructionsPanelHandle | null = null;
   private pendingInput: string;
   private activeRenderComponent: Component | null;
+  private activeAbortController: AbortController | null = null;
+  private userScrolledAway = false;
   // v1.24.0 Bug A: the per-view PPR graph cache has been removed; the graph
   // now lives in WikiEngine and is shared across all QueryView leaves.
   /** Cached section labels for Tier B extraction (settings don't change mid-query). */
@@ -256,6 +261,11 @@ export class QueryView extends ItemView {
     this.historyContainer = container.createDiv({
       cls: 'llm-wiki-query-history'
     });
+    this.historyContainer.addEventListener('scroll', () => {
+      if (this.isStreaming) {
+        this.userScrolledAway = !isNearBottom(this.historyContainer);
+      }
+    });
 
     this.history.messages.forEach((msg, idx) => {
       const turnIdx = Math.floor(idx / 2);
@@ -362,6 +372,9 @@ export class QueryView extends ItemView {
 
   async onClose() {
     const { contentEl } = this;
+
+    this.activeAbortController?.abort();
+    this.activeAbortController = null;
 
     if (this.activeRenderComponent) {
       this.activeRenderComponent.unload();
@@ -486,6 +499,10 @@ export class QueryView extends ItemView {
     // Switch button to stop mode
     this.isStreaming = true;
     this.aborted = false;
+    this.userScrolledAway = false;
+    this.activeAbortController?.abort();
+    const abortController = new AbortController();
+    this.activeAbortController = abortController;
     this.pendingInput = '';
     this.inputArea.value = '';
     applyComposerMode(this.sendBtn, 'stop', texts.queryModalStopButton, 'Ctrl+Enter');
@@ -580,6 +597,7 @@ export class QueryView extends ItemView {
         try {
           fullResponse = await this.plugin.llmClient.createMessageStream({
             model: queryModel,
+            abortSignal: abortController.signal,
             // Issue #469: the streamed chat answer is a known step — label it
             // for per-task accounting (distinct from query-view-evaluate, the
             // separate save-to-wiki judgement call at the top of this method).
@@ -641,6 +659,7 @@ export class QueryView extends ItemView {
             try {
               fullResponse = await this.plugin.llmClient.createMessage({
                 model: queryModel,
+                abortSignal: abortController.signal,
                 max_tokens: TOKENS_QUERY_ANSWER,
                 onFinish: (meta) => {
                   if (meta.finishReason === 'length') {
@@ -664,22 +683,14 @@ export class QueryView extends ItemView {
               this.scrollToBottom();
             } catch (fallbackErr) {
               console.error('Non-streaming fallback also failed:', fallbackErr);
-              const errMsg = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
               streamTextDiv.remove();
-              contentDiv.createEl('p', {
-                text: texts.queryModalErrorPrefix + errMsg,
-                cls: 'llm-wiki-query-error'
-              });
+              this.renderQueryError(contentDiv, userMessage, messageDiv, fallbackErr, texts.queryModalErrorPrefix);
               cleanupTimer();
               this.finishGeneration(texts as unknown as Record<string, string>);
               return;
             }
           } else {
-            const errMsg = streamErr instanceof Error ? streamErr.message : String(streamErr);
-            contentDiv.createEl('p', {
-              text: texts.queryModalErrorPrefix + errMsg,
-              cls: 'llm-wiki-query-error'
-            });
+            this.renderQueryError(contentDiv, userMessage, messageDiv, streamErr, texts.queryModalErrorPrefix);
             cleanupTimer();
             this.finishGeneration(texts as unknown as Record<string, string>);
             return;
@@ -687,45 +698,19 @@ export class QueryView extends ItemView {
           cleanupTimer();
         }
 
-        // v1.20.0: Final render with fullResponse (includes 抠hink blocks
-        // from reasoning_content). During streaming, onChunk only received
-        // delta.text — the thinking content was accumulated separately by
-        // createMessageStream and prepended as 抠hink tags in the return value.
-        // v1.23.0 P2: Remove streaming plain-text preview, then run the full
-        // MarkdownRenderer pass into contentDiv. Cancel any pending rAF
-        // from the streaming phase first — the final renderMarkdownContent
-        // call below replaces whatever the rAF was about to paint.
         if (this._streamRafHandle !== null) {
           window.cancelAnimationFrame(this._streamRafHandle);
           this._streamRafHandle = null;
         }
-        if (fullResponse !== undefined && fullResponse !== null) {
+        if (!this.aborted && fullResponse !== undefined && fullResponse !== null) {
           streamTextDiv.remove();
           this.renderMarkdownContent(fullResponse, contentDiv);
           this.appendTruncationHint(contentDiv);
-          this.scrollToBottom();
+          if (!this.userScrolledAway) this.scrollToBottom();
         }
 
         if (!this.aborted) {
-          this.history.messages.push({
-            role: 'assistant',
-            content: fullResponse,
-            timestamp: Date.now(),
-            // v1.24.0: persist retrieval metadata so the label
-            // survives view re-open.
-            retrieval: this._lastRetrieval ?? undefined,
-          });
-          // v1.23.0 P2: Persist queryHistory after each completed turn
-          // so that an abrupt Obsidian close (which may not trigger
-          // onClose) doesn't lose the conversation. This is the
-          // "crash-safe" persistence path that complements the
-          // onClose write-back.
-          this.plugin.settings.queryHistory = this.history.messages;
-          void this.plugin.saveSettings();
-          console.debug(
-            '[QueryView.sendMessage] persisted queryHistory, length =',
-            this.plugin.settings.queryHistory.length
-          );
+          this.persistAssistantTurn(fullResponse, 'stream');
         }
       } else {
         statusTemplate = foundPagesInfo
@@ -737,6 +722,7 @@ export class QueryView extends ItemView {
         console.debug('[QueryView] non-stream-main chat model:', queryModel);
         const response = await this.plugin.llmClient!.createMessage({
           model: queryModel,
+          abortSignal: abortController.signal,
           max_tokens: TOKENS_QUERY_ANSWER,
           onFinish: (meta) => {
             if (meta.finishReason === 'length') {
@@ -755,32 +741,15 @@ export class QueryView extends ItemView {
           return;
         }
 
-        this.history.messages.push({
-          role: 'assistant',
-          content: response,
-          timestamp: Date.now(),
-          retrieval: this._lastRetrieval ?? undefined,
-        });
-        // v1.23.0 P2: Crash-safe persistence (see streaming branch above).
-        this.plugin.settings.queryHistory = this.history.messages;
-        void this.plugin.saveSettings();
-        console.debug(
-          '[QueryView.sendMessage:non-stream] persisted queryHistory, length =',
-          this.plugin.settings.queryHistory.length
-        );
-
+        this.persistAssistantTurn(response, 'non-stream');
         this.renderMarkdownContent(response, contentDiv);
-        this.scrollToBottom();
+        if (!this.userScrolledAway) this.scrollToBottom();
         cleanupTimer();
       }
 
     } catch (error) {
       console.error('Query failed:', error);
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      contentDiv.createEl('p', {
-        text: texts.queryModalErrorPrefix + errorMsg,
-        cls: 'llm-wiki-query-error'
-      });
+      this.renderQueryError(contentDiv, userMessage, messageDiv, error, texts.queryModalErrorPrefix);
       cleanupTimer();
     }
 
@@ -826,6 +795,8 @@ export class QueryView extends ItemView {
 
   stopGeneration() {
     this.aborted = true;
+    this.activeAbortController?.abort();
+    this.activeAbortController = null;
     this.pendingInput = this.inputArea.value;
     // v1.23.0 P2: Cancel any pending rAF so the aborted state is
     // reflected immediately rather than after the next paint frame.
@@ -835,19 +806,68 @@ export class QueryView extends ItemView {
     }
   }
 
+  /** Append and crash-save a completed assistant turn. */
+  private persistAssistantTurn(content: string, mode: 'stream' | 'non-stream'): void {
+    this.history.messages.push({
+      role: 'assistant',
+      content,
+      timestamp: Date.now(),
+      retrieval: this._lastRetrieval ?? undefined,
+    });
+    this.plugin.settings.queryHistory = this.history.messages;
+    void this.plugin.saveSettings();
+    console.debug(
+      `[QueryView.sendMessage:${mode}] persisted queryHistory, length =`,
+      this.plugin.settings.queryHistory.length,
+    );
+  }
+
+  /** Render an inline error message and clean up the failed turn (#1158). */
+  private renderQueryError(
+    contentDiv: HTMLElement,
+    userMessage: string,
+    messageDiv: HTMLElement,
+    err: unknown,
+    errorPrefix: string,
+  ): void {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    contentDiv.createEl('p', {
+      text: errorPrefix + errMsg,
+      cls: 'llm-wiki-query-error',
+    });
+    this.handleFailedTurn(userMessage, messageDiv);
+  }
+
+  /**
+   * Clean up a failed turn so retrying does not send consecutive user messages
+   * (which breaks strict user/assistant alternation on Anthropic/Bedrock) and
+   * restores the user's typed question if the composer is empty (#1158).
+   */
+  private handleFailedTurn(userMessage: string, messageDiv?: HTMLElement): void {
+    const last = this.history.messages[this.history.messages.length - 1];
+    if (last && last.role === 'user' && last.content === userMessage) {
+      this.history.messages.pop();
+    }
+    if (!this.pendingInput && this.inputArea.value.trim().length === 0) {
+      this.pendingInput = userMessage;
+    }
+    messageDiv?.removeClass('llm-wiki-query-response-live');
+  }
+
   private finishGeneration(texts: Record<string, string>) {
     this.isStreaming = false;
+    this.activeAbortController = null;
     this.currentResponseDiv = null;
     applyComposerMode(this.sendBtn, 'send', texts.queryModalSendButton, 'Ctrl+Enter');
-    // After generation: input area may be empty (consumed by send) OR have
-    // pending input restored. Re-sync the disabled state in both cases.
-    this.sendBtn.disabled = this.inputArea.value.trim().length === 0;
 
-    // Restore pending input if user stopped generation
+    // Restore pending input if user stopped generation or a turn failed
     if (this.pendingInput) {
       this.inputArea.value = this.pendingInput;
       this.pendingInput = '';
     }
+    // After generation: input area may be empty (consumed by send) OR have
+    // pending input restored. Re-sync the disabled state in both cases.
+    this.sendBtn.disabled = this.inputArea.value.trim().length === 0;
 
     const currentRounds = Math.floor(this.history.messages.length / 2);
     const maxRounds = this.plugin.settings.maxConversationHistory;
@@ -857,9 +877,12 @@ export class QueryView extends ItemView {
         .replace('{}', maxRounds.toString())
     );
 
-    // v1.23.2 (#221 Variant 2): scroll-to-start on completion so the
-    // user lands at the beginning of the answer, not the very bottom.
-    this.scrollToStartOfCurrentTurn();
+    // v1.23.2 (#221 Variant 2) / #1158: scroll to start of the answer unless
+    // the user manually scrolled away to read earlier content.
+    if (!this.userScrolledAway) {
+      this.scrollToStartOfCurrentTurn();
+    }
+    this.userScrolledAway = false;
 
     this.rebuildTurnIndicator();
   }
@@ -896,14 +919,13 @@ export class QueryView extends ItemView {
     // appears above the visible answer.
     if (thinkingEl) container.appendChild(thinkingEl);
 
-    // Dispose previous render component to avoid stale/orphaned components
-    if (this.activeRenderComponent) {
-      this.activeRenderComponent.unload();
-      this.activeRenderComponent = null;
+    // Reuse one view-lifetime Component across rendered turns so rendering
+    // turn N does not unload interactive Markdown child components on turns
+    // 1..N-1. Unloaded on clearHistory(), limitHistory(), and onClose() (#1158).
+    if (!this.activeRenderComponent) {
+      this.activeRenderComponent = new Component();
+      this.activeRenderComponent.load();
     }
-
-    this.activeRenderComponent = new Component();
-    this.activeRenderComponent.load();
 
     const sourcePath = this.plugin.settings.wikiFolder;
 
@@ -926,28 +948,32 @@ export class QueryView extends ItemView {
     // the list carries numbers but no page names. Normalizing the section
     // strips the ordered-list marker; the page name comes from the reference
     // map when we have one and stays absent when we do not.
+    const refHeading = (TEXTS[this.plugin.settings.language] ?? TEXTS.en).queryReferencesHeading ?? 'References';
     const toRender = cited.references.length > 0 && !hasOwnReferences
-      ? `${cited.text}\n\n---\n\n## References\n\n${renderReferenceList(cited.references)}`
+      ? `${cited.text}\n\n---\n\n## ${refHeading}\n\n${renderReferenceList(cited.references)}`
       : normalizeReferenceSection(cited.text, cited.references);
 
     // #915: the model emits `\( … \)`, which this renderer shows as literal
     // text. Convert to the delimiters it does render, before the markdown pass
     // eats the underscores inside the span.
     const rendered = normalizeMathDelimiters(toRender);
+    const linkOpts = { hoverParent: this, hoverSource: VIEW_TYPE_QUERY };
 
-    void MarkdownRenderer.render(
-      this.app,
-      rendered,
-      container,
-      sourcePath,
-      this.activeRenderComponent
-    );
+    void Promise.resolve(
+      MarkdownRenderer.render(
+        this.app,
+        rendered,
+        container,
+        sourcePath,
+        this.activeRenderComponent,
+      ),
+    ).then(() => {
+      bindWikiLinkClicks(container, this.app, sourcePath, linkOpts);
+    });
 
-    // Bind click handlers on wiki-links so they work inside the Modal.
-    // Obsidian's global delegated handler on document.body may not see
-    // events from Modal DOM, so we attach per-link listeners manually.
-    // PR #3 split: delegated to renderers/wiki-link-clicks.ts.
-    bindWikiLinkClicks(container, this.app, sourcePath);
+    // Bind synchronously as well for synchronous DOM renders; `dataset.llmWikiBound`
+    // prevents double-binding once the async promise settles (#1158).
+    bindWikiLinkClicks(container, this.app, sourcePath, linkOpts);
   }
 
   scrollToBottom() {
@@ -1024,7 +1050,7 @@ export class QueryView extends ItemView {
       this._streamRafHandle = null;
       if (this.aborted) return;
       streamTextDiv.textContent = this.accumulatedResponse;
-      this.scrollToBottom();
+      if (!this.userScrolledAway) this.scrollToBottom();
     });
   }
 
@@ -1081,6 +1107,10 @@ export class QueryView extends ItemView {
   ): void {
     if (!retrieval) return;
     renderRetrievalLabel(messageWrapper, retrieval, this.plugin.settings.wikiFolder);
+    bindWikiLinkClicks(messageWrapper, this.app, this.plugin.settings.wikiFolder, {
+      hoverParent: this,
+      hoverSource: VIEW_TYPE_QUERY,
+    });
   }
 
   limitHistory() {
@@ -1097,10 +1127,18 @@ export class QueryView extends ItemView {
         3000
       );
 
+      if (this.activeRenderComponent) {
+        this.activeRenderComponent.unload();
+        this.activeRenderComponent = null;
+      }
       this.historyContainer.empty();
       this.history.messages.forEach((msg, idx) => {
         const turnIdx = Math.floor(idx / 2);
         this.renderHistoryMessage(msg.role, msg.content, turnIdx);
+        if (msg.role === 'assistant' && msg.retrieval) {
+          const wrapper = this.historyContainer.lastElementChild as HTMLElement | null;
+          if (wrapper) this.addRetrievalLabel(wrapper, msg.retrieval);
+        }
       });
       this.rebuildTurnIndicator();
     }
@@ -1150,6 +1188,10 @@ export class QueryView extends ItemView {
   async clearHistory() {
     const beforeLen = this.history.messages.length;
     this.history.messages = [];
+    if (this.activeRenderComponent) {
+      this.activeRenderComponent.unload();
+      this.activeRenderComponent = null;
+    }
     this.historyContainer.empty();
 
     this.plugin.settings.queryHistory = [];

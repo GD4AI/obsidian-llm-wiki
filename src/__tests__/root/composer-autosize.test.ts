@@ -56,19 +56,19 @@ describe('the composer grows with the content (#756)', () => {
   });
 });
 
-describe('the inline citation links are quieter than the prose (#756)', () => {
-  it('the answer body\'s inline links are smaller than the body', () => {
-    const rule = composerRule('.llm-wiki-query-message-body .internal-link');
+describe('the inline citation links are quieter than the prose (#756 / #1158)', () => {
+  it('the answer body\'s inline citation marks are smaller than the body', () => {
+    const rule = composerRule('.llm-wiki-query-message-body .llm-wiki-citation');
     expect(rule).toMatch(/font-size:\s*0\.\d+em/);
   });
 
   it('keeps the accent colour at full strength (the earlier opacity faded it into the prose)', () => {
-    const inline = composerRule('.llm-wiki-query-message-body .internal-link');
+    const inline = composerRule('.llm-wiki-query-message-body .llm-wiki-citation');
     expect(inline).not.toMatch(/opacity:/);
   });
 
   it('keeps the underline (the accessibility affordance)', () => {
-    const rule = composerRule('.llm-wiki-query-message-body .internal-link');
+    const rule = composerRule('.llm-wiki-query-message-body .llm-wiki-citation');
     expect(rule).toMatch(/text-decoration:\s*(underline|auto)/);
   });
 });

@@ -284,6 +284,7 @@ export const JA_TEXTS = {
     queryPhaseGenerating: '生成中...（経過 {time}秒）',
     queryPhaseNonStreaming: '非ストリーミングモード、回答生成中...（経過 {time}秒）',
     queryModalErrorPrefix: 'エラー：',
+    queryReferencesHeading: '参考文献',
     queryModalHint: '問い合わせはWikiの内容に基づきます。「Wikiに保存」をクリックすると、価値のある会話をWikiページとして抽出できます。',
 
     // v1.20.0: Query Wiki 思考ブロック折り畳み見出し

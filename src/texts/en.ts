@@ -297,6 +297,7 @@ export const EN_TEXTS = {
     queryPhaseGenerating: 'Generating... (elapsed {time}s)',
     queryPhaseNonStreaming: 'Non-streaming mode, generating response... (elapsed {time}s)',
     queryModalErrorPrefix: 'Error: ',
+    queryReferencesHeading: 'References',
     queryModalHint: 'Queries based on Wiki content. Click "Save to Wiki" to extract valuable conversations as Wiki pages.',
 
     // v1.20.0: Query Wiki thinking-block collapsible summary

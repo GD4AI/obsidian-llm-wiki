@@ -285,6 +285,7 @@ export const KO_TEXTS = {
     queryPhaseGenerating: '생성 중... (경과 {time}초)',
     queryPhaseNonStreaming: '논스트리밍 모드, 응답 생성 중... (경과 {time}초)',
     queryModalErrorPrefix: '오류: ',
+    queryReferencesHeading: '참고 문헌',
     queryModalHint: '위키 콘텐츠 기반 질의입니다. "위키에 저장"을 클릭하면 가치 있는 대화를 위키 페이지로 추출할 수 있습니다.',
 
     // v1.20.0: Query Wiki 사고 블록 접기 요약

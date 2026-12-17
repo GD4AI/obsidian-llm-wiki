@@ -283,6 +283,7 @@ export const ZH_HANT_TEXTS = {
     queryPhaseGenerating: '正在生成回覆...（已等待 {time}s）',
     queryPhaseNonStreaming: '非流式模式，生成中，請耐心等待...（已等待 {time}s）',
     queryModalErrorPrefix: '錯誤：',
+    queryReferencesHeading: '參考文獻',
     queryModalHint: '查詢基於Wiki內容。點選"儲存到Wiki"可將有價值對話提煉為Wiki頁面。',
 
     // v1.20.0: Query Wiki 思考内容折叠摘要

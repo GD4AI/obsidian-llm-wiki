@@ -286,6 +286,7 @@ export const ES_TEXTS = {
     queryPhaseGenerating: 'Generando... (transcurrido {time}s)',
     queryPhaseNonStreaming: 'Modo sin transmisión, generando respuesta... (transcurrido {time}s)',
     queryModalErrorPrefix: 'Error: ',
+    queryReferencesHeading: 'Referencias',
     queryModalHint: 'Las consultas se basan en el contenido de la Wiki. Pulsa "Guardar en Wiki" para extraer conversaciones valiosas como páginas Wiki.',
 
     // v1.20.0: Resumen del bloque de pensamiento plegable de Query Wiki

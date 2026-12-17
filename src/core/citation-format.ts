@@ -82,9 +82,18 @@ function renderCitationMark(n: number, path: string): string {
   return '<a class="llm-wiki-citation internal-link" data-href="' + path + '" href="' + path + '">[' + String(n) + ']</a>';
 }
 
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
 export function renderReferenceList(references: readonly Citation[]): string {
   if (references.length === 0) return '';
-  return references.map(r => `[${r.n}] ${r.label}`).join('\n');
+  return references
+    .map(r => {
+      const href = escapeAttr(r.path);
+      return `- <a class="internal-link" data-href="${href}" href="${href}">[${r.n}] ${r.label}</a>`;
+    })
+    .join('\n');
 }
 
 /**

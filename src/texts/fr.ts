@@ -286,6 +286,7 @@ export const FR_TEXTS = {
     queryPhaseGenerating: 'Génération en cours... (écoulé {time}s)',
     queryPhaseNonStreaming: 'Mode non continu, génération de la réponse... (écoulé {time}s)',
     queryModalErrorPrefix: 'Erreur : ',
+    queryReferencesHeading: 'Références',
     queryModalHint: "Les requêtes s'appuient sur le contenu du wiki. Cliquez sur « Enregistrer dans le wiki » pour extraire les conversations utiles en pages wiki.",
 
     // v1.20.0: Résumé du bloc de réflexion pliable de Query Wiki
