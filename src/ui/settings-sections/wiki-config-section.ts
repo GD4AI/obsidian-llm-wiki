@@ -71,10 +71,11 @@ export function renderWikiConfigSection(tab: LLMWikiSettingTab, containerEl: HTM
     .setName(tab.getText('mineruApiTokenName'))
     .setDesc(tab.getText('mineruApiTokenDesc'))
     .addText(text => {
+      const initial = tab.mineruApiTokenBuffer ?? (tab.app.secretStorage.getSecret(MINERU_API_TOKEN_SECRET_ID) ?? '');
       text
         .setPlaceholder(tab.getText('mineruApiTokenPlaceholder'))
-        .setValue(tab.app.secretStorage.getSecret(MINERU_API_TOKEN_SECRET_ID) ?? '')
-        .onChange(value => { tab.app.secretStorage.setSecret(MINERU_API_TOKEN_SECRET_ID, value.trim()); });
+        .setValue(initial)
+        .onChange(value => { tab.mineruApiTokenBuffer = value; });
       text.inputEl.type = 'password';
     });
   setSettingsVisible([mineruTokenSetting], tempSettings.markdownConversionBackend === 'mineru');

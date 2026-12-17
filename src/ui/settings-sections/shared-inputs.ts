@@ -32,6 +32,7 @@ export function renderNumberInput(
   descKey: string,
   fieldKey: NumberInputFieldKey,
   max: string = '2',
+  placeholder?: string,
 ): void {
   const { tempSettings } = tab;
   new Setting(containerEl)
@@ -39,7 +40,7 @@ export function renderNumberInput(
     .setDesc(tab.getTextDynamic(descKey))
     .addText(text => {
       text
-        .setPlaceholder(tab.getText('temperaturePlaceholder'))
+        .setPlaceholder(placeholder ?? tab.getText('temperaturePlaceholder'))
         .setValue(tempSettings[fieldKey]?.toString() ?? '')
         .onChange((value) => {
           const trimmed = value.trim();

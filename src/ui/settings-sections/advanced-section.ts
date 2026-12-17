@@ -90,10 +90,8 @@ export function renderAdvancedSection(tab: LLMWikiSettingTab, containerEl: HTMLE
         });
     });
 
-  if (tempSettings.advancedSettingsMode !== 'custom') return;
-
-  // Issue #904: the two token fields moved here from the Model section, and
-  // they render in BOTH modes — deliberately above the `custom` gate.
+  // Issue #904 / #1157: the two token fields moved here from the Model section,
+  // and they render in BOTH modes — deliberately above the `custom` gate.
   //
   // Why both modes: `Max output tokens per call` was already visible to every
   // local-model user before this change, so hiding it behind a second toggle
@@ -133,6 +131,8 @@ export function renderAdvancedSection(tab: LLMWikiSettingTab, containerEl: HTMLE
         tempSettings.contextWindow = parseInt(value);
       });
     });
+
+  if (tempSettings.advancedSettingsMode !== 'custom') return;
 
   // Disable Thinking
   new Setting(containerEl)

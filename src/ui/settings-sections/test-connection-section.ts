@@ -44,6 +44,9 @@ export function renderTestConnectionSection(tab: LLMWikiSettingTab, containerEl:
       .onClick(async () => {
         button.setButtonText(tab.getText('testing'));
         button.setDisabled(true);
+        if ((tab.tempSettings.bedrockAuthMethod ?? 'api-key') === 'iam') {
+          tab.flushBedrockIamKeys();
+        }
         const testSettings = { ...tab.tempSettings };
         const oldSettings = tab.plugin.settings;
         applySettings(testSettings);

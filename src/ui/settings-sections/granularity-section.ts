@@ -53,6 +53,12 @@ export function renderGranularitySection(
   // field that the matching ingest path will read (#168), so the panel cannot
   // show a value that no run uses.
   const granularityRows = scope === 'per-mode' ? (['single', 'batch'] as const) : (['uniform'] as const);
+  const isCustomActive = (): boolean => granularityRows.some(r => {
+    const value = r === 'uniform'
+      ? tempSettings.extractionGranularity
+      : r === 'single' ? tempSettings.singleFileGranularity : tempSettings.batchGranularity;
+    return value === 'custom';
+  });
   for (const row of granularityRows) {
     const current = row === 'uniform'
       ? tempSettings.extractionGranularity ?? 'standard'
@@ -74,20 +80,15 @@ export function renderGranularitySection(
           if (row === 'uniform') tempSettings.extractionGranularity = next;
           else if (row === 'single') tempSettings.singleFileGranularity = next;
           else tempSettings.batchGranularity = next;
-          setSettingsVisible([customEntitySetting, customConceptSetting], value === 'custom');
+          setSettingsVisible([customEntitySetting, customConceptSetting], isCustomActive());
         });
       });
   }
 
-  // The custom limits are shared by both modes: one pair, shown when the
-  // granularity in force is `custom`. Two pairs would double the settings for a
-  // number almost nobody changes twice.
-  const customActive = granularityRows.some(row => {
-    const value = row === 'uniform'
-      ? tempSettings.extractionGranularity
-      : row === 'single' ? tempSettings.singleFileGranularity : tempSettings.batchGranularity;
-    return value === 'custom';
-  });
+  // The custom limits are shared by both modes: one pair, shown when any
+  // active granularity row is `custom`. Two pairs would double the settings for
+  // a number almost nobody changes twice.
+  const customActive = isCustomActive();
 
   // Custom entity limit (shown only when granularity=custom).
   // Inline clamp logic kept (not extracted to renderClampedNumberInput)

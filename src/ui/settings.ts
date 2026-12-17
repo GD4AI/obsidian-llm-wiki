@@ -36,7 +36,7 @@ import { copyCodexDeviceCode, runCodexDeviceAuth, runCodexModelRefresh, runCodex
 import { copyBedrockUserCode, runBedrockDeviceAuth, runBedrockSignOut, type BedrockDevicePrompt } from './bedrock-auth-controls';
 import { applyCodexModelPolicy } from '../llm-sdk/openai-codex/model-policy';
 import type { CodexDevicePrompt } from './openai-codex-auth-controls';
-import { BEDROCK_DEFAULT_REGION, NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT } from '../constants';
+import { BEDROCK_DEFAULT_REGION, MINERU_API_TOKEN_SECRET_ID, NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT } from '../constants';
 import { ProviderSecretStore } from '../llm-sdk/provider-secret-store';
 
 // v1.25.5: getSettingDefinitions() implemented as a no-op stub for
@@ -72,6 +72,8 @@ export class LLMWikiSettingTab extends PluginSettingTab {
   public bedrockIamKeyBuffer = '';
   public bedrockIamSecretBuffer = '';
   public bedrockIamSessionTokenBuffer = '';
+  /** In-memory MinerU API token buffer (null = untouched; flushed once on save/hide, #1157). */
+  public mineruApiTokenBuffer: string | null = null;
 
   constructor(app: App, plugin: LLMWikiPlugin) {
     super(app, plugin);
@@ -110,6 +112,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     // Flush before wipe — see flushApiKey for failure semantics.
     const flushSucceeded = this.flushApiKey();
     if (!flushSucceeded) return false;
+    if (!this.flushMineruApiToken()) return false;
     // Defensive: flushApiKey already clears tempSettings.apiKey on
     // success. Belt-and-suspenders so a future caller bypassing
     // flushApiKey can't reintroduce the v1.25.3 #182 plaintext leak.
@@ -126,13 +129,14 @@ export class LLMWikiSettingTab extends PluginSettingTab {
 
   // Auto-save when user navigates away from settings tab
   hide(): void {
-    // #425: IAM key buffers flush BEFORE the change check — they never
+    // #425 / #1157: secret buffers flush BEFORE the change check — they never
     // touch tempSettings, so without this they would be dropped on a
     // no-op close even though the user typed keys. Gated to iam mode so
     // keys typed then ABANDONED (mode switched away) are not persisted.
     if ((this.tempSettings.bedrockAuthMethod ?? 'api-key') === 'iam') {
       this.flushBedrockIamKeys();
     }
+    this.flushMineruApiToken();
     const hasChanges = JSON.stringify(this.tempSettings) !== JSON.stringify(this.plugin.settings);
     if (hasChanges) {
       // commitTempSettings owns the flush; skip saveSettings on failure
@@ -197,6 +201,23 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    * nothing to write). Returns false when SecretStorage IO failed and
    * the caller must NOT commit.
    */
+  /**
+   * Flush the buffered MinerU API token to Obsidian SecretStorage once on save
+   * or tab close instead of writing on every keystroke (#1157).
+   */
+  public flushMineruApiToken(): boolean {
+    if (this.mineruApiTokenBuffer == null) return true;
+    try {
+      this.app.secretStorage.setSecret(MINERU_API_TOKEN_SECRET_ID, this.mineruApiTokenBuffer.trim());
+      this.mineruApiTokenBuffer = null;
+      return true;
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : 'Unknown error';
+      new Notice(this.getText('apiKeyMigrationFailedNotice').replace('{}', detail), NOTICE_ERROR);
+      return false;
+    }
+  }
+
   public flushApiKey(): boolean {
     const pending = this.tempSettings.apiKey;
     if (pending.trim().length === 0) return true;  // nothing to flush
@@ -758,6 +779,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    * `tempSettings` for retry (v1.25.8, mirrors `hide()`).
    */
   private async saveFromTabBar(): Promise<void> {
+    if ((this.tempSettings.bedrockAuthMethod ?? 'api-key') === 'iam') {
+      this.flushBedrockIamKeys();
+    }
     if (!this.commitTempSettings()) return;
     await this.plugin.saveSettings();
     new Notice(this.getText('savedNotice'), NOTICE_SHORT);
