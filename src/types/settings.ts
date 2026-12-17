@@ -55,6 +55,19 @@ export interface LLMWikiSettings {
   markdownConversionBackend?: 'native' | 'mineru';
   wikiFolder: string;
   /**
+   * #326 Track B — vault folders whose notes the wiki defers to.
+   *
+   * Empty by default, and **empty means the feature is off**: no index is built and
+   * no page is replaced by a redirect, so a user who never touches this setting gets
+   * byte-identical output to the release before it.
+   *
+   * A note in one of these folders claims its name and its `aliases`. When an
+   * extraction names something a claimed note already owns, the plugin writes a
+   * redirect stub at the page's normal wiki path rather than a summary, so links,
+   * graph edges, `sources:` backlinks and query all keep working.
+   */
+  canonicalEntityFolders?: string[];
+  /**
   /** UI language — the locale the settings panel and modals render in. Keyed
    *  off the TEXTS barrel (11 locales) so adding a locale updates this type. */
   language: keyof typeof TEXTS;
@@ -523,6 +536,8 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   model: '',  // No hardcoded default — user must fetch models or enter manually
   markdownConversionBackend: 'native',
   wikiFolder: 'wiki',
+  // #326 Track B — empty means off, which is the behaviour every existing user has.
+  canonicalEntityFolders: [],
   language: 'en',
   wikiLanguage: 'en',
   useCustomWikiLanguage: false,
