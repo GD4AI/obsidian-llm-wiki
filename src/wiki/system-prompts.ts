@@ -5,6 +5,7 @@ import { LLMWikiSettings, WIKI_LANGUAGES, ExtractionGranularity } from '../types
 import { CUSTOM_EXTRACTION_LIMIT_DEFAULT, EXTRACTION_LIMITS } from '../constants';
 import { getActiveEntityTags, getActiveConceptTags } from '../core/tag-vocab';
 import { resolveGranularity } from '../core/granularity';
+import { classifyHeader } from '../core/section-header-canonicalizer';
 import type { VocabularyLists } from '../core/vocabulary';
 
 export function buildWikiLanguageDirective(settings: LLMWikiSettings): string {
@@ -239,6 +240,37 @@ export function getPageSectionSchema(settings: LLMWikiSettings, pageType: WikiPa
     };
   }
   return { labels, canonicalLabels: labels, renames: {} };
+}
+
+/**
+ * The section schema for a write onto an EXISTING page: the page type's own
+ * sections, plus every known section the page already carries.
+ *
+ * The page type says which sections a page should get, not which ones may be
+ * thrown away. A concept page that a classification decision moved to
+ * `entities/` still holds its text under Definition / Key Characteristics /
+ * Applications; with the entity list alone the prune removes those sections
+ * from the rewrite and the guard does not put them back, because it reads the
+ * same list. A renamed section (Description on a concept page) is not carried:
+ * its content already lives on under the new header.
+ */
+export function getMergeSectionSchema(
+  settings: LLMWikiSettings,
+  pageType: WikiPageType,
+  existingBody: string,
+): PageSectionSchema {
+  const schema = getPageSectionSchema(settings, pageType);
+  const known = Object.values(getSectionLabels(settings));
+  const carried = new Set(
+    [...existingBody.matchAll(/^##\s+(.+?)\s*$/gm)]
+      .map(match => classifyHeader(match[1], known)?.label)
+      .filter((label): label is string => label !== undefined && !schema.canonicalLabels.includes(label)),
+  );
+  return {
+    ...schema,
+    labels: [...schema.labels, ...carried],
+    canonicalLabels: [...schema.canonicalLabels, ...carried],
+  };
 }
 
 export interface SourcePageHeadLabels {
