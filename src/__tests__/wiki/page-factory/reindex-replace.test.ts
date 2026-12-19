@@ -12,7 +12,8 @@
 // came from which. So "replace only this source's part" is not representable,
 // and those pages keep merge semantics. The count comes from `originNoteRefs`,
 // read at plan time so the confirmation can state both numbers before a token is
-// spent.
+// spent. One origin is not enough on its own: it has to be the source being
+// ingested, or the rebuild discards what the other source wrote.
 
 import { describe, it, expect } from 'vitest';
 import { mergePage, type MergeContext } from '../../../wiki/page-factory/merge-page';
@@ -68,7 +69,7 @@ const ONE_SOURCE = [
   'created: 2026-01-01',
   'tags: [protein]',
   'aliases: ["α-Klotho"]',
-  'sources: ["[[sources/older-note]]"]',
+  'sources: ["[[sources/new-note]]"]',
   '---',
   '',
   '## Description',
@@ -76,9 +77,11 @@ const ONE_SOURCE = [
 ].join('\n');
 
 const MANY_SOURCES = ONE_SOURCE.replace(
-  'sources: ["[[sources/older-note]]"]',
-  'sources: ["[[sources/older-note]]", "[[sources/second-note]]"]',
+  'sources: ["[[sources/new-note]]"]',
+  'sources: ["[[sources/new-note]]", "[[sources/second-note]]"]',
 );
+
+const OTHER_SOURCE = ONE_SOURCE.replace('[[sources/new-note]]', '[[sources/older-note]]');
 
 describe('reindex — one source owns the page', () => {
   it('replaces the body, keeps the identity, and costs one call', async () => {
@@ -109,8 +112,6 @@ describe('reindex — one source owns the page', () => {
     // Identity survives the rebuild: the page is not re-created.
     expect(written).toContain('created: 2026-01-01');
     expect(written).toContain('α-Klotho');
-    expect(written).toContain('sources/older-note');
-    // The new source is stamped like any other write.
     expect(written).toContain('sources/new-note');
     // Triage is skipped: a rebuild must not be vetoed by a novelty judgement,
     // and the run costs the merge call alone.
@@ -125,7 +126,7 @@ describe('reindex — one source owns the page', () => {
       'type: entity',
       'title: Klotho',
       'created: 2026-01-01',
-      'sources: ["[[sources/older-note]]"]',
+      'sources: ["[[sources/new-note]]"]',
       '---',
       '',
       '## Description',
@@ -185,6 +186,56 @@ describe('reindex — one source owns the page', () => {
     // that makes replacement acceptable in the first place.
     expect(ctx.written.has('wiki/entities/klotho.md')).toBe(false);
     expect(run.replaced).toBe(0);
+  });
+});
+
+describe('reindex — the one origin is another source', () => {
+  it('merges, so the other source keeps its prose', async () => {
+    const { client, calls } = makeClient([
+      JSON.stringify({ strategy: 'merge', reason: 'rewrite' }),
+      '## Description\nMerged text.\n',
+    ]);
+    const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
+
+    await mergePage(
+      ctx,
+      createMockEntity({ name: 'Klotho' }),
+      'entity',
+      { path: 'sources/new-note.md', basename: 'new-note.md' },
+      OTHER_SOURCE,
+      [],
+      'wiki/entities/klotho.md',
+      'new-note',
+      undefined,
+      undefined,
+      run,
+    );
+
+    expect(calls()).toBe(2);
+    expect(run).toMatchObject({ replaced: 0, merged: 1 });
+  });
+
+  it('still rebuilds when the recorded slug differs only in case', async () => {
+    const { client } = makeClient(['## Description\nRebuilt.\n']);
+    const ctx = makeCtx(client);
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
+
+    await mergePage(
+      ctx,
+      createMockEntity({ name: 'Klotho' }),
+      'entity',
+      { path: 'sources/new-note.md', basename: 'new-note.md' },
+      ONE_SOURCE.replace('sources/new-note', 'sources/New-Note'),
+      [],
+      'wiki/entities/klotho.md',
+      'new-note',
+      undefined,
+      undefined,
+      run,
+    );
+
+    expect(run).toMatchObject({ replaced: 1, merged: 0 });
   });
 });
 

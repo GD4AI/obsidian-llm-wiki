@@ -364,7 +364,7 @@ export interface IngestOptions {
  * object per source, and `mergePage` / the create router read and count it.
  */
 export interface ReindexRunState {
-  /** Rebuild the body of a page one source owns, instead of merging into it. */
+  /** Rebuild the body of a page only this source wrote, instead of merging into it. */
   replace: boolean;
   replaced: number;
   merged: number;

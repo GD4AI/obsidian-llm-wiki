@@ -1367,7 +1367,7 @@ export class WikiEngine {
         reindex: opts?.reindex,
       });
       step = pageGen.stepAfter;
-      const related = await this.updateRelatedPagesPhase({ analysis, file, sourceSlug, totalSteps, step });
+      const related = await this.updateRelatedPagesPhase({ analysis, file, sourceSlug, totalSteps, step, reindex: opts?.reindex });
       step = related.stepAfter;
       // Stage 5: Contradiction Recording
       // Stage 4.5: re-point folder-typed links on every page this run wrote.
@@ -1854,9 +1854,11 @@ export class WikiEngine {
     sourceSlug: string;
     totalSteps: number;
     step: number;
+    /** #785 — absent outside a re-index run. */
+    reindex?: ReindexRunState;
   }): Promise<{ elapsedMs: number; stepAfter: number }> {
     this.ingestStage = 'save';
-    const { analysis, file, sourceSlug, totalSteps } = args;
+    const { analysis, file, sourceSlug, totalSteps, reindex } = args;
     let step = args.step;
     // Stage 4: Related Pages Update (same runner, different execute fn)
     const relatedStart = Date.now();
@@ -1887,7 +1889,7 @@ export class WikiEngine {
       },
       execute: async (task) => {
         try {
-          const updatedPath = await this.pageFactory.updateRelatedPage(task.name, analysis, file, sourceSlug);
+          const updatedPath = await this.pageFactory.updateRelatedPage(task.name, analysis, file, sourceSlug, reindex);
           if (updatedPath) {
             recordUpdatedPage(analysis, updatedPath);
           }

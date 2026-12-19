@@ -43,7 +43,7 @@ import { guardBodyRewrite } from '../../core/paragraph-provenance';
 import { applyRelatedLinks, relatedWriteOpts } from './related-links';
 import type { RelatedProjection } from '../../core/related-sections';
 import { relatedListLines } from '../../core/related-sections';
-import { mergeFrontmatter, parseFrontmatter, extractBody, originNoteRefs } from '../../core/frontmatter';
+import { mergeFrontmatter, parseFrontmatter, extractBody, originNoteRefs, type FrontmatterData } from '../../core/frontmatter';
 import { incomingTypeTag } from '../../core/tag-vocab';
 import { activeVocabulary } from '../../core/vocabulary';
 import { appendContradictedByMarker } from '../../core/contradicted-marker';
@@ -152,6 +152,17 @@ export interface MergeContext {
  * Returns the path that was written, or null on a hard failure (NO_NEW_CONTENT
  * is treated as success and returns the path unchanged).
  */
+
+/**
+ * Does the page record no origin other than `sourceRef`?
+ *
+ * Case-insensitive, because a source slug changes case with `slugCase`. A page
+ * with no recorded origin passes: there is no other source to lose.
+ */
+function isWrittenOnlyBy(fm: FrontmatterData, sourceRef: string): boolean {
+  const own = sourceRef.toLowerCase();
+  return originNoteRefs(fm).every(ref => ref.toLowerCase() === own);
+}
 
 /**
  * Render the body prompt for one merge, or the generation prompt for a rebuild.
@@ -270,12 +281,12 @@ export async function mergePage(
 
     const labels = getSectionLabels(ctx.settings);
 
-    // #785 — a re-index rebuilds a page that one source owns, and merges the one
-    // several sources contributed to. The count comes from `sources:`, and it is
-    // read here rather than at write time so a plan can state both numbers before
-    // the run. A shared page has no per-source boundary in its body, so replacing
-    // it would discard the other sources' prose with nothing recorded as failed.
-    const replacing = reindex?.replace === true && existingFm !== null && originNoteRefs(existingFm).length <= 1;
+    // #785 — a re-index rebuilds a page only when this source is the sole one that
+    // wrote it. The body has no per-source boundary, so replacing a page another
+    // source wrote — including one written earlier in the same run — would discard
+    // that source's prose while `sources:` still names it.
+    const replacing = reindex?.replace === true && existingFm !== null
+      && isWrittenOnlyBy(existingFm, sourceSlug ? `sources/${sourceSlug}` : sourceFile.path);
 
     // 1. v1.24.0 #216 — classify-then-route triage.
     let shouldSkip = false;

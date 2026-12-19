@@ -14,7 +14,7 @@
 //   - Normal path → LLM rewrites the body via the updateRelatedPage prompt.
 
 import { TFile } from 'obsidian';
-import type { SourceAnalysis, LLMWikiSettings, LLMClient } from '../../types';
+import type { SourceAnalysis, LLMWikiSettings, LLMClient, ReindexRunState } from '../../types';
 import { PROMPTS } from '../../prompts';
 import { WIKI_SUBFOLDERS } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
@@ -65,6 +65,7 @@ export async function updateRelatedPage(
   analysis: SourceAnalysis,
   sourceFile: TFile | { path: string; basename: string },
   sourceSlug?: string,
+  reindex?: ReindexRunState,
 ): Promise<string | null> {
   const existingPages = await ctx.getExistingWikiPages();
   // A related page is an entity or concept page. The title index spans the
@@ -94,6 +95,14 @@ export async function updateRelatedPage(
   }
 
   const existingContent = await ctx.app.vault.read(abstractFile);
+  const isReviewed = parseFrontmatter(existingContent)?.reviewed === true;
+
+  // #785 — a re-index leaves a reviewed page untouched, `sources:` included. The
+  // page writer already counted it as skipped, so nothing is counted here.
+  if (isReviewed && reindex?.replace === true) {
+    console.debug('Related page has reviewed: true, left untouched by this re-index:', page.path);
+    return null;
+  }
 
   // Hoisted above the merge so this source's type reaches `tags:`; the skip
   // decision below reads the same value. Which list it came from is the kind,
@@ -120,7 +129,7 @@ export async function updateRelatedPage(
 
   // Parity with createOrUpdatePage: a `reviewed: true` page must never have its
   // body LLM-rewritten — even when a different source extracts it here.
-  if (parseFrontmatter(existingContent)?.reviewed === true) {
+  if (isReviewed) {
     await appendToReviewedPage(ctx, newInfo, sourceFile, existingContent, page.path);
     return page.path;
   }
