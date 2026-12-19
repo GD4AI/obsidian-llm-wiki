@@ -117,6 +117,27 @@ describe('#729 Phase 2 — the gate-zero prune reaches the page', () => {
     expect(out).toContain('- [[entities/paper-2019|2019 paper]]');
   });
 
+  it.each([
+    ['a note by path', '- [[notes/Klotho|Klotho]]', '- [[notes/Klotho|Klotho]]'],
+    ['a note by bare name', '- [[Klotho]]', '- [[Klotho|Klotho]]'],
+    ['a source page', '- [[sources/paper_1a2b3c|Paper]]', '- [[sources/paper_1a2b3c|Paper]]'],
+  ])('keeps an entry the path set cannot judge: %s', async (_name, entry, expected) => {
+    // `paths` holds `entities/` and `concepts/` only. Absence from it says nothing
+    // about a target elsewhere in the vault.
+    const pages: WikiPageRef[] = [{ path: 'wiki/entities/Metformin.md', title: 'Metformin', wikiLink: '[[entities/Metformin]]' }];
+    const before = ['# X', '', `## ${E}`, '', entry, '', `## ${C}`, ''].join('\n');
+
+    const out = await applyRelatedLinks(
+      vault(pages),
+      before,
+      {},
+      { related_entities: E, related_concepts: C },
+      { pageType: 'entity', keepFrom: before },
+    );
+
+    expect(out).toContain(expected);
+  });
+
   it('leaves the page alone when the vault holds no page for the entry and no name answers to it', async () => {
     // Nothing in the vault, and the path is not a page — the entry is dead.
     const pages: WikiPageRef[] = [];
