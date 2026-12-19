@@ -231,6 +231,10 @@ export function renderRelatedSections(
   // would break a relation the current ingest is about to create, so a target that
   // is exactly that planned shape is kept.
   //
+  // A target outside `entities/` and `concepts/` is not judged at all. `paths` holds
+  // only those two folders, so a link to the user's own note would look dead while
+  // the note exists.
+  //
   // Both slug cases are accepted, not only the configured one. A user who changes
   // `slugCase` from `preserve` to `lower` would otherwise lose every planned entry
   // on the next write, because the shape the file carries is the one the old
@@ -242,6 +246,7 @@ export function renderRelatedSections(
     const pruned: string[] = [];
     for (const e of keptEntries(keptLines, labelsOf[folder], universe, opts.resolve)) {
       const unresolved = opts.paths !== undefined
+        && /^(entities|concepts)\//.test(e.rel)
         && opts.resolve(e.name) === undefined
         && !opts.paths.has(e.rel)
         && !plannedFor(e.name).includes(e.rel);
