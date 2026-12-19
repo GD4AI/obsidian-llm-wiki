@@ -156,6 +156,7 @@ export class PageFactory {
     analysis: SourceAnalysis,
     sourceFile: PageFactorySourceFile,
     sourceSlug?: string,
+    reindex?: ReindexRunState,
   ): Promise<string | null> {
     return updateRelatedPage(
       this.relatedCtx,
@@ -163,6 +164,7 @@ export class PageFactory {
       analysis,
       sourceFile,
       sourceSlug,
+      reindex,
     );
   }
 
