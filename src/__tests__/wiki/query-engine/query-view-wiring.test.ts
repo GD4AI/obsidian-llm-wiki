@@ -195,3 +195,17 @@ describe('the Copy button takes its labels from the locale (#1066)', () => {
     expect(direct.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('#1165 — QueryView wires userQuery and leftover visual-evidence spillover', () => {
+  it('passes userMessage into loadRelevantPagesForQueryWithPaths so explicit image references match', () => {
+    const loaderCall = call(src, 'loadRelevantPagesForQueryWithPaths');
+    expect(loaderCall).toContain('userMessage');
+  });
+
+  it('attaches spillover visual evidence only after fitPagesToBudget picks primary pages', () => {
+    const budgetPos = src.indexOf('fitPagesToBudget(');
+    const spilloverPos = src.indexOf('attachSpilloverEvidenceToBudget(');
+    expect(budgetPos).toBeGreaterThan(-1);
+    expect(spilloverPos).toBeGreaterThan(budgetPos);
+  });
+});
