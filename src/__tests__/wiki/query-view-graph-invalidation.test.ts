@@ -14,7 +14,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { JSDOM } from 'jsdom';
-import { QueryView } from '../../wiki/query-engine';
+import { QueryView } from '../../ui/query';
 import type LLMWikiPlugin from '../../main';
 
 beforeEach(() => {

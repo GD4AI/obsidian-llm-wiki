@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 /** Resolve paths from this test file (uses Node fs/path — test only). */
 const SRC_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
-const queryViewPath = resolve(SRC_ROOT, 'wiki/query-engine/QueryView-class.ts');
+const queryViewPath = resolve(SRC_ROOT, 'ui/query/QueryView-class.ts');
 const helperImportPath = resolve(SRC_ROOT, 'wiki/query-engine/custom-instructions.ts');
 
 const queryViewSource = readFileSync(queryViewPath, 'utf8');
@@ -36,7 +36,7 @@ const helperSource = readFileSync(helperImportPath, 'utf8');
 describe('appendCustomQueryInstructions — wired into 3 QueryView send sites', () => {
   it('QueryView imports the helper', () => {
     expect(queryViewSource).toContain(
-      "import { appendCustomQueryInstructions, logCustomInstructionsInjectionContext } from './custom-instructions';",
+      "import { appendCustomQueryInstructions, logCustomInstructionsInjectionContext } from '../../wiki/query-engine/custom-instructions';",
     );
   });
 

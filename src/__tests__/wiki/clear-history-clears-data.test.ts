@@ -18,7 +18,7 @@ const root = join(__dirname, '..', '..', '..');
 
 describe('"clear history" clears the history (#756)', () => {
   it('clearHistory clears every field that holds conversation text', () => {
-    const src = readFileSync(join(root, 'src', 'wiki', 'query-engine', 'QueryView-class.ts'), 'utf8');
+    const src = readFileSync(join(root, 'src', 'ui', 'query', 'QueryView-class.ts'), 'utf8');
     const fn = src.slice(src.indexOf('async clearHistory()'));
     const body = fn.slice(0, fn.indexOf('\n  }'));
     // `queryHistory` was the only field it cleared. The conversation also
@@ -27,14 +27,14 @@ describe('"clear history" clears the history (#756)', () => {
   });
 
   it('the field that calls itself a hash holds a hash, not the conversation', () => {
-    const src = readFileSync(join(root, 'src', 'wiki', 'query-engine', 'SuggestSaveModal-class.ts'), 'utf8');
+    const src = readFileSync(join(root, 'src', 'ui', 'query', 'SuggestSaveModal-class.ts'), 'utf8');
     // `JSON.stringify(this.history.messages)` is the whole transcript.
     expect(src).not.toContain('JSON.stringify(this.history.messages)');
   });
 
   it('the test data agrees: the field is short', () => {
     // A hash is fixed-length. 15 KB is a conversation.
-    const src = readFileSync(join(root, 'src', 'wiki', 'query-engine', 'SuggestSaveModal-class.ts'), 'utf8');
+    const src = readFileSync(join(root, 'src', 'ui', 'query', 'SuggestSaveModal-class.ts'), 'utf8');
     expect(src).toMatch(/computeConversationHash|hashConversation/);
   });
 });

@@ -85,7 +85,7 @@ describe('normalizeMathDelimiters wiring (#915)', () => {
     // A wiring guard, not a behaviour test. The behaviour is above. Without
     // this, a converter that nobody calls passes every test it has — the
     // failure mode this repository has shipped twice.
-    const src = readFileSync('src/wiki/query-engine/QueryView-class.ts', 'utf8');
+    const src = readFileSync('src/ui/query/QueryView-class.ts', 'utf8');
     const call = src.indexOf('normalizeMathDelimiters(toRender)');
     const render = src.indexOf('MarkdownRenderer.render(');
     expect(call, 'the converter is called').toBeGreaterThan(-1);

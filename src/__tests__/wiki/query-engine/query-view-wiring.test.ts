@@ -30,7 +30,7 @@ import { prepareRetrievalInputs } from '../../../core/retrieval-query';
 /** Repo-relative source path -> absolute. Anchored on this file, not cwd. */
 const srcPath = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
-const QUERY_VIEW = srcPath('../../../wiki/query-engine/QueryView-class.ts');
+const QUERY_VIEW = srcPath('../../../ui/query/QueryView-class.ts');
 const SELECT_SEEDS = srcPath('../../../wiki/query-engine/pipeline/select-seeds.ts');
 const src = readFileSync(QUERY_VIEW, 'utf8');
 const seeds = readFileSync(SELECT_SEEDS, 'utf8');

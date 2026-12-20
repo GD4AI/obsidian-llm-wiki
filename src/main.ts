@@ -43,7 +43,7 @@ import { BatchProgress, composeStatusBarUpdate, isDiagnosticProgressMessage } fr
 import { IngestQueue } from './core/ingest-queue';
 import { decideProgressDisplay, noticeWithStage, ProgressScope } from './core/progress-notification';
 import { WikiEngine } from './wiki/wiki-engine';
-import { QueryView, VIEW_TYPE_QUERY } from './wiki/query-engine';
+import { QueryView, VIEW_TYPE_QUERY } from './ui/query';
 import { IngestReportModal, ConfirmModal } from './ui/modals';
 import { SchemaManager } from './schema/schema-manager';
 import { AutoMaintainManager } from './schema/auto-maintain';

@@ -21,7 +21,7 @@ import type { WikiEngine } from '../wiki/wiki-engine';
 import type { SchemaTask } from '../schema/schema-manager';
 import { TEXTS } from '../texts';
 import { runLintWiki } from '../wiki/lint/controller';
-import { QueryView, VIEW_TYPE_QUERY } from '../wiki/query-engine';
+import { QueryView, VIEW_TYPE_QUERY } from '../ui/query';
 import { LintReportModal } from '../ui/modals';
 
 /** Host interface: minimal surface for these methods to compile. */
