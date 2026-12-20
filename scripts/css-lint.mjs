@@ -6,6 +6,8 @@
  *   1. No `!important` (Obsidian review bot flags it; use chained selector instead)
  *   2. No `:has(` (Obsidian review bot warns — :has causes broad selector
  *      invalidation, perf cost when content changes inside the matched subtree)
+ *   3. Top-level selectors must carry a plugin prefix or Obsidian theme/mobile
+ *      scope token so styles never leak onto the host UI (#1133)
  *
  * Exit code:
  *   0 — no violations
@@ -31,10 +33,11 @@ try {
 }
 
 const violations = [];
+const lines = src.split('\n');
 
 // Rule 1: !important
-for (let i = 0; i < src.split('\n').length; i++) {
-  const line = src.split('\n')[i];
+for (let i = 0; i < lines.length; i++) {
+  const line = lines[i];
   if (line.includes('!important')) {
     violations.push({
       rule: 'no-important',
@@ -48,7 +51,6 @@ for (let i = 0; i < src.split('\n').length; i++) {
 // Rule 2: :has() selector — only flag in actual selector context.
 // Match lines that look like CSS rule selectors (i.e. content before `{`)
 // to avoid false positives in comments and prose.
-const lines = src.split('\n');
 for (let i = 0; i < lines.length; i++) {
   const line = lines[i];
   // Skip pure comment lines (start with /*, *, or //)
@@ -79,6 +81,44 @@ for (let i = 0; i < lines.length; i++) {
       message: 'Avoid :has() — Obsidian review warns it causes significant perf issues via broad selector invalidation. Use a direct class selector on the parent element instead.',
     });
   }
+}
+
+// Rule 3: Plugin-prefix scoping guard (#1133). Every top-level rule selector
+// must carry a plugin prefix or Obsidian theme/mobile scope token so styles
+// never leak onto unrelated Obsidian UI.
+const ALLOWED_SCOPE_RE = /llm-wiki|wiki-|karpathy|theme-dark|theme-light|is-mobile/;
+let braceDepth = 0;
+let inBlockComment = false;
+for (let i = 0; i < lines.length; i++) {
+  let chunk = lines[i].replace(/\/\*.*?\*\//g, '');
+  if (inBlockComment) {
+    const close = chunk.indexOf('*/');
+    if (close === -1) continue;
+    chunk = chunk.slice(close + 2);
+    inBlockComment = false;
+  }
+  const open = chunk.indexOf('/*');
+  if (open !== -1) {
+    chunk = chunk.slice(0, open);
+    inBlockComment = true;
+  }
+  const trimmed = chunk.trim();
+  if (braceDepth === 0 && trimmed.includes('{') && !trimmed.startsWith('@') && !trimmed.startsWith(':root')) {
+    const selector = trimmed.slice(0, trimmed.indexOf('{')).trim();
+    const parts = selector.split(',').map(s => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      if (!ALLOWED_SCOPE_RE.test(part)) {
+        violations.push({
+          rule: 'plugin-prefix-scoping',
+          line: i + 1,
+          detail: part,
+          message: 'Top-level selector must include a plugin prefix (e.g. .llm-wiki-*, .wiki-*) or Obsidian state scope (.theme-dark/.theme-light/.is-mobile).',
+        });
+      }
+    }
+  }
+  braceDepth += (chunk.match(/{/g) || []).length - (chunk.match(/}/g) || []).length;
+  if (braceDepth < 0) braceDepth = 0;
 }
 
 if (violations.length === 0) {
