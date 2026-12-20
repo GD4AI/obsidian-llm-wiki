@@ -16,7 +16,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { AnthropicSdkClient } from '../../../llm-sdk/anthropic-sdk-client';
 import { OpenAICompatSdkClient } from '../../../llm-sdk/openai-compat-sdk-client';
-import { obsidianFetchBridge, streamWithFallback } from '../../../core/obsidian-fetch-bridge';
+import { obsidianFetchBridge, streamWithFallback } from '../../../platform/obsidian-fetch-bridge';
 import type { BedrockAuthManager } from '../../../llm-sdk/bedrock-sso/credential-manager';
 import {
   createLLMClientFromSettings,

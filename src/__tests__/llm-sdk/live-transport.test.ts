@@ -88,7 +88,7 @@ function createRecorder() {
     const res = await fetch(url, init as RequestInit);
     const [wrapped] = await record(url, init?.method ?? 'GET', body, started, res);
     return wrapped;
-  }) as unknown as typeof import('../../core/obsidian-fetch-bridge').obsidianFetchBridge;
+  }) as unknown as typeof import('../../platform/obsidian-fetch-bridge').obsidianFetchBridge;
 
   return {
     fetchImpl,

@@ -19,7 +19,7 @@ import { Notice, TFile, TFolder } from 'obsidian';
 import { createWikiEngineHarness, wikiPagesWritten } from '../__support__/wiki-engine-harness';
 import * as pdfConverter from '../../wiki/pdf-converter';
 import { convertPdfToMarkdown } from '../../wiki/pdf-converter';
-import { MineruPdfError } from '../../core/mineru-converter';
+import { MineruPdfError } from '../../platform/mineru-converter';
 
 // Mock pdf-converter so we don't need real PDF bytes / SubtleCrypto / LLM call.
 // Tests assert on WikiEngine's integration with the converter's return value.

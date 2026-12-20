@@ -22,7 +22,7 @@ vi.mock('../../core/pdf-cache', async () => {
 });
 
 import { convertPdfToMarkdown } from '../../wiki/pdf-converter';
-import { MineruPdfError, convertPdfWithMineru, extractMineruArchive, extractMineruMarkdown } from '../../core/mineru-converter';
+import { MineruPdfError, convertPdfWithMineru, extractMineruArchive, extractMineruMarkdown } from '../../platform/mineru-converter';
 import { CONVERSION_ASSET_MAX_BYTES, CONVERSION_ASSET_MAX_COUNT, CONVERSION_ASSET_TOTAL_MAX_BYTES } from '../../constants';
 
 function context(overrides: Record<string, unknown> = {}) {

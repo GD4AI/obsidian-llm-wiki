@@ -9,7 +9,7 @@
  * identically.
  */
 
-import { headersToObject, type ObsidianFetchInit } from '../../core/obsidian-fetch-bridge';
+import { headersToObject, type ObsidianFetchInit } from '../../platform/obsidian-fetch-bridge';
 import {
   BEDROCK_INCLUDE_CONTENT_SHA_HEADER,
   BEDROCK_MANTLE_HOST_PATTERN,

@@ -27,7 +27,7 @@ import {
   streamingObsidianFetch,
   streamWithFallback,
   __resetCorsMemory,
-} from '../../core/obsidian-fetch-bridge';
+} from '../../platform/obsidian-fetch-bridge';
 
 const mockRequestUrl = vi.mocked(requestUrl);
 
@@ -37,7 +37,7 @@ const mockRequestUrl = vi.mocked(requestUrl);
 // these tests pass for the wrong reason, or worse, reach the network if the
 // mock is ever completed. Stubbing the module keeps the intent explicit.
 const mockNodeHttpsFetch = vi.hoisted(() => vi.fn());
-vi.mock('../../core/node-https-fetch', () => ({ nodeHttpsFetch: mockNodeHttpsFetch }));
+vi.mock('../../platform/node-https-fetch', () => ({ nodeHttpsFetch: mockNodeHttpsFetch }));
 
 function makeRequestUrlResult(opts: {
   status: number;
@@ -763,7 +763,7 @@ describe('CORS memory survives a reload', () => {
   it('restores legacy array entries on load so a fresh session does not repeat the CORS error', async () => {
     store[KEY] = JSON.stringify(['https://opencode.ai']);
     vi.resetModules();
-    const mod = await import('../../core/obsidian-fetch-bridge');
+    const mod = await import('../../platform/obsidian-fetch-bridge');
     const fetchSpy = vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     await mod.streamWithFallback(URL, { method: 'POST' });
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -793,7 +793,7 @@ describe('CORS memory survives a reload', () => {
     vi.setSystemTime(now);
     store[KEY] = JSON.stringify({ 'https://opencode.ai': now - 25 * 60 * 60 * 1000 });
     vi.resetModules();
-    const mod = await import('../../core/obsidian-fetch-bridge');
+    const mod = await import('../../platform/obsidian-fetch-bridge');
     const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValueOnce(new Response('ok'));
     await mod.streamWithFallback(URL, { method: 'POST' });
     expect(fetchSpy).toHaveBeenCalledTimes(1);

@@ -16,13 +16,13 @@ import {
   createPdfCache,
   hashCacheKey,
   sha256Bytes,
-} from './pdf-cache';
+} from '../core/pdf-cache';
 import type {
   ConversionAsset,
   ConversionAssetDrop,
   ConversionResult,
   PdfConversionContext,
-} from './pdf-conversion-types';
+} from '../core/pdf-conversion-types';
 
 interface MineruEnvelope {
   code: number | string;

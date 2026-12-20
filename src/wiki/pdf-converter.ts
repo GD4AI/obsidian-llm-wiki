@@ -42,7 +42,7 @@ import {
   NATIVE_PDF_PROVIDER_IDS,
 } from '../constants';
 import { PDF_PROMPTS } from './prompts/pdf';
-import { convertPdfWithMineru } from '../core/mineru-converter';
+import { convertPdfWithMineru } from '../platform/mineru-converter';
 import type { ConversionResult, PdfConversionContext } from '../core/pdf-conversion-types';
 
 // Re-exported so the call sites that read these from this module keep working.

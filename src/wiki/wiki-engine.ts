@@ -43,7 +43,7 @@ import type { ConversionResult } from '../core/pdf-conversion-types';
 import { parseFrontmatter, upsertFrontmatterField, mergeFrontmatterArrayField, replaceFrontmatterArrayField, extractBody, enforceFrontmatterConstraints } from '../core/frontmatter';
 import { setGenerationComplete } from '../core/incomplete-page-cleaner';
 import { convertPdfToMarkdown, UnsupportedProviderError, EncryptedPdfError } from './pdf-converter';
-import { MineruPdfError, MINERU_PHASE_KEY } from '../core/mineru-converter';
+import { MineruPdfError, MINERU_PHASE_KEY } from '../platform/mineru-converter';
 import { hashBody, checkContentRequirements } from '../core/source-requirements';
 import { linkReducedBody } from '../core/ingest-state';
 import { ingestModeOf, resolveGranularity } from '../core/granularity';

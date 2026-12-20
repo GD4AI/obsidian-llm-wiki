@@ -25,8 +25,8 @@ vi.mock('ai', async () => {
 // Mock the bridge too — generateText never actually calls it during tests
 // because we mock generateText itself, but we want to verify the provider
 // receives the bridge reference.
-vi.mock('../../core/obsidian-fetch-bridge', async () => {
-  const actual = await vi.importActual<typeof import('../../core/obsidian-fetch-bridge')>('../../core/obsidian-fetch-bridge');
+vi.mock('../../platform/obsidian-fetch-bridge', async () => {
+  const actual = await vi.importActual<typeof import('../../platform/obsidian-fetch-bridge')>('../../platform/obsidian-fetch-bridge');
   return {
     ...actual,
     obsidianFetchBridge: vi.fn(actual.obsidianFetchBridge),
