@@ -151,7 +151,7 @@ describe('#1083 — the converter honours `forceReconvert`', () => {
   // Asserted on `cache.get` rather than on the outcome: with no network in the runner a conversion
   // that does run rejects for its own reasons, and that rejection would mask a skipped read.
   it('skips the cache read only when asked to convert again', async () => {
-    const { convertPdfWithMineru } = await import('../../core/mineru-converter');
+    const { convertPdfWithMineru } = await import('../../platform/mineru-converter');
     const pdfCache = await import('../../core/pdf-cache');
 
     const run = async (forceReconvert: boolean) => {

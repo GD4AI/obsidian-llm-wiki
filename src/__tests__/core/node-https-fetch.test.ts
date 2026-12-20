@@ -23,7 +23,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { Platform } from 'obsidian';
-import { nodeHttpsFetch } from '../../core/node-https-fetch';
+import { nodeHttpsFetch } from '../../platform/node-https-fetch';
 
 // ─── A fake `node:https` module ─────────────────────────────────────────────
 // Injected through `nodeHttpsFetch`'s last parameter, so no module mocking is

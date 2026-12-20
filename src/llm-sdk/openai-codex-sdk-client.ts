@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { Output, streamText, type LanguageModel } from 'ai';
-import { obsidianFetchBridge } from '../core/obsidian-fetch-bridge';
+import { obsidianFetchBridge } from '../platform/obsidian-fetch-bridge';
 import type { LLMClient, LLMMessage } from '../types';
 import { mapAiSdkError } from './openai-sdk-client';
 import type { CodexAuthManager } from './openai-codex/auth-manager';

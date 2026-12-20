@@ -21,8 +21,8 @@ vi.mock('ai', async () => {
   };
 });
 
-vi.mock('../../core/obsidian-fetch-bridge', async () => {
-  const actual = await vi.importActual<typeof import('../../core/obsidian-fetch-bridge')>('../../core/obsidian-fetch-bridge');
+vi.mock('../../platform/obsidian-fetch-bridge', async () => {
+  const actual = await vi.importActual<typeof import('../../platform/obsidian-fetch-bridge')>('../../platform/obsidian-fetch-bridge');
   return {
     ...actual,
     obsidianFetchBridge: vi.fn(actual.obsidianFetchBridge),

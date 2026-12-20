@@ -15,7 +15,7 @@ import { CodexAuthManager } from './llm-sdk/openai-codex/auth-manager';
 import { BedrockAuthManager } from './llm-sdk/bedrock-sso/credential-manager';
 import { BEDROCK_SSO_SECRET_ID, BEDROCK_IAM_SECRET_ID } from './llm-sdk/bedrock-sso/constants';
 import { CodexCredentialStore } from './llm-sdk/openai-codex/credential-store';
-import { obsidianFetchBridge } from './core/obsidian-fetch-bridge';
+import { obsidianFetchBridge } from './platform/obsidian-fetch-bridge';
 import type { FetchLike } from './llm-sdk/openai-codex/types';
 
 // Eagerly preload AI-SDK modules on plugin load so sync `createLLMClient`

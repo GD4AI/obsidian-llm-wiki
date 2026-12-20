@@ -37,7 +37,7 @@ import type { generateText } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { resolveSdkReasoning, type SdkReasoning } from './reasoning-level';
 import { LLMClient } from '../types';
-import { obsidianFetchBridge, streamWithFallback } from '../core/obsidian-fetch-bridge';
+import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { wrapReasoningContent } from '../core/markdown';
 import {
   getCachedUrl,

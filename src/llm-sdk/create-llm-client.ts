@@ -30,7 +30,7 @@ import { resolveProviderApiKey } from './provider-api-key-resolver';
 import { compatHeaders } from './compat-headers';
 import { usesBedrockAwsCredentials } from '../core/provider-auth';
 import type { ProviderSecretStorage } from './provider-secret-store';
-import { obsidianFetchBridge, streamWithFallback, type ObsidianFetchInit } from '../core/obsidian-fetch-bridge';
+import { obsidianFetchBridge, streamWithFallback, type ObsidianFetchInit } from '../platform/obsidian-fetch-bridge';
 import { setStreamIngestMode, type StreamIngestMode } from './buffered-generation';
 import { createSigV4SigningFetch } from './bedrock-sso/signing-fetch';
 import type { BedrockAuthManager } from './bedrock-sso/credential-manager';

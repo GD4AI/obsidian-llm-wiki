@@ -29,7 +29,7 @@ import {
   type LLMUsage,
   type LLMMessage,
 } from '../types';
-import { obsidianFetchBridge, streamWithFallback } from '../core/obsidian-fetch-bridge';
+import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import type { generateText } from 'ai';
 import { generateBuffered } from './buffered-generation';
 import { mapAiSdkError } from './openai-sdk-client';

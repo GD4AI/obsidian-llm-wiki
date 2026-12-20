@@ -25,7 +25,7 @@
 
 import { requestUrl, RequestUrlParam, Platform } from 'obsidian';
 import { nodeHttpsFetch } from './node-https-fetch';
-import { headersToObject, type ObsidianFetchInit } from './fetch-shared';
+import { headersToObject, type ObsidianFetchInit } from '../core/fetch-shared';
 
 // Re-exported so the call sites that read these from this module keep working.
 export type { ObsidianFetchInit };

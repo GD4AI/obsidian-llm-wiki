@@ -21,7 +21,7 @@
 import { type LanguageModel } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { LLMClient } from '../types';
-import { obsidianFetchBridge, streamWithFallback } from '../core/obsidian-fetch-bridge';
+import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { generateBuffered } from './buffered-generation';
 import { mapAiSdkError } from './openai-sdk-client';
 import {

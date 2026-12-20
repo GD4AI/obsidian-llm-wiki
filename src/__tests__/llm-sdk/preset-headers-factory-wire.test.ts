@@ -16,7 +16,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const captured = vi.hoisted(() => [] as Array<{ headers: Record<string, string> }>);
 
-vi.mock('../../core/obsidian-fetch-bridge', () => ({
+vi.mock('../../platform/obsidian-fetch-bridge', () => ({
   obsidianFetchBridge: async (_url: string, init?: { headers?: unknown }) => {
     const headers: Record<string, string> = {};
     new Headers(init?.headers as HeadersInit).forEach((value, key) => { headers[key] = value; });
