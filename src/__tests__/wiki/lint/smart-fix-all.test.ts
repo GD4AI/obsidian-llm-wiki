@@ -33,25 +33,12 @@ import { DEFAULT_SETTINGS } from '../../__support__/engine-context';
 import { createFakeClient } from '../../golden/fake-client';
 import type { FakeClient } from '../../golden/fake-client';
 import type { LintContext } from '../../../wiki/lint/types';
-import type { LintFixCallbacks } from '../../../ui/modals';
+import type { LintFixCallbacks } from '../../../types';
 
 const SUMMARY = 'Smart Fix All (Causality-Aware with Aliases)';
 
-/** The callbacks `runLintWiki` hands to the modal, captured instead of rendered. */
+/** The callbacks `runLintWiki` hands to the presenter, captured instead of rendered. */
 const captured: { callbacks: LintFixCallbacks | null } = { callbacks: null };
-
-vi.mock('../../../ui/modals', async importOriginal => {
-	const actual = await importOriginal<typeof import('../../../ui/modals')>();
-	class CapturingModal {
-		constructor(_app: unknown, _report: unknown, callbacks: LintFixCallbacks) {
-			captured.callbacks = callbacks;
-		}
-		open(): void {
-			// The real modal waits for a click. The callbacks are the subject here.
-		}
-	}
-	return { ...actual, LintReportModal: CapturingModal };
-});
 
 /**
  * The golden client answers per task and throws on an unknown one, which is the
@@ -147,6 +134,9 @@ async function setup(): Promise<LintNet> {
 		wikiEngine: engine,
 		llmClient: fake,
 		onAnalyzeSchema: () => {},
+		openLintReport: ({ fixCallbacks }) => {
+			captured.callbacks = fixCallbacks;
+		},
 	};
 
 	const { runLintWiki } = await import('../../../wiki/lint/controller');

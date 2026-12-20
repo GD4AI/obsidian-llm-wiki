@@ -19,6 +19,7 @@ export type { ExtractionGranularity } from './constants';
 
 export * from './types/engine';
 export * from './types/ingest';
+export * from './types/lint';
 export * from './types/llm';
 export * from './types/providers';
 export * from './types/query';

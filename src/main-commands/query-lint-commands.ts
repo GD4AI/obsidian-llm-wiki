@@ -22,6 +22,7 @@ import type { SchemaTask } from '../schema/schema-manager';
 import { TEXTS } from '../texts';
 import { runLintWiki } from '../wiki/lint/controller';
 import { QueryView, VIEW_TYPE_QUERY } from '../wiki/query-engine';
+import { LintReportModal } from '../ui/modals';
 
 /** Host interface: minimal surface for these methods to compile. */
 export interface QueryLintHost {
@@ -88,6 +89,9 @@ export const queryLintCommands = {
         // sole tag-vocab injection point" pattern (e.g. retag).
         buildSystemPrompt: (task) => this.wikiEngine.buildSystemPrompt(task as SchemaTask),
         onAnalyzeSchema: (context?: string) => { void this.suggestSchemaUpdate(context); },
+        openLintReport: ({ app, model, fixCallbacks, counts, language }) => {
+          new LintReportModal(app, model, fixCallbacks, counts, language).open();
+        },
       }, signal, trigger);
     } finally {
       this.wikiEngine.endLintOperation();

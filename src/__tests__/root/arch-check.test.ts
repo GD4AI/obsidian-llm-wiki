@@ -182,6 +182,49 @@ describe('arch-check — a type-only import is not a runtime edge (#930)', () =>
 	});
 });
 
+describe('arch-check — #1132 wiki → ui and core → obsidian ratchets', () => {
+	let fixture: Fixture;
+
+	beforeEach(() => {
+		fixture = makeFixture();
+	});
+
+	afterEach(() => {
+		rmSync(fixture.dir, { recursive: true, force: true });
+	});
+
+	test('fails when a wiki module imports from ui/', () => {
+		fixture.write('src/wiki/a.ts', "import { ModalView } from '../ui/modal';\nexport const x = ModalView;\n");
+		fixture.write('src/ui/modal.ts', 'export const ModalView = 1;\n');
+		fixture.allowlist(EMPTY_ALLOWLIST);
+
+		const result = runArchCheck(fixture.dir);
+
+		expect(result.code).toBe(1);
+		expect(result.out).toContain('unlisted wiki → ui edge: wiki/a.ts → ui/modal.ts');
+	});
+
+	test('fails when a core module adds an unlisted obsidian import', () => {
+		fixture.write('src/core/a.ts', "import { Notice } from 'obsidian';\nexport const x = Notice;\n");
+		fixture.allowlist(EMPTY_ALLOWLIST);
+
+		const result = runArchCheck(fixture.dir);
+
+		expect(result.code).toBe(1);
+		expect(result.out).toContain('unlisted core → obsidian import: core/a.ts');
+	});
+
+	test('fails when a coreObsidian allowlist entry becomes stale', () => {
+		fixture.write('src/core/a.ts', 'export const x = 1;\n');
+		fixture.allowlist({ cycles: [], coreUpper: [], wikiUi: [], coreObsidian: ['core/a.ts'] });
+
+		const result = runArchCheck(fixture.dir);
+
+		expect(result.code).toBe(1);
+		expect(result.out).toContain('stale allowlist entry, core → obsidian import is gone: core/a.ts');
+	});
+});
+
 describe('arch-check — the tree it ships against', () => {
 	test('the repository passes its own ratchet, and the numbers are the measured ones', () => {
 		const result = runArchCheck(resolve(__dirname, '../../..'));
@@ -191,5 +234,6 @@ describe('arch-check — the tree it ships against', () => {
 		// good — and the allowlist shrank to match.
 		expect(result.out).toContain('cycles 0');
 		expect(result.out).toContain('core → upper 0');
+		expect(result.out).toContain('wiki → ui 0');
 	});
 });
