@@ -13,8 +13,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { App } from 'obsidian';
 import { Notice } from 'obsidian';
 import {
+  applyDefaultGraphForces,
   buildWikiGraphFilter,
   buildTagColorGroups,
+  DEFAULT_WIKI_GRAPH_FORCES,
   mergeTagGroups,
   openWikiGraph,
   openWikiGraphForPlugin,
@@ -399,5 +401,58 @@ describe('wiki graph — merging tag groups into existing ones', () => {
   it('drops an entry that has no query, rather than writing it back', () => {
     const { groups } = mergeTagGroups([{ color: { a: 1, rgb: 1 } }], ours);
     expect(groups.length).toBe(1);
+  });
+});
+
+describe('wiki graph — default Forces preset (#1179)', () => {
+  it('applies the recommended preset when force fields are missing', () => {
+    const options: Record<string, unknown> = { search: 'old' };
+    const applied = applyDefaultGraphForces(options);
+    expect(applied).toBe(true);
+    expect(options).toMatchObject({
+      centerStrength: 0.5,
+      repelStrength: 20,
+      linkStrength: 0.75,
+      linkDistance: 500,
+    });
+  });
+
+  it('upgrades Obsidian untouched factory defaults as a group', () => {
+    const options: Record<string, unknown> = {
+      centerStrength: 0.518713248970312,
+      repelStrength: 10,
+      linkStrength: 1,
+      linkDistance: 250,
+    };
+    const applied = applyDefaultGraphForces(options);
+    expect(applied).toBe(true);
+    expect(options).toEqual(DEFAULT_WIKI_GRAPH_FORCES);
+  });
+
+  it('preserves all four forces when the user customized even one slider', () => {
+    const custom = {
+      centerStrength: 0.5,
+      repelStrength: 15,
+      linkStrength: 1,
+      linkDistance: 250,
+    };
+    const options: Record<string, unknown> = { ...custom };
+    const applied = applyDefaultGraphForces(options);
+    expect(applied).toBe(false);
+    expect(options).toEqual(custom);
+  });
+
+  it('is idempotent and leaves the applied preset untouched on repeat runs', () => {
+    const options: Record<string, unknown> = {};
+    expect(applyDefaultGraphForces(options)).toBe(true);
+    expect(applyDefaultGraphForces(options)).toBe(false);
+    expect(options).toEqual(DEFAULT_WIKI_GRAPH_FORCES);
+  });
+
+  it('wires default forces into openWikiGraph without touching unrelated options', async () => {
+    const { app, options } = makeApp();
+    await openWikiGraph({ app, wikiFolder: 'wiki', text: translate });
+    expect(options).toMatchObject(DEFAULT_WIKI_GRAPH_FORCES);
+    expect(options.other).toBe('untouched');
   });
 });
