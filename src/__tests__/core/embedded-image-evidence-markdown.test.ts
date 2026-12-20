@@ -67,12 +67,12 @@ describe('#1083 — the evidence section renders', () => {
     expect(out).toContain('## Evidence (1)');
   });
 
-  it('puts the heading at the same level as the page\'s own sections', () => {
+  it('puts the section at ## and nests each image at ### beneath it', () => {
     const out = injectEmbeddedImageEvidenceSection('# Source', report(), 'Evidence');
-    // `###` would nest it under whatever section came before; `##` makes it a peer. The page's
-    // own H1 is the title, so only the headings below it are compared.
+    // The parent stays `##` as a peer of the page's sections; each figure sits
+    // at `###` beneath it so it is collapsible and separated in the outline.
     const headings = out.split('\n').filter(line => /^#{1,6}\s/.test(line) && !line.startsWith('# '));
-    expect(headings).toEqual(['## Evidence (1)']);
+    expect(headings).toEqual(['## Evidence (1)', '### Image 1']);
   });
 
   it('does not let a model-written wikilink reach the graph', () => {

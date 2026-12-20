@@ -28,6 +28,7 @@ import { buildTurnIndicator, observeVisibleTurn, updateActiveDot } from '../turn
 import { TOKENS_QUERY_ANSWER, TOKENS_QUERY_SAVE_DEDUP, NOTICE_BRIEF, NOTICE_SHORT, NOTICE_NORMAL, NOTICE_ERROR, CUSTOM_QUERY_INSTRUCTIONS_MAX_CHARS, RETRIEVAL_HISTORY_ROUNDS } from '../../constants';
 import { capMaxTokens } from '../../core/token-cap';
 import { fitPagesToBudget, estimateTokens, DEFAULT_CONTEXT_BUDGET_TOKENS } from '../../core/context-budget';
+import { attachSpilloverEvidenceToBudget } from '../../core/embedded-image-evidence';
 import { getSectionLabels } from '../system-prompts';
 
 import { extractThinkingPanel } from './renderers/thinking-extract';
@@ -1447,6 +1448,8 @@ export class QueryView extends ItemView {
         // that matched rides along with the summary the model reads. Omitting
         // this argument left the extractor with `[]` and the fix unreachable.
         this._lastRetrievalTerms,
+        // #1165: raw question for explicit figure references (e.g. "image 3", "图3").
+        userMessage,
       );
       const rawLoadedPages = loadedPagesForQuery.map((page) => page.body);
       console.debug('[Step 3] Pages loaded:', rawLoadedPages.length);
@@ -1494,10 +1497,18 @@ export class QueryView extends ItemView {
       // The budget covers the WHOLE wiki context, so the reserve is subtracted
       // before any page is admitted. The first version spent the whole budget
       // on bodies and left 20 of 30 answers over the very limit it reported.
+      const contextBudgetTokens = this.plugin.settings.queryContextBudgetTokens ?? DEFAULT_CONTEXT_BUDGET_TOKENS;
       const budget = fitPagesToBudget(
         rawLoadedPages,
-        this.plugin.settings.queryContextBudgetTokens ?? DEFAULT_CONTEXT_BUDGET_TOKENS,
+        contextBudgetTokens,
         reserveTokens,
+      );
+      const withSpillover = attachSpilloverEvidenceToBudget(
+        budget.kept,
+        budget.keptIndexes,
+        loadedPagesForQuery,
+        contextBudgetTokens,
+        budget.estimatedTokens,
       );
       // Issue #880 review follow-up (DocTpoint, 2026-10-27): the retrieval
       // label and the "Found {count}" status were written above, before the
@@ -1525,7 +1536,7 @@ export class QueryView extends ItemView {
       console.debug('[Step 4] Wiki context built');
       const wikiContext = assembleWikiContext({
         ...assembleInput,
-        pageBodies: budget.kept,
+        pageBodies: withSpillover.kept,
         // Issue #880 review follow-up (DocTpoint, 2026-10-27): this used to be
         // `budget.keptCount`, which is 0 only when `rawLoadedPages` is empty —
         // the loader skips a page it cannot read, e.g. after a rename with a

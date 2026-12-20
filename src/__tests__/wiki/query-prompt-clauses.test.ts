@@ -216,3 +216,21 @@ describe('query prompt — pureLLM mode', () => {
     expect(pureLlmPrompt()).toContain('LINKS — fixed format, not overridable');
   });
 });
+
+describe('#1165 — query prompt distinguishes fenced visual evidence from verbatim source prose', () => {
+  it('adds a visual-evidence clause only when a loaded page carries the marker', () => {
+    const withoutEvidence = groundedPrompt();
+    expect(withoutEvidence).not.toContain('<embedded-image-evidence>');
+
+    const withEvidence = assembleWikiContext({
+      pageBodies: ['# Source A\n\n<embedded-image-evidence>\n### Image 1\nBar chart.\n</embedded-image-evidence>'],
+      armLabel: 'PPR',
+      llmAugmented: false,
+      matchesCount: 1,
+      wikiFolder: 'wiki',
+      wikiLanguage: 'en',
+    });
+    expect(withEvidence).toContain('<embedded-image-evidence>');
+    expect(withEvidence).toMatch(/vision model/i);
+  });
+});

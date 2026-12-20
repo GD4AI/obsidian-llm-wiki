@@ -5,6 +5,7 @@
 // settings → returns the system prompt string sent to the LLM.
 
 import { WIKI_LANGUAGES } from '../../../types';
+import { PROMPT_EVIDENCE_OPEN } from '../../../core/embedded-image-evidence';
 import { WIKI_FOLDER_PLACEHOLDER } from '../../../core/prompt-builders';
 import { SECTION_LABELS } from '../../system-prompts';
 
@@ -156,6 +157,9 @@ export function assembleWikiContext(input: AssembleContextInput): string {
         'WHAT COUNTS AS EVIDENCE',
         '- Quoted passages inside a page\'s ' + mentionsLabel + ' section are verbatim from the source document.',
         '- Every other section was condensed by whoever wrote that page.',
+        ...(input.pageBodies.some(body => body.includes(PROMPT_EVIDENCE_OPEN))
+          ? [`- Text inside ${PROMPT_EVIDENCE_OPEN} markers is a vision model's description of embedded images, not verbatim source prose.`]
+          : []),
         '- Prefer a quoted value. If a value appears only in condensed text, give it and say it is not quoted.',
         '- If two pages disagree, give both and name each page. Do not choose.',
       ].join('\n'),

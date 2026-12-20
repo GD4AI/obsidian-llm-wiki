@@ -655,6 +655,14 @@ export const MAX_PAGE_CONTENT_CHARS = 12800;
  */
 export const MATCHED_PARAGRAPHS_TOTAL_CHARS = 12800;
 
+/**
+ * Total characters of matched visual-evidence captions across one Query
+ * retrieval (#1165 Phase 1). Divided across pages that carry stored image
+ * evidence so a 10-figure paper never loses later figures to
+ * `MAX_PAGE_CONTENT_CHARS` truncation.
+ */
+export const MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS = 8000;
+
 // ============================================================================
 // LLM Client Settings
 // ============================================================================

@@ -5,9 +5,17 @@
 // raw markdown bodies (with Tier B summaries where applicable). No
 // mutation of `this._graph` / `_lastRetrieval` (QueryView's job).
 
-import { MAX_PAGE_CONTENT_CHARS, MATCHED_PARAGRAPHS_TOTAL_CHARS } from '../../../constants';
+import {
+  MAX_PAGE_CONTENT_CHARS,
+  MATCHED_PARAGRAPHS_TOTAL_CHARS,
+  MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS,
+} from '../../../constants';
 import { extractSummaryFromPage, extractMatchedParagraphs } from '../../../core/section-extractor';
-import { stripEmbeddedImageEvidenceSection } from '../../../core/embedded-image-evidence';
+import {
+  selectEmbeddedImageEvidenceForQuery,
+  stripEmbeddedImageEvidenceSection,
+  wrapEvidenceForPrompt,
+} from '../../../core/embedded-image-evidence';
 
 export interface LoadedPagePayload {
   /** Display path used in the context body (e.g. "wiki/entities/foo"). */
@@ -53,6 +61,8 @@ export interface LoadedPageForQuery {
   path: string;
   /** The rendered `## Title` block that is concatenated into the context. */
   body: string;
+  /** Optional unmatched visual-evidence blocks appended only when budget remains (#1165). */
+  evidenceSpillover?: string;
 }
 
 /**
@@ -77,6 +87,8 @@ export async function loadRelevantPagesForQueryWithPaths(
    *  two units must agree or the model is reading the right page for a
    *  reason it cannot see. */
   queryTerms?: readonly string[],
+  /** Raw user question used to detect explicit figure references (e.g. "image 3", "图3"). */
+  userQuery?: string,
 ): Promise<LoadedPageForQuery[]> {
   const pages: LoadedPageForQuery[] = [];
   const wikiPrefix = wikiFolder + '/';
@@ -87,6 +99,9 @@ export async function loadRelevantPagesForQueryWithPaths(
   // gets its own total and every page takes a share of it.
   const matchedPerPage = Math.floor(
     MATCHED_PARAGRAPHS_TOTAL_CHARS / Math.max(1, pageTitles.length),
+  );
+  const matchedEvidencePerPage = Math.floor(
+    MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS / Math.max(1, pageTitles.length),
   );
 
   for (const title of pageTitles) {
@@ -115,10 +130,15 @@ export async function loadRelevantPagesForQueryWithPaths(
       continue;
     }
 
-    // The visual-evidence section is an audit trail the vision model wrote, not an answer. In a real
-    // vault it was 64% of a source page (8,760 of 13,628 bytes) and carried no answer the page's own
-    // sections did not — so it is removed before the page competes for the context budget.
+    // #1165: strip stored visual evidence before body truncation so primary
+    // page prose keeps the full 12,800-char cap, then select compact matched
+    // figure blocks under a dedicated budget inside the #1114 trust fence.
     const content = stripEmbeddedImageEvidenceSection(rawContent);
+    const visualEvidence = selectEmbeddedImageEvidenceForQuery(rawContent, {
+      queryTerms,
+      userQuery,
+      maxMatchedChars: matchedEvidencePerPage,
+    });
 
     const displayTitle = `${wikiFolder}/${normalizedTitle}`;
 
@@ -163,7 +183,14 @@ ${matched}` : summary;
         : content;
     }
 
-    pages.push({ path: normalizedTitle, body: `## ${displayTitle}\n\n${body}` });
+    const bodyWithEvidence = visualEvidence.matched
+      ? wrapEvidenceForPrompt(body, visualEvidence.matched)
+      : body;
+    pages.push({
+      path: normalizedTitle,
+      body: `## ${displayTitle}\n\n${bodyWithEvidence}`,
+      ...(visualEvidence.spillover ? { evidenceSpillover: visualEvidence.spillover } : {}),
+    });
   }
 
   return pages;
