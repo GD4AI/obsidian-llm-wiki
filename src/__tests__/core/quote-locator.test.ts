@@ -9,7 +9,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { TFile } from 'obsidian';
-import { locateQuoteInContent, openQuoteInPage, type OpenAtLineContext } from '../../core/quote-locator';
+import { locateQuoteInContent } from '../../core/quote-locator';
+import { openQuoteInPage, type OpenAtLineContext } from '../../platform/quote-locator';
 
 const PAGE = [
   '---',

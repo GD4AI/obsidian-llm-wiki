@@ -17,7 +17,7 @@
 // recoverable). Future enhancement could add a hard-delete option, gated on
 // a settings flag (out of scope for v1.21.0).
 
-import { App, TFile } from 'obsidian';
+import type { App, TFile } from 'obsidian';
 import { parseFrontmatter } from './frontmatter';
 
 /** True iff the page's frontmatter explicitly contains `generation_complete: false`.
