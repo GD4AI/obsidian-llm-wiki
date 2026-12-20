@@ -11,13 +11,8 @@ import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 import type LLMWikiPlugin from '../../main';
 import { hashConversation } from '../../core/conversation-hash';
 
-export type QueryHistory = {
-  messages: Array<{
-    role: 'user' | 'assistant';
-    content: string;
-    timestamp: number;
-  }>;
-};
+import type { QueryHistory } from '../../wiki/query-engine/types';
+export type { QueryHistory } from '../../wiki/query-engine/types';
 
 export class SuggestSaveModal extends Modal {
   private plugin: LLMWikiPlugin;

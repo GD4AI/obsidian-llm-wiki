@@ -27,7 +27,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { installObsidianDomHelpers } from '../../__support__/dom-helpers';
-import { QueryView } from '../../../wiki/query-engine';
+import { QueryView } from '../../../ui/query';
 import { Notice } from 'obsidian';
 
 // The `obsidian` module ships types only, so the import graph cannot be

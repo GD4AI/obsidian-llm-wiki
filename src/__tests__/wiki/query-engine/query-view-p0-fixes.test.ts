@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { MarkdownRenderer, Component } from 'obsidian';
 import { installObsidianDomHelpers } from '../../__support__/dom-helpers';
-import { QueryView } from '../../../wiki/query-engine';
+import { QueryView } from '../../../ui/query';
 import { isNearBottom } from '../../../wiki/query-engine/renderers/turn-scroll';
 
 beforeEach(() => {

@@ -12,11 +12,11 @@
 // a real modal.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { QueryView } from '../../../wiki/query-engine/QueryView-class';
-import { SuggestSaveModal } from '../../../wiki/query-engine/SuggestSaveModal-class';
+import { QueryView } from '../../../ui/query/QueryView-class';
+import { SuggestSaveModal } from '../../../ui/query/SuggestSaveModal-class';
 
 // Mock SuggestSaveModal so `new` + `.open()` are observable without a real Modal.
-vi.mock('../../../wiki/query-engine/SuggestSaveModal-class', () => ({
+vi.mock('../../../ui/query/SuggestSaveModal-class', () => ({
   SuggestSaveModal: vi.fn().mockImplementation(function MockSuggestSaveModal(
     _app: unknown,
     _plugin: unknown,

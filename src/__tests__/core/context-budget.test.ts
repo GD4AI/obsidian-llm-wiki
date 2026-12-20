@@ -194,7 +194,7 @@ describe('wiring', () => {
     // A fix written, unit-tested and reached by nothing has happened six times
     // in this project. The budget is only real if the one production caller of
     // `assembleWikiContext` goes through it.
-    const src = read('src/wiki/query-engine/QueryView-class.ts');
+    const src = read('src/ui/query/QueryView-class.ts');
     const budgetAt = src.indexOf('fitPagesToBudget');
     const assembleAt = src.indexOf('assembleWikiContext({');
     expect(budgetAt).toBeGreaterThan(-1);

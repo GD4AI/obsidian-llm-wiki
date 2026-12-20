@@ -10,7 +10,13 @@
 import type { Component } from 'obsidian';
 import type { getSectionLabels } from '../system-prompts';
 
-export type { QueryHistory } from './SuggestSaveModal-class';
+export type QueryHistory = {
+  messages: Array<{
+    role: 'user' | 'assistant';
+    content: string;
+    timestamp: number;
+  }>;
+};
 
 export interface HistoryMessage {
   role: 'user' | 'assistant';

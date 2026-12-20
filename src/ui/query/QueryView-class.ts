@@ -19,51 +19,51 @@ import { ItemView, WorkspaceLeaf, Notice, MarkdownRenderer, Component, type Hove
 // Type-only: `main.ts` owns this view, so a value import closes a cycle (#930).
 import type LLMWikiPlugin from '../../main';
 import { TEXTS } from '../../texts';
-import { applyComposerMode, buildComposer } from './composer';
+import { applyComposerMode, buildComposer } from '../../wiki/query-engine/composer';
 import { PROMPTS } from '../../prompts';
 import { parseJsonResponse } from '../../core/json';
 import { renderTemplate } from '../../core/template-renderer';
 import { formatPageRefSummary } from '../../core/ppr-cascade';
-import { buildTurnIndicator, observeVisibleTurn, updateActiveDot } from '../turn-indicator';
+import { buildTurnIndicator, observeVisibleTurn, updateActiveDot } from '../../wiki/turn-indicator';
 import { TOKENS_QUERY_ANSWER, TOKENS_QUERY_SAVE_DEDUP, NOTICE_BRIEF, NOTICE_SHORT, NOTICE_NORMAL, NOTICE_ERROR, CUSTOM_QUERY_INSTRUCTIONS_MAX_CHARS, RETRIEVAL_HISTORY_ROUNDS } from '../../constants';
 import { capMaxTokens } from '../../core/token-cap';
 import { fitPagesToBudget, estimateTokens, DEFAULT_CONTEXT_BUDGET_TOKENS } from '../../core/context-budget';
 import { attachSpilloverEvidenceToBudget } from '../../core/embedded-image-evidence';
-import { getSectionLabels } from '../system-prompts';
+import { getSectionLabels } from '../../wiki/system-prompts';
 
-import { extractThinkingPanel } from './renderers/thinking-extract';
+import { extractThinkingPanel } from '../../wiki/query-engine/renderers/thinking-extract';
 import { resolveModelForTask } from '../../core/model-resolver';
-import { bindWikiLinkClicks } from './renderers/wiki-link-clicks';
-import { normalizeMathDelimiters } from './math-delimiters';
-import { renderHistoryMessage as buildHistoryMessage, addCopyButton, type CopyButtonText } from './renderers/history-message';
+import { bindWikiLinkClicks } from '../../wiki/query-engine/renderers/wiki-link-clicks';
+import { normalizeMathDelimiters } from '../../wiki/query-engine/math-delimiters';
+import { renderHistoryMessage as buildHistoryMessage, addCopyButton, type CopyButtonText } from '../../wiki/query-engine/renderers/history-message';
 import { QueryViewValueSchema } from '../../llm-sdk/output-schemas';
 import {
   isNearBottom,
   scrollToBottom,
   scrollToStartOfCurrentTurn,
   scrollToTurn,
-} from './renderers/turn-scroll';
-import { renderRetrievalLabel } from './renderers/retrieval-label';
+} from '../../wiki/query-engine/renderers/turn-scroll';
+import { renderRetrievalLabel } from '../../wiki/query-engine/renderers/retrieval-label';
 import { SuggestSaveModal } from './SuggestSaveModal-class';
-import { InternalView } from './state';
+import { InternalView } from '../../wiki/query-engine/state';
 
 import { hashConversation } from '../../core/conversation-hash';
 import { citeAnswer, renderReferenceList, normalizeReferenceSection } from '../../core/citation-format';
-import { readWikiIndex, withBodies } from './pipeline/read-index';
+import { readWikiIndex, withBodies } from '../../wiki/query-engine/pipeline/read-index';
 import { TermIndexCache } from '../../core/term-index-cache';
 import { ExpansionTermsCache } from '../../core/query-expansion';
-import { selectPprSeeds } from './pipeline/select-seeds';
-import { planRetrieval } from './pipeline/retrieval-plan';
-import { selectSeedsWithLLM } from './pipeline/seed-selector';
-import { loadRelevantPagesForQuery, loadRelevantPagesForQueryWithPaths } from './pipeline/load-pages';
+import { selectPprSeeds } from '../../wiki/query-engine/pipeline/select-seeds';
+import { planRetrieval } from '../../wiki/query-engine/pipeline/retrieval-plan';
+import { selectSeedsWithLLM } from '../../wiki/query-engine/pipeline/seed-selector';
+import { loadRelevantPagesForQuery, loadRelevantPagesForQueryWithPaths } from '../../wiki/query-engine/pipeline/load-pages';
 import {
   assembleWikiContext,
   emptyWikiHint,
   wikiContextErrorHint,
-} from './pipeline/assemble-context';
-import { appendCustomQueryInstructions, logCustomInstructionsInjectionContext } from './custom-instructions';
-import { renderCustomInstructionsPanel, type CustomInstructionsPanelHandle } from './renderers/custom-instructions-panel';
-import type { RetrievalLabelData } from './types';
+} from '../../wiki/query-engine/pipeline/assemble-context';
+import { appendCustomQueryInstructions, logCustomInstructionsInjectionContext } from '../../wiki/query-engine/custom-instructions';
+import { renderCustomInstructionsPanel, type CustomInstructionsPanelHandle } from '../../wiki/query-engine/renderers/custom-instructions-panel';
+import type { RetrievalLabelData } from '../../wiki/query-engine/types';
 
 export const VIEW_TYPE_QUERY = 'llm-wiki-query-view';
 
