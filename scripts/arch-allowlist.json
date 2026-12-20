@@ -1,5 +1,22 @@
 {
-  "_comment": "Violations the ratchet tolerates at #927. The list may only shrink: scripts/arch-check.mjs fails when an entry stops being a violation, so deleting a stale line is part of every item that lands.",
+  "_comment": "Violations the ratchet tolerates (#927, #1132). The list may only shrink: scripts/arch-check.mjs fails when an entry stops being a violation, so deleting a stale line is part of every item that lands.",
   "cycles": [],
-  "coreUpper": []
+  "coreUpper": [],
+  "wikiUi": [],
+  "coreObsidian": [
+    "core/build-folder-tree.ts",
+    "core/disk-cache.ts",
+    "core/domain-axis.ts",
+    "core/incomplete-page-cleaner.ts",
+    "core/ingest-queue.ts",
+    "core/mineru-converter.ts",
+    "core/node-https-fetch.ts",
+    "core/obsidian-fetch-bridge.ts",
+    "core/pdf-cache.ts",
+    "core/pdf-conversion-types.ts",
+    "core/quote-locator.ts",
+    "core/source-language.ts",
+    "core/sources-normalizer.ts",
+    "core/vocabulary.ts"
+  ]
 }

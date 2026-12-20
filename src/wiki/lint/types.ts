@@ -8,8 +8,17 @@
 
 import type { App, TAbstractFile, TFile } from 'obsidian';
 import { LLMWikiSettings, LLMClient } from '../../types';
-import type { WikiPageRef } from '../../types';
+import type { LintCounts, LintFixCallbacks, WikiPageRef } from '../../types';
 import { WikiEngine } from '../wiki-engine';
+import type { LintReportModel } from './report-builder';
+
+export interface OpenLintReportPayload {
+  app: App;
+  model: LintReportModel;
+  fixCallbacks: LintFixCallbacks;
+  counts: LintCounts;
+  language: string;
+}
 
 // Public ctx for the entire lint run. The controller creates one of these
 // and passes it down to every phase (preparation, programmatic, llm-assisted,
@@ -20,6 +29,11 @@ export interface LintContext {
   llmClient: LLMClient | null;
   wikiEngine: WikiEngine;
   onAnalyzeSchema: (context?: string) => void;
+  /**
+   * #1132: UI presenter injected by the command layer so `src/wiki/lint/`
+   * never imports `src/ui/modals` directly.
+   */
+  openLintReport?: (payload: OpenLintReportPayload) => void;
   /**
    * #328 Phase 1 follow-up: shared composer used by fix-runners to
    * build the `system` field of their LLM calls. Returns undefined when

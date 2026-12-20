@@ -20,7 +20,7 @@
 // fix-callback dispatch.
 
 import { Notice } from 'obsidian';
-import { LintFixCallbacks, LintCounts, LintReportModal } from '../../ui/modals';
+import type { LintFixCallbacks, LintCounts } from '../../types';
 import { TEXTS } from '../../texts';
 import { getText } from '../../core/i18n';
 import { nestReportUnderParent } from '../../core/report';
@@ -768,7 +768,13 @@ export async function runLintWiki(
         );
       }
     } else {
-      new LintReportModal(ctx.app, model, fixCallbacks, counts, ctx.settings.language).open();
+      ctx.openLintReport?.({
+        app: ctx.app,
+        model,
+        fixCallbacks,
+        counts,
+        language: ctx.settings.language,
+      });
     }
     await ctx.wikiEngine.generateIndexFromEngine();
     new Notice(TEXTS[ctx.settings.language].lintWikiComplete);

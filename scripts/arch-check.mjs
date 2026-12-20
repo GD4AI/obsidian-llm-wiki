@@ -2,13 +2,15 @@
 /**
  * Architecture ratchet — Issue #927, part of the track in #925.
  *
- * Two rules, each measured rather than assumed:
+ * Four rules, each measured rather than assumed:
  *
  *   1. No circular import among production modules.
  *   2. `src/core/` must not import an upper layer (`wiki/`, `llm-sdk/`, `ui/`,
  *      `schema/`, `main-commands/`, `main.ts`, `llm-client-wrapper.ts`).
+ *   3. `src/wiki/` must not import `src/ui/` (#1132).
+ *   4. `src/core/` must not add new direct `obsidian` imports (#1132).
  *
- * Both violations are listed in `scripts/arch-allowlist.json`, and **the list
+ * Violations are listed in `scripts/arch-allowlist.json`, and **the list
  * may only shrink**. An unlisted violation fails the build by name; a listed
  * violation that no longer exists also fails, because a stale entry is how a
  * ratchet stops ratcheting — it hides the next real cycle behind a name nobody
@@ -171,10 +173,47 @@ function coreToUpperEdges(edges) {
 	return edgesFound;
 }
 
+function wikiToUiEdges(edges) {
+	const edgesFound = [];
+	for (const [from, targets] of edges) {
+		if (!toRel(from).startsWith('wiki/')) continue;
+		for (const to of targets) {
+			const target = toRel(to);
+			if (!target.startsWith('ui/')) continue;
+			edgesFound.push([toRel(from), target]);
+		}
+	}
+	return edgesFound;
+}
+
+function coreObsidianFiles(files) {
+	const found = [];
+	for (const file of files) {
+		const rel = toRel(file);
+		if (!rel.startsWith('core/')) continue;
+		const source = readFileSync(file, 'utf8');
+		let importsObsidian = false;
+		for (const match of source.matchAll(SPECIFIER)) {
+			const specifier = match[3] ?? match[4] ?? match[5];
+			if (specifier === 'obsidian') {
+				importsObsidian = true;
+				break;
+			}
+		}
+		if (importsObsidian) found.push(rel);
+	}
+	return found.sort();
+}
+
 function readAllowlist() {
-	if (!existsSync(ALLOWLIST_PATH)) return { cycles: [], coreUpper: [] };
+	if (!existsSync(ALLOWLIST_PATH)) return { cycles: [], coreUpper: [], wikiUi: [], coreObsidian: [] };
 	const parsed = JSON.parse(readFileSync(ALLOWLIST_PATH, 'utf8'));
-	return { cycles: parsed.cycles ?? [], coreUpper: parsed.coreUpper ?? [] };
+	return {
+		cycles: parsed.cycles ?? [],
+		coreUpper: parsed.coreUpper ?? [],
+		wikiUi: parsed.wikiUi ?? [],
+		coreObsidian: parsed.coreObsidian ?? [],
+	};
 }
 
 function main() {
@@ -189,6 +228,10 @@ function main() {
 			coreUpper: coreToUpperEdges(edges)
 				.map(([a, b]) => [a, b])
 				.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])),
+			wikiUi: wikiToUiEdges(edges)
+				.map(([a, b]) => [a, b])
+				.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])),
+			coreObsidian: coreObsidianFiles(files),
 		};
 		console.log(JSON.stringify(body, null, 2));
 		return;
@@ -198,9 +241,13 @@ function main() {
 
 	const cycleKeys = new Set(allowlist.cycles.map(asKey));
 	const edgeKeys = new Set(allowlist.coreUpper.map(([a, b]) => `${a} → ${b}`));
+	const wikiUiKeys = new Set(allowlist.wikiUi.map(([a, b]) => `${a} → ${b}`));
+	const coreObsidianKeys = new Set(allowlist.coreObsidian);
 
 	const foundCycles = cycles(runtimeEdges).map((component) => component.map(toRel).sort());
 	const foundEdges = coreToUpperEdges(edges).map(([a, b]) => `${a} → ${b}`).sort();
+	const foundWikiUi = wikiToUiEdges(edges).map(([a, b]) => `${a} → ${b}`).sort();
+	const foundCoreObsidian = coreObsidianFiles(files);
 
 	const unlistedCycles = foundCycles.filter((component) => !cycleKeys.has(asKey(component)));
 	const foundCycleKeys = new Set(foundCycles.map(asKey));
@@ -212,13 +259,37 @@ function main() {
 		.map(([a, b]) => `${a} → ${b}`)
 		.filter((edge) => !foundEdgeSet.has(edge));
 
-	const failed = unlistedCycles.length + staleCycles.length + unlistedEdges.length + staleEdges.length > 0;
+	const unlistedWikiUi = foundWikiUi.filter((edge) => !wikiUiKeys.has(edge));
+	const foundWikiUiSet = new Set(foundWikiUi);
+	const staleWikiUi = allowlist.wikiUi
+		.map(([a, b]) => `${a} → ${b}`)
+		.filter((edge) => !foundWikiUiSet.has(edge));
+
+	const unlistedCoreObsidian = foundCoreObsidian.filter((file) => !coreObsidianKeys.has(file));
+	const foundCoreObsidianSet = new Set(foundCoreObsidian);
+	const staleCoreObsidian = allowlist.coreObsidian.filter((file) => !foundCoreObsidianSet.has(file));
+
+	const failed =
+		unlistedCycles.length +
+		staleCycles.length +
+		unlistedEdges.length +
+		staleEdges.length +
+		unlistedWikiUi.length +
+		staleWikiUi.length +
+		unlistedCoreObsidian.length +
+		staleCoreObsidian.length > 0;
 
 	for (const component of unlistedCycles) {
 		console.error(`unlisted cycle (${component.length} files): ${component.join(' ↔ ')}`);
 	}
 	for (const edge of unlistedEdges) {
 		console.error(`unlisted core → upper edge: ${edge}`);
+	}
+	for (const edge of unlistedWikiUi) {
+		console.error(`unlisted wiki → ui edge: ${edge}`);
+	}
+	for (const file of unlistedCoreObsidian) {
+		console.error(`unlisted core → obsidian import: ${file}`);
 	}
 	for (const component of staleCycles) {
 		console.error(
@@ -228,12 +299,20 @@ function main() {
 	for (const edge of staleEdges) {
 		console.error(`stale allowlist entry, edge is gone: ${edge} — delete it, the list may only shrink`);
 	}
+	for (const edge of staleWikiUi) {
+		console.error(`stale allowlist entry, wiki → ui edge is gone: ${edge} — delete it, the list may only shrink`);
+	}
+	for (const file of staleCoreObsidian) {
+		console.error(`stale allowlist entry, core → obsidian import is gone: ${file} — delete it, the list may only shrink`);
+	}
 
 	const total = `${files.length} modules, ${count} import edges (${typeOnly} type-only, erased at build)`;
 	if (failed) {
 		console.error(
 			`arch-check FAILED — ${total}, ${unlistedCycles.length + staleCycles.length} cycle problem(s), ` +
-				`${unlistedEdges.length + staleEdges.length} core → upper problem(s)`,
+				`${unlistedEdges.length + staleEdges.length} core → upper problem(s), ` +
+				`${unlistedWikiUi.length + staleWikiUi.length} wiki → ui problem(s), ` +
+				`${unlistedCoreObsidian.length + staleCoreObsidian.length} core → obsidian problem(s)`,
 		);
 		process.exit(1);
 	}
@@ -241,8 +320,9 @@ function main() {
 	// The numbers printed on success are the baseline the allowlist stands at:
 	// 0 unlisted, which is the whole point. A reader sees what is left.
 	console.log(
-		`arch-check clean — ${total}, cycles 0, core → upper 0 ` +
-			`(${allowlist.cycles.length} allowlisted cycle(s), ${allowlist.coreUpper.length} allowlisted edge(s) remaining)`,
+		`arch-check clean — ${total}, cycles 0, core → upper 0, wiki → ui 0 ` +
+			`(${allowlist.cycles.length} allowlisted cycle(s), ${allowlist.coreUpper.length} allowlisted edge(s), ` +
+			`${allowlist.wikiUi.length} allowlisted wiki → ui edge(s), ${allowlist.coreObsidian.length} allowlisted core → obsidian file(s) remaining)`,
 	);
 }
 
