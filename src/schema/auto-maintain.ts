@@ -53,11 +53,18 @@ function periodicLintPeriodMs(mode: LLMWikiSettings['periodicLint']): number | u
  */
 const PERIODIC_LINT_TICK_MS = 60 * 60 * 1000;
 
+export interface AutoMaintainPluginHost {
+  registerEvent: Plugin['registerEvent'];
+  registerInterval: Plugin['registerInterval'];
+  saveData: Plugin['saveData'];
+  readonly llmClient?: LLMClient | null;
+}
+
 export class AutoMaintainManager {
   private app: App;
   settings: LLMWikiSettings;
   private wikiEngine: WikiEngine;
-  private plugin: Plugin;
+  private plugin: AutoMaintainPluginHost;
 
   // Watcher state
   private debounceTimer: number | null = null;
@@ -83,7 +90,7 @@ export class AutoMaintainManager {
     app: App,
     settings: LLMWikiSettings,
     wikiEngine: WikiEngine,
-    plugin: Plugin,
+    plugin: AutoMaintainPluginHost,
     lintCallback?: () => Promise<void>
   ) {
     this.app = app;
@@ -663,7 +670,7 @@ export class AutoMaintainManager {
    */
   private assessWelcomeNeed(): { shouldCreate: boolean; tier: 'A-empty-vault' | 'B-existing-vault' | 'C-existing-wiki' } {
     const wikiFolder = this.settings.wikiFolder || 'wiki';
-    const llmClient = (this.plugin as unknown as { llmClient: LLMClient | null }).llmClient;
+    const llmClient = this.plugin.llmClient ?? null;
     // Quick vault probe (no I/O beyond a markdown file listing).
     const allMd = this.app.vault.getMarkdownFiles().map(f => ({
       path: f.path, title: f.basename, size: f.stat?.size ?? 0,
@@ -738,7 +745,7 @@ export class AutoMaintainManager {
    */
   private async runOnboardingPhase(forceRecreate = false): Promise<EnsureResult> {
     const vault = this.makeVaultAdapter();
-    const llmClient = (this.plugin as unknown as { llmClient: LLMClient | null }).llmClient;
+    const llmClient = this.plugin.llmClient ?? null;
     return ensureWelcomeNote({
       vault,
       settings: {
@@ -852,7 +859,7 @@ export class AutoMaintainManager {
    * defensive-by-default is cheaper.
    */
   private probeLlm(): { ok: boolean; provider?: string; model?: string; error?: string } {
-    const llmClient = (this.plugin as unknown as { llmClient: LLMClient | null }).llmClient;
+    const llmClient = this.plugin.llmClient ?? null;
     if (!llmClient) {
       return { ok: false, error: 'LLM client not configured. Open Settings → LLM Provider.' };
     }

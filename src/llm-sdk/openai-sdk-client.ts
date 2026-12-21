@@ -236,7 +236,7 @@ export class OpenAISdkClient implements LLMClient {
           // providerOptions through a zod schema that strips unknown keys.
           // See the note on `repetition_penalty`.
           responseFormat: response_format,
-        }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+        }),
         // Plugin-level sampling (OpenAI's standard param).
         // `seed` is forwarded but the Responses model discards it; see comment in
         // src/llm-sdk/sampling-args.ts. Top-level repetition_penalty is
@@ -275,7 +275,7 @@ export class OpenAISdkClient implements LLMClient {
             model,
             repetitionPenalty: repetition_penalty,
             responseFormat: response_format,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         reportFinish(onFinish, result.finishReason, result.usage);
@@ -316,7 +316,7 @@ export class OpenAISdkClient implements LLMClient {
             model,
             repetitionPenalty: repetition_penalty,
             responseFormat: response_format,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         // Retry succeeded — commit the cache decision now. If the
@@ -380,12 +380,8 @@ export class OpenAISdkClient implements LLMClient {
     model: string;
     repetitionPenalty?: number;
     responseFormat?: { type: 'json_object' };
-  }): Record<string, Record<string, unknown>> {
-    // AI-SDK's providerOptions is typed as SharedV3ProviderOptions which
-    // recursively constrains values to JSONValue. We use `unknown` here
-    // and cast at the call site — TypeScript's deep type narrowing
-    // doesn't help us for forward-compat provider option keys.
-    const openaiOpts: Record<string, unknown> = {};
+  }): NonNullable<Parameters<typeof generateText>[0]['providerOptions']> {
+    const openaiOpts: NonNullable<Parameters<typeof generateText>[0]['providerOptions']>[string] = {};
 
     if (opts.repetitionPenalty !== undefined) {
       // llama.cpp extension — passed through as-is. The wire name rather than
@@ -463,7 +459,7 @@ export class OpenAISdkClient implements LLMClient {
         providerOptions: this.buildProviderOptions({
           model,
           repetitionPenalty: repetition_penalty,
-        }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+        }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
       });
 
@@ -524,7 +520,7 @@ export class OpenAISdkClient implements LLMClient {
         providerOptions: this.buildProviderOptions({
             model,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
 
@@ -571,7 +567,7 @@ export class OpenAISdkClient implements LLMClient {
           providerOptions: this.buildProviderOptions({
             model,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         let fullText = '';
