@@ -37,7 +37,7 @@
  */
 
 import { Setting, Notice } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import { NOTICE_SHORT } from '../../constants';
 import { FolderSuggestModal } from '../modals';
 import type { LLMWikiSettings } from '../../types';
@@ -51,7 +51,7 @@ function toPeriodicLint(value: string): LLMWikiSettings['periodicLint'] {
   return value === 'daily' || value === 'weekly' || value === 'monthly' ? value : 'off';
 }
 
-export function renderAutoMaintainSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderAutoMaintainSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
 
   // Auto Maintenance heading

@@ -2,8 +2,20 @@ import { RETIREMENT_HUB_TOP_N } from '../../constants';
 import { TEXTS } from '../../texts';
 import { LLMWikiSettings } from '../../types';
 import {
-  ProgrammaticFindings, DuplicateResult
+  ProgrammaticFindings, DuplicateResult,
+  type LintSectionId,
+  type LintSectionTone,
+  type LintRowTarget,
+  type LintReportSection,
+  type LintReportModel,
 } from './types';
+export type {
+  LintSectionId,
+  LintSectionTone,
+  LintRowTarget,
+  LintReportSection,
+  LintReportModel,
+};
 import type { HubLinkDensityIssue } from './scanners';
 
 export interface ReportInput {
@@ -13,92 +25,6 @@ export interface ReportInput {
   contradictionsReport: string;
   elapsedSeconds: number;
   totalPages: number;
-}
-
-/** Stable identifier per report part, so a renderer can key on it. */
-export type LintSectionId =
-  | 'aliases'
-  | 'duplicates'
-  | 'deadLinks'
-  | 'ungroundedQuotes'
-  | 'emptyPages'
-  | 'tagViolations'
-  | 'pollutedPages'
-  | 'sourcesNormalized'
-  | 'orphans'
-  | 'hubLinkDensity'
-  | 'sourceDrift'
-  | 'sourceDriftLinksOnly'
-  | 'contradictionMarkers'
-  | 'crystallizedHubs'
-  | 'noIssues';
-
-/**
- * Severity of one report part. Mirrors the report modal's tone names so the
- * stylesheet needs one vocabulary, not two.
- */
-export type LintSectionTone = 'neutral' | 'success' | 'warning' | 'danger';
-
-/** One part of the report: a findings group, or a prose line. */
-/**
- * One navigable thing behind a row, so a renderer can jump to it.
- *
- * Rows are markdown, and markdown cannot carry a data attribute. A row that
- * wants a click handler therefore names itself here, the renderer marks the
- * anchor it drew for that name, and the handler looks the target up by it.
- *
- * `quote` is what the report row already shows verbatim, so matching it against
- * the rendered link text needs no index and no escaping rules of its own.
- */
-export interface LintRowTarget {
-  /** The page the row is about, as a vault path. */
-  readonly pagePath: string;
-  /** The exact quote text a locator should find in that page, when the row has one. */
-  readonly quote?: string;
-}
-
-export interface LintReportSection {
-  readonly id: LintSectionId;
-  /**
-   * Heading text as it appears after `## `, or `null` for a prose part that
-   * carries no heading of its own (the "no issues" line).
-   *
-   * A renderer that draws its own heading — the modal does — must not also
-   * render the markdown heading, so it needs the text separately.
-   */
-  readonly heading: string | null;
-  /** Rows in this part. `0` for prose. */
-  readonly count: number;
-  readonly tone: LintSectionTone;
-  /**
-   * Exactly the markdown this part contributes, heading included.
-   *
-   * Keeping the contribution instead of re-deriving it is what makes the log
-   * output byte-identical across this refactor: the serializer joins these, it
-   * does not rebuild them.
-   */
-  readonly markdown: string;
-  /**
-   * Per-row navigation targets, when the section's rows have somewhere to go.
-   *
-   * Parallel to the rows: index `i` here describes the row whose markdown was
-   * appended at step `i`. A section with no target leaves this undefined, and a
-   * row with no target inside a targeted section is `null`, so the array length
-   * always equals `count` and a renderer can rely on the correspondence.
-   */
-  readonly rowTargets?: readonly (LintRowTarget | null)[];
-}
-
-/** The whole report as data. */
-export interface LintReportModel {
-  readonly title: string;
-  /** The one-line summary under the title. Plain text, not markdown. */
-  readonly summary: string;
-  /** The `> aliases missing` lead line, or `''`. */
-  readonly lead: string;
-  readonly sections: readonly LintReportSection[];
-  /** The contradiction-phase block, appended verbatim by the serializer. */
-  readonly contradictionsMarkdown: string;
 }
 
 /**

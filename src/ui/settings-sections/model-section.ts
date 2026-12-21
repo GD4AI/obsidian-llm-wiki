@@ -31,7 +31,7 @@
  */
 
 import { Setting, Notice, requestUrl } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import { PREDEFINED_PROVIDERS } from '../../types';
 import { resolveModelTaskUiMode } from '../settings-per-task-helpers';
 import { fetchModelsWithFallback } from '../../core/url-fallback';
@@ -46,7 +46,7 @@ import {
 } from '../../core/model-catalogue';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 
-export function renderModelSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderModelSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
   const providerConfig = PREDEFINED_PROVIDERS[tempSettings.provider];
   const isOllama = tempSettings.provider === 'ollama';

@@ -29,7 +29,7 @@
  */
 
 import { Setting } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import { WIKI_LANGUAGES } from '../../types';
 import type { TEXTS } from '../../texts';
 
@@ -53,7 +53,7 @@ function toUiLanguage(value: string): keyof typeof TEXTS {
  * in the Wiki tab, because that one *is* about the wiki's content.
  */
 export function renderInterfaceLanguageRow(
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
   containerEl: HTMLElement,
 ): void {
   const { tempSettings } = tab;
@@ -73,7 +73,7 @@ export function renderInterfaceLanguageRow(
     });
 }
 
-export function renderLanguageSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderLanguageSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
 
   // Issue #668: the interface-language row moved to the hero (it is global), and

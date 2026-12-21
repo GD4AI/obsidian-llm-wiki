@@ -22,7 +22,7 @@
  */
 
 import { Setting, Notice } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 import { preserveCodexRuntimeModelState } from '../../llm-sdk/openai-codex/model-policy';
 
@@ -36,7 +36,7 @@ interface PendingIamFlush {
  * snapshot of both SecretStorage and the user's draft buffers so a failed
  * connection probe never clobbers previously working keys (#1157).
  */
-function prepareIamFlushForTest(tab: LLMWikiSettingTab): PendingIamFlush {
+function prepareIamFlushForTest(tab: SettingsTabHost): PendingIamFlush {
   const noop = (): void => {};
   const isBedrock = tab.tempSettings.provider === 'bedrock-anthropic'
     || tab.tempSettings.provider === 'bedrock-openai';
@@ -75,7 +75,7 @@ function prepareIamFlushForTest(tab: LLMWikiSettingTab): PendingIamFlush {
   };
 }
 
-export function renderTestConnectionSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderTestConnectionSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   // v1.25.1 Phase C-PR2 simplify pass: applySettings triad (assign
   // plugin.settings + reinit LLM client + propagate to wikiEngine)
   // extracted to a local helper. Used by both success and rollback paths.
