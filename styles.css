@@ -972,13 +972,25 @@
   margin: 0 0 8px 0;
 }
 
-/* Ingestion status bar (#1159 — clickable affordance, truncation, keyboard focus) */
+/* Ingestion status bar (#1159 — clickable affordance, detail-only truncation, keyboard focus) */
 .llm-wiki-status-bar {
-  max-width: 260px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.llm-wiki-status-bar-detail {
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
+  min-width: 0;
+}
+
+.llm-wiki-status-bar-sep,
+.llm-wiki-status-bar-action {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .llm-wiki-status-bar:focus-visible {

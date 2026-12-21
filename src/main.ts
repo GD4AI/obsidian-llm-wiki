@@ -40,6 +40,7 @@ import { applySettingsMigrations, commitSettingsMigrationV1_25_3 } from './core/
 import { normalizeVocabularyCsv } from './core/tag-vocab';
 import { detectStaleWikiFolders } from './core/query-history-migration-check';
 import { BatchProgress, composeStatusBarUpdate, isDiagnosticProgressMessage } from './core/status-bar';
+import { updateStatusBar } from './main-commands/status-bar-dom';
 import { IngestQueue } from './core/ingest-queue';
 import { decideProgressDisplay, noticeWithStage, ProgressScope } from './core/progress-notification';
 import { WikiEngine } from './wiki/wiki-engine';
@@ -138,18 +139,20 @@ export class LLMWikiPlugin extends Plugin {
         }
         let composed: string | null = null;
         if (this.ingestStatusBar) {
+          const ingestLabel = getText(this.settings.language, 'ingestionStatusBar');
+          const lintLabel = getText(this.settings.language, 'lintStatusBar');
+          const isIngesting = this.wikiEngine.isIngesting();
           composed = composeStatusBarUpdate({
-            isIngesting: this.wikiEngine.isIngesting(),
+            isIngesting,
             isLintRunning: this.wikiEngine.isLintRunning(),
-            ingestLabel: getText(this.settings.language, 'ingestionStatusBar'),
-            lintLabel: getText(this.settings.language, 'lintStatusBar'),
+            ingestLabel,
+            lintLabel,
             filename: this.activeIngestFilename,
             batch: this.batchProgress,
             updateText: msg,
           });
           if (composed !== null) {
-            this.ingestStatusBar.setText(composed);
-            this.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
+            updateStatusBar(this.ingestStatusBar, composed, isIngesting ? ingestLabel : lintLabel);
           }
         }
         // A Notice only exists when a user-triggered operation opened one;

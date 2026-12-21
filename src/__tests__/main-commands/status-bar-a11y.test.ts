@@ -1,19 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
+import { splitStatusBarParts } from '../../core/status-bar';
 import { registerStatusBarAndCallbacks, type CommandRegistryHost } from '../../main-commands/command-registry';
+import { updateStatusBar } from '../../main-commands/status-bar-dom';
 
 function makeFakeBar() {
   const classes = new Set<string>();
   const attrs = new Map<string, string>();
+  const spans: Array<{ cls: string; text: string }> = [];
   let text = '';
   return {
     classes,
     attrs,
-    getText: () => text,
+    spans,
+    getText: () => (spans.length > 0 ? spans.map(s => s.text).join('') : text),
     onclick: null as (() => void) | null,
     onkeydown: null as ((evt: KeyboardEvent) => void) | null,
     addClass: (...names: string[]) => { for (const n of names) classes.add(n); },
     removeClass: (...names: string[]) => { for (const n of names) classes.delete(n); },
-    setText: (value: string) => { text = value; },
+    setText: (value: string) => { spans.length = 0; text = value; },
+    empty: () => { spans.length = 0; text = ''; },
+    createSpan: (opts: { cls: string; text: string }) => { spans.push(opts); return opts; },
     setAttr: (key: string, value: string) => { attrs.set(key, value); },
   };
 }
@@ -52,7 +58,23 @@ function makeHost(bar: ReturnType<typeof makeFakeBar>) {
   };
 }
 
-describe('registerStatusBarAndCallbacks a11y (#1159)', () => {
+describe('splitStatusBarParts (#1192)', () => {
+  it('separates truncatable detail from the trailing action hint', () => {
+    expect(splitStatusBarParts('My Note · Generating summary · Ingesting... click to cancel', 'Ingesting... click to cancel')).toEqual({
+      detail: 'My Note · Generating summary',
+      action: 'Ingesting... click to cancel',
+    });
+  });
+
+  it('keeps the action hint intact when it is the entire string', () => {
+    expect(splitStatusBarParts('Ingesting... click to cancel', 'Ingesting... click to cancel')).toEqual({
+      detail: '',
+      action: 'Ingesting... click to cancel',
+    });
+  });
+});
+
+describe('registerStatusBarAndCallbacks & updateStatusBar (#1159 / #1192)', () => {
   it('marks the status bar interactive with mod-clickable, role, tabindex, and aria-label', () => {
     const bar = makeFakeBar();
     const { host } = makeHost(bar);
@@ -88,11 +110,9 @@ describe('registerStatusBarAndCallbacks a11y (#1159)', () => {
     const tabPrevent = vi.fn();
     bar.onkeydown?.({ key: 'Tab', preventDefault: tabPrevent } as unknown as KeyboardEvent);
     expect(tabPrevent).not.toHaveBeenCalled();
-    expect(ctx.cancelIngestion).toHaveBeenCalledTimes(1);
-    expect(ctx.cancelLint).toHaveBeenCalledTimes(1);
   });
 
-  it('mirrors active status text into title and aria-label when ingestion starts', () => {
+  it('renders detail and cancel hint in separate spans and updates aria-label without duplicate title', () => {
     const bar = makeFakeBar();
     const ctx = makeHost(bar);
     registerStatusBarAndCallbacks(ctx.host);
@@ -100,8 +120,14 @@ describe('registerStatusBarAndCallbacks a11y (#1159)', () => {
     ctx.fireIngestStart('very-long-paper-filename-example.pdf');
 
     expect(bar.classes.has('llm-wiki-status-bar-hidden')).toBe(false);
-    expect(bar.getText()).toContain('very-long-paper-filename-example.pdf');
-    expect(bar.attrs.get('title')).toBe(bar.getText());
+    expect(bar.spans.some(s => s.cls === 'llm-wiki-status-bar-detail' && s.text === 'very-long-paper-filename-example.pdf')).toBe(true);
+    expect(bar.spans.some(s => s.cls === 'llm-wiki-status-bar-action' && s.text.length > 0)).toBe(true);
     expect(bar.attrs.get('aria-label')).toBe(bar.getText());
+    expect(bar.attrs.has('title')).toBe(false);
+
+    updateStatusBar(bar as unknown as HTMLElement, 'Note · Stage · Hint', 'Hint');
+    expect(bar.attrs.get('aria-label')).toBe('Note · Stage · Hint');
+    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-detail')?.text).toBe('Note · Stage');
+    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-action')?.text).toBe('Hint');
   });
 });

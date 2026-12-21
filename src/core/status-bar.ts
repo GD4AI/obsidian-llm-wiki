@@ -103,3 +103,23 @@ export function composeStatusBarUpdate(opts: ComposeStatusBarUpdateOptions): str
   }
   return null;
 }
+
+/**
+ * Split a composed status-bar string into a truncatable leading detail part
+ * (batch counter, filename, stage) and a non-truncatable trailing action label
+ * (e.g. "Ingesting... click to cancel") so ellipsis never hides the cancel hint.
+ */
+export function splitStatusBarParts(
+  fullText: string,
+  actionLabel?: string,
+): { detail: string; action: string } {
+  const text = fullText.trim();
+  const label = actionLabel?.trim();
+  if (!label) return { detail: text, action: '' };
+  if (text === label) return { detail: '', action: label };
+  const suffix = ` · ${label}`;
+  if (text.endsWith(suffix)) {
+    return { detail: text.slice(0, -suffix.length), action: label };
+  }
+  return { detail: text, action: '' };
+}

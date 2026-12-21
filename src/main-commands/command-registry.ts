@@ -18,6 +18,7 @@ import type { BatchProgress } from '../core/status-bar';
 import type { IngestQueue } from '../core/ingest-queue';
 import { getText } from '../core/i18n';
 import { buildIngestStatusBarText, composeStatusBarUpdate } from '../core/status-bar';
+import { updateStatusBar } from './status-bar-dom';
 import { TEXTS } from '../texts';
 import { HistoryModal } from '../ui/history-modal';
 import { registerWikiGraph } from './graph-commands';
@@ -205,10 +206,7 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
       const label = getText(plugin.settings.language, 'ingestionStatusBar');
       if (plugin.ingestStatusBar) {
         const text = buildIngestStatusBarText(label, filename, plugin.batchProgress);
-        plugin.ingestStatusBar.setText(text);
-        plugin.ingestStatusBar.setAttr('title', text);
-        plugin.ingestStatusBar.setAttr('aria-label', text);
-        plugin.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
+        updateStatusBar(plugin.ingestStatusBar, text, label);
       }
     },
     () => {
@@ -226,10 +224,7 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
         const text = filename
           ? `${filename} · ${label}`
           : label;
-        plugin.ingestStatusBar.setText(text);
-        plugin.ingestStatusBar.setAttr('title', text);
-        plugin.ingestStatusBar.setAttr('aria-label', text);
-        plugin.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
+        updateStatusBar(plugin.ingestStatusBar, text, label);
       }
     },
     () => {
@@ -242,18 +237,18 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
   plugin.wikiEngine.setStatusBarUpdateCallback(
     (text: string) => {
       if (plugin.ingestStatusBar) {
+        const ingestLabel = getText(plugin.settings.language, 'ingestionStatusBar');
+        const lintLabel = getText(plugin.settings.language, 'lintStatusBar');
+        const isIngesting = plugin.wikiEngine.isIngesting();
+        const isLintRunning = plugin.wikiEngine.isLintRunning();
         // B2 fix (v1.26.3 PATCH follow-up): route the granular progress
         // text through composeStatusBarUpdate so the always-visible
-        // "click to cancel" base label is preserved. Previously this
-        // callback called setText(text) directly, dropping the cancel
-        // affordance for the entire duration of long ingest/lint batches.
-        // Returns null when neither is running (e.g., post-cancel) — in
-        // that case we hide the bar instead of writing stale text.
+        // "click to cancel" base label is preserved.
         const composed = composeStatusBarUpdate({
-          isIngesting: plugin.wikiEngine.isIngesting(),
-          isLintRunning: plugin.wikiEngine.isLintRunning(),
-          ingestLabel: getText(plugin.settings.language, 'ingestionStatusBar'),
-          lintLabel: getText(plugin.settings.language, 'lintStatusBar'),
+          isIngesting,
+          isLintRunning,
+          ingestLabel,
+          lintLabel,
           filename: plugin.activeIngestFilename,
           batch: plugin.batchProgress,
           updateText: text,
@@ -261,10 +256,7 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
         if (composed === null) {
           plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
         } else {
-          plugin.ingestStatusBar.setText(composed);
-          plugin.ingestStatusBar.setAttr('title', composed);
-          plugin.ingestStatusBar.setAttr('aria-label', composed);
-          plugin.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
+          updateStatusBar(plugin.ingestStatusBar, composed, isIngesting ? ingestLabel : lintLabel);
         }
       }
     }
