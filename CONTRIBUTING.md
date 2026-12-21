@@ -98,8 +98,7 @@ src/
 │   ├── granularity.ts # Granularity scope resolution (uniform vs per-mode single/batch)
 │   ├── locale-codec.ts # Lazy zlib inflation for compressed non-English locale packs (#1128)
 │   ├── markdown-escape.ts # Prompt fence escaping and sanitization helpers (#1114)
-│   ├── quote-locator.ts # Source quote line locator for Lint report jump links (#1058)
-│ ├── node-https-fetch.ts # Desktop `node:https` transport for origins that block the renderer
+│   ├── quote-locator.ts # Pure source quote line locator for Lint report jump links (#1058, #1132)
 │ ├── vocabulary.ts # One tag vocabulary read by the prompt, the gate, the lint and the retag paths
 │   ├── diff.ts                 # LCS line-level diff (schema diff Modal)
 │   ├── token-cap.ts            # max_tokens cap helper
@@ -120,7 +119,6 @@ src/
 │ ├── backup-rotation.ts # Schema backup rotation, max 3
 │   ├── related-link-corrector.ts # Deterministic related-link prefix correction (full-vault resolver v1.26.4 PR #484)
 │ ├── localize-welcome-note.ts # D8 LLM dynamic welcome-note translation
-│   ├── obsidian-fetch-bridge.ts # window.fetch bridge for real streaming (326 LOC)
 │   ├── url-fallback.ts         # Custom baseURL /v1 auto-resolution (395 LOC)
 │ ├── build-folder-tree.ts # Recursive folder tree for Multi-File Ingest
 │ ├── ingest-queue.ts # IngestQueue pub/sub store
@@ -180,6 +178,11 @@ src/
 │ ├── term-index.ts # BM25F field terms + IDF over a document-frequency table
 │ ├── term-index-cache.ts # Per-session term-index cache
 │ ├── user-ignore.ts # Obsidian "Excluded files" predicate adapter
+├── platform/            # Obsidian/Node runtime adapters kept out of src/core/ (#1132)
+│   ├── mineru-converter.ts      # MinerU PDF cloud conversion adapter (`requestUrl`)
+│   ├── node-https-fetch.ts      # Desktop `node:https` transport for origins that block the renderer
+│   ├── obsidian-fetch-bridge.ts # `window.fetch` / `requestUrl` bridge for streaming
+│   └── quote-locator.ts         # Obsidian `TFile` / `workspace` navigation adapter (`openQuoteInPage`)
 ├── wiki/                # Wiki engine modules
 │ ├── page-write-guard.ts # pageGuard — the separately declared write-gate layer
 │   ├── wiki-engine.ts   # Orchestrator (ingest, lint, log) — v1.25.1: 4 internal modules extracted
@@ -189,11 +192,9 @@ src/
 │   │   ├── log-writer.ts       # updateLog + formatters (the `Moved pages` row lands here)
 │   │   ├── page-batch-runner.ts # Per-batch ingest runner
 │   │   └── dedup-pages.ts      # Page-level dedup helpers
-│   ├── query-engine/    # Conversational query with streaming + thinking UI
-│   │   ├── index.ts                           # re-export shim
+│   ├── query-engine/    # Pure retrieval & rendering helpers (UI moved to `src/ui/query/` in #1132)
+│   │   ├── index.ts                           # exports renderThinkingBlocksUI
 │   │   ├── types.ts + state.ts                # type declarations + InternalView
-│   │   ├── QueryView-class.ts                 # ItemView (+ delegates renderers + pipeline)
-│   │   ├── SuggestSaveModal-class.ts          # post-query feedback Modal
 │   │   ├── renderers/                         # 7 pure-function modules
 │   │   └── pipeline/                          # 7 pure-function modules
 │   ├── source-analyzer.ts # Iterative batch extraction
@@ -278,6 +279,10 @@ src/
 │   │   ├── HistoryModal-class.ts
 │   │   └── renderers/  # pure-function modules (entry, ingest-details, fix-details, etc.)
 │   ├── modals/          # 13 files. `report-view.ts` is the shared skeleton (header, metrics strip, scrolling body, pinned footer) that `ingest-report-view.ts` and `lint-report-view.ts` fill with plain data; `UsageGuideModal-class.ts` / `usage-guide-view.ts` render quick-start commands; the rest are suggest/confirm modals
+│   ├── query/          # Query Wiki Obsidian view & modal (#1132)
+│   │   ├── index.ts                 # exports QueryView, VIEW_TYPE_QUERY, SuggestSaveModal, QueryHistory
+│   │   ├── QueryView-class.ts       # ItemView (+ delegates renderers + pipeline)
+│   │   └── SuggestSaveModal-class.ts # post-query save-to-wiki Modal
 │   ├── tag-chip-input.ts
 │   └── schema-diff-modal.ts
 ├── texts/               # i18n (14 locales: EN canonical + ZH/ZH-Hant/JA/KO/DE/FR/ES/PT/IT/RU/NL/PL/TH)

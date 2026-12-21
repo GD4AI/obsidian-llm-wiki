@@ -204,8 +204,40 @@ describe('arch-check — #1132 wiki → ui and core → obsidian ratchets', () =
 		expect(result.out).toContain('unlisted wiki → ui edge: wiki/a.ts → ui/modal.ts');
 	});
 
+	test('fails when a core module imports from platform/ (#1132)', () => {
+		fixture.write('src/core/a.ts', "import { openQuoteInPage } from '../platform/quote-locator';\nexport const x = openQuoteInPage;\n");
+		fixture.write('src/platform/quote-locator.ts', 'export const openQuoteInPage = () => {};\n');
+		fixture.allowlist(EMPTY_ALLOWLIST);
+
+		const result = runArchCheck(fixture.dir);
+
+		expect(result.code).toBe(1);
+		expect(result.out).toContain('unlisted core → upper edge: core/a.ts → platform/quote-locator.ts');
+	});
+
+	test('fails when an allowlisted coreObsidian file uses a runtime obsidian import (#1132)', () => {
+		fixture.write('src/core/a.ts', "import { App, TFile } from 'obsidian';\nexport const x = [App, TFile];\n");
+		fixture.allowlist({ cycles: [], coreUpper: [], wikiUi: [], coreObsidian: ['core/a.ts'] });
+
+		const result = runArchCheck(fixture.dir);
+
+		expect(result.code).toBe(1);
+		expect(result.out).toContain('core → obsidian (runtime) import is forbidden');
+		expect(result.out).toContain('core/a.ts');
+	});
+
+	test('allows an allowlisted coreObsidian file when it only uses import type (#1132)', () => {
+		fixture.write('src/core/a.ts', "import type { App } from 'obsidian';\nexport type X = App;\n");
+		fixture.allowlist({ cycles: [], coreUpper: [], wikiUi: [], coreObsidian: ['core/a.ts'] });
+
+		const result = runArchCheck(fixture.dir);
+
+		expect(result.code).toBe(0);
+		expect(result.out).toContain('core → obsidian (runtime) 0');
+	});
+
 	test('fails when a core module adds an unlisted obsidian import', () => {
-		fixture.write('src/core/a.ts', "import { Notice } from 'obsidian';\nexport const x = Notice;\n");
+		fixture.write('src/core/a.ts', "import type { Notice } from 'obsidian';\nexport type X = Notice;\n");
 		fixture.allowlist(EMPTY_ALLOWLIST);
 
 		const result = runArchCheck(fixture.dir);

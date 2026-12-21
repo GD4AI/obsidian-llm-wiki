@@ -44,7 +44,7 @@ import {
   sectionBodyMarkdown,
 } from './lint-report-view';
 import { ConfirmModal } from './ConfirmModal-class';
-import { openQuoteInPage } from '../../core/quote-locator';
+import { openQuoteInPage } from '../../platform/quote-locator';
 
 export class LintReportModal extends Modal {
   report: LintReportModel;

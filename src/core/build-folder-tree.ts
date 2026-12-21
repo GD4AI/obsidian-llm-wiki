@@ -18,7 +18,7 @@
 // modal then consumes the result and walks it recursively to build
 // the DOM.
 
-import type { TFile } from 'obsidian';
+import type { TFile, TFolder } from 'obsidian';
 
 /**
  * One node in the folder tree.
@@ -36,7 +36,7 @@ import type { TFile } from 'obsidian';
  * across keystrokes.
  */
 export interface TreeNode {
-  folder: import('obsidian').TFolder | null;
+  folder: TFolder | null;
   path: string;
   files: TFile[];
   children: TreeNode[];
@@ -95,11 +95,11 @@ export function buildFolderTree(files: TFile[]): TreeNode[] {
     // topmost ancestor (the one whose own parent is null) is the
     // synthetic root's only child, and files inside IT are direct
     // children of the synthetic root.
-    const chain: import('obsidian').TFolder[] = [];
-    let cursor: import('obsidian').TFolder | null = file.parent;
+    const chain: TFolder[] = [];
+    let cursor: TFolder | null = file.parent;
     while (cursor) {
       chain.push(cursor);
-      const next = (cursor as unknown as { parent?: import('obsidian').TFolder | null }).parent;
+      const next = (cursor as unknown as { parent?: TFolder | null }).parent;
       cursor = next ?? null;
     }
     // chain[0] = immediate parent, chain[chain.length - 1] = topmost.
