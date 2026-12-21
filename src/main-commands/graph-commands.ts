@@ -3,7 +3,8 @@
 // The maintainer's problem: the graph ribbon icon opens the whole-vault graph,
 // and seeing just the wiki means opening the graph settings and typing a path
 // filter by hand every time. The filter is a saved setting (`graph.json` →
-// `search`), so the work is to write that one field and open the view.
+// `search`), and this command also merges tag `colorGroups` and upgrades
+// untouched default `Forces` for clearer cluster separation (#1179).
 //
 // Three things this module is careful about.
 //
@@ -12,8 +13,9 @@
 //    Notice rather than an exception. A silent no-op would be worse: the user
 //    clicks a ribbon icon and the graph opens unfiltered, which is the state they
 //    were trying to escape.
-// 2. **Only `search` is written.** Groups, forces and display options are the
-//    user's, and a filter is the one field this command exists to set.
+// 2. **User-customized settings are preserved.** `search` is always updated;
+//    `colorGroups` are merged non-destructively; `Forces` are upgraded only
+//    when missing or still at Obsidian's untouched factory defaults (#1179).
 // 3. **An already-open graph view is replaced, not reused.** A view reads the
 //    options when it is constructed; whether a live view re-reads them after a
 //    programmatic write is not documented and cannot be checked from a test. A
@@ -33,7 +35,7 @@ import {
 } from '../core/tag-vocab';
 import type { LLMWikiSettings } from '../types';
 
-/** The one field of the graph plugin's options this module touches. */
+/** Subset of the graph plugin's options this module reads and updates. */
 interface GraphOptionsLike {
   search?: string;
   /**
@@ -41,6 +43,52 @@ interface GraphOptionsLike {
    * edit, so it is validated by `mergeTagGroups` rather than trusted by the type.
    */
   colorGroups?: unknown;
+  centerStrength?: unknown;
+  repelStrength?: unknown;
+  linkStrength?: unknown;
+  linkDistance?: unknown;
+}
+
+/** Recommended Graph View forces for clearer cluster separation (#1179). */
+export const DEFAULT_WIKI_GRAPH_FORCES = {
+  centerStrength: 0.5,
+  repelStrength: 20,
+  linkStrength: 0.75,
+  linkDistance: 500,
+} as const;
+
+/** Obsidian's built-in `.obsidian/graph.json` factory defaults. */
+const OBSIDIAN_FACTORY_GRAPH_FORCES = {
+  centerStrength: 0.518713248970312,
+  repelStrength: 10,
+  linkStrength: 1,
+  linkDistance: 250,
+} as const;
+
+const FORCE_EPSILON = 1e-4;
+
+function isUntouchedForce(value: unknown, factoryDefault: number): boolean {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return true;
+  return Math.abs(value - factoryDefault) <= FORCE_EPSILON;
+}
+
+/**
+ * Apply {@link DEFAULT_WIKI_GRAPH_FORCES} when all four force fields are either
+ * missing or still equal to Obsidian's untouched factory defaults. If the user
+ * customized even one slider, all four are left alone.
+ */
+export function applyDefaultGraphForces(options: GraphOptionsLike): boolean {
+  const untouched =
+    isUntouchedForce(options.centerStrength, OBSIDIAN_FACTORY_GRAPH_FORCES.centerStrength) &&
+    isUntouchedForce(options.repelStrength, OBSIDIAN_FACTORY_GRAPH_FORCES.repelStrength) &&
+    isUntouchedForce(options.linkStrength, OBSIDIAN_FACTORY_GRAPH_FORCES.linkStrength) &&
+    isUntouchedForce(options.linkDistance, OBSIDIAN_FACTORY_GRAPH_FORCES.linkDistance);
+  if (!untouched) return false;
+  options.centerStrength = DEFAULT_WIKI_GRAPH_FORCES.centerStrength;
+  options.repelStrength = DEFAULT_WIKI_GRAPH_FORCES.repelStrength;
+  options.linkStrength = DEFAULT_WIKI_GRAPH_FORCES.linkStrength;
+  options.linkDistance = DEFAULT_WIKI_GRAPH_FORCES.linkDistance;
+  return true;
 }
 
 interface GraphPluginInstanceLike {
@@ -267,6 +315,7 @@ export async function openWikiGraph(deps: OpenWikiGraphDeps): Promise<boolean> {
 
   const filter = buildWikiGraphFilter(deps.wikiFolder);
   options.search = filter;
+  applyDefaultGraphForces(options);
 
   // `undefined` on the deps means "the caller has no tag vocabulary to offer".
   // Merging into what is already there keeps every group the user made, so the
