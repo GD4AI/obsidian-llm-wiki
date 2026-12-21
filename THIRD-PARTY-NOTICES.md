@@ -202,7 +202,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## fflate 0.8.3
+## fflate 0.8.4
 
 Declared licence: MIT
 
