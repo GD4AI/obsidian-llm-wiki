@@ -31,9 +31,9 @@ import {
   stripUnknownSections,
 } from '../../core/section-header-canonicalizer';
 import { applyRelatedLinks } from './related-links';
-import { getPageSectionSchema, getSectionLabels } from '../system-prompts';
+import { getMergeSectionSchema, getSectionLabels } from '../system-prompts';
 import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
-import { appendToReviewedPage, type MergeContext } from './merge-page';
+import { appendToReviewedPage, bodyPageType, type MergeContext } from './merge-page';
 import { assembleFinalContent } from './mentions-integration';
 import { generatePageText } from '../../core/generation-ceiling';
 
@@ -105,18 +105,18 @@ export async function updateRelatedPage(
   }
 
   // Hoisted above the merge so this source's type reaches `tags:`; the skip
-  // decision below reads the same value. Which list it came from is the kind,
-  // so the vocabulary check below needs no second lookup.
+  // decision below reads the same value. The vocabulary check takes the kind
+  // from the page, like the body does.
   const asEntity = analysis.entities.find(e => e.name === pageName);
   const newInfo = asEntity || analysis.concepts.find(c => c.name === pageName);
-  const pageType = asEntity ? 'entity' : 'concept';
+  const pageType = bodyPageType(ctx.settings.wikiFolder, page.path, asEntity ? 'entity' : 'concept');
 
   // 1. Programmatic frontmatter merge (sources + updated).
   // Issue #155: cite the canonical source PAGE link (disambiguated slug).
   const { frontmatter, body: existingBody } = mergeFrontmatter(
     existingContent,
     sourceSlug ? `sources/${sourceSlug}` : sourceFile.path,
-    incomingTypeTag(ctx.settings, asEntity ? 'entity' : 'concept', newInfo?.type, activeVocabulary(ctx.app as never, ctx.settings, asEntity ? 'entity' : 'concept')),
+    incomingTypeTag(ctx.settings, pageType, newInfo?.type, activeVocabulary(ctx.app as never, ctx.settings, pageType)),
   );
 
   // Issue #131: when the source extracted nothing matching this page, skip the
@@ -179,7 +179,7 @@ export async function updateRelatedPage(
   // related-link prefix corrector (#187). A garbled section label therefore
   // stayed garbled — and Tier-B retrieval matches labels exactly — while a
   // `sources/`-mis-prefixed link in a Related section was never re-typed.
-  const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
+  const sectionSchema = getMergeSectionSchema(ctx.settings, pageType, existingBody);
   const canonicalizedBody = canonicalizeSectionHeaders(
     cleanedBody,
     sectionSchema.canonicalLabels,
@@ -188,7 +188,7 @@ export async function updateRelatedPage(
   const prunedBody = stripUnknownSections(canonicalizedBody, sectionSchema.labels);
   // Related links resolved against every page, sections written from the
   // lists with the page's earlier entries in front — see page-factory/related-links.ts.
-  const correctedBody = await applyRelatedLinks(ctx, prunedBody, newInfo, labels, { pageType: asEntity ? 'entity' : 'concept', keepFrom: existingBody });
+  const correctedBody = await applyRelatedLinks(ctx, prunedBody, newInfo, labels, { pageType, keepFrom: existingBody });
 
   // Completeness is the schema's call, not the model's: sections the rewrite
   // dropped or collapsed come back (#618), footnoted paragraphs another source

@@ -30,6 +30,7 @@ import { TFile } from 'obsidian';
 import type { EntityInfo, ConceptInfo, LLMWikiSettings, LLMClient, SourceContext, ContradictionInfo, ReindexRunState } from '../../types';
 import {
   TOKENS_APPEND_REVIEWED,
+  WIKI_SUBFOLDERS,
 } from '../../constants';
 import { PROMPTS } from '../../prompts';
 import { resolveModelForTask } from '../../core/model-resolver';
@@ -52,7 +53,7 @@ import { describeDemotion } from './contradiction-gates';
 import { isStubPage, stripStubMarker } from './stub-page';
 import { injectMentionsSection } from '../../core/mentions-injector';
 import { renderTemplate } from '../../core/template-renderer';
-import { applySectionLabels, getPageSectionSchema, getSectionLabels } from '../system-prompts';
+import { applySectionLabels, getMergeSectionSchema, getSectionLabels, type WikiPageType } from '../system-prompts';
 import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
 import { classifyMergeNeed, isSourceOwnPageLemma, type ComplementaryItem, type MergeTriageResult } from './merge-triage';
 import { assembleFinalContent } from './mentions-integration';
@@ -93,7 +94,8 @@ async function assembleRewrittenBody(args: {
   restore: boolean;
 }): Promise<string> {
   const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore } = args;
-  const sectionSchema = getPageSectionSchema(ctx.settings, pageType);
+  // A rebuild replaces the old body, so the sections it carried do not count.
+  const sectionSchema = getMergeSectionSchema(ctx.settings, pageType, restore ? existingBody : '');
   const canonicalizedBody = canonicalizeSectionHeaders(
     cleanedBody,
     sectionSchema.canonicalLabels,
@@ -128,6 +130,17 @@ async function assembleRewrittenBody(args: {
     sectionSchema.labels,
     labels.mentions_in_source,
   );
+}
+
+/**
+ * The type an existing page's body follows: the folder the page lies in, not
+ * the type this source extracted the name as. The two differ when a source
+ * reads a concept as an entity and the page is matched across the folders.
+ */
+export function bodyPageType(wikiFolder: string, path: string, extracted: WikiPageType): WikiPageType {
+  if (path.startsWith(`${wikiFolder}/${WIKI_SUBFOLDERS.entities}/`)) return 'entity';
+  if (path.startsWith(`${wikiFolder}/${WIKI_SUBFOLDERS.concepts}/`)) return 'concept';
+  return extracted;
 }
 
 export interface MergeContext {
@@ -227,12 +240,14 @@ export async function mergePage(
   const client = ctx.getClient();
   if (!client) throw new Error('LLM client not initialized');
 
+  const bodyType = bodyPageType(ctx.settings.wikiFolder, path, pageType);
+
   try {
     // 0. Hoist frontmatter + body above triage so both skip and merge paths share them.
     const { frontmatter, body: existingBody } = mergeFrontmatter(
       existingContent,
       sourceSlug ? `sources/${sourceSlug}` : sourceFile.path,
-      incomingTypeTag(ctx.settings, pageType, info.type, activeVocabulary(ctx.app as never, ctx.settings, pageType)),
+      incomingTypeTag(ctx.settings, bodyType, info.type, activeVocabulary(ctx.app as never, ctx.settings, bodyType)),
       info.domains, // domain axis stage 3 (#568): union the extraction's domain subset
     );
 
@@ -302,7 +317,7 @@ export async function mergePage(
       // when it adds no new fact. `NO_NEW_CONTENT` and truncation still stop it.
       const triage = replacing
         ? ({ strategy: 'merge', items: [], reason: 're-index: rebuild from the current extraction', demoted: [] } as MergeTriageResult)
-        : await classifyMergeNeed(ctx, info, pageType, sourceFile, existingBody, sourceContext, noteExcerpt);
+        : await classifyMergeNeed(ctx, info, bodyType, sourceFile, existingBody, sourceContext, noteExcerpt);
 
       // #312 part 2: a page's own primary source must not be dropped on a
       // novelty judgement — that is how an incidental mention keeps a
@@ -423,7 +438,7 @@ export async function mergePage(
         // what the append wrote, not to add the new source's related names.
         // Passing them would make every complementary merge grow the list,
         // which is a different change with a different argument.
-        bodyToWrite = await applyRelatedLinks(ctx, bodyToWrite, {}, labels, { pageType, keepFrom: bodyToWrite });
+        bodyToWrite = await applyRelatedLinks(ctx, bodyToWrite, {}, labels, { pageType: bodyType, keepFrom: bodyToWrite });
       }
       // Item-level contradictions reach this path (complementary write):
       // stamp the same frontmatter marker the rewrite path stamps below.
@@ -446,7 +461,7 @@ export async function mergePage(
     // 2. LLM intelligent body merge — or a rebuild, which uses the generation
     // prompt instead (see `buildBodyPrompt`).
     const finalPrompt = buildBodyPrompt({
-      ctx, info, pageType, sourceFile, sourceSlug, existingBody, noteExcerpt, pageBasename, replacing,
+      ctx, info, pageType: bodyType, sourceFile, sourceSlug, existingBody, noteExcerpt, pageBasename, replacing,
     });
 
     const finish = captureFinish();
@@ -474,7 +489,7 @@ export async function mergePage(
 
     // 3. Assemble final content (re-assert related-link types deterministically).
     const titledBody = await assembleRewrittenBody({
-      ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore: !replacing,
+      ctx, cleanedBody, existingBody, info, labels, pageType: bodyType, sourceFile, projected, restore: !replacing,
     });
     await ctx.createOrUpdateFile(
       path,
