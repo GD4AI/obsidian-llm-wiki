@@ -26,7 +26,8 @@
 // — this is a no-disable rule and the bot WILL reject a release with
 // `document.createElement`.
 
-import { App, Modal } from 'obsidian';
+import { App, Modal, Notice } from 'obsidian';
+import { NOTICE_ERROR } from '../constants';
 import { lineDiff } from '../core/diff';
 import { TEXTS } from '../texts';
 import {
@@ -300,6 +301,8 @@ export class SchemaDiffModal extends Modal {
           this.isBusy = false;
           applyBtn.disabled = false;
           console.error('Schema apply failed:', err);
+          const msg = err instanceof Error ? err.message : String(err);
+          new Notice(`${t.schemaDiffApplyError ?? 'Failed to apply schema update'}: ${msg}`, NOTICE_ERROR);
         });
     });
   }

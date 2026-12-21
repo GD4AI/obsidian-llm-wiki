@@ -11,8 +11,13 @@ import type { LLMWikiSettings } from '../../types/settings';
 import { renderGranularitySection } from '../../ui/settings-sections/granularity-section';
 import type { LLMWikiSettingTab } from '../../ui/settings';
 
+type MockClassList = {
+	toggle: (cls: string, force?: boolean) => boolean;
+	contains: (cls: string) => boolean;
+};
+
 const { rows, dropdowns, changes } = vi.hoisted(() => ({
-	rows: [] as Array<{ name: string; el: { style: { display: string } } }>,
+	rows: [] as Array<{ name: string; el: { classList: MockClassList } }>,
 	dropdowns: [] as string[],
 	/** One entry per `onChange` registration, in render order. */
 	changes: [] as Array<(value: string) => void>,
@@ -25,7 +30,18 @@ vi.mock('obsidian', () => {
 		onChange(callback: (value: string) => void): this { changes.push(callback); return this; }
 	}
 	class SettingMock {
-		settingEl = { style: { display: '' } };
+		private readonly classes = new Set<string>();
+		settingEl = {
+			classList: {
+				toggle: (cls: string, force?: boolean) => {
+					const shouldAdd = force ?? !this.classes.has(cls);
+					if (shouldAdd) this.classes.add(cls);
+					else this.classes.delete(cls);
+					return shouldAdd;
+				},
+				contains: (cls: string) => this.classes.has(cls),
+			},
+		};
 		constructor(_containerEl: HTMLElement) { rows.push({ name: '', el: this.settingEl }); }
 		private get row() { return rows[rows.length - 1]; }
 		setName(value: string): this { this.row.name = value; return this; }
@@ -67,7 +83,7 @@ function render(over: Partial<LLMWikiSettings>) {
 	renderGranularitySection(tab, {} as HTMLElement);
 	return {
 		names: rows.map(r => r.name),
-		hidden: rows.filter(r => r.el.style.display === 'none').map(r => r.name),
+		hidden: rows.filter(r => r.el.classList.contains('llm-wiki-setting-hidden')).map(r => r.name),
 		dropdowns: [...dropdowns],
 		changes: [...changes],
 		tab,
@@ -162,6 +178,6 @@ describe('#168 — one dropdown by default, two when the scope says so', () => {
 		const customRows = rows.filter(
 			r => r.name === 'Custom entity limit' || r.name === 'Custom concept limit',
 		);
-		expect(customRows.every(r => r.el.style.display !== 'none')).toBe(true);
+		expect(customRows.every(r => !r.el.classList.contains('llm-wiki-setting-hidden'))).toBe(true);
 	});
 });

@@ -29,13 +29,12 @@ export class ConfirmModal extends Modal {
   onOpen() {
     this.contentEl.createEl('h2', { text: this.opts.title });
     this.contentEl.createEl('p', { text: this.opts.body });
-    const btnRow = this.contentEl.createDiv({ attr: { style: 'margin-top: 16px; text-align: right;' } });
+    const btnRow = this.contentEl.createDiv({ cls: 'llm-wiki-confirm-actions' });
     btnRow.createEl('button', { text: this.opts.cancelText })
       .addEventListener('click', () => this.decide(false));
     btnRow.createEl('button', {
       text: this.opts.confirmText,
-      cls: this.opts.destructive ? 'mod-warning' : 'mod-cta',
-      attr: { style: 'margin-left: 8px;' },
+      cls: `${this.opts.destructive ? 'mod-warning' : 'mod-cta'} llm-wiki-confirm-action-primary`,
     })
       .addEventListener('click', () => this.decide(true));
   }

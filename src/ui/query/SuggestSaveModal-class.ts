@@ -48,15 +48,16 @@ export class SuggestSaveModal extends Modal {
 
     const buttonRow = contentEl.createDiv({ cls: 'llm-wiki-suggest-save-buttons' });
 
+    // Match ConfirmModal CTA order: secondary dismiss first, primary action last.
+    buttonRow.createEl('button', { text: texts.querySuggestSaveNo })
+      .addEventListener('click', () => {
+        this.close();
+      });
+
     buttonRow.createEl('button', { text: texts.querySuggestSaveYes, cls: 'mod-cta' })
       .addEventListener('click', () => {
         this.close();
         void this.doSave();
-      });
-
-    buttonRow.createEl('button', { text: texts.querySuggestSaveNo })
-      .addEventListener('click', () => {
-        this.close();
       });
   }
 
