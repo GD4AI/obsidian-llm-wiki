@@ -30,6 +30,8 @@ export interface OpenAICompatProviderOptionsInput {
  * - `repetitionPenalty` uses the per-provider spelling (`repeat_penalty` for
  *   llama.cpp dialects, `repetition_penalty` for OpenAI-spec dialects) and is
  *   dropped silently when `repetitionPenaltyWireField` is `null` (#414).
+ *   It has no 400 strip-and-retry because it is a user opt-in setting, so a
+ *   backend rejection should surface to the user instead of being hidden.
  */
 export function buildOpenAICompatProviderOptions(
   input: OpenAICompatProviderOptionsInput,
@@ -39,8 +41,8 @@ export function buildOpenAICompatProviderOptions(
   if (input.reasoningEffort && !input.shouldStripReasoning) {
     openaiOpts.reasoningEffort = input.reasoningEffort;
   } else if (input.enableThinking === false && !input.shouldStripReasoning) {
-    // Wait until Layer-3 strip retry marks this (baseURL, model); otherwise
-    // subsequent calls would keep triggering 400s on backends that reject it.
+    // Sent until the Layer-3 retry marks this (baseURL, model) as rejecting the
+    // field. After that it is omitted, so later calls do not get the same 400 again.
     openaiOpts.reasoningEffort = 'none';
   }
 
