@@ -132,18 +132,17 @@ describe('arch-check — a type-only import is not a runtime edge (#930)', () =>
 		rmSync(fixture.dir, { recursive: true, force: true });
 	});
 
-	test('a two-file cycle made only of `import type` passes', () => {
-		// The nineteen-file entry #930 removed was mostly this shape: every settings
-		// section imported the tab class for a type and was counted as a cycle.
+	test('a two-file cycle made only of `import type` now fails to protect zero SCCs (#1183)', () => {
+		// #930 previously exempted type-only cycles while the 19-file SCC existed.
+		// #1183 reached zero total SCCs (type + runtime), so the ratchet now guards both.
 		fixture.write('src/ui/a.ts', "import type { B } from './b';\nexport const a = 1 as unknown as B;\n");
 		fixture.write('src/ui/b.ts', "import type { A } from './a';\nexport type B = { a: A };\nimport { a } from './a';\nexport const b = a;\n");
 		fixture.allowlist(EMPTY_ALLOWLIST);
 
 		const result = runArchCheck(fixture.dir);
 
-		expect(result.code).toBe(0);
-		expect(result.out).toContain('cycles 0');
-		expect(result.out).toMatch(/type-only/);
+		expect(result.code).toBe(1);
+		expect(result.out).toMatch(/unlisted cycle \(2 files\)/);
 	});
 
 	test('a value cycle is still a cycle, so the precision did not weaken the rule', () => {
@@ -158,14 +157,15 @@ describe('arch-check — a type-only import is not a runtime edge (#930)', () =>
 		expect(result.out).toMatch(/unlisted cycle \(2 files\)/);
 	});
 
-	test('`export type … from` is erased too, and is not a cycle', () => {
+	test('`export type … from` participating in a cycle fails to protect zero SCCs (#1183)', () => {
 		fixture.write('src/core/a.ts', "export type { B } from './b';\nexport const a = 1;\n");
 		fixture.write('src/core/b.ts', "import type { A } from './a';\nexport type B = A;\nexport const b = 1;\n");
 		fixture.allowlist(EMPTY_ALLOWLIST);
 
 		const result = runArchCheck(fixture.dir);
 
-		expect(result.code).toBe(0);
+		expect(result.code).toBe(1);
+		expect(result.out).toMatch(/unlisted cycle \(2 files\)/);
 	});
 
 	test('a type-only `core` → `ui` import is still a layer violation', () => {
