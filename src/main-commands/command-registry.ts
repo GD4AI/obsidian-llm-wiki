@@ -21,6 +21,7 @@ import { buildIngestStatusBarText, composeStatusBarUpdate } from '../core/status
 import { TEXTS } from '../texts';
 import { HistoryModal } from '../ui/history-modal';
 import { registerWikiGraph } from './graph-commands';
+import { runReingestDriftedNotes } from './drifted-ingest-commands';
 import { LLMWikiSettingTab } from '../ui/settings';
 
 /** Minimal host interface — only what registerWikiCommands touches. */
@@ -39,6 +40,14 @@ export interface CommandRegistryHost extends Plugin {
   selectFolderToIngest(): void;
   /** #785 — rebuild the whole wiki from its sources with the current model. */
   startReindex(): void;
+  requireLLMReady(): boolean;
+  runBatchIngest(
+    files: import('obsidian').TFile[],
+    jobIds: string[],
+    sourceLabel: string,
+    run?: import('../types').ReindexRunState,
+    options?: { skipExisting?: boolean },
+  ): Promise<void>;
   selectMultipleFilesToIngest(): void;
   ingestActiveFile(): void;
   queryWiki(): void;
@@ -83,6 +92,12 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
     id: 'reindex-sources',
     name: t.cmdReindexSources,
     callback: () => plugin.startReindex()
+  });
+
+  plugin.addCommand({
+    id: 'reingest-drifted-notes',
+    name: t.cmdReingestDriftedNotes,
+    callback: () => { void runReingestDriftedNotes(plugin); },
   });
 
   plugin.addCommand({

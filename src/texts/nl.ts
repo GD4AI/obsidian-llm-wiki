@@ -925,6 +925,9 @@ export const NL_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Wiki opnieuw opbouwen uit alle bronnen',
+    cmdReingestDriftedNotes: 'Bijgewerkte notities scannen en opnieuw opnemen',
+    driftedIngestNone: 'Geen bijgewerkte (gewijzigde) notities gevonden.',
+    driftedIngestLabel: 'Bijgewerkte notities ({count})',
     reindexLabel: 'Wiki opnieuw opbouwen',
     reindexConfirmTitle: 'Wiki opnieuw opbouwen uit alle bronnen?',
     reindexConfirmBody: 'Elke bron wordt opnieuw gelezen met het huidige model en de huidige instellingen. Een pagina die één bron schreef wordt opnieuw opgebouwd uit de nieuwe extractie. Een pagina met meerdere bronnen wordt samengevoegd, en een pagina met reviewed blijft ongewijzigd.\n\n{sources} bronnen, ongeveer {tokens} tokens. Nu in de wiki: {single} pagina\'s met één bron, {shared} met meerdere, {reviewed} reviewed.\n\nEr wordt niets verwijderd: een pagina houdt de oude tekst tot de vervanging is geschreven.',

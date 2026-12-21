@@ -867,6 +867,9 @@ export const ZH_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: '从全部来源重建 Wiki',
+    cmdReingestDriftedNotes: '扫描并重新摄入已更新笔记',
+    driftedIngestNone: '未发现已更新（drifted）的笔记。',
+    driftedIngestLabel: '已更新笔记（{count}）',
     reindexLabel: '重建 Wiki',
     reindexConfirmTitle: '要从全部来源重建 Wiki 吗？',
     reindexConfirmBody: '每个来源都会用当前的模型和设置重新读一遍。只有一个来源写过的页面会用新抽取重建；多个来源写过的页面改为合并；标记为已审阅的页面保持不动。\n\n共 {sources} 个来源，约 {tokens} 个 token。库中现在：{single} 个单来源页面，{shared} 个多来源页面，{reviewed} 个已审阅页面。\n\n不会删除内容：在新版本写入成功之前，页面一直保留旧正文。',

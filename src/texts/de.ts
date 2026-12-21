@@ -619,6 +619,9 @@ export const DE_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Wiki aus allen Quellen neu aufbauen',
+    cmdReingestDriftedNotes: 'Geänderte Notizen scannen und erneut aufnehmen',
+    driftedIngestNone: 'Keine geänderten (abgewichenen) Notizen gefunden.',
+    driftedIngestLabel: 'Geänderte Notizen ({count})',
     reindexLabel: 'Wiki neu aufbauen',
     reindexConfirmTitle: 'Wiki aus allen Quellen neu aufbauen?',
     reindexConfirmBody: 'Jede Quelle wird mit dem aktuellen Modell und den aktuellen Einstellungen erneut gelesen. Eine Seite, die nur eine Quelle geschrieben hat, wird aus der neuen Extraktion neu aufgebaut. Eine Seite mit mehreren Quellen wird zusammengeführt, eine Seite mit reviewed bleibt unverändert.\n\n{sources} Quellen, etwa {tokens} Token. Im Wiki heute: {single} Seiten mit einer Quelle, {shared} mit mehreren, {reviewed} reviewed.\n\nNichts wird gelöscht: eine Seite behält ihren alten Text, bis der Ersatz geschrieben ist.',
