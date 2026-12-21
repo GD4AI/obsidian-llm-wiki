@@ -7,14 +7,14 @@
 // the two shapes without building the whole configuration panel.
 
 import { Setting, Notice } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import type { ExtractionGranularity } from '../../constants';
 import type { GranularityScope } from '../../types/settings';
 import { NOTICE_SHORT, CUSTOM_LIMIT_MAX, CUSTOM_LIMIT_MIN } from '../../constants';
 import { setSettingsVisible } from '../settings-helpers';
 
 export function renderGranularitySection(
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
   containerEl: HTMLElement,
 ): void {
   const { tempSettings } = tab;

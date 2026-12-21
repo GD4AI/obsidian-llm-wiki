@@ -10,7 +10,67 @@ import type { App, TAbstractFile, TFile } from 'obsidian';
 import { LLMWikiSettings, LLMClient } from '../../types';
 import type { LintCounts, LintFixCallbacks, WikiPageRef } from '../../types';
 import { WikiEngine } from '../wiki-engine';
-import type { LintReportModel } from './report-builder';
+
+/** Stable identifier per report part, so a renderer can key on it. */
+export type LintSectionId =
+  | 'aliases'
+  | 'duplicates'
+  | 'deadLinks'
+  | 'ungroundedQuotes'
+  | 'emptyPages'
+  | 'tagViolations'
+  | 'pollutedPages'
+  | 'sourcesNormalized'
+  | 'orphans'
+  | 'hubLinkDensity'
+  | 'sourceDrift'
+  | 'sourceDriftLinksOnly'
+  | 'contradictionMarkers'
+  | 'crystallizedHubs'
+  | 'noIssues';
+
+/**
+ * Severity of one report part. Mirrors the report modal's tone names so the
+ * stylesheet needs one vocabulary, not two.
+ */
+export type LintSectionTone = 'neutral' | 'success' | 'warning' | 'danger';
+
+/** One navigable thing behind a row, so a renderer can jump to it. */
+export interface LintRowTarget {
+  /** The page the row is about, as a vault path. */
+  readonly pagePath: string;
+  /** The exact quote text a locator should find in that page, when the row has one. */
+  readonly quote?: string;
+}
+
+/** One part of the report: a findings group, or a prose line. */
+export interface LintReportSection {
+  readonly id: LintSectionId;
+  /**
+   * Heading text as it appears after `## `, or `null` for a prose part that
+   * carries no heading of its own (the "no issues" line).
+   */
+  readonly heading: string | null;
+  /** Rows in this part. `0` for prose. */
+  readonly count: number;
+  readonly tone: LintSectionTone;
+  /** Exact markdown this part contributes, heading included. */
+  readonly markdown: string;
+  /** Per-row navigation targets parallel to the rows. */
+  readonly rowTargets?: readonly (LintRowTarget | null)[];
+}
+
+/** The whole report as data. */
+export interface LintReportModel {
+  readonly title: string;
+  /** The one-line summary under the title. Plain text, not markdown. */
+  readonly summary: string;
+  /** The `> aliases missing` lead line, or `''`. */
+  readonly lead: string;
+  readonly sections: readonly LintReportSection[];
+  /** The contradiction-phase block, appended verbatim by the serializer. */
+  readonly contradictionsMarkdown: string;
+}
 
 export interface OpenLintReportPayload {
   app: App;

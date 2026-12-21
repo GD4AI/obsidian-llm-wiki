@@ -31,7 +31,7 @@
  */
 
 import { Platform, Setting } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import type { LLMWikiSettings } from '../../types';
 import { PREDEFINED_PROVIDERS } from '../../types';
 import {
@@ -47,7 +47,7 @@ import { getBedrockAuthUiState } from '../bedrock-auth-controls';
 import { resolveInitialApiKey } from '../../llm-sdk/provider-api-key-resolver';
 import { parseCustomHeaders } from '../../llm-sdk/compat-headers';
 
-export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderProviderSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
   const providerConfig = PREDEFINED_PROVIDERS[tempSettings.provider];
   const isOllama = tempSettings.provider === 'ollama';
@@ -252,7 +252,7 @@ export function renderProviderSection(tab: LLMWikiSettingTab, containerEl: HTMLE
 }
 
 function renderBedrockSection(
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
   containerEl: HTMLElement,
 ): void {
   const { tempSettings } = tab;

@@ -31,7 +31,7 @@
  */
 
 import { Setting, Notice, TFile, BaseComponent } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import { VALID_ENTITY_TAGS, VALID_CONCEPT_TAGS } from '../../types';
 import { NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT, MINERU_API_TOKEN_SECRET_ID } from '../../constants';
 import { HistoryModal } from '../history-modal';
@@ -39,7 +39,7 @@ import { TagChipInputComponent } from '../tag-chip-input';
 import { setSettingsVisible } from '../settings-helpers';
 import { renderGranularitySection } from './granularity-section';
 
-export function renderWikiConfigSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderWikiConfigSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
 
   // Wiki Configuration heading

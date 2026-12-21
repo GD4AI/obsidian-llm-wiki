@@ -1,5 +1,5 @@
 import { Setting } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 
 /**
  * Shared number-input renderer for settings sections (v1.26.0 #382 item 2).
@@ -26,7 +26,7 @@ export type NumberInputFieldKey =
   | 'lintBigramThreshold';
 
 export function renderNumberInput(
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
   containerEl: HTMLElement,
   nameKey: string,
   descKey: string,

@@ -42,12 +42,12 @@
  */
 
 import { Setting } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import { NATIVE_PDF_PROVIDER_IDS } from '../../constants';
 import { renderNumberInput } from './shared-inputs';
 import { formatTaskPolicyMap, parseTaskPolicySpec } from '../../core/task-policy';
 
-export function renderAdvancedSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderAdvancedSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
 
   // Advanced Settings Mode dropdown (v1.26.0 renamed advancedSettingsModeName

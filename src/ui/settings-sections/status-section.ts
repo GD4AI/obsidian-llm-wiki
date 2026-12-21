@@ -16,9 +16,9 @@
  */
 
 import { Setting } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 
-export function buildStatusDescription(tab: LLMWikiSettingTab): string {
+export function buildStatusDescription(tab: SettingsTabHost): string {
   const { tempSettings } = tab;
   const readyStatus = tempSettings.llmReady
     ? '✅ ' + (tab.getText('statusReady') || 'Ready')
@@ -32,7 +32,7 @@ export function buildStatusDescription(tab: LLMWikiSettingTab): string {
   return `${readyStatus} | ${clientStatus}  •  ${wikiInitStatus}`;
 }
 
-export function renderStatusSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderStatusSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const setting = new Setting(containerEl)
     .setName(tab.getText('llmWikiStatusSection'))
     .setDesc(buildStatusDescription(tab));

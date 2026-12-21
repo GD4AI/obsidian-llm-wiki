@@ -36,7 +36,7 @@
  */
 
 import { Notice, Setting, MarkdownView, TFile } from 'obsidian';
-import type { LLMWikiSettingTab } from '../settings';
+import type { SettingsTabHost } from '../settings-host';
 import type { LLMWikiSettings } from '../../types';
 import { MIN_ALIAS_LENGTH, MIN_ALIAS_LENGTH_MIN, MIN_ALIAS_LENGTH_MAX, NOTICE_SHORT } from '../../constants';
 import { renderNumberInput } from './shared-inputs';
@@ -44,7 +44,7 @@ import { clampPromptFocusText } from '../../core/prompt-focus';
 import { findHeadingLine } from '../../schema/schema-manager';
 import { setSettingsVisible } from '../settings-helpers';
 
-export function renderAdvancedSettingsSection(tab: LLMWikiSettingTab, containerEl: HTMLElement): void {
+export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
 
   // Advanced settings heading
@@ -387,7 +387,7 @@ const WRITE_DEBOUNCE_MS = 800;
  * either case the plain open still happens, so the button never does nothing.
  */
 async function openSchemaAt(
-tab: LLMWikiSettingTab,
+tab: SettingsTabHost,
 path: string,
 heading: string,
 ): Promise<void> {
@@ -416,7 +416,7 @@ heading: string,
  */
 function addStreamIngestSetting(
   containerEl: HTMLElement,
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
   tempSettings: LLMWikiSettings,
 ): void {
   new Setting(containerEl)
@@ -435,7 +435,7 @@ function addStreamIngestSetting(
 /** Extracted with the setting above to stay under this file's line ceiling. */
 function addImageAnalysisSetting(
   containerEl: HTMLElement,
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
   tempSettings: LLMWikiSettings,
 ): void {
   new Setting(containerEl)
