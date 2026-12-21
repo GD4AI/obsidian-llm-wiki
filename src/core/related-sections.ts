@@ -283,19 +283,23 @@ export function renderRelatedSections(
     for (const raw of names ?? []) {
       const name = raw.trim();
       if (!name) continue;
-      const rel = opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
+      // Pre-resolved external wikilink (e.g. a #326 deferred user note `[[notes/Klotho.md|Klotho]]`).
+      const explicit = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(name);
+      const explicitTarget = explicit ? explicit[1].trim() : undefined;
+      const label = explicit ? (explicit[2]?.trim() || explicitTarget!) : name;
+      const rel = explicitTarget ?? opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
       const isProjected = projectedKeys.size > 0
         && projectedKeys.has(nameKey(rel.slice(rel.lastIndexOf('/') + 1)));
       const refusedNow = isProjected
         ? pageCeiling !== undefined && seen.size >= pageCeiling
         : atNoteCeiling();
-      if (refusedNow) { refused.push(name); continue; }
+      if (refusedNow) { refused.push(label); continue; }
       // #676: a name that resolves to the page being written must not become a
       // self-link. The shaper excludes the page's own name key before this, but
       // an alias or a differently-spelled title gets past that and only the
       // resolver knows where the name actually points.
       if (opts.selfPath && isSelfReplacement(opts.selfPath, rel)) continue;
-      add(rel, name, folderOf(rel, folder));
+      add(rel, label, folderOf(rel, folder));
     }
     if (refused.length) opts.onRefused?.(folder, refused);
   }

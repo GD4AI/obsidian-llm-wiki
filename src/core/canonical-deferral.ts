@@ -1,73 +1,106 @@
-// Issue #326 Track B — decide, after extraction, which candidates the wiki should not write.
+// Issue #326 Track B — decide, after extraction, which candidates the wiki should defer to the
+// user's own notes without creating redirect stubs or modifying those notes.
 //
 // The index (`canonical-index.ts`) answers "does a note the user nominated already own this
-// name". This module turns that answer into a plan: which candidates to drop from the
-// extraction, where each one's redirect stub goes, and which names collided so the caller can
-// warn once.
-//
-// **Why after extraction and not in the prompt.** The extraction prompt is every user's entry
-// point. A rule added there has to be proven byte-identical for the users who leave the setting
-// empty, and that proof is expensive while the benefit is optional. Here the branch is
-// unreachable when the folder list is empty, so behaviour is unchanged *by construction*.
-//
-// **Cost paid instead:** the model still extracts a candidate whose summary is discarded. A few
-// hundred tokens against a prompt-wide behaviour risk.
+// name". This module turns that answer into a plan: which candidates to leave out of page
+// generation, which already-existing wiki pages to leave untouched, and how to preserve the
+// extraction summary and outgoing links on the source page and in Related lists.
 
 import type { SourceAnalysis, EntityInfo, ConceptInfo } from '../types';
-import type { CanonicalIndex } from './canonical-index';
+import { canonicalKey, type CanonicalIndex } from './canonical-index';
 
-/** One candidate the wiki will not write a summary page for. */
+/** One candidate the wiki defers to a note the user owns. */
 export interface DeferredCandidate {
   readonly name: string;
   readonly kind: 'entity' | 'concept';
-  /** The note the page defers to, as a vault path. */
+  /** The note the candidate defers to, as a normalized vault path (e.g. `notes/Klotho.md`). */
   readonly notePath: string;
-  /**
-   * The extraction's own record, so a failed stub write can put it back.
-   *
-   * Without this the caller only knows a name was dropped, and restoring it means rebuilding an
-   * `EntityInfo` from a name — which loses the summary, the aliases and the structured mentions
-   * the extraction already paid for.
-   */
+  /** The extraction's own record, carrying its summary and provenance. */
   readonly item: EntityInfo | ConceptInfo;
+  /** Set when a wiki page already exists at the candidate's normal wiki path (left untouched). */
+  readonly existingWikiPath?: string;
 }
 
 export interface CanonicalDeferralPlan {
-  /** What survives, in the extraction's own order. */
+  /** What survives for page generation, in the extraction's own order. */
   readonly entities: EntityInfo[];
   readonly concepts: ConceptInfo[];
+  /** Every candidate deferred to a user-owned note (includes `keptExisting`). */
   readonly deferred: readonly DeferredCandidate[];
+  /** Subset of `deferred` whose normal wiki path already exists and was left untouched. */
+  readonly keptExisting: readonly DeferredCandidate[];
   /** Keys more than one nominated note claims, so the caller can warn once. */
   readonly collisions: ReadonlyMap<string, readonly string[]>;
 }
 
 export interface CanonicalDeferralOptions {
-  /**
-   * Note paths that must never be the target.
-   *
-   * The source note itself is the case this exists for: a user who nominates the folder their
-   * sources live in would otherwise make every source defer to itself, and the page would
-   * redirect to the note it was built from.
-   */
+  /** Note paths that must never be deferred to (e.g. the source note being ingested). */
   readonly excludePaths?: readonly string[];
+  /**
+   * Optional lookup returning an already-existing wiki page path for a candidate, or `null`.
+   * When non-null, the existing wiki page is left untouched (neither overwritten nor merged) and
+   * recorded in `keptExisting`.
+   */
+  readonly findExistingWikiPath?: (name: string, kind: 'entity' | 'concept') => string | null;
 }
 
 const EMPTY: ReadonlyMap<string, readonly string[]> = new Map();
 
+function normalizeFolder(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '');
+}
+
 /**
- * Split an extraction into what the wiki writes and what it defers.
+ * True when a nominated canonical folder overlaps `wikiFolder` in either direction
+ * (empty/root, equal, nested inside `wikiFolder`, or containing `wikiFolder`).
+ */
+export function foldersOverlapWiki(folder: string, wikiFolder: string): boolean {
+  const f = normalizeFolder(folder);
+  const w = normalizeFolder(wikiFolder);
+  if (!f || !w) return true;
+  return f === w || f.startsWith(`${w}/`) || w.startsWith(`${f}/`);
+}
+
+/**
+ * Filter nominated canonical folders, separating safe user-note folders from any folder that
+ * overlaps `wikiFolder` in either direction.
+ */
+export function filterValidCanonicalFolders(
+  folders: readonly string[],
+  wikiFolder: string,
+): { valid: string[]; rejected: string[] } {
+  const valid: string[] = [];
+  const rejected: string[] = [];
+  for (const raw of folders) {
+    const normalized = normalizeFolder(raw);
+    if (!normalized) continue;
+    if (foldersOverlapWiki(normalized, wikiFolder)) {
+      rejected.push(normalized);
+    } else if (!valid.includes(normalized)) {
+      valid.push(normalized);
+    }
+  }
+  return { valid, rejected };
+}
+
+/** Format the canonical vault wikilink for a user note, e.g. `[[notes/Klotho.md|Klotho]]`. */
+export function formatCanonicalNoteLink(notePath: string): string {
+  const basename = (notePath.split('/').pop() ?? notePath).replace(/\.md$/i, '');
+  return `[[${notePath}|${basename}]]`;
+}
+
+/**
+ * Split an extraction into what the wiki writes and what it defers to user-owned notes.
  *
- * **The empty-index case returns the input arrays by identity.** They are the common path — every
- * user who never touches the setting — and rebuilding them would be a copy of a structure whose
- * other fields (`aliases`, structured mentions, domain hints) this module has no business
- * touching. Identity is also what makes the "unchanged by construction" claim testable: a caller
- * that gets the same array back cannot have had a field dropped.
- *
- * **A name claimed by both an entity and a concept defers once, but drops twice.** The two entries
- * are the same subject seen from two angles, so one stub carries it — and *both* must leave the
- * write lists, because leaving either one in would write a full summary page beside the stub. One
- * `deferred` entry, zero written pages. The alternative (keep the concept, write its page) puts two
- * answers to one question back in the vault, which is the defect this whole change removes.
+ * - Empty index returns the input arrays by identity so default behavior is unchanged by construction.
+ * - A name claimed by both an entity and a concept defers once and drops twice, preventing a
+ *   duplicate page under the other folder.
+ * - No stub page is ever planned; existing wiki pages at a deferred path stay untouched.
  */
 export function planCanonicalDeferrals(
   analysis: SourceAnalysis,
@@ -79,19 +112,19 @@ export function planCanonicalDeferrals(
       entities: analysis.entities,
       concepts: analysis.concepts,
       deferred: [],
+      keptExisting: [],
       collisions: EMPTY,
     };
   }
 
   const excluded = new Set(options.excludePaths ?? []);
   const deferred: DeferredCandidate[] = [];
+  const keptExisting: DeferredCandidate[] = [];
   const claimed = new Set<string>();
   const entities: EntityInfo[] = [];
   const concepts: ConceptInfo[] = [];
 
-  // Three outcomes, and the middle one is why this is not a boolean: an item is written, dropped
-  // in favour of a stub it also creates, or dropped because its name is already stubbed.
-  const consider = (item: EntityInfo | ConceptInfo, kind: 'entity' | 'concept'): 'write' | 'stub' | 'drop' => {
+  const consider = (item: EntityInfo | ConceptInfo, kind: 'entity' | 'concept'): 'write' | 'defer' | 'drop' => {
     const name = item.name;
     const lookup = index.lookup(name);
     if (lookup.notePath === null) return 'write';
@@ -99,8 +132,17 @@ export function planCanonicalDeferrals(
     const key = lookup.matchedKey ?? name;
     if (claimed.has(key)) return 'drop';
     claimed.add(key);
-    deferred.push({ name, kind, notePath: lookup.notePath, item });
-    return 'stub';
+    const existingWikiPath = options.findExistingWikiPath?.(name, kind) ?? undefined;
+    const entry: DeferredCandidate = {
+      name,
+      kind,
+      notePath: lookup.notePath,
+      item,
+      ...(existingWikiPath ? { existingWikiPath } : {}),
+    };
+    deferred.push(entry);
+    if (existingWikiPath) keptExisting.push(entry);
+    return 'defer';
   };
 
   for (const item of analysis.entities) {
@@ -110,49 +152,60 @@ export function planCanonicalDeferrals(
     if (consider(item, 'concept') === 'write') concepts.push(item);
   }
 
-  return { entities, concepts, deferred, collisions: index.collisionReport };
-}
-
-export interface RedirectStubArgs {
-  readonly name: string;
-  readonly targetNotePath: string;
-  readonly kind: 'entity' | 'concept';
-  /** `YYYY-MM-DD`. Passed in rather than read from the clock, so the output is testable. */
-  readonly date: string;
+  return { entities, concepts, deferred, keptExisting, collisions: index.collisionReport };
 }
 
 /**
- * The markdown for a redirect stub.
- *
- * Four decisions are in this shape, and each has a reason:
- *
- * - **`redirect_to:`** is the field the page exists for. `frontmatter.ts` treats it as an unknown
- *   key and passes it through verbatim on every later merge, which is what makes a one-line page
- *   survive a re-touch.
- * - **`reviewed: true`** is what stops the next ingest from seeing a thin page and rewriting it
- *   into a full summary. Without it the stub would last exactly until the second source.
- * - **The target is the note's vault path, with the basename as the label.** `[[notes/Klotho.md]]`
- *   resolves exactly; a bare `[[Klotho]]` would also match other files named `Klotho.md`, which is
- *   the ambiguity the stub exists to remove.
- * - **A heading and one body line.** The heading gives the graph and any search over titles a name
- *   to index; the body line is what a reader sees when they open the page without frontmatter
- *   visible.
+ * Rewrite Related entries on surviving candidates and `analysis.related_pages` so references to a
+ * deferred subject target the user's note instead of a wiki page that will not be written.
  */
-export function buildRedirectStub(args: RedirectStubArgs): string {
-  const { name, targetNotePath, kind, date } = args;
-  const basename = (targetNotePath.split('/').pop() ?? targetNotePath).replace(/\.md$/i, '');
-  const link = `[[${targetNotePath}|${basename}]]`;
-  return [
-    '---',
-    `type: ${kind}`,
-    `created: ${date}`,
-    `redirect_to: "[[${targetNotePath}]]"`,
-    'reviewed: true',
-    '---',
-    '',
-    `# ${name}`,
-    '',
-    `> This subject is covered by your own note: ${link}`,
-    '',
-  ].join('\n');
+export function retargetDeferredRelatedLinks(
+  analysis: SourceAnalysis,
+  deferred: readonly DeferredCandidate[],
+): void {
+  if (deferred.length === 0) return;
+  const targets = new Map<string, string>();
+  for (const item of deferred) {
+    targets.set(canonicalKey(item.name), formatCanonicalNoteLink(item.notePath));
+  }
+  const mapEntry = (raw: string): string => targets.get(canonicalKey(raw)) ?? raw;
+
+  for (const entity of analysis.entities) {
+    if (entity.related_entities?.length) {
+      entity.related_entities = entity.related_entities.map(mapEntry);
+    }
+    if (entity.related_concepts?.length) {
+      entity.related_concepts = entity.related_concepts.map(mapEntry);
+    }
+  }
+  for (const concept of analysis.concepts) {
+    if (concept.related_entities?.length) {
+      concept.related_entities = concept.related_entities.map(mapEntry);
+    }
+    if (concept.related_concepts?.length) {
+      concept.related_concepts = concept.related_concepts.map(mapEntry);
+    }
+  }
+  if (analysis.related_pages?.length) {
+    analysis.related_pages = analysis.related_pages.map(mapEntry);
+  }
+}
+
+/**
+ * Append a deterministic bullet list to the source page recording every deferred subject's
+ * wikilink and extraction summary sentence. Never touches the user's own note.
+ */
+export function appendDeferredSourceSection(
+  sourceMarkdown: string,
+  deferred: readonly DeferredCandidate[],
+): string {
+  if (deferred.length === 0) return sourceMarkdown;
+  const lines = deferred.map((item) => {
+    const link = formatCanonicalNoteLink(item.notePath);
+    const summary = (item.item.summary ?? '').replace(/\s+/g, ' ').trim();
+    return summary ? `- ${link} — ${summary}` : `- ${link}`;
+  });
+  const section = `## Deferred to Your Notes\n\n${lines.join('\n')}`;
+  const trimmed = sourceMarkdown.replace(/\s+$/, '');
+  return `${trimmed}\n\n${section}\n`;
 }

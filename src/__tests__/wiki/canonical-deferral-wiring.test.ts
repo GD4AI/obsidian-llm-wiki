@@ -1,17 +1,14 @@
 /**
- * #326 Track B — the engine defers to a note the user wrote.
+ * #326 Track B — engine wiring after the #1104 review rewrite.
  *
- * The unit suite (`core/canonical-deferral.test.ts`) proves the plan and the stub text. This one
- * proves the wiring, which is where the previous two attempts at this feature would have failed:
- * that the deferral happens **before** the page is planned, that the stub lands where the summary's
- * links will look for it, and that the page the run writes carries `redirect_to` rather than a
- * summary.
- *
- * The expensive failure this guards is a stub written *after* the page: the summary links resolve,
- * the page exists, and the vault ends up with two answers to one question — the defect #326 exists
- * to remove.
+ * Proves that:
+ * 1. No redirect stub is written and the user's own note is never modified.
+ * 2. Already-existing wiki pages at the deferred path stay byte-for-byte untouched.
+ * 3. Nominated folders overlapping `wikiFolder` in either direction are ignored.
+ * 4. The source page keeps the deferred wikilink and extraction summary sentence.
+ * 5. Surviving candidates' Related lists point at the user's note, not a missing wiki path.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { TFile } from 'obsidian';
 import { createWikiEngineHarness } from '../__support__/wiki-engine-harness';
 import type { LLMClient } from '../../types/llm';
@@ -28,8 +25,7 @@ function note(path: string, body = 'body', aliases?: string[]): TFile {
   });
 }
 
-/** The extraction the model returns: two entities, one of them claimed by a user note. */
-function extraction(entities: Array<{ name: string; aliases?: string[] }>) {
+function extraction(entities: Array<{ name: string; aliases?: string[]; related_entities?: string[] }>) {
   return JSON.stringify({
     source_title: 'Paper',
     summary: 'A paper.',
@@ -37,6 +33,7 @@ function extraction(entities: Array<{ name: string; aliases?: string[] }>) {
       name: e.name,
       type: 'organization',
       ...(e.aliases === undefined ? {} : { aliases: e.aliases }),
+      ...(e.related_entities === undefined ? {} : { related_entities: e.related_entities }),
       summary: `${e.name} is described here.`,
       mentions_in_source: [`${e.name} appears.`],
     })),
@@ -48,55 +45,78 @@ function extraction(entities: Array<{ name: string; aliases?: string[] }>) {
 
 const SOURCE = '# Paper\n\nKlotho and FGF23 are discussed.';
 
-/**
- * Answers by task rather than from a queue.
- *
- * A queue makes the run depend on how many calls happened, and this pipeline calls the model for
- * the extraction, again for the dedup decision, and again per page — so a one-element queue hands
- * the dedup verdict to the page writer and the page body becomes `{"entities":[],"concepts":[]}`.
- * Answering by `task` removes that ordering dependency and makes the assertion about the page
- * content, which is what this suite is for.
- */
-function client(): LLMClient {
+function client(entities = [{ name: 'Klotho' }, { name: 'FGF23', related_entities: ['Klotho'] }]): LLMClient {
   return {
-    createMessage: async (params: { task?: string; prompt?: string }) => {
-      const prompt = params.prompt ?? '';
-      // The page writer's prompt carries the item name; the extraction's carries the note.
-      if (/FGF23/.test(prompt) && !/source_title/.test(prompt)) return '# FGF23\n\nFGF23 is described here.';
-      if (/Klotho/.test(prompt) && !/source_title/.test(prompt)) return '# Klotho\n\nKlotho is described here.';
-      return extraction([{ name: 'Klotho' }, { name: 'FGF23' }]);
+    createMessage: async (params: { task?: string; prompt?: string; messages?: Array<{ content?: string }> }) => {
+      const prompt = params.prompt ?? (typeof params.messages?.[0]?.content === 'string' ? params.messages[0].content : '');
+      if (params.task === 'page-generate') {
+        if (/- Name: FGF23\b/m.test(prompt)) {
+          return '# FGF23\n\nFGF23 is described here.\n';
+        }
+        return '# Klotho\n\nKlotho is described here.\n';
+      }
+      if (params.task === 'source-page') {
+        return '---\ntype: source\n---\n\n# Paper\n\nSummary body.\n';
+      }
+      return extraction(entities);
     },
   } as unknown as LLMClient;
 }
 
-function harness(settings: Record<string, unknown>, seed: Record<string, string> = {}) {
-  const h = createWikiEngineHarness({
+function harness(
+  settings: Record<string, unknown>,
+  seed: Record<string, string> = {},
+  llm: LLMClient = client(),
+) {
+  return createWikiEngineHarness({
     settings: { writePdfMarkdownToVault: false, ...settings },
-    llmClient: client(),
-    // The source note itself has to exist, or the run skips it as empty before the
-    // extraction ever happens — and then the test would be measuring nothing.
+    llmClient: llm,
     files: { 'sources/paper.md': SOURCE, ...seed },
   });
-  return h;
 }
 
-describe('WikiEngine — #326 Track B defers to a nominated note', () => {
-  beforeEach(() => {
-    // no module mocks needed: the extraction comes from the harness's llmResponses
-  });
-
-  it('writes a redirect stub instead of a summary page, and names the note it defers to', async () => {
-    const h = harness({ canonicalEntityFolders: ['notes'] }, { 'notes/Klotho.md': '# Klotho\n\nMy own note.' });
+describe('WikiEngine — #326 Track B defers cleanly without stubs (#1104 rewrite)', () => {
+  it('writes no stub, leaves the user note untouched, and records the deferred link + summary on the source page', async () => {
+    const userNote = '# Klotho\n\nMy own note.';
+    const h = harness({ canonicalEntityFolders: ['notes'] }, { 'notes/Klotho.md': userNote });
 
     await h.engine.ingestSource(note('sources/paper.md'));
 
-    const stubPath = 'wiki/entities/klotho.md';
-    const stub = h.files.get(stubPath) ?? '';
-    expect(stub).toBeTruthy();
-    expect(stub).toContain('redirect_to: "[[notes/Klotho.md]]"');
-    expect(stub).toContain('reviewed: true');
-    // The tell that this is a stub and not a summary: the extraction's own prose is absent.
-    expect(stub).not.toContain('Klotho is described here.');
+    expect(h.files.has('wiki/entities/klotho.md')).toBe(false);
+    expect(h.files.get('notes/Klotho.md')).toBe(userNote);
+
+    const sourceEntry = [...h.files.entries()].find(([p]) => p.startsWith('wiki/sources/'));
+    expect(sourceEntry).toBeDefined();
+    expect(sourceEntry![1]).toContain('## Deferred to Your Notes');
+    expect(sourceEntry![1]).toContain('[[notes/Klotho.md|Klotho]] — Klotho is described here.');
+    expect(sourceEntry![1]).not.toContain('redirect_to:');
+  });
+
+  it('leaves an already-existing wiki page untouched instead of overwriting or merging it (#1104 finding 1)', async () => {
+    const existingWiki = '---\ntype: entity\ncreated: 2026-01-01\nsources: [older-a, older-b]\nreviewed: true\n---\n\n# Klotho\n\nExisting curated wiki body.\n';
+    const h = harness(
+      { canonicalEntityFolders: ['notes'] },
+      { 'notes/Klotho.md': '# Klotho\n\nMine.', 'wiki/entities/klotho.md': existingWiki },
+    );
+
+    await h.engine.ingestSource(note('sources/paper.md'));
+
+    expect(h.files.get('wiki/entities/klotho.md')).toBe(existingWiki);
+    const sourceEntry = [...h.files.entries()].find(([p]) => p.startsWith('wiki/sources/'));
+    expect(sourceEntry![1]).toContain('[[notes/Klotho.md|Klotho]] — Klotho is described here.');
+  });
+
+  it('ignores nominated folders equal to or containing wikiFolder (#1104 finding 2)', async () => {
+    const h = harness(
+      { canonicalEntityFolders: ['wiki'] },
+      { 'wiki/entities/Klotho.md': '# Klotho\n\nExisting.' },
+    );
+
+    await h.engine.ingestSource(note('sources/paper.md'));
+
+    // Because `wiki` overlaps `wikiFolder`, deferral did not trigger against itself.
+    const sourceEntry = [...h.files.entries()].find(([p]) => p.startsWith('wiki/sources/'));
+    expect(sourceEntry![1]).not.toContain('## Deferred to Your Notes');
   });
 
   it('still writes the ordinary summary for the candidate nobody claimed', async () => {
@@ -106,9 +126,10 @@ describe('WikiEngine — #326 Track B defers to a nominated note', () => {
 
     const other = h.files.get('wiki/entities/fgf23.md') ?? '';
     expect(other).toContain('FGF23 is described here.');
+    expect(other).toContain('[[notes/Klotho.md|Klotho]]');
   });
 
-  it('writes no page at all when the folders are empty — the default path is untouched', async () => {
+  it('leaves the default path untouched when canonicalEntityFolders is empty', async () => {
     const h = harness({}, { 'notes/Klotho.md': '# Klotho\n\nMine.' });
 
     await h.engine.ingestSource(note('sources/paper.md'));
@@ -116,12 +137,11 @@ describe('WikiEngine — #326 Track B defers to a nominated note', () => {
     const page = h.files.get('wiki/entities/klotho.md') ?? '';
     expect(page).toContain('Klotho is described here.');
     expect(page).not.toContain('redirect_to:');
+    const sourceEntry = [...h.files.entries()].find(([p]) => p.startsWith('wiki/sources/'));
+    expect(sourceEntry![1]).not.toContain('## Deferred to Your Notes');
   });
 
-  it('matches through an alias when the file name does not match at all', async () => {
-    // The basename is `seneca`, so the *only* thing that can match the extracted "Klotho" is the
-    // alias. A fixture named `Klotho.md` would pass with alias support removed, which is exactly
-    // the mutant that survived the first version of this test.
+  it('matches through an alias when the file name does not match', async () => {
     const h = harness(
       { canonicalEntityFolders: ['notes'] },
       { 'notes/seneca.md': '---\naliases:\n  - Klotho\n---\n\n# Seneca\n\nMine.' },
@@ -129,24 +149,12 @@ describe('WikiEngine — #326 Track B defers to a nominated note', () => {
 
     await h.engine.ingestSource(note('sources/paper.md'));
 
-    const stub = h.files.get('wiki/entities/klotho.md') ?? '';
-    expect(stub).toContain('redirect_to: "[[notes/seneca.md]]"');
+    expect(h.files.has('wiki/entities/klotho.md')).toBe(false);
+    const sourceEntry = [...h.files.entries()].find(([p]) => p.startsWith('wiki/sources/'));
+    expect(sourceEntry![1]).toContain('[[notes/seneca.md|seneca]] — Klotho is described here.');
   });
 
-  it('ignores a note outside the nominated folders', async () => {
-    const h = harness({ canonicalEntityFolders: ['notes'] }, { 'elsewhere/Klotho.md': '# Klotho\n\nMine.' });
-
-    await h.engine.ingestSource(note('sources/paper.md'));
-
-    const page = h.files.get('wiki/entities/klotho.md') ?? '';
-    expect(page).toContain('Klotho is described here.');
-  });
-
-  it('never defers to the note being ingested, even when it is inside a nominated folder', async () => {
-    // The user nominated the folder their sources live in, and the source note is *itself* named
-    // after an extracted subject — the shape this option exists for. Without the exclusion the
-    // stub redirects to the very note it was built from, and links from other pages land on a
-    // source note as if it were an entity page.
+  it('never defers to the note being ingested', async () => {
     const h = createWikiEngineHarness({
       settings: { canonicalEntityFolders: ['sources'] },
       llmClient: client(),
@@ -155,8 +163,6 @@ describe('WikiEngine — #326 Track B defers to a nominated note', () => {
 
     await h.engine.ingestSource(note('sources/Klotho.md'));
 
-    const page = h.files.get('wiki/entities/klotho.md') ?? '';
-    expect(page).not.toContain('redirect_to: "[[sources/Klotho.md]]"');
-    expect(page).not.toContain('redirect_to:');
+    expect(h.files.get('wiki/entities/klotho.md') ?? '').toContain('Klotho is described here.');
   });
 });

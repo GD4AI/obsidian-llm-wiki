@@ -1,24 +1,17 @@
 // Issue #326 Track B — the folder field in the bottom Advanced panel.
-//
-// Two things are asserted here and both are about what the *user* gets, not about internals: the
-// field renders with the current value, and clearing it stores `[]` rather than `undefined` so
-// "the user turned it off" survives a settings round-trip.
-//
-// The parsing rules are the contract: a comma-separated list, trimmed, and an empty entry is not a
-// folder. A trailing comma is the common typo and must not become a folder named "".
-
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../types';
 import type { LLMWikiSettings } from '../../types/settings';
 import { renderCanonicalFolders } from '../../ui/settings-sections/advanced-settings-section';
-import type { LLMWikiSettingTab } from '../../ui/settings';
+import type { SettingsTabHost } from '../../ui/settings-host';
 
-const { names, descs, placeholders, values, changes } = vi.hoisted(() => ({
+const { names, descs, placeholders, values, changes, notices } = vi.hoisted(() => ({
   names: [] as string[],
   descs: [] as string[],
   placeholders: [] as string[],
   values: [] as string[],
   changes: [] as Array<(value: string) => void>,
+  notices: [] as string[],
 }));
 
 vi.mock('obsidian', () => {
@@ -36,7 +29,10 @@ vi.mock('obsidian', () => {
       return this;
     }
   }
-  return { Setting: SettingMock, Notice: class { constructor() {} } };
+  return {
+    Setting: SettingMock,
+    Notice: class { constructor(message: string) { notices.push(message); } },
+  };
 });
 
 const EN: Record<string, string> = {
@@ -51,10 +47,11 @@ function render(over: Partial<LLMWikiSettings>) {
   placeholders.length = 0;
   values.length = 0;
   changes.length = 0;
+  notices.length = 0;
   const tab = {
     tempSettings: { ...DEFAULT_SETTINGS, ...over } as LLMWikiSettings,
     getText: (key: string) => EN[key] ?? key,
-  } as unknown as LLMWikiSettingTab;
+  } as unknown as SettingsTabHost;
   renderCanonicalFolders(tab.tempSettings, {} as HTMLElement, tab);
   return { tab, changes: [...changes] };
 }
@@ -92,7 +89,14 @@ describe('#326 — the canonical-folder field', () => {
   it('stores [] when the field is cleared, not undefined', () => {
     const { tab, changes } = render({ canonicalEntityFolders: ['notes'] });
     changes[0]('   ');
-    // `undefined` would make "cleared" indistinguishable from "never set" after a round-trip.
     expect(tab.tempSettings.canonicalEntityFolders).toEqual([]);
+  });
+
+  it('rejects folders overlapping wikiFolder in either direction and notifies the user (#1104 finding 2)', () => {
+    const { tab, changes } = render({ wikiFolder: 'vault/wiki' });
+    changes[0]('notes, vault, vault/wiki, vault/wiki/entities');
+    expect(tab.tempSettings.canonicalEntityFolders).toEqual(['notes']);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toContain('vault');
   });
 });

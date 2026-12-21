@@ -143,6 +143,11 @@ export function shapeRelatedLists(
       for (const raw of list ?? []) {
         const name = raw.trim();
         if (!name) continue;
+        // Pre-resolved external wikilink (e.g. a #326 deferred user note `[[notes/Klotho.md|Klotho]]`).
+        if (/^\[\[[^\]|]+(?:\|[^\]]+)?\]\]$/.test(name)) {
+          hasLive = put(name, undefined, into) || hasLive;
+          continue;
+        }
         // A tag value is not a page: `Thema/Therapie`, `Th.Therapie` (the
         // model abbreviates the group) or the bare generic `Therapie` when
         // nothing but the vocabulary knows the word.

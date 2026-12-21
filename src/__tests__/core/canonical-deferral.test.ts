@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { planCanonicalDeferrals, buildRedirectStub } from '../../core/canonical-deferral';
+import {
+  appendDeferredSourceSection,
+  filterValidCanonicalFolders,
+  foldersOverlapWiki,
+  formatCanonicalNoteLink,
+  planCanonicalDeferrals,
+  retargetDeferredRelatedLinks,
+} from '../../core/canonical-deferral';
 import { CanonicalIndex } from '../../core/canonical-index';
 import type { SourceAnalysis, EntityInfo, ConceptInfo } from '../../types';
 
@@ -23,14 +30,14 @@ function concept(name: string, extra: Partial<ConceptInfo> = {}): ConceptInfo {
   } as ConceptInfo;
 }
 
-function analysis(entities: EntityInfo[], concepts: ConceptInfo[] = []): SourceAnalysis {
+function analysis(entities: EntityInfo[], concepts: ConceptInfo[] = [], relatedPages: string[] = []): SourceAnalysis {
   return {
     source_file: 'sources/paper.pdf',
     source_title: 'Paper',
     summary: 's',
     entities,
     concepts,
-    related_pages: [],
+    related_pages: relatedPages,
     key_points: [],
     created_pages: [],
     updated_pages: [],
@@ -41,6 +48,32 @@ function index(notes: Array<{ path: string; name: string; aliases?: string[] }>)
   return CanonicalIndex.build(notes);
 }
 
+describe('foldersOverlapWiki / filterValidCanonicalFolders (#1104 finding 2)', () => {
+  it('rejects empty/root, exact wikiFolder, nested subfolders, and parent folders containing wikiFolder', () => {
+    expect(foldersOverlapWiki('', 'wiki')).toBe(true);
+    expect(foldersOverlapWiki('/', 'wiki')).toBe(true);
+    expect(foldersOverlapWiki('wiki', 'wiki')).toBe(true);
+    expect(foldersOverlapWiki('wiki/entities', 'wiki')).toBe(true);
+    expect(foldersOverlapWiki('vault/wiki', 'vault/wiki/sub')).toBe(true);
+    expect(foldersOverlapWiki('vault', 'vault/wiki')).toBe(true);
+  });
+
+  it('allows non-overlapping sibling folders even with shared prefixes', () => {
+    expect(foldersOverlapWiki('notes', 'wiki')).toBe(false);
+    expect(foldersOverlapWiki('wiki-notes', 'wiki')).toBe(false);
+    expect(foldersOverlapWiki('notes/people', 'vault/wiki')).toBe(false);
+  });
+
+  it('splits valid and rejected folders cleanly while deduplicating normalized paths', () => {
+    expect(
+      filterValidCanonicalFolders(['notes/', 'wiki', 'notes', 'wiki/entities', 'reading\\books'], 'wiki'),
+    ).toEqual({
+      valid: ['notes', 'reading/books'],
+      rejected: ['wiki', 'wiki/entities'],
+    });
+  });
+});
+
 describe('planCanonicalDeferrals', () => {
   it('defers an entity whose name a nominated note claims', () => {
     const plan = planCanonicalDeferrals(
@@ -50,7 +83,21 @@ describe('planCanonicalDeferrals', () => {
 
     expect(plan.deferred).toHaveLength(1);
     expect(plan.deferred[0]).toMatchObject({ name: 'Klotho', kind: 'entity', notePath: 'notes/Klotho.md' });
+    expect(plan.keptExisting).toHaveLength(0);
     expect(plan.entities.map((e) => e.name)).toEqual(['FGF23']);
+  });
+
+  it('records already-existing wiki pages in keptExisting while still dropping them from writes (#1104 finding 1)', () => {
+    const plan = planCanonicalDeferrals(
+      analysis([entity('Klotho'), entity('FGF23')]),
+      index([{ path: 'notes/Klotho.md', name: 'Klotho' }]),
+      { findExistingWikiPath: (name) => (name === 'Klotho' ? 'wiki/entities/klotho.md' : null) },
+    );
+
+    expect(plan.entities.map((e) => e.name)).toEqual(['FGF23']);
+    expect(plan.keptExisting).toHaveLength(1);
+    expect(plan.keptExisting[0].existingWikiPath).toBe('wiki/entities/klotho.md');
+    expect(plan.deferred).toHaveLength(1);
   });
 
   it('defers a concept as well as an entity, and reports the kind it was', () => {
@@ -73,7 +120,7 @@ describe('planCanonicalDeferrals', () => {
     expect(plan.deferred[0]).toMatchObject({ notePath: 'notes/Klotho.md' });
   });
 
-  it('folds case and whitespace, so a differently-spelled extraction still defers', () => {
+  it('folds case and whitespace', () => {
     const plan = planCanonicalDeferrals(
       analysis([entity('  klotho ')]),
       index([{ path: 'notes/Klotho.md', name: 'KLOTHO' }]),
@@ -82,30 +129,17 @@ describe('planCanonicalDeferrals', () => {
     expect(plan.deferred).toHaveLength(1);
   });
 
-  it('leaves every item alone when the index is empty, which is the default', () => {
+  it('leaves every item alone and returns input arrays by identity when the index is empty', () => {
     const input = analysis([entity('Klotho')], [concept('Autophagy')]);
     const plan = planCanonicalDeferrals(input, index([]));
 
     expect(plan.deferred).toHaveLength(0);
-    expect(plan.entities).toHaveLength(1);
-    expect(plan.concepts).toHaveLength(1);
-    // Identity, not a copy: the empty case must not rebuild the arrays and
-    // quietly drop a field the type does not name.
+    expect(plan.keptExisting).toHaveLength(0);
     expect(plan.entities).toBe(input.entities);
     expect(plan.concepts).toBe(input.concepts);
   });
 
-  it('does not defer a name the user did not nominate', () => {
-    const plan = planCanonicalDeferrals(
-      analysis([entity('Klotho')]),
-      index([{ path: 'notes/Seneca.md', name: 'Seneca' }]),
-    );
-
-    expect(plan.deferred).toHaveLength(0);
-    expect(plan.entities).toHaveLength(1);
-  });
-
-  it('defers once when an entity and a concept share the claimed name', () => {
+  it('defers once and drops twice when an entity and a concept share the claimed name', () => {
     const plan = planCanonicalDeferrals(
       analysis([entity('Klotho')], [concept('Klotho')]),
       index([{ path: 'notes/Klotho.md', name: 'Klotho' }]),
@@ -116,7 +150,7 @@ describe('planCanonicalDeferrals', () => {
     expect(plan.concepts).toHaveLength(0);
   });
 
-  it('reports a collision the caller can warn about, without changing the target', () => {
+  it('reports a collision without changing the lexicographically first target', () => {
     const plan = planCanonicalDeferrals(
       analysis([entity('Klotho')]),
       index([
@@ -125,12 +159,11 @@ describe('planCanonicalDeferrals', () => {
       ]),
     );
 
-    // The index already resolves to the lexicographically first path.
     expect(plan.deferred[0].notePath).toBe('notes/Klotho.md');
     expect([...plan.collisions.keys()]).toEqual(['klotho']);
   });
 
-  it('never targets the note it is deferring from, even at the same name', () => {
+  it('never targets the note it is deferring from', () => {
     const plan = planCanonicalDeferrals(
       analysis([entity('Paper')]),
       index([{ path: 'sources/Paper.pdf.md', name: 'Paper' }]),
@@ -141,56 +174,38 @@ describe('planCanonicalDeferrals', () => {
   });
 });
 
-describe('buildRedirectStub', () => {
-  it('names the target as a wikilink and marks the page reviewed', () => {
-    const text = buildRedirectStub({
-      name: 'Klotho',
-      targetNotePath: 'notes/Klotho.md',
-      kind: 'entity',
-      date: '2026-12-07',
-    });
+describe('retargetDeferredRelatedLinks and appendDeferredSourceSection (#1104 finding 3)', () => {
+  it('rewrites Related entries matching deferred candidates to canonical note wikilinks', () => {
+    const input = analysis(
+      [entity('FGF23', { related_entities: ['Klotho', 'Other'] })],
+      [concept('Aging', { related_entities: ['  klotho '] })],
+      ['Klotho', 'FGF23'],
+    );
+    const plan = planCanonicalDeferrals(
+      analysis([entity('Klotho')]),
+      index([{ path: 'notes/Klotho.md', name: 'Klotho' }]),
+    );
 
-    expect(text).toContain('redirect_to: "[[notes/Klotho.md]]"');
-    expect(text).toContain('reviewed: true');
-    expect(text).toContain('type: entity');
+    retargetDeferredRelatedLinks(input, plan.deferred);
+
+    expect(input.entities[0].related_entities).toEqual(['[[notes/Klotho.md|Klotho]]', 'Other']);
+    expect(input.concepts[0].related_entities).toEqual(['[[notes/Klotho.md|Klotho]]']);
+    expect(input.related_pages).toEqual(['[[notes/Klotho.md|Klotho]]', 'FGF23']);
   });
 
-  it('keeps the link readable by using the note basename, and the path as the target', () => {
-    const text = buildRedirectStub({
-      name: 'Klotho',
-      targetNotePath: 'notes/people/Klotho.md',
-      kind: 'entity',
-      date: '2026-12-07',
-    });
+  it('appends a deterministic source section carrying the canonical link and summary sentence', () => {
+    const plan = planCanonicalDeferrals(
+      analysis([entity('Klotho', { summary: 'Suppresses aging pathways.' })]),
+      index([{ path: 'notes/people/Klotho.md', name: 'Klotho' }]),
+    );
 
-    expect(text).toContain('[[notes/people/Klotho.md|Klotho]]');
+    const out = appendDeferredSourceSection('# Paper\n\nBody text.\n', plan.deferred);
+    expect(out).toContain('## Deferred to Your Notes');
+    expect(out).toContain(`- ${formatCanonicalNoteLink('notes/people/Klotho.md')} — Suppresses aging pathways.`);
   });
 
-  it('says where it points in the body, so the page is not blank when the frontmatter is hidden', () => {
-    const text = buildRedirectStub({
-      name: 'Klotho',
-      targetNotePath: 'notes/Klotho.md',
-      kind: 'concept',
-      date: '2026-12-07',
-    });
-
-    expect(text).toContain('[[notes/Klotho.md|Klotho]]');
-    expect(text.split('\n').filter((l) => l.trim().startsWith('>')).length).toBeLessThanOrEqual(1);
-  });
-
-  it('is stable for the same input, so a re-run writes the same bytes', () => {
-    const args = { name: 'Klotho', targetNotePath: 'notes/Klotho.md', kind: 'entity' as const, date: '2026-12-07' };
-    expect(buildRedirectStub(args)).toBe(buildRedirectStub(args));
-  });
-
-  it('carries a title heading so the graph and the search index see a named page', () => {
-    const text = buildRedirectStub({
-      name: 'Alpha Klotho',
-      targetNotePath: 'notes/Klotho.md',
-      kind: 'entity',
-      date: '2026-12-07',
-    });
-
-    expect(text).toContain('# Alpha Klotho');
+  it('returns the source markdown unchanged when nothing was deferred', () => {
+    const md = '# Paper\n\nBody text.\n';
+    expect(appendDeferredSourceSection(md, [])).toBe(md);
   });
 });

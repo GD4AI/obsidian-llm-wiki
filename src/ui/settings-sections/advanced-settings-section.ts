@@ -36,6 +36,7 @@
  */
 
 import { Notice, Setting, MarkdownView, TFile } from 'obsidian';
+import { filterValidCanonicalFolders } from '../../core/canonical-deferral';
 import type { SettingsTabHost } from '../settings-host';
 import type { LLMWikiSettings } from '../../types';
 import { MIN_ALIAS_LENGTH, MIN_ALIAS_LENGTH_MIN, MIN_ALIAS_LENGTH_MAX, NOTICE_SHORT } from '../../constants';
@@ -460,9 +461,9 @@ function addImageAnalysisSetting(
  * while the runtime treats both as off, only one of them survives a settings round-trip intact.
  */
 export function renderCanonicalFolders(
-  tempSettings: LLMWikiSettingTab['tempSettings'],
+  tempSettings: SettingsTabHost['tempSettings'],
   containerEl: HTMLElement,
-  tab: LLMWikiSettingTab,
+  tab: SettingsTabHost,
 ): void {
   new Setting(containerEl)
     .setName(tab.getText('canonicalFoldersName'))
@@ -472,11 +473,18 @@ export function renderCanonicalFolders(
         .setPlaceholder(tab.getText('canonicalFoldersPlaceholder'))
         .setValue((tempSettings.canonicalEntityFolders ?? []).join(', '))
         .onChange((value) => {
-          const folders = value
+          const parsed = value
             .split(',')
             .map((v) => v.trim())
             .filter(Boolean);
-          tempSettings.canonicalEntityFolders = folders;
+          const { valid, rejected } = filterValidCanonicalFolders(parsed, tempSettings.wikiFolder);
+          tempSettings.canonicalEntityFolders = valid;
+          if (rejected.length > 0) {
+            new Notice(
+              `Skipped folder(s) overlapping "${tempSettings.wikiFolder}": ${rejected.join(', ')}`,
+              NOTICE_SHORT,
+            );
+          }
         });
     });
 }
