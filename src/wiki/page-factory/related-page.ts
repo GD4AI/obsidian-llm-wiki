@@ -96,8 +96,8 @@ export async function updateRelatedPage(
   const existingContent = await ctx.app.vault.read(abstractFile);
 
   // Hoisted above the merge so this source's type reaches `tags:`; the skip
-  // decision below reads the same value. Which list it came from is the kind,
-  // so the vocabulary check below needs no second lookup.
+  // decision below reads the same value. The vocabulary check takes the kind
+  // from the page, like the body does.
   const asEntity = analysis.entities.find(e => e.name === pageName);
   const newInfo = asEntity || analysis.concepts.find(c => c.name === pageName);
   const pageType = bodyPageType(ctx.settings.wikiFolder, page.path, asEntity ? 'entity' : 'concept');
@@ -107,7 +107,7 @@ export async function updateRelatedPage(
   const { frontmatter, body: existingBody } = mergeFrontmatter(
     existingContent,
     sourceSlug ? `sources/${sourceSlug}` : sourceFile.path,
-    incomingTypeTag(ctx.settings, asEntity ? 'entity' : 'concept', newInfo?.type, activeVocabulary(ctx.app as never, ctx.settings, asEntity ? 'entity' : 'concept')),
+    incomingTypeTag(ctx.settings, pageType, newInfo?.type, activeVocabulary(ctx.app as never, ctx.settings, pageType)),
   );
 
   // Issue #131: when the source extracted nothing matching this page, skip the

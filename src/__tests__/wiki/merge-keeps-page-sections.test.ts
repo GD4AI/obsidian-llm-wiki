@@ -33,6 +33,8 @@ interface Run {
   extractedAs: 'entities' | 'concepts';
   /** The reply to every body rewrite: the page as a faithful model returns it. */
   rewrite: string;
+  /** The type the source gives the name. */
+  type?: string;
   /** The dedup verdict, when the name should match the page across folders. */
   classification?: 'entity' | 'concept';
   /** Give the host a link-safe rename, so a classification decision moves the page. */
@@ -59,7 +61,7 @@ async function ingest(run: Run) {
       if (!prompt.includes('slows with age')) return '{"entities":[],"concepts":[]}';
       return JSON.stringify({
         source_title: 'B', summary: 'B', entities: [], concepts: [],
-        [run.extractedAs]: [{ name: 'Autophagy', type: 'other', summary: 'FACTB', mentions_in_source: ['Autophagy slows with age'] }],
+        [run.extractedAs]: [{ name: 'Autophagy', type: run.type ?? 'other', summary: 'FACTB', mentions_in_source: ['Autophagy slows with age'] }],
       });
     },
   } as unknown as LLMClient;
@@ -125,6 +127,18 @@ describe('a merge keeps the sections the page already has', () => {
     expectConceptTextKept(files.get(ENTITY));
   });
 
+  it.each([
+    ['matched as the same page', 'concept' as const],
+    ['updated as a related page', undefined],
+  ])('concept page, extracted as an entity, %s: gets no entity type as a tag', async (_route, classification) => {
+    const { files, rewritePrompts } = await ingest({
+      path: CONCEPT, content: page('concept', CONCEPT_BODY), extractedAs: 'entities', rewrite: CONCEPT_BODY,
+      type: 'organization', classification,
+    });
+    expect(rewritePrompts.length).toBeGreaterThan(0);
+    expect(files.get(CONCEPT)).not.toContain('organization');
+  });
+
   it('entity page, extracted as a concept: Description keeps its name', async () => {
     const body = '## Description\nDESC-TEXT a protein.\n';
     const { files } = await ingest({
@@ -149,6 +163,25 @@ describe('getMergeSectionSchema', () => {
     expect(schema.labels).toContain('Definition');
     expect(schema.labels).not.toContain('Applications');
     expect(schema.labels).not.toContain('Active Tag Vocabulary');
+  });
+
+  // Each heading is within the snap distance of the label of a source page
+  // (Source, Quelle, Fonte, Bron), which no entity or concept page has.
+  it.each([
+    ['en', 'Sources'],
+    ['de', 'Quellen'],
+    ['pt', 'Notes'],
+    ['nl', 'Bio'],
+  ])('%s: does not take "## %s" for a label of another page type', (wikiLanguage, heading) => {
+    const lang = { wikiLanguage } as LLMWikiSettings;
+    for (const pageType of ['entity', 'concept'] as const) {
+      expect(getMergeSectionSchema(lang, pageType, `## ${heading}\nX\n`)).toEqual(getPageSectionSchema(lang, pageType));
+    }
+  });
+
+  it('ko: does not take New Information for Definition', () => {
+    const ko = { wikiLanguage: 'ko' } as LLMWikiSettings;
+    expect(getMergeSectionSchema(ko, 'entity', '## 새 정보 (B)\nX\n')).toEqual(getPageSectionSchema(ko, 'entity'));
   });
 
   it('still folds Description into Definition on a concept page', () => {

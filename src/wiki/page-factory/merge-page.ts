@@ -229,12 +229,14 @@ export async function mergePage(
   const client = ctx.getClient();
   if (!client) throw new Error('LLM client not initialized');
 
+  const bodyType = bodyPageType(ctx.settings.wikiFolder, path, pageType);
+
   try {
     // 0. Hoist frontmatter + body above triage so both skip and merge paths share them.
     const { frontmatter, body: existingBody } = mergeFrontmatter(
       existingContent,
       sourceSlug ? `sources/${sourceSlug}` : sourceFile.path,
-      incomingTypeTag(ctx.settings, pageType, info.type, activeVocabulary(ctx.app as never, ctx.settings, pageType)),
+      incomingTypeTag(ctx.settings, bodyType, info.type, activeVocabulary(ctx.app as never, ctx.settings, bodyType)),
       info.domains, // domain axis stage 3 (#568): union the extraction's domain subset
     );
 
@@ -304,7 +306,7 @@ export async function mergePage(
       // when it adds no new fact. `NO_NEW_CONTENT` and truncation still stop it.
       const triage = replacing
         ? ({ strategy: 'merge', items: [], reason: 're-index: rebuild from the current extraction', demoted: [] } as MergeTriageResult)
-        : await classifyMergeNeed(ctx, info, pageType, sourceFile, existingBody, sourceContext, noteExcerpt);
+        : await classifyMergeNeed(ctx, info, bodyType, sourceFile, existingBody, sourceContext, noteExcerpt);
 
       // #312 part 2: a page's own primary source must not be dropped on a
       // novelty judgement — that is how an incidental mention keeps a
@@ -425,7 +427,7 @@ export async function mergePage(
         // what the append wrote, not to add the new source's related names.
         // Passing them would make every complementary merge grow the list,
         // which is a different change with a different argument.
-        bodyToWrite = await applyRelatedLinks(ctx, bodyToWrite, {}, labels, { pageType, keepFrom: bodyToWrite });
+        bodyToWrite = await applyRelatedLinks(ctx, bodyToWrite, {}, labels, { pageType: bodyType, keepFrom: bodyToWrite });
       }
       // Item-level contradictions reach this path (complementary write):
       // stamp the same frontmatter marker the rewrite path stamps below.
@@ -447,7 +449,6 @@ export async function mergePage(
 
     // 2. LLM intelligent body merge — or a rebuild, which uses the generation
     // prompt instead (see `buildBodyPrompt`).
-    const bodyType = bodyPageType(ctx.settings.wikiFolder, path, pageType);
     const finalPrompt = buildBodyPrompt({
       ctx, info, pageType: bodyType, sourceFile, sourceSlug, existingBody, noteExcerpt, pageBasename, replacing,
     });
