@@ -42,6 +42,7 @@ const ALLOWLIST_PATH = join(ROOT, 'scripts', 'arch-allowlist.json');
 
 /** A `core/` file must not import from any of these. */
 const UPPER_PREFIXES = [
+	'platform/',
 	'wiki/',
 	'llm-sdk/',
 	'ui/',
@@ -188,21 +189,23 @@ function wikiToUiEdges(edges) {
 
 function coreObsidianFiles(files) {
 	const found = [];
+	const runtimeFound = [];
 	for (const file of files) {
 		const rel = toRel(file);
 		if (!rel.startsWith('core/')) continue;
 		const source = readFileSync(file, 'utf8');
 		let importsObsidian = false;
+		let importsObsidianRuntime = false;
 		for (const match of source.matchAll(SPECIFIER)) {
 			const specifier = match[3] ?? match[4] ?? match[5];
-			if (specifier === 'obsidian') {
-				importsObsidian = true;
-				break;
-			}
+			if (specifier !== 'obsidian') continue;
+			importsObsidian = true;
+			if (!isTypeOnlyClause(match[2])) importsObsidianRuntime = true;
 		}
 		if (importsObsidian) found.push(rel);
+		if (importsObsidianRuntime) runtimeFound.push(rel);
 	}
-	return found.sort();
+	return { all: found.sort(), runtime: runtimeFound.sort() };
 }
 
 function readAllowlist() {
@@ -231,7 +234,7 @@ function main() {
 			wikiUi: wikiToUiEdges(edges)
 				.map(([a, b]) => [a, b])
 				.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1])),
-			coreObsidian: coreObsidianFiles(files),
+			coreObsidian: coreObsidianFiles(files).all,
 		};
 		console.log(JSON.stringify(body, null, 2));
 		return;
@@ -247,7 +250,9 @@ function main() {
 	const foundCycles = cycles(runtimeEdges).map((component) => component.map(toRel).sort());
 	const foundEdges = coreToUpperEdges(edges).map(([a, b]) => `${a} → ${b}`).sort();
 	const foundWikiUi = wikiToUiEdges(edges).map(([a, b]) => `${a} → ${b}`).sort();
-	const foundCoreObsidian = coreObsidianFiles(files);
+	const foundCoreObsidianInfo = coreObsidianFiles(files);
+	const foundCoreObsidian = foundCoreObsidianInfo.all;
+	const foundCoreObsidianRuntime = foundCoreObsidianInfo.runtime;
 
 	const unlistedCycles = foundCycles.filter((component) => !cycleKeys.has(asKey(component)));
 	const foundCycleKeys = new Set(foundCycles.map(asKey));
@@ -277,7 +282,8 @@ function main() {
 		unlistedWikiUi.length +
 		staleWikiUi.length +
 		unlistedCoreObsidian.length +
-		staleCoreObsidian.length > 0;
+		staleCoreObsidian.length +
+		foundCoreObsidianRuntime.length > 0;
 
 	for (const component of unlistedCycles) {
 		console.error(`unlisted cycle (${component.length} files): ${component.join(' ↔ ')}`);
@@ -290,6 +296,9 @@ function main() {
 	}
 	for (const file of unlistedCoreObsidian) {
 		console.error(`unlisted core → obsidian import: ${file}`);
+	}
+	for (const file of foundCoreObsidianRuntime) {
+		console.error(`core → obsidian (runtime) import is forbidden (use src/platform/ or import type): ${file}`);
 	}
 	for (const component of staleCycles) {
 		console.error(
@@ -312,7 +321,7 @@ function main() {
 			`arch-check FAILED — ${total}, ${unlistedCycles.length + staleCycles.length} cycle problem(s), ` +
 				`${unlistedEdges.length + staleEdges.length} core → upper problem(s), ` +
 				`${unlistedWikiUi.length + staleWikiUi.length} wiki → ui problem(s), ` +
-				`${unlistedCoreObsidian.length + staleCoreObsidian.length} core → obsidian problem(s)`,
+				`${unlistedCoreObsidian.length + staleCoreObsidian.length + foundCoreObsidianRuntime.length} core → obsidian problem(s)`,
 		);
 		process.exit(1);
 	}
@@ -320,7 +329,7 @@ function main() {
 	// The numbers printed on success are the baseline the allowlist stands at:
 	// 0 unlisted, which is the whole point. A reader sees what is left.
 	console.log(
-		`arch-check clean — ${total}, cycles 0, core → upper 0, wiki → ui 0 ` +
+		`arch-check clean — ${total}, cycles 0, core → upper 0, wiki → ui 0, core → obsidian (runtime) 0 ` +
 			`(${allowlist.cycles.length} allowlisted cycle(s), ${allowlist.coreUpper.length} allowlisted edge(s), ` +
 			`${allowlist.wikiUi.length} allowlisted wiki → ui edge(s), ${allowlist.coreObsidian.length} allowlisted core → obsidian file(s) remaining)`,
 	);
