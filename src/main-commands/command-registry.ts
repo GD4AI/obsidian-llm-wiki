@@ -173,16 +173,29 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
   plugin.addSettingTab(new LLMWikiSettingTab(plugin.app, plugin as never));
 }
 
-function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void {
-  plugin.ingestStatusBar = plugin.addStatusBarItem();
-  plugin.ingestStatusBar.addClass('llm-wiki-status-bar');
-  plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
-  plugin.ingestStatusBar.setText('LLM wiki');
-  plugin.ingestStatusBar.onclick = () => {
+export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void {
+  const bar = plugin.addStatusBarItem();
+  plugin.ingestStatusBar = bar;
+  bar.addClass('llm-wiki-status-bar');
+  bar.addClass('mod-clickable');
+  bar.addClass('llm-wiki-status-bar-hidden');
+  bar.setText('LLM wiki');
+  bar.setAttr('role', 'button');
+  bar.setAttr('tabindex', '0');
+  bar.setAttr('aria-label', getText(plugin.settings.language, 'ingestionStatusBar'));
+
+  const triggerCancel = (): void => {
     if (plugin.wikiEngine.isIngesting()) {
       plugin.wikiEngine.cancelIngestion();
     } else if (plugin.wikiEngine.isLintRunning()) {
       plugin.wikiEngine.cancelLint();
+    }
+  };
+  bar.onclick = triggerCancel;
+  bar.onkeydown = (evt: KeyboardEvent) => {
+    if (evt.key === 'Enter' || evt.key === ' ') {
+      evt.preventDefault();
+      triggerCancel();
     }
   };
 
@@ -191,9 +204,10 @@ function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void {
       plugin.activeIngestFilename = filename;
       const label = getText(plugin.settings.language, 'ingestionStatusBar');
       if (plugin.ingestStatusBar) {
-        plugin.ingestStatusBar.setText(
-          buildIngestStatusBarText(label, filename, plugin.batchProgress)
-        );
+        const text = buildIngestStatusBarText(label, filename, plugin.batchProgress);
+        plugin.ingestStatusBar.setText(text);
+        plugin.ingestStatusBar.setAttr('title', text);
+        plugin.ingestStatusBar.setAttr('aria-label', text);
         plugin.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
       }
     },
@@ -213,6 +227,8 @@ function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void {
           ? `${filename} · ${label}`
           : label;
         plugin.ingestStatusBar.setText(text);
+        plugin.ingestStatusBar.setAttr('title', text);
+        plugin.ingestStatusBar.setAttr('aria-label', text);
         plugin.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
       }
     },
@@ -246,6 +262,8 @@ function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void {
           plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
         } else {
           plugin.ingestStatusBar.setText(composed);
+          plugin.ingestStatusBar.setAttr('title', composed);
+          plugin.ingestStatusBar.setAttr('aria-label', composed);
           plugin.ingestStatusBar.removeClass('llm-wiki-status-bar-hidden');
         }
       }
