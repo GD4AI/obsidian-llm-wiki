@@ -121,7 +121,7 @@ export function renderGranularitySection(
       text.inputEl.max = String(CUSTOM_LIMIT_MAX);
       text.inputEl.classList.add('llm-wiki-number-input');
     });
-  customEntitySetting.settingEl.style.display = customActive ? 'flex' : 'none';
+  customEntitySetting.settingEl.classList.toggle('llm-wiki-setting-hidden', !customActive);
 
   customConceptSetting = new Setting(containerEl)
     .setName(tab.getText('customConceptLimitName'))
@@ -149,5 +149,5 @@ export function renderGranularitySection(
       text.inputEl.max = String(CUSTOM_LIMIT_MAX);
       text.inputEl.classList.add('llm-wiki-number-input');
     });
-  customConceptSetting.settingEl.style.display = customActive ? 'flex' : 'none';
+  customConceptSetting.settingEl.classList.toggle('llm-wiki-setting-hidden', !customActive);
 }

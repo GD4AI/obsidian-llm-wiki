@@ -136,8 +136,8 @@ export function renderRangeSlider(
 }
 
 /**
- * Toggle the `settingEl.style.display` of every Setting in the list. Pass
- * `visible=true` to show (`'flex'`) and `false` to hide (`'none'`).
+ * Toggle visibility of every Setting in the list via CSS class so mobile
+ * layouts keep Obsidian's responsive display mode instead of a forced `flex`.
  *
  * Each Setting may be `null` if it hasn't been constructed yet — common
  * when called from the dropdown's onChange before the gated Settings are
@@ -147,8 +147,7 @@ export function setSettingsVisible(
   settings: Array<Setting | null>,
   visible: boolean,
 ): void {
-  const display = visible ? 'flex' : 'none';
   for (const s of settings) {
-    if (s) s.settingEl.style.display = display;
+    if (s) s.settingEl.classList.toggle('llm-wiki-setting-hidden', !visible);
   }
 }

@@ -868,6 +868,27 @@
   justify-content: flex-end;
 }
 
+.llm-wiki-suggest-save-buttons button:focus-visible,
+.llm-wiki-confirm-actions button:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* Confirm modal actions (#1159 — migrated from inline styles) */
+.llm-wiki-confirm-actions {
+  margin-top: 16px;
+  text-align: right;
+}
+
+.llm-wiki-confirm-action-primary {
+  margin-left: 8px;
+}
+
+/* Responsive settings row hiding (#1159 — avoids forcing inline display: flex) */
+.llm-wiki-setting-hidden {
+  display: none;
+}
+
 /* Settings panel UI elements */
 .llm-wiki-ollama-hint {
   color: var(--text-muted);
