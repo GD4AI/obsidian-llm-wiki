@@ -8,20 +8,20 @@
 import { App, Modal, Notice } from 'obsidian';
 import { TEXTS } from '../../texts';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
-import type LLMWikiPlugin from '../../main';
+import type { QueryPluginHost } from './host';
 import { hashConversation } from '../../core/conversation-hash';
 
 import type { QueryHistory } from '../../wiki/query-engine/types';
 export type { QueryHistory } from '../../wiki/query-engine/types';
 
 export class SuggestSaveModal extends Modal {
-  private plugin: LLMWikiPlugin;
+  private plugin: QueryPluginHost;
   private history: QueryHistory;
   private reason: string;
 
   constructor(
     app: App,
-    plugin: LLMWikiPlugin,
+    plugin: QueryPluginHost,
     history: QueryHistory,
     reason?: string,
   ) {

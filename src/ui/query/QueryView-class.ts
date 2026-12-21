@@ -16,8 +16,7 @@
 //   `_lastRetrieval` writes remain on the class (the cache lives here).
 
 import { ItemView, WorkspaceLeaf, Notice, MarkdownRenderer, Component, type HoverPopover } from 'obsidian';
-// Type-only: `main.ts` owns this view, so a value import closes a cycle (#930).
-import type LLMWikiPlugin from '../../main';
+import type { QueryPluginHost } from './host';
 import { TEXTS } from '../../texts';
 import { applyComposerMode, buildComposer } from '../../wiki/query-engine/composer';
 import { PROMPTS } from '../../prompts';
@@ -68,7 +67,7 @@ import type { RetrievalLabelData } from '../../wiki/query-engine/types';
 export const VIEW_TYPE_QUERY = 'llm-wiki-query-view';
 
 export class QueryView extends ItemView {
-  plugin: LLMWikiPlugin;
+  plugin: QueryPluginHost;
   /** Obsidian HoverParent contract for native Page Preview on citations (#1158). */
   hoverPopover: HoverPopover | null = null;
   history: {
@@ -160,7 +159,7 @@ export class QueryView extends ItemView {
    */
   private _streamRafHandle: number | null = null;
 
-  constructor(leaf: WorkspaceLeaf, plugin: LLMWikiPlugin) {
+  constructor(leaf: WorkspaceLeaf, plugin: QueryPluginHost) {
     super(leaf);
     this.plugin = plugin;
     this.history = {

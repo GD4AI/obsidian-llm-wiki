@@ -1,9 +1,7 @@
 // Settings panel UI for LLM Wiki Plugin
 
 import { App, PluginSettingTab, Setting, Notice, Platform } from 'obsidian';
-// Type-only: `main.ts` constructs this tab, so a value import would close a cycle
-// and promise a plugin instance that does not exist yet at load time (#930).
-import type LLMWikiPlugin from '../main';
+import type { SettingsPluginHost } from './settings-host';
 import { LLMWikiSettings } from '../types';
 import { ConfirmModal } from './modals/ConfirmModal-class';
 import { TEXTS } from '../texts';
@@ -44,7 +42,7 @@ import { ProviderSecretStore } from '../llm-sdk/provider-secret-store';
 // declarative schema migration is tracked for when minAppVersion >= 1.13.0.
 // See Issue #328 (Schema Phase 2/3) for the full declarative-settings plan.
 export class LLMWikiSettingTab extends PluginSettingTab {
-  plugin: LLMWikiPlugin;
+  plugin: SettingsPluginHost;
   tempSettings: LLMWikiSettings;
   public codexAuthBusy = false;
   public codexDevicePrompt: CodexDevicePrompt | null = null;
@@ -75,7 +73,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
   /** In-memory MinerU API token buffer (null = untouched; flushed once on save/hide, #1157). */
   public mineruApiTokenBuffer: string | null = null;
 
-  constructor(app: App, plugin: LLMWikiPlugin) {
+  constructor(app: App, plugin: SettingsPluginHost) {
     super(app, plugin);
     this.plugin = plugin;
     this.tempSettings = {
