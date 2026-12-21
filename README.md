@@ -157,7 +157,7 @@ That's it. Both **Ingest** and **Query wiki** are pinned to the left ribbon for 
 | 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki" — full health scan: duplicates, dead links, empty pages, orphans, missing aliases, contradictions. |
 | ⚡ **Smart fix all** | Inside Lint Modal — one-click causal-order repair with per-phase report. |
 | 📋 **Regenerate index** | `Cmd+P` / `Ctrl+P` → "Regenerate index" — rebuild `wiki/index.md` with current pages and aliases. |
-| 🕸️ **Render the configured LLM Wiki graph** | `Cmd+P` / `Ctrl+P` → "Render the configured LLM Wiki graph" — opens Obsidian's own graph view filtered to your wiki folder, one colour group per configured tag. Also: 🖱️ ribbon book-open icon. |
+| 🕸️ **Render the configured LLM Wiki graph** | `Cmd+P` / `Ctrl+P` → "Render the configured LLM Wiki graph" — opens Obsidian's own graph view filtered to your wiki folder, one colour group per configured tag, with clearer default `Forces` when still at Obsidian defaults. Also: 🖱️ ribbon book-open icon. |
 | ⏹ **Cancel** | `Cmd+P` / `Ctrl+P` → "Cancel current ingestion" or click the status bar — stops cleanly at the next batch boundary. |
 | 📊 **Ingestion history** | `Cmd+P` / `Ctrl+P` → "View operation history" — searchable UI for past ingestions, lint reports, and maintenance runs. |
 
@@ -223,7 +223,7 @@ Six on-ramps, switchable per ingest:
 - 📏 **16,000-token answer budget** — the pipeline states explicitly when the budget runs out instead of stopping silently. Context is fitted to a page budget before assembly, so 20 pages enter the prompt by plan rather than by luck.
 - 🔖 **Academic-style citations** — every claim footnotes the wiki pages it came from. The composer grows with your content, and clear history clears the record.
 - 🪟 **Right-docked side panel** — Query Wiki opens in a Copilot-style right sidebar leaf instead of a centered modal.
-- 🕸️ **Tag-coloured graph view** — one command opens Obsidian's own graph view filtered to your wiki folder, with a colour group per configured tag. Every tag gets a distinct hue, so the legend stays readable past ten tags, and a colour you set by hand is never repainted. `index.md` and `log.md` are excluded because node size is link count: an index that links every page turns the graph into a star where nothing is worth looking at.
+- 🕸️ **Tag-coloured graph view** — one command opens Obsidian's own graph view filtered to your wiki folder, with a colour group per configured tag and recommended default `Forces` (`0.5 / 20 / 0.75 / 500`) applied only when all four sliders are missing or still at Obsidian's factory defaults. Every tag gets a distinct hue, so the legend stays readable past ten tags, and a colour or force you set by hand is never overwritten. `index.md` and `log.md` are excluded because node size is link count: an index that links every page turns the graph into a star where nothing is worth looking at.
 
 **Maintenance and repair**
 
@@ -296,7 +296,7 @@ These keys on your own notes change what ingest does. All are optional, and a no
 The plugin composes with the rest of your Obsidian stack — each tool below plugs into the `[[wiki-link]]` graph without code changes.
 
 - 📄 **[MinerU multi-format backend](https://mineru.net/apiManage/docs)** — what used to be a separate CLI/UI step is a built-in plugin switch; see [Document / PDF / Image ingest](#-document--pdf--image-ingest). The [MinerU online service](https://mineru.net/OpenSourceTools/Extractor) and [self-hosted MinerU](https://github.com/opendatalab/mineru) are also supported.
-- 🕸️ **Obsidian Graph View** — open the native graph on any wiki page; every `[[wiki-link]]` becomes a node, every back-link an edge. Built in, zero extra bundle size. The **Render the configured LLM Wiki graph** command opens the same view already filtered to your wiki folder and coloured by tag.
+- 🕸️ **Obsidian Graph View** — open the native graph on any wiki page; every `[[wiki-link]]` becomes a node, every back-link an edge. Built in, zero extra bundle size. The **Render the configured LLM Wiki graph** command opens the same view already filtered to your wiki folder, coloured by tag, and initialized with clearer default `Forces` when untouched.
 
   [![Obsidian's native Graph View after the Render the configured LLM Wiki graph command: filtered to the wiki folder, coloured by tag](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

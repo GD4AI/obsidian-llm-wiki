@@ -3,7 +3,8 @@
 // The maintainer's problem: the graph ribbon icon opens the whole-vault graph,
 // and seeing just the wiki means opening the graph settings and typing a path
 // filter by hand every time. The filter is a saved setting (`graph.json` →
-// `search`), so the work is to write that one field and open the view.
+// `search`), and this command also merges tag `colorGroups` and upgrades
+// untouched default `Forces` for clearer cluster separation (#1179).
 //
 // Three things this module is careful about.
 //
@@ -34,7 +35,7 @@ import {
 } from '../core/tag-vocab';
 import type { LLMWikiSettings } from '../types';
 
-/** The one field of the graph plugin's options this module touches. */
+/** Subset of the graph plugin's options this module reads and updates. */
 interface GraphOptionsLike {
   search?: string;
   /**
