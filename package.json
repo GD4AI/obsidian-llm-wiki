@@ -77,7 +77,7 @@
     "@ai-sdk/openai": "4.0.91",
     "@ai-sdk/openai-compatible": "3.0.57",
     "ai": "7.0.142",
-    "fflate": "0.8.3",
+    "fflate": "0.8.4",
     "zod": "^4.6.7"
   }
 }
