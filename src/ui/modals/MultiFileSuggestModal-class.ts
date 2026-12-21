@@ -52,6 +52,7 @@ export class MultiFileSuggestModal extends Modal {
   private rightEl!: HTMLElement;
   private counterEl!: HTMLElement;
   private searchInput!: HTMLInputElement;
+  private cancelAllBtn!: HTMLButtonElement;
   private confirmBtn!: HTMLButtonElement;
   /**
    * Unsubscribe function returned by `ingestQueue.subscribe`. Called
@@ -163,11 +164,11 @@ export class MultiFileSuggestModal extends Modal {
     // pending job and fires the AbortController on any running
     // job; completed/failed jobs are preserved (the user can still
     // see the result). v1.23.0 Phase 5.1.5 stage 3.
-    const cancelAllBtn = actions.createEl('button', {
+    this.cancelAllBtn = actions.createEl('button', {
       text: getText(this.settings.language, 'cancelAllQueueJobs'),
       cls: 'llm-wiki-multi-file-cancel-all',
     });
-    cancelAllBtn.addEventListener('click', () => {
+    this.cancelAllBtn.addEventListener('click', () => {
       // Snapshot first — remove() mutates the underlying array.
       const jobs = this.ingestQueue.getSnapshot();
       for (const job of jobs) {
@@ -195,6 +196,7 @@ export class MultiFileSuggestModal extends Modal {
       // click, which was invisible while the checkbox WAS the queue.
       this.selected.clear();
       this.refreshRowStates();
+      this.updateCounter();
       if (this.onStartIngest) {
         // Pass both the newly-issued ids and the corresponding
         // files. The worker uses the ids to publish start/
@@ -556,6 +558,7 @@ export class MultiFileSuggestModal extends Modal {
   private setSelected(path: string, on: boolean): void {
     if (on) this.selected.add(path);
     else this.selected.delete(path);
+    this.updateCounter();
   }
 
   /**
@@ -659,9 +662,13 @@ export class MultiFileSuggestModal extends Modal {
     const pending = jobs.filter(j => j.status === 'pending' || j.status === 'running').length;
     const completed = jobs.filter(j => j.status === 'completed').length;
     const failed = jobs.filter(j => j.status === 'failed').length;
+    const selectedCount = this.selected.size;
+    const prefix = selectedCount > 0 ? `${selectedCount} selected · ` : '';
     this.counterEl.setText(
-      `${pending} pending · ${completed} done · ${failed} failed`
+      `${prefix}${pending} pending · ${completed} done · ${failed} failed`
     );
+    if (this.cancelAllBtn) this.cancelAllBtn.disabled = pending === 0;
+    if (this.confirmBtn) this.confirmBtn.disabled = selectedCount === 0;
   }
 
   // ── "Add to queue" button support ───────────────────────────
