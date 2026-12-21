@@ -221,11 +221,11 @@ function readAllowlist() {
 
 function main() {
 	const files = productionFiles();
-	const { edges, runtimeEdges, count, typeOnly } = buildGraph(files);
+	const { edges, count, typeOnly } = buildGraph(files);
 
 	if (process.argv.includes('--print')) {
 		const body = {
-			cycles: cycles(runtimeEdges)
+			cycles: cycles(edges)
 				.map((component) => component.map(toRel).sort())
 				.sort((a, b) => b.length - a.length || a[0].localeCompare(b[0])),
 			coreUpper: coreToUpperEdges(edges)
@@ -247,7 +247,9 @@ function main() {
 	const wikiUiKeys = new Set(allowlist.wikiUi.map(([a, b]) => `${a} → ${b}`));
 	const coreObsidianKeys = new Set(allowlist.coreObsidian);
 
-	const foundCycles = cycles(runtimeEdges).map((component) => component.map(toRel).sort());
+	// Enforce zero cycles across ALL edges (runtime + type-only) now that #1183
+	// eliminated the last type-only SCC across production modules.
+	const foundCycles = cycles(edges).map((component) => component.map(toRel).sort());
 	const foundEdges = coreToUpperEdges(edges).map(([a, b]) => `${a} → ${b}`).sort();
 	const foundWikiUi = wikiToUiEdges(edges).map(([a, b]) => `${a} → ${b}`).sort();
 	const foundCoreObsidianInfo = coreObsidianFiles(files);

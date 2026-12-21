@@ -56,7 +56,7 @@ export interface LintReportSection {
   readonly tone: LintSectionTone;
   /** Exact markdown this part contributes, heading included. */
   readonly markdown: string;
-  /** Per-row navigation targets parallel to the rows. */
+  /** Per-row navigation targets parallel to the rows. A row without a target is `null`, so the array length always equals `count`. */
   readonly rowTargets?: readonly (LintRowTarget | null)[];
 }
 

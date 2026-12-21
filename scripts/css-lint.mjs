@@ -6,8 +6,9 @@
  *   1. No `!important` (Obsidian review bot flags it; use chained selector instead)
  *   2. No `:has(` (Obsidian review bot warns — :has causes broad selector
  *      invalidation, perf cost when content changes inside the matched subtree)
- *   3. Top-level selectors must carry a plugin prefix or Obsidian theme/mobile
- *      scope token so styles never leak onto the host UI (#1133)
+ *   3. Every rule selector (top-level and inside `@media`/`@supports`/etc.) must
+ *      carry a plugin prefix (`llm-wiki`, `wiki-`, `karpathy`) or be standalone
+ *      `:root`, so styles never leak onto unrelated Obsidian UI (#1133 / #1178).
  *
  * Exit code:
  *   0 — no violations
@@ -35,6 +36,47 @@ try {
 const violations = [];
 const lines = src.split('\n');
 
+/** Replace CSS block comments with spaces while keeping newlines for line numbers. */
+function stripCommentsPreserveLines(input) {
+  return input.replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, ' '));
+}
+
+/** Split a selector list on commas outside `(...)` and `[...]`. */
+function splitSelectorsTopLevel(selectorList) {
+  const parts = [];
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let quote = '';
+  let start = 0;
+  for (let i = 0; i < selectorList.length; i++) {
+    const ch = selectorList[i];
+    if (quote) {
+      if (ch === '\\') {
+        i++;
+      } else if (ch === quote) {
+        quote = '';
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '(') parenDepth++;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    else if (ch === '[') bracketDepth++;
+    else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+    else if (ch === ',' && parenDepth === 0 && bracketDepth === 0) {
+      const part = selectorList.slice(start, i).trim();
+      if (part) parts.push(part);
+      start = i + 1;
+    }
+  }
+  const tail = selectorList.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+const commentFree = stripCommentsPreserveLines(src);
+const commentFreeLines = commentFree.split('\n');
+
 // Rule 1: !important
 for (let i = 0; i < lines.length; i++) {
   const line = lines[i];
@@ -48,32 +90,10 @@ for (let i = 0; i < lines.length; i++) {
   }
 }
 
-// Rule 2: :has() selector — only flag in actual selector context.
-// Match lines that look like CSS rule selectors (i.e. content before `{`)
-// to avoid false positives in comments and prose.
-for (let i = 0; i < lines.length; i++) {
-  const line = lines[i];
-  // Skip pure comment lines (start with /*, *, or //)
-  const trimmed = line.trim();
-  if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.startsWith('//')) continue;
-  // Skip if line is inside a multi-line comment block — find the surrounding block
-  // by scanning backward for the most recent /* without a matching */
-  let inComment = false;
-  for (let j = i - 1; j >= 0; j--) {
-    const prev = lines[j].trim();
-    if (prev.endsWith('*/')) break;
-    if (prev.startsWith('/*') || prev.includes('/*')) {
-      inComment = true;
-      break;
-    }
-  }
-  if (inComment) continue;
-  // Only flag if the line looks like a selector (not a property declaration)
-  // Heuristic: line either ends with `{` or has `{` somewhere later AND does NOT
-  // start with a CSS property name + `:`. The simplest robust check: skip lines
-  // that contain `: ` (property-value separator) UNLESS they're clearly selectors.
+// Rule 2: :has() selector — scan comment-stripped text so comments never trigger.
+for (let i = 0; i < commentFreeLines.length; i++) {
+  const line = commentFreeLines[i];
   if (line.includes(':has(')) {
-    // Allow `:has(` only inside `url()`, attr selectors, etc. We flag any occurrence.
     violations.push({
       rule: 'no-has-selector',
       line: i + 1,
@@ -83,42 +103,90 @@ for (let i = 0; i < lines.length; i++) {
   }
 }
 
-// Rule 3: Plugin-prefix scoping guard (#1133). Every top-level rule selector
-// must carry a plugin prefix or Obsidian theme/mobile scope token so styles
-// never leak onto unrelated Obsidian UI.
-const ALLOWED_SCOPE_RE = /llm-wiki|wiki-|karpathy|theme-dark|theme-light|is-mobile/;
-let braceDepth = 0;
-let inBlockComment = false;
-for (let i = 0; i < lines.length; i++) {
-  let chunk = lines[i].replace(/\/\*.*?\*\//g, '');
-  if (inBlockComment) {
-    const close = chunk.indexOf('*/');
-    if (close === -1) continue;
-    chunk = chunk.slice(close + 2);
-    inBlockComment = false;
-  }
-  const open = chunk.indexOf('/*');
-  if (open !== -1) {
-    chunk = chunk.slice(0, open);
-    inBlockComment = true;
-  }
-  const trimmed = chunk.trim();
-  if (braceDepth === 0 && trimmed.includes('{') && !trimmed.startsWith('@') && !trimmed.startsWith(':root')) {
-    const selector = trimmed.slice(0, trimmed.indexOf('{')).trim();
-    const parts = selector.split(',').map(s => s.trim()).filter(Boolean);
-    for (const part of parts) {
-      if (!ALLOWED_SCOPE_RE.test(part)) {
-        violations.push({
-          rule: 'plugin-prefix-scoping',
-          line: i + 1,
-          detail: part,
-          message: 'Top-level selector must include a plugin prefix (e.g. .llm-wiki-*, .wiki-*) or Obsidian state scope (.theme-dark/.theme-light/.is-mobile).',
-        });
+// Rule 3: Plugin-prefix scoping guard (#1133 / #1178).
+// Reads complete preludes up to `{` (handling multi-line lists and next-line `{`),
+// descends into conditional/grouping at-rules (`@media`, `@supports`, etc.),
+// rejects host-only scopes (`.theme-dark`, `.is-mobile`, `:root .modal-content`),
+// and splits selector lists only at commas outside parentheses/brackets.
+const PLUGIN_PREFIX_RE = /llm-wiki|wiki-|karpathy/;
+const GROUPING_AT_RULE_RE = /^@(?:media|supports|container|layer|scope|document)\b/i;
+
+const blockStack = [];
+let prelude = '';
+let preludeLine = 0;
+let lineNo = 1;
+let quote = '';
+
+for (let i = 0; i < commentFree.length; i++) {
+  const ch = commentFree[i];
+  if (ch === '\n') lineNo++;
+
+  if (quote) {
+    prelude += ch;
+    if (ch === '\\') {
+      if (i + 1 < commentFree.length) {
+        if (commentFree[i + 1] === '\n') lineNo++;
+        prelude += commentFree[++i];
       }
+    } else if (ch === quote) {
+      quote = '';
     }
+    continue;
   }
-  braceDepth += (chunk.match(/{/g) || []).length - (chunk.match(/}/g) || []).length;
-  if (braceDepth < 0) braceDepth = 0;
+
+  if (ch === '"' || ch === "'") {
+    quote = ch;
+    if (!prelude.trim()) preludeLine = lineNo;
+    prelude += ch;
+    continue;
+  }
+
+  if (ch === '{') {
+    const insideAtGroup = blockStack.every((kind) => kind === 'at-group');
+    const selector = prelude.trim();
+    if (insideAtGroup && selector) {
+      if (selector.startsWith('@')) {
+        blockStack.push(GROUPING_AT_RULE_RE.test(selector) ? 'at-group' : 'at-leaf');
+      } else {
+        blockStack.push('rule');
+        const parts = splitSelectorsTopLevel(selector);
+        for (const part of parts) {
+          if (part === ':root') continue;
+          if (!PLUGIN_PREFIX_RE.test(part)) {
+            violations.push({
+              rule: 'plugin-prefix-scoping',
+              line: preludeLine || lineNo,
+              detail: part.replace(/\s+/g, ' '),
+              message: 'Selector must include a plugin prefix (e.g. .llm-wiki-*, .wiki-*, .karpathy*) or be standalone :root.',
+            });
+          }
+        }
+      }
+    } else {
+      blockStack.push('rule');
+    }
+    prelude = '';
+    preludeLine = 0;
+    continue;
+  }
+
+  if (ch === '}') {
+    blockStack.pop();
+    prelude = '';
+    preludeLine = 0;
+    continue;
+  }
+
+  if (ch === ';' && blockStack.every((kind) => kind === 'at-group')) {
+    prelude = '';
+    preludeLine = 0;
+    continue;
+  }
+
+  if (!prelude.trim() && ch.trim()) {
+    preludeLine = lineNo;
+  }
+  prelude += ch;
 }
 
 if (violations.length === 0) {
