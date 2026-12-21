@@ -11,9 +11,7 @@ import {
   LLMFinishReason,
   LLMUsage,
   EmbeddedImageAnalysisReport,
-  EmbeddedImageEvidence,
   LLMClient,
-  MessageContentPart,
 } from '../types';
 import { PROMPTS } from '../prompts';
 import type { ExtractionGranularity } from '../constants';
@@ -39,10 +37,10 @@ import { detectConvergence, checkCumulativeLimits, checkEmptyBatch, formatConver
 import { createEmptyAccumulation, mergeBatchResults, buildSourceAnalysis, calculateBatchStats } from '../core/batch-merger';
 import { decideSourceLemma, isSourceLemmaOptOut } from '../core/source-lemma';
 import { foldToVocabulary } from '../core/tag-vocab';
-import { EmbeddedImageEvidenceSchema, SourceAnalysisLLMSchema, LemmaClassifyLLMSchema, TypeRepairLLMSchema } from '../llm-sdk/output-schemas';
+import { SourceAnalysisLLMSchema, LemmaClassifyLLMSchema, TypeRepairLLMSchema } from '../llm-sdk/output-schemas';
 import { callLlm } from '../core/llm-dispatch';
 import { findRepetitionLoop, isSourceBorneLoop, REPETITION_LOOP_MIN_REPEATS } from '../core/repetition-loop';
-import { discoverEmbeddedImages, gifFirstFrameToPng, packageEmbeddedImages, readEmbeddedImagePart, type EmbeddedImageCandidate } from '../core/embedded-image-resolver';
+import { analyzeEmbeddedImages } from './source-image-analyzer';
 
 // ── Batch response normalization ─────────────────────────────────
 // LLMs often return irregular JSON: omitted empty arrays, non-array truthy
@@ -145,12 +143,6 @@ export interface NormalizedBatch {
   summary: string | null;
   relatedPages: string[];
   keyPoints: string[];
-}
-
-function isVisionInputRejected(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return /(?:image|vision|multimodal|content[_ -]?type).{0,80}(?:unsupported|not supported|invalid|reject)/i.test(message)
-    || /(?:unsupported|not supported|invalid|reject).{0,80}(?:image|vision|multimodal|content[_ -]?type)/i.test(message);
 }
 
 // Normalize a raw LLM batch response into a well-formed NormalizedBatch.
@@ -692,7 +684,7 @@ export class SourceAnalyzer {
     if (!client) throw new Error('LLM client not initialized');
 
     const imageAnalysis = this.ctx.settings.analyzeEmbeddedImages === true
-      ? await this.analyzeEmbeddedImages(content, file.path, client)
+      ? await analyzeEmbeddedImages(this.ctx, content, file.path, client)
       : undefined;
     const extractionContent = imageAnalysis?.evidence
       ? wrapEvidenceForPrompt(content, `## Embedded Image Visual Evidence\n${imageAnalysis.evidence}`)
@@ -1457,262 +1449,6 @@ export class SourceAnalyzer {
     // #328 Phase 1 follow-up: user-layer tag-vocab removed — system layer (buildSystemPrompt) always injects once.
     const finalPrompt = prompt + langHint + translationHint;
     return { prompt, finalPrompt };
-  }
-
-  private async analyzeEmbeddedImages(markdown: string, sourcePath: string, client: LLMClient): Promise<{ evidence: string; report: EmbeddedImageAnalysisReport }> {
-    const discovery = await discoverEmbeddedImages({
-      markdown,
-      sourcePath,
-      resolveLink: (target, path) => this.ctx.app.metadataCache.getFirstLinkpathDest(target, path)?.path ?? null,
-      stat: path => this.ctx.app.vault.adapter.stat(path),
-    });
-    const report: EmbeddedImageAnalysisReport = {
-      discovered: discovery.discovered,
-      queued: discovery.candidates.length,
-      sent: 0,
-      analyzed: 0,
-      packages: 0,
-      convertedGifs: 0,
-      failedPackages: 0,
-      skipped: [...discovery.skipped],
-      evidence: discovery.candidates.map(image => ({
-        index: image.index,
-        path: image.path,
-        contextBefore: image.contextBefore,
-        contextAfter: image.contextAfter,
-        status: 'no-evidence',
-      })),
-      evidenceSaved: this.ctx.settings.saveEmbeddedImageEvidence === true && discovery.discovered > 0,
-    };
-    const evidence: Array<{ index: number; text: string }> = [];
-    const evidenceByIndex = new Map<number, EmbeddedImageEvidence>(report.evidence.map(item => [item.index, item]));
-    const packages = packageEmbeddedImages(discovery.candidates);
-    const model = resolveModelForTask(this.ctx.settings, 'ingest');
-    const system = await this.ctx.buildSystemPrompt('analyze');
-
-    for (let packageIndex = 0; packageIndex < packages.length; packageIndex++) {
-      const abortSignal = this.ctx.getAbortSignal?.();
-      if (abortSignal?.aborted) abortSignal.throwIfAborted();
-      const imagePackage = packages[packageIndex];
-      const byteLength = imagePackage.reduce((total, image) => total + image.byteLength, 0);
-      const parts = await this.readPackageParts({ imagePackage, report, evidenceByIndex });
-      if (parts.length === 0) continue;
-      report.packages++;
-      report.sent += parts.length;
-      console.debug(`[embedded-images] package ${packageIndex + 1}/${packages.length}: ${parts.length} image(s), ${byteLength} bytes`);
-      await this.analyzePackage({
-        client,
-        model,
-        system,
-        abortSignal,
-        parts,
-        evidence,
-        report,
-        evidenceByIndex,
-        packageIndex,
-        packagesTotal: packages.length,
-      });
-    }
-
-    const formattedEvidence = evidence.sort((a, b) => a.index - b.index).map(item => `### Image ${item.index}\n${item.text}`).join('\n\n');
-    console.debug('[embedded-images] complete:', report);
-    return { evidence: formattedEvidence, report };
-  }
-
-  /**
-   * The vision call, with the ceiling probe the extraction path already has.
-   *
-   * `#904` learned the provider's real output limit instead of assuming it, and the batch loop below
-   * spends up to two recursions doing exactly that (`afterBatchError` → `ceilingAfterRejection`).
-   * The vision call declared its ceiling too, so it can be rejected the same way — and until this
-   * existed it had no answer for that: a provider with a lower limit than the setting failed the
-   * whole ingest, after the PDF had been converted and its images written.
-   *
-   * One rerun, not a loop: two packages can each spend their own probe, but a single call that was
-   * told its limit twice is telling us something the ceiling cache already records.
-   */
-  private async callVision(
-    args: {
-      client: LLMClient;
-      model: string;
-      system: string | undefined;
-      abortSignal: AbortSignal | undefined;
-      visionContent: MessageContentPart[];
-    },
-  ): Promise<string> {
-    const { client, model, system, abortSignal, visionContent } = args;
-    const request = (ceiling: number) => client.createMessage({
-      task: 'embedded-image-analysis',
-      model,
-      // Issue #904 / #1083 stage 2: the ceiling is the setting, not a literal. `3000` was a guess at
-      // what the ANSWER needs, and a reasoning model spends the whole guess on reasoning — measured:
-      // 2,995 of 3,000, then `assertNotReasoningOnly` throws and the ingest fails AFTER the PDF was
-      // converted and its images written. `#904` forbids exactly this subtraction: a declared
-      // ceiling costs nothing when it is not used, a small one costs the whole turn.
-      max_tokens: ceiling,
-      ...(system ? { system } : {}),
-      messages: [{ role: 'user', content: visionContent }],
-      response_format: { type: 'json_object' },
-      ...(abortSignal ? { abortSignal } : {}),
-      ...(this.ctx.settings.disableThinking === true ? { enableThinking: false } : {}),
-    });
-    const first = resolveOutputCeiling(this.ctx.settings);
-    try {
-      return await request(first);
-    } catch (error) {
-      const errMsg = error instanceof Error ? error.message : String(error);
-      const next = ceilingAfterRejection(first, 0, errMsg);
-      if (next === null) throw error;
-      // Shared with the batch loop, so a limit learned here seeds the extraction call too.
-      rememberCeiling(this.ctx.settings, next);
-      console.debug(`[embedded-images] provider rejected max_tokens; retrying with ceiling ${next}`);
-      return request(next);
-    }
-  }
-
-  /**
-   * One vision call, and the bookkeeping its answer needs.
-   *
-   * Moved out of `analyzeEmbeddedImages` by #932. Three answers are possible and
-   * each has its own tail: an index the package never sent, an index the model
-   * returned twice, and an index with evidence. A rejection of the image input
-   * itself is not a failure of the run — the text ingest continues.
-   */
-  private async analyzePackage(args: {
-    client: LLMClient;
-    model: string;
-    system: string | undefined;
-    abortSignal: AbortSignal | undefined;
-    parts: Array<{ image: EmbeddedImageCandidate; part: MessageContentPart }>;
-    evidence: Array<{ index: number; text: string }>;
-    report: EmbeddedImageAnalysisReport;
-    evidenceByIndex: Map<number, EmbeddedImageEvidence>;
-    packageIndex: number;
-    packagesTotal: number;
-  }): Promise<void> {
-    const { client, model, system, abortSignal, parts, evidence, report, evidenceByIndex, packageIndex } = args;
-    const packagesTotal = args.packagesTotal;
-    const visionContent = this.buildVisionContent(parts);
-    try {
-      const response = await this.callVision({ client, model, system, abortSignal, visionContent });
-      const parsed = EmbeddedImageEvidenceSchema.safeParse(await parseJsonResponse(response));
-      if (!parsed.success) throw new Error('Embedded image analysis returned an invalid images array');
-      const packageIndexes = new Set(parts.map(({ image }) => image.index));
-      const returnedIndexes = new Set<number>();
-      const duplicateIndexes = new Set<number>();
-      const invalidIndexes = new Set<number>();
-      const analyzedIndexes = new Set<number>();
-      for (const item of parsed.data.images) {
-        if (!packageIndexes.has(item.index)) {
-          invalidIndexes.add(item.index);
-          continue;
-        }
-        if (returnedIndexes.has(item.index)) {
-          duplicateIndexes.add(item.index);
-          continue;
-        }
-        returnedIndexes.add(item.index);
-        const visibleText = (item.visible_text ?? '').trim();
-        const description = (item.description ?? '').trim();
-        const beforeRelevance = (item.before_relevance ?? '').trim();
-        const afterRelevance = (item.after_relevance ?? '').trim();
-        const contextInterpretation = (item.context_interpretation ?? '').trim();
-        if (visibleText || description) {
-          evidence.push({ index: item.index, text: [visibleText && `Visible text: ${visibleText}`, description && `Description: ${description}`, contextInterpretation && `Context interpretation: ${contextInterpretation}`].filter(Boolean).join('\n') });
-          const audit = evidenceByIndex.get(item.index);
-          if (audit) {
-            audit.status = 'analyzed';
-            audit.visibleText = visibleText || undefined;
-            audit.description = description || undefined;
-            audit.beforeRelevance = beforeRelevance || undefined;
-            audit.afterRelevance = afterRelevance || undefined;
-            audit.contextInterpretation = contextInterpretation || undefined;
-          }
-          analyzedIndexes.add(item.index);
-        }
-      }
-      report.analyzed += analyzedIndexes.size;
-      const missingIndexes = [...packageIndexes].filter(index => !returnedIndexes.has(index));
-      console.debug(`[embedded-images] package ${packageIndex + 1}/${packagesTotal} response: ${returnedIndexes.size}/${parts.length} record(s), ${analyzedIndexes.size} with evidence, ${missingIndexes.length} missing`);
-      if (duplicateIndexes.size > 0 || invalidIndexes.size > 0) {
-        console.warn('[embedded-images] ignored invalid response indexes:', {
-          duplicates: [...duplicateIndexes], invalid: [...invalidIndexes],
-        });
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') throw error;
-      if (!isVisionInputRejected(error)) throw error;
-      report.failedPackages++;
-      for (const { image } of parts) {
-        const audit = evidenceByIndex.get(image.index);
-        if (audit) {
-          audit.status = 'failed';
-          audit.reason = 'vision-input-rejected';
-        }
-      }
-      console.warn('[embedded-images] provider rejected image input; text ingestion will continue:', error);
-      this.ctx.onProgress?.(getText(this.ctx.settings.language, 'embeddedImagesVisionUnsupported'));
-    }
-  }
-
-  /**
-   * Read every image of one package, and record the ones that cannot be read.
-   *
-   * Moved out of `analyzeEmbeddedImages` by #932. A failed read is not a failed
-   * package: the image is skipped, audited, and the rest still go to the model.
-   */
-  private async readPackageParts(args: {
-    imagePackage: EmbeddedImageCandidate[];
-    report: EmbeddedImageAnalysisReport;
-    evidenceByIndex: Map<number, EmbeddedImageEvidence>;
-  }): Promise<Array<{ image: EmbeddedImageCandidate; part: MessageContentPart }>> {
-    const { imagePackage, report, evidenceByIndex } = args;
-    const parts = [];
-    for (const image of imagePackage) {
-      try {
-        const part = await readEmbeddedImagePart(image, {
-          readBinary: path => this.ctx.app.vault.adapter.readBinary(path),
-          gifFirstFrame: gifFirstFrameToPng,
-        });
-        if (image.mediaType === 'image/gif') report.convertedGifs++;
-        parts.push({ image, part });
-      } catch (error) {
-        report.skipped.push({ path: image.path, reason: image.mediaType === 'image/gif' ? 'gif-decode-failed' : 'missing' });
-        const audit = evidenceByIndex.get(image.index);
-        if (audit) {
-          audit.status = 'skipped';
-          audit.reason = image.mediaType === 'image/gif' ? 'gif-decode-failed' : 'missing';
-        }
-        console.warn('[embedded-images] unable to read image:', image.path, error);
-      }
-    }
-    return parts;
-  }
-
-  /**
-   * Interleave each image with a text label that names its index and context.
-   *
-   * Moved out of `analyzeEmbeddedImages` by #932. The label is what lets the
-   * model answer per index, so the wording is load-bearing rather than
-   * decoration.
-   */
-  private buildVisionContent(
-    parts: Array<{ image: EmbeddedImageCandidate; part: MessageContentPart }>,
-  ): MessageContentPart[] {
-    const visionContent: MessageContentPart[] = [{ type: 'text', text: PROMPTS.analyzeEmbeddedImages }];
-    for (const { image, part } of parts) {
-      visionContent.push({
-        type: 'text',
-        text: [
-          `Image ${image.index}`,
-          `Path: ${image.path}`,
-          `Text before image: ${image.contextBefore || '(none)'}`,
-          `Text after image: ${image.contextAfter || '(none)'}`,
-          `The image content block immediately following this text is Image ${image.index}.`,
-        ].join('\n'),
-      }, part);
-    }
-    return visionContent;
   }
 
   /**
