@@ -151,3 +151,29 @@ export function setSettingsVisible(
     if (s) s.settingEl.classList.toggle('llm-wiki-setting-hidden', !visible);
   }
 }
+
+/**
+ * Append an accessible show/hide toggle button to a secret password Setting row.
+ * Keeps `inputEl.type` masked by default and syncs icon, tooltip, aria-label,
+ * and aria-pressed on each click.
+ */
+export function addSecretVisibilityToggle(
+  setting: Setting,
+  inputEl: HTMLInputElement,
+  labels: { show: string; hide: string },
+): void {
+  setting.addExtraButton((button) => {
+    const applyState = (revealed: boolean): void => {
+      const label = revealed ? labels.hide : labels.show;
+      inputEl.type = revealed ? 'text' : 'password';
+      button.setIcon(revealed ? 'eye-off' : 'eye');
+      button.setTooltip(label);
+      button.extraSettingsEl.setAttribute('aria-label', label);
+      button.extraSettingsEl.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+    };
+    applyState(false);
+    button.onClick(() => {
+      applyState(inputEl.type === 'password');
+    });
+  });
+}

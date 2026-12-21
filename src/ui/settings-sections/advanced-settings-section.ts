@@ -28,11 +28,9 @@
  *     settings, so a power user has one place to look instead of hunting
  *     across sections.
  *
- * Invariant: closing the showAdvancedSettings toggle resets every gated
- * field to its default (lint thresholds → undefined, writePdfMarkdownToVault
- * → undefined, slugCase → 'lower') so a hidden setting never keeps a
- * no-UI-affordance value. Welcome note (createWelcomeNote) is NOT reset on
- * close — it is a permanent first-run behavior, only its UI home moved.
+ * Invariant: closing the showAdvancedSettings toggle hides the panel without
+ * modifying any saved value (#1159). Resetting gated fields to their defaults
+ * requires the explicit "Reset advanced settings" button and confirmation.
  */
 
 import { Notice, Setting, MarkdownView, TFile } from 'obsidian';
@@ -43,6 +41,7 @@ import { renderNumberInput } from './shared-inputs';
 import { clampPromptFocusText } from '../../core/prompt-focus';
 import { findHeadingLine } from '../../schema/schema-manager';
 import { setSettingsVisible } from '../settings-helpers';
+import { ConfirmModal } from '../modals/ConfirmModal-class';
 
 export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
@@ -58,27 +57,13 @@ export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl:
       .setValue(tempSettings.showAdvancedSettings === true)
       .onChange((value) => {
         tempSettings.showAdvancedSettings = value;
-        if (!value) {
-          // Closing the panel resets every gated field to its default so a
-          // hidden setting never keeps a no-UI-affordance value.
-          tempSettings.lintJaccardLinkThreshold = undefined;
-          tempSettings.lintJaccardBodyGate = undefined;
-          tempSettings.lintBigramThreshold = undefined;
-          tempSettings.writePdfMarkdownToVault = undefined;
-          tempSettings.analyzeEmbeddedImages = false;
-          tempSettings.saveEmbeddedImageEvidence = false;
-          tempSettings.slugCase = 'lower';
-          // v1.26.0 (#382 item 1, Batch 2): sources participate in dedup
-          // by default; reset to default-on when this panel closes so a
-          // hidden setting never keeps a no-UI-affordance value.
-          tempSettings.lintDedupIncludeSources = undefined;
-          // Issue #514: the gate is opt-in; a closed panel means off.
-          tempSettings.skipMentionOnlyCandidates = false;
-        }
         tab.display();
       }));
 
   if (!tempSettings.showAdvancedSettings) return;
+
+  // Explicit reset replaces the old silent wipe on toggle-off (#1159).
+  addResetAdvancedSettingsButton(containerEl, tab, tempSettings);
 
   // v1.26.0 (#382 item 1, Batch 2): ordering of items in this panel
   // is semantic, not chronological. Layout (top to bottom):
@@ -444,4 +429,38 @@ function addImageAnalysisSetting(
     .addToggle(toggle => toggle
       .setValue(tempSettings.analyzeEmbeddedImages === true)
       .onChange((value) => { tempSettings.analyzeEmbeddedImages = value; }));
+}
+
+function addResetAdvancedSettingsButton(
+  containerEl: HTMLElement,
+  tab: SettingsTabHost,
+  tempSettings: LLMWikiSettings,
+): void {
+  new Setting(containerEl)
+    .setName(tab.getText('resetAdvancedSettingsName'))
+    .setDesc(tab.getText('resetAdvancedSettingsDesc'))
+    .addButton(button => button
+      .setButtonText(tab.getText('resetAdvancedSettingsButton'))
+      .setWarning()
+      .onClick(() => {
+        new ConfirmModal(tab.app, {
+          title: tab.getText('resetAdvancedSettingsName'),
+          body: tab.getText('resetAdvancedSettingsConfirmBody'),
+          confirmText: tab.getText('resetAdvancedSettingsButton'),
+          cancelText: tab.getText('cancelButton'),
+          onChoice: (confirmed) => {
+            if (!confirmed) return;
+            tempSettings.lintJaccardLinkThreshold = undefined;
+            tempSettings.lintJaccardBodyGate = undefined;
+            tempSettings.lintBigramThreshold = undefined;
+            tempSettings.writePdfMarkdownToVault = undefined;
+            tempSettings.analyzeEmbeddedImages = false;
+            tempSettings.saveEmbeddedImageEvidence = false;
+            tempSettings.slugCase = 'lower';
+            tempSettings.lintDedupIncludeSources = undefined;
+            tempSettings.skipMentionOnlyCandidates = false;
+            tab.display();
+          },
+        }).open();
+      }));
 }

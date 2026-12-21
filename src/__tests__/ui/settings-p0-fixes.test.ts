@@ -38,6 +38,9 @@ vi.mock('obsidian', () => {
     setDisabled(d: boolean): this { this.rec.disabled = d; return this; }
     setLimits(): this { return this; }
     setDynamicTooltip(): this { return this; }
+    setIcon(): this { return this; }
+    setTooltip(): this { return this; }
+    extraSettingsEl = { setAttribute: vi.fn() };
     onClick(cb: () => Promise<void> | void): this { this.rec.onClick = cb; return this; }
     onChange(cb: (value: string) => void): this { this.rec.onChange = cb; return this; }
   }
@@ -57,6 +60,7 @@ vi.mock('obsidian', () => {
     addToggle(cb: (c: ControlMock) => void): this { cb(new ControlMock(this.rec)); return this; }
     addSlider(cb: (c: ControlMock) => void): this { cb(new ControlMock(this.rec)); return this; }
     addButton(cb: (c: ControlMock) => void): this { cb(new ControlMock(this.rec)); return this; }
+    addExtraButton(cb: (c: ControlMock) => void): this { cb(new ControlMock(this.rec)); return this; }
     then(cb: (s: SettingMock) => void): this { cb(this); return this; }
   }
   return {

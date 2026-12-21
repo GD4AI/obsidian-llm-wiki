@@ -80,9 +80,7 @@ export function renderLanguageSection(tab: SettingsTabHost, containerEl: HTMLEle
   // the Save action moved to the tab bar. What remains here is the output
   // language for generated pages.
 
-  // 1. Wiki Output Language: heading + dropdown + optional custom input.
-  new Setting(containerEl).setName(tab.getText('wikiLanguageName')).setHeading();
-
+  // 1. Wiki Output Language: dropdown + optional custom input.
   new Setting(containerEl)
     .setName(tab.getText('wikiLanguageName'))
     .setDesc(tab.getText('wikiLanguageDesc'))

@@ -36,7 +36,7 @@ import { VALID_ENTITY_TAGS, VALID_CONCEPT_TAGS } from '../../types';
 import { NOTICE_NORMAL, NOTICE_ERROR, NOTICE_SHORT, MINERU_API_TOKEN_SECRET_ID } from '../../constants';
 import { HistoryModal } from '../history-modal';
 import { TagChipInputComponent } from '../tag-chip-input';
-import { setSettingsVisible } from '../settings-helpers';
+import { addSecretVisibilityToggle, setSettingsVisible } from '../settings-helpers';
 import { renderGranularitySection } from './granularity-section';
 
 export function renderWikiConfigSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
@@ -72,14 +72,18 @@ export function renderWikiConfigSection(tab: SettingsTabHost, containerEl: HTMLE
 
   mineruTokenSetting = new Setting(containerEl)
     .setName(tab.getText('mineruApiTokenName'))
-    .setDesc(tab.getText('mineruApiTokenDesc'))
-    .addText(text => {
+    .setDesc(tab.getText('mineruApiTokenDesc'));
+  mineruTokenSetting.addText(text => {
       const initial = tab.mineruApiTokenBuffer ?? (tab.app.secretStorage.getSecret(MINERU_API_TOKEN_SECRET_ID) ?? '');
       text
         .setPlaceholder(tab.getText('mineruApiTokenPlaceholder'))
         .setValue(initial)
         .onChange(value => { tab.mineruApiTokenBuffer = value; });
       text.inputEl.type = 'password';
+      addSecretVisibilityToggle(mineruTokenSetting, text.inputEl, {
+        show: tab.getText('showSecretLabel'),
+        hide: tab.getText('hideSecretLabel'),
+      });
     });
   setSettingsVisible([mineruTokenSetting], tempSettings.markdownConversionBackend === 'mineru');
   // Granularity group, including the scope selector (#168).

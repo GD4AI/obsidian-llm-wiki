@@ -41,7 +41,7 @@ import {
   MAX_BATCH_DELAY_MS,
   MAX_LLM_CONCURRENCY,
 } from '../../constants';
-import { renderRangeSlider } from '../settings-helpers';
+import { addSecretVisibilityToggle, renderRangeSlider } from '../settings-helpers';
 import { getCodexAuthUiState } from '../openai-codex-auth-controls';
 import { getBedrockAuthUiState } from '../bedrock-auth-controls';
 import { resolveInitialApiKey } from '../../llm-sdk/provider-api-key-resolver';
@@ -74,7 +74,7 @@ export function renderProviderSection(tab: SettingsTabHost, containerEl: HTMLEle
     .addDropdown(dropdown => {
       Object.values(PREDEFINED_PROVIDERS).forEach(config => {
         const lang = tempSettings.language;
-        const displayName = lang === 'zh' ? config.nameZh : config.nameEn;
+        const displayName = lang === 'zh' || lang === 'zh-Hant' ? config.nameZh : config.nameEn;
         dropdown.addOption(config.id, displayName);
       });
       dropdown.setValue(tempSettings.provider);
@@ -138,10 +138,10 @@ export function renderProviderSection(tab: SettingsTabHost, containerEl: HTMLEle
     // only triggers when load() returns null — SecretStorage always has
     // the last-flushed key, so the fallback never ran and the user's
     // pending edit was clobbered.
-    new Setting(containerEl)
+    const apiKeySetting = new Setting(containerEl)
       .setName(tab.getText('apiKeyName'))
-      .setDesc(tab.getText('apiKeyDesc'))
-      .addText(text => {
+      .setDesc(tab.getText('apiKeyDesc'));
+    apiKeySetting.addText(text => {
         // v1.25.7 PATCH: delegate to resolveInitialApiKey so the input
         // honors the in-memory tempSettings.apiKey buffer across re-renders
         // instead of clobbering the user's pending edit with the stale
@@ -157,6 +157,10 @@ export function renderProviderSection(tab: SettingsTabHost, containerEl: HTMLEle
             tab.markLLMConfigStale();
           });
         text.inputEl.type = 'password';
+        addSecretVisibilityToggle(apiKeySetting, text.inputEl, {
+          show: tab.getText('showSecretLabel'),
+          hide: tab.getText('hideSecretLabel'),
+        });
       });
   } else if (isLmStudio) {
     containerEl.createEl('p', {
@@ -350,12 +354,16 @@ function renderBedrockSection(
       .addText(text => text
         .setValue(tab.bedrockIamKeyBuffer)
         .onChange((value) => { tab.bedrockIamKeyBuffer = value; tab.markLLMConfigStale(); }));
-    new Setting(containerEl)
+    const bedrockSecretSetting = new Setting(containerEl)
       .setName(tab.getText('bedrockIamSecretName'))
-      .setDesc(tab.getText('bedrockIamSecretDesc'))
-      .addText(text => {
+      .setDesc(tab.getText('bedrockIamSecretDesc'));
+    bedrockSecretSetting.addText(text => {
         text.inputEl.type = 'password';
         text.setValue(tab.bedrockIamSecretBuffer).onChange((value) => { tab.bedrockIamSecretBuffer = value; tab.markLLMConfigStale(); });
+        addSecretVisibilityToggle(bedrockSecretSetting, text.inputEl, {
+          show: tab.getText('showSecretLabel'),
+          hide: tab.getText('hideSecretLabel'),
+        });
       });
     new Setting(containerEl)
       .setName(tab.getText('bedrockIamSessionTokenName'))
