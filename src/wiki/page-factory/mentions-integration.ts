@@ -20,6 +20,7 @@ import type { EntityInfo, ConceptInfo, MentionWithProvenance, LLMWikiSettings } 
 import { TFile } from 'obsidian';
 import { getSectionLabels } from '../system-prompts';
 import { injectMentionsSection } from '../../core/mentions-injector';
+import { injectPageFiguresSection, mergePageFigures, parsePageFigures } from '../../core/page-figures';
 import { DEFAULT_MENTIONS_MAX_CHARS } from '../../core/mentions-formatter';
 import { stripMentionsSection, computeReingestMentions } from '../../core/mentions-parser';
 import { isConversationSource } from './contextualize';
@@ -99,6 +100,7 @@ export async function assembleFinalContent(
     labels.mentions_in_source,
     sourceFile.path,
   );
+  const mergedFigures = mergePageFigures(parsePageFigures(existingBody), info.figures ?? []);
   if (preserveRaw !== null) {
     // Fail-safe: the existing section has hand-edited or linter-reflowed
     // lines we cannot structurally parse. Preserve it verbatim rather than
@@ -109,7 +111,10 @@ export async function assembleFinalContent(
     );
     const stripped = stripMentionsSection(body, labels.mentions_in_source);
     const preserved = stripped ? `${stripped}\n\n${preserveRaw}` : preserveRaw;
-    return `${frontmatter}\n\n${preserved}`;
+    const withFigures = mergedFigures.length > 0
+      ? injectPageFiguresSection(preserved, mergedFigures, { sectionLabel: labels.figures })
+      : preserved;
+    return `${frontmatter}\n\n${withFigures}`;
   }
 
   // The formatter's budget is sized for a fresh page. Applied to the union it
@@ -125,5 +130,8 @@ export async function assembleFinalContent(
     conversationLabel: `Conversation: ${sourceFile.basename}`,
     maxChars: existingLength + DEFAULT_MENTIONS_MAX_CHARS,
   });
-  return `${frontmatter}\n\n${bodyWithMentions}`;
+  const bodyWithFigures = mergedFigures.length > 0
+    ? injectPageFiguresSection(bodyWithMentions, mergedFigures, { sectionLabel: labels.figures })
+    : bodyWithMentions;
+  return `${frontmatter}\n\n${bodyWithFigures}`;
 }
