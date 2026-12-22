@@ -63,6 +63,8 @@ export interface LoadedPageForQuery {
   body: string;
   /** Optional unmatched visual-evidence blocks appended only when budget remains (#1165). */
   evidenceSpillover?: string;
+  /** Raw page markdown retained only when image-evidence or entity-figures fences exist (#1172). */
+  imageSourceMarkdown?: string;
 }
 
 /**
@@ -186,10 +188,13 @@ ${matched}` : summary;
     const bodyWithEvidence = visualEvidence.matched
       ? wrapEvidenceForPrompt(body, visualEvidence.matched)
       : body;
+    const hasImageFences = rawContent.includes('<!-- embedded-image-evidence:start -->')
+      || rawContent.includes('<!-- entity-figures:start -->');
     pages.push({
       path: normalizedTitle,
       body: `## ${displayTitle}\n\n${bodyWithEvidence}`,
       ...(visualEvidence.spillover ? { evidenceSpillover: visualEvidence.spillover } : {}),
+      ...(hasImageFences ? { imageSourceMarkdown: rawContent } : {}),
     });
   }
 
