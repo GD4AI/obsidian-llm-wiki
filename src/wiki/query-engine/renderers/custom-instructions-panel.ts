@@ -101,8 +101,10 @@ export function renderCustomInstructionsPanel(
   // v1.24.0 #251 UX: Apply button is disabled when the textarea is empty
   // (after trim). This prevents a stale-state Notice when the user clicks
   // Apply on an empty box. Re-evaluated on every input event.
+  // Track SAVED/APPLIED state independently of unsaved textarea edits (#1200).
+  let appliedInstructions = initialCapped.trim().length > 0;
   const updateActiveIndicator = () => {
-    details.classList.toggle('has-instructions', textarea.value.trim().length > 0);
+    details.classList.toggle('has-instructions', appliedInstructions);
   };
   const updateApplyDisabledState = () => {
     applyBtn.disabled = textarea.value.trim().length === 0;
@@ -121,18 +123,20 @@ export function renderCustomInstructionsPanel(
     }
     updateCounter();
     updateApplyDisabledState();
-    updateActiveIndicator();
   };
   const applyHandler = () => {
     if (disposed) return;
     // Defensive: ignore click if somehow still disabled (race with dispose
     // during click — input event may not have fired yet).
     if (textarea.value.trim().length === 0) return;
+    appliedInstructions = true;
+    updateActiveIndicator();
     void options.applyHandler(textarea.value);
   };
   const clearHandler = () => {
     if (disposed) return;
     textarea.value = '';
+    appliedInstructions = false;
     updateCounter();
     updateApplyDisabledState();
     updateActiveIndicator();
@@ -148,6 +152,7 @@ export function renderCustomInstructionsPanel(
     setValue: (value: string) => {
       if (disposed) return;
       textarea.value = value.length > options.maxChars ? value.slice(0, options.maxChars) : value;
+      appliedInstructions = textarea.value.trim().length > 0;
       updateCounter();
       updateApplyDisabledState();
       updateActiveIndicator();
@@ -155,6 +160,7 @@ export function renderCustomInstructionsPanel(
     clear: () => {
       if (disposed) return;
       textarea.value = '';
+      appliedInstructions = false;
       updateCounter();
       updateApplyDisabledState();
       updateActiveIndicator();

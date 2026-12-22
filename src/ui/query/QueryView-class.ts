@@ -327,6 +327,7 @@ export class QueryView extends ItemView {
           body: texts.queryClearHistoryConfirmBody,
           confirmText: texts.queryModalClearButton,
           cancelText: texts.cancelButton,
+          destructive: true,
           onChoice: (confirmed) => {
             if (confirmed) void this.clearHistory();
           },
@@ -339,13 +340,16 @@ export class QueryView extends ItemView {
     this.clearBtn = composer.clearBtn;
     this.syncHistoryActionState();
 
-    this.inputArea.addEventListener('keydown', (evt) => {
+    inputContainer.addEventListener('keydown', (evt) => {
       if (evt.isComposing || evt.key === 'Process') return;
       if (evt.key === 'Escape' && this.isStreaming) {
         evt.preventDefault();
         this.stopGeneration();
-        return;
       }
+    });
+
+    this.inputArea.addEventListener('keydown', (evt) => {
+      if (evt.isComposing || evt.key === 'Process') return;
       if (evt.key === 'Enter' && evt.ctrlKey) {
         evt.preventDefault();
         if (this.isStreaming) {
@@ -931,6 +935,7 @@ export class QueryView extends ItemView {
     // After generation: input area may be empty (consumed by send) OR have
     // pending input restored. Re-sync the disabled state in both cases.
     this.sendBtn.disabled = this.inputArea.value.trim().length === 0;
+    this.syncHistoryActionState();
 
     const currentRounds = Math.floor(this.history.messages.length / 2);
     const maxRounds = this.plugin.settings.maxConversationHistory;
