@@ -41,8 +41,8 @@ vi.mock('obsidian', () => {
     addTextArea(callback: (control: ControlMock) => void): this { callback(new ControlMock()); return this; }
     addToggle(callback: (control: ControlMock) => void): this { callback(new ControlMock()); return this; }
     addButton(callback: (control: ControlMock) => void): this { callback(new ControlMock()); return this; }
-    addExtraButton(callback: (control: ControlMock & { extraSettingsEl: { setAttribute: ReturnType<typeof vi.fn> } }) => void): this {
-      callback(Object.assign(new ControlMock(), { extraSettingsEl: { setAttribute: vi.fn() } }));
+    addExtraButton(callback: (control: ControlMock & { extraSettingsEl: { setAttribute: ReturnType<typeof vi.fn>; addEventListener: ReturnType<typeof vi.fn> } }) => void): this {
+      callback(Object.assign(new ControlMock(), { extraSettingsEl: { setAttribute: vi.fn(), addEventListener: vi.fn() } }));
       return this;
     }
     addComponent(callback: (element: HTMLElement) => unknown): this { callback({} as HTMLElement); return this; }

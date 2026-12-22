@@ -35,7 +35,7 @@
 
 import { Notice, Setting, MarkdownView, TFile } from 'obsidian';
 import type { SettingsTabHost } from '../settings-host';
-import type { LLMWikiSettings } from '../../types';
+import { DEFAULT_SETTINGS, type LLMWikiSettings } from '../../types';
 import { MIN_ALIAS_LENGTH, MIN_ALIAS_LENGTH_MIN, MIN_ALIAS_LENGTH_MAX, NOTICE_SHORT } from '../../constants';
 import { renderNumberInput } from './shared-inputs';
 import { clampPromptFocusText } from '../../core/prompt-focus';
@@ -448,17 +448,25 @@ function addResetAdvancedSettingsButton(
           body: tab.getText('resetAdvancedSettingsConfirmBody'),
           confirmText: tab.getText('resetAdvancedSettingsButton'),
           cancelText: tab.getText('cancelButton'),
+          destructive: true,
           onChoice: (confirmed) => {
             if (!confirmed) return;
+            tempSettings.maxConversationHistory = DEFAULT_SETTINGS.maxConversationHistory;
+            tempSettings.writePdfMarkdownToVault = undefined;
+            tempSettings.analyzeEmbeddedImages = false;
+            tempSettings.streamIngest = undefined;
+            tempSettings.saveEmbeddedImageEvidence = false;
+            tempSettings.legacyScorer = undefined;
+            tempSettings.queryContextBudgetTokens = DEFAULT_SETTINGS.queryContextBudgetTokens;
+            tempSettings.slugCase = 'lower';
+            tempSettings.minAliasLength = undefined;
+            tempSettings.createWelcomeNote = DEFAULT_SETTINGS.createWelcomeNote;
+            tempSettings.skipMentionOnlyCandidates = false;
+            tempSettings.createStubsForUnresolvableLinks = true;
             tempSettings.lintJaccardLinkThreshold = undefined;
             tempSettings.lintJaccardBodyGate = undefined;
             tempSettings.lintBigramThreshold = undefined;
-            tempSettings.writePdfMarkdownToVault = undefined;
-            tempSettings.analyzeEmbeddedImages = false;
-            tempSettings.saveEmbeddedImageEvidence = false;
-            tempSettings.slugCase = 'lower';
             tempSettings.lintDedupIncludeSources = undefined;
-            tempSettings.skipMentionOnlyCandidates = false;
             tab.display();
           },
         }).open();

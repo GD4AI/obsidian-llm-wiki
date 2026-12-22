@@ -12,6 +12,7 @@ interface CapturedSetting {
     icon: string;
     tooltip: string;
     attrs: Record<string, string>;
+    keydown?: (evt: KeyboardEvent) => void;
     click?: () => void;
   };
   buttonClick?: () => void;
@@ -22,6 +23,7 @@ const state = vi.hoisted(() => ({
   confirmModalOptions: null as null | {
     title: string;
     body: string;
+    destructive?: boolean;
     onChoice: (confirmed: boolean) => void;
   },
 }));
@@ -31,6 +33,9 @@ vi.mock('obsidian', () => {
     extraSettingsEl = {
       setAttribute: (key: string, value: string) => {
         this.record.attrs[key] = value;
+      },
+      addEventListener: (event: string, cb: (evt: KeyboardEvent) => void) => {
+        if (event === 'keydown') this.record.keydown = cb;
       },
     };
     constructor(private readonly record: NonNullable<CapturedSetting['extraButton']>) {}
@@ -173,14 +178,28 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     const apiKeyRow = state.settings.find((s) => s.name === 'apiKeyName');
     expect(apiKeyRow?.textInput?.type).toBe('password');
     expect(apiKeyRow?.extraButton?.icon).toBe('eye');
+    expect(apiKeyRow?.extraButton?.attrs.role).toBe('button');
+    expect(apiKeyRow?.extraButton?.attrs.tabindex).toBe('0');
     expect(apiKeyRow?.extraButton?.attrs['aria-pressed']).toBe('false');
     expect(apiKeyRow?.extraButton?.attrs['aria-label']).toBe('showSecretLabel');
+    expect(apiKeyRow?.extraButton?.tooltip).toBe('showSecretLabel');
 
     apiKeyRow?.extraButton?.click?.();
     expect(apiKeyRow?.textInput?.type).toBe('text');
     expect(apiKeyRow?.extraButton?.icon).toBe('eye-off');
     expect(apiKeyRow?.extraButton?.attrs['aria-pressed']).toBe('true');
-    expect(apiKeyRow?.extraButton?.attrs['aria-label']).toBe('hideSecretLabel');
+    expect(apiKeyRow?.extraButton?.attrs['aria-label']).toBe('showSecretLabel');
+    expect(apiKeyRow?.extraButton?.tooltip).toBe('hideSecretLabel');
+
+    const enterPrevent = vi.fn();
+    apiKeyRow?.extraButton?.keydown?.({ key: 'Enter', preventDefault: enterPrevent } as unknown as KeyboardEvent);
+    expect(enterPrevent).toHaveBeenCalledTimes(1);
+    expect(apiKeyRow?.textInput?.type).toBe('password');
+
+    const spacePrevent = vi.fn();
+    apiKeyRow?.extraButton?.keydown?.({ key: ' ', preventDefault: spacePrevent } as unknown as KeyboardEvent);
+    expect(spacePrevent).toHaveBeenCalledTimes(1);
+    expect(apiKeyRow?.textInput?.type).toBe('text');
 
     apiKeyRow?.extraButton?.click?.();
     expect(apiKeyRow?.textInput?.type).toBe('password');
@@ -192,6 +211,10 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     expect(secretRow?.textInput?.type).toBe('password');
     secretRow?.extraButton?.click?.();
     expect(secretRow?.textInput?.type).toBe('text');
+    const sessionRow = state.settings.find((s) => s.name === 'bedrockIamSessionTokenName');
+    expect(sessionRow?.textInput?.type).toBe('password');
+    sessionRow?.extraButton?.click?.();
+    expect(sessionRow?.textInput?.type).toBe('text');
   });
 
   it('uses Chinese provider names for zh-Hant instead of falling back to English', () => {
@@ -224,6 +247,13 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
       slugCase: 'preserve',
       lintDedupIncludeSources: false,
       skipMentionOnlyCandidates: true,
+      minAliasLength: 5,
+      createStubsForUnresolvableLinks: false,
+      streamIngest: 'always',
+      legacyScorer: true,
+      queryContextBudgetTokens: 32768,
+      maxConversationHistory: 100,
+      createWelcomeNote: false,
     });
 
     renderAdvancedSettingsSection(tab, makeContainer());
@@ -241,17 +271,25 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     expect(tab.tempSettings.slugCase).toBe('preserve');
     expect(tab.tempSettings.lintDedupIncludeSources).toBe(false);
     expect(tab.tempSettings.skipMentionOnlyCandidates).toBe(true);
+    expect(tab.tempSettings.minAliasLength).toBe(5);
+    expect(tab.tempSettings.createStubsForUnresolvableLinks).toBe(false);
+    expect(tab.tempSettings.streamIngest).toBe('always');
+    expect(tab.tempSettings.legacyScorer).toBe(true);
+    expect(tab.tempSettings.queryContextBudgetTokens).toBe(32768);
+    expect(tab.tempSettings.maxConversationHistory).toBe(100);
+    expect(tab.tempSettings.createWelcomeNote).toBe(false);
 
-    // Explicit Reset opens ConfirmModal; cancel leaves values untouched.
+    // Explicit Reset opens ConfirmModal with destructive styling; cancel leaves values untouched.
     const resetRow = state.settings.find((s) => s.name === 'resetAdvancedSettingsName');
     expect(resetRow?.buttonClick).toBeTypeOf('function');
     resetRow?.buttonClick?.();
     expect(state.confirmModalOptions).not.toBeNull();
+    expect(state.confirmModalOptions?.destructive).toBe(true);
 
     state.confirmModalOptions?.onChoice(false);
     expect(tab.tempSettings.slugCase).toBe('preserve');
 
-    // Confirming resets all 9 fields to defaults.
+    // Confirming resets all 16 panel fields to defaults.
     state.confirmModalOptions?.onChoice(true);
     expect(tab.tempSettings.lintJaccardLinkThreshold).toBeUndefined();
     expect(tab.tempSettings.lintJaccardBodyGate).toBeUndefined();
@@ -262,5 +300,12 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     expect(tab.tempSettings.slugCase).toBe('lower');
     expect(tab.tempSettings.lintDedupIncludeSources).toBeUndefined();
     expect(tab.tempSettings.skipMentionOnlyCandidates).toBe(false);
+    expect(tab.tempSettings.minAliasLength).toBeUndefined();
+    expect(tab.tempSettings.createStubsForUnresolvableLinks).toBe(true);
+    expect(tab.tempSettings.streamIngest).toBeUndefined();
+    expect(tab.tempSettings.legacyScorer).toBeUndefined();
+    expect(tab.tempSettings.queryContextBudgetTokens).toBe(DEFAULT_SETTINGS.queryContextBudgetTokens);
+    expect(tab.tempSettings.maxConversationHistory).toBe(DEFAULT_SETTINGS.maxConversationHistory);
+    expect(tab.tempSettings.createWelcomeNote).toBe(DEFAULT_SETTINGS.createWelcomeNote);
   });
 });

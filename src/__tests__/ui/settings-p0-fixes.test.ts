@@ -40,7 +40,7 @@ vi.mock('obsidian', () => {
     setDynamicTooltip(): this { return this; }
     setIcon(): this { return this; }
     setTooltip(): this { return this; }
-    extraSettingsEl = { setAttribute: vi.fn() };
+    extraSettingsEl = { setAttribute: vi.fn(), addEventListener: vi.fn() };
     onClick(cb: () => Promise<void> | void): this { this.rec.onClick = cb; return this; }
     onChange(cb: (value: string) => void): this { this.rec.onChange = cb; return this; }
   }

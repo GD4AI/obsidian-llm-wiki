@@ -163,17 +163,28 @@ export function addSecretVisibilityToggle(
   labels: { show: string; hide: string },
 ): void {
   setting.addExtraButton((button) => {
+    const el = button.extraSettingsEl;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    // Keep a fixed accessible name paired with aria-pressed so screen readers
+    // announce "Show secret, toggle button, pressed" instead of inverting it.
+    el.setAttribute('aria-label', labels.show);
     const applyState = (revealed: boolean): void => {
-      const label = revealed ? labels.hide : labels.show;
       inputEl.type = revealed ? 'text' : 'password';
       button.setIcon(revealed ? 'eye-off' : 'eye');
-      button.setTooltip(label);
-      button.extraSettingsEl.setAttribute('aria-label', label);
-      button.extraSettingsEl.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+      button.setTooltip(revealed ? labels.hide : labels.show);
+      el.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+    };
+    const toggle = (): void => {
+      applyState(inputEl.type === 'password');
     };
     applyState(false);
-    button.onClick(() => {
-      applyState(inputEl.type === 'password');
+    button.onClick(toggle);
+    el.addEventListener('keydown', (evt: KeyboardEvent) => {
+      if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        toggle();
+      }
     });
   });
 }

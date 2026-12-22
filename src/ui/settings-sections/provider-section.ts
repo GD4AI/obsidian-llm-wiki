@@ -365,12 +365,18 @@ function renderBedrockSection(
           hide: tab.getText('hideSecretLabel'),
         });
       });
-    new Setting(containerEl)
+    const bedrockSessionSetting = new Setting(containerEl)
       .setName(tab.getText('bedrockIamSessionTokenName'))
-      .setDesc(tab.getText('bedrockIamSessionTokenDesc'))
-      .addText(text => text
-        .setValue(tab.bedrockIamSessionTokenBuffer)
-        .onChange((value) => { tab.bedrockIamSessionTokenBuffer = value; tab.markLLMConfigStale(); }));
+      .setDesc(tab.getText('bedrockIamSessionTokenDesc'));
+    bedrockSessionSetting.addText(text => {
+      text.inputEl.type = 'password';
+      text.setValue(tab.bedrockIamSessionTokenBuffer)
+        .onChange((value) => { tab.bedrockIamSessionTokenBuffer = value; tab.markLLMConfigStale(); });
+      addSecretVisibilityToggle(bedrockSessionSetting, text.inputEl, {
+        show: tab.getText('showSecretLabel'),
+        hide: tab.getText('hideSecretLabel'),
+      });
+    });
     // Destructive-credential control for iam mode: without this there
     // is no UI path to remove saved keys (sign-out lives in sso mode).
     if (tab.plugin.bedrockAuthManager?.hasIamKeys() === true) {
