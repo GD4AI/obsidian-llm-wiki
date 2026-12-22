@@ -1,28 +1,39 @@
-import { splitStatusBarParts } from '../core/status-bar';
+import { splitStatusBarSegments } from '../core/status-bar';
 
 /**
  * Single writer for the plugin's status bar item (#1192).
  *
- * Splits the trailing cancel hint into a dedicated non-shrinking span so long
- * filenames or stages truncate with ellipsis without hiding "click to cancel".
- * Sets `aria-label` only (no duplicate `title`), avoiding double tooltips in Obsidian.
+ * Splits counter, filename, stage, and trailing cancel hint into dedicated
+ * spans so long filenames or page-bearing stages truncate independently
+ * without hiding the batch counter or "click to cancel". Sets `aria-label`
+ * only (no duplicate `title`), avoiding double tooltips in Obsidian.
  */
 export function updateStatusBar(
   bar: HTMLElement,
   fullText: string,
   actionLabel?: string,
+  knownFilename?: string,
 ): void {
-  const { detail, action } = splitStatusBarParts(fullText, actionLabel);
+  const { counter, filename, stage, action } = splitStatusBarSegments(
+    fullText,
+    actionLabel,
+    knownFilename,
+  );
   bar.empty();
-  if (detail) {
-    bar.createSpan({ cls: 'llm-wiki-status-bar-detail', text: detail });
+  if (counter) {
+    bar.createSpan({ cls: 'llm-wiki-status-bar-counter', text: counter });
   }
-  if (detail && action) {
-    bar.createSpan({ cls: 'llm-wiki-status-bar-sep', text: ' · ' });
-  }
-  if (action) {
-    bar.createSpan({ cls: 'llm-wiki-status-bar-action', text: action });
-  }
+  const bodyParts: Array<{ cls: string; text: string }> = [];
+  if (filename) bodyParts.push({ cls: 'llm-wiki-status-bar-filename', text: filename });
+  if (stage) bodyParts.push({ cls: 'llm-wiki-status-bar-stage', text: stage });
+  if (action) bodyParts.push({ cls: 'llm-wiki-status-bar-action', text: action });
+
+  bodyParts.forEach((part, idx) => {
+    if (idx > 0) {
+      bar.createSpan({ cls: 'llm-wiki-status-bar-sep', text: ' · ' });
+    }
+    bar.createSpan(part);
+  });
   bar.setAttr('aria-label', fullText);
   bar.removeClass('llm-wiki-status-bar-hidden');
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { splitStatusBarParts } from '../../core/status-bar';
+import { splitStatusBarParts, splitStatusBarSegments } from '../../core/status-bar';
 import { registerStatusBarAndCallbacks, type CommandRegistryHost } from '../../main-commands/command-registry';
 import { updateStatusBar } from '../../main-commands/status-bar-dom';
 
@@ -72,6 +72,30 @@ describe('splitStatusBarParts (#1192)', () => {
       action: 'Ingesting... click to cancel',
     });
   });
+
+  it('splits counter, filename, stage, and action into independent segments', () => {
+    expect(splitStatusBarSegments(
+      '[4/10] Chronische Niereninsuffizienz · [2/25] Creating summary... · Ingesting... click to cancel',
+      'Ingesting... click to cancel',
+      'Chronische Niereninsuffizienz',
+    )).toEqual({
+      counter: '[4/10] ',
+      filename: 'Chronische Niereninsuffizienz',
+      stage: '[2/25] Creating summary...',
+      action: 'Ingesting... click to cancel',
+    });
+
+    expect(splitStatusBarSegments(
+      '[2/25] Creating summary... · Lint running... click to cancel',
+      'Lint running... click to cancel',
+      '',
+    )).toEqual({
+      counter: '[2/25] ',
+      filename: '',
+      stage: 'Creating summary...',
+      action: 'Lint running... click to cancel',
+    });
+  });
 });
 
 describe('registerStatusBarAndCallbacks & updateStatusBar (#1159 / #1192)', () => {
@@ -120,14 +144,23 @@ describe('registerStatusBarAndCallbacks & updateStatusBar (#1159 / #1192)', () =
     ctx.fireIngestStart('very-long-paper-filename-example.pdf');
 
     expect(bar.classes.has('llm-wiki-status-bar-hidden')).toBe(false);
-    expect(bar.spans.some(s => s.cls === 'llm-wiki-status-bar-detail' && s.text === 'very-long-paper-filename-example.pdf')).toBe(true);
+    expect(bar.spans.some(s => s.cls === 'llm-wiki-status-bar-filename' && s.text === 'very-long-paper-filename-example.pdf')).toBe(true);
     expect(bar.spans.some(s => s.cls === 'llm-wiki-status-bar-action' && s.text.length > 0)).toBe(true);
     expect(bar.attrs.get('aria-label')).toBe(bar.getText());
     expect(bar.attrs.has('title')).toBe(false);
 
-    updateStatusBar(bar as unknown as HTMLElement, 'Note · Stage · Hint', 'Hint');
-    expect(bar.attrs.get('aria-label')).toBe('Note · Stage · Hint');
-    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-detail')?.text).toBe('Note · Stage');
+    updateStatusBar(
+      bar as unknown as HTMLElement,
+      '[4/10] Note · Stage · Hint',
+      'Hint',
+      'Note',
+    );
+    expect(bar.attrs.get('aria-label')).toBe('[4/10] Note · Stage · Hint');
+    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-counter')?.text).toBe('[4/10] ');
+    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-filename')?.text).toBe('Note');
+    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-stage')?.text).toBe('Stage');
+    expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-sep')?.text).toBe(' · ');
     expect(bar.spans.find(s => s.cls === 'llm-wiki-status-bar-action')?.text).toBe('Hint');
+    expect(bar.getText()).toBe('[4/10] Note · Stage · Hint');
   });
 });

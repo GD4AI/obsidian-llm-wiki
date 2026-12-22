@@ -109,6 +109,52 @@ export function composeStatusBarUpdate(opts: ComposeStatusBarUpdateOptions): str
  * (batch counter, filename, stage) and a non-truncatable trailing action label
  * (e.g. "Ingesting... click to cancel") so ellipsis never hides the cancel hint.
  */
+export interface StatusBarSegments {
+  counter: string;
+  filename: string;
+  stage: string;
+  action: string;
+}
+
+/**
+ * Split a composed status-bar string into independently truncatable segments
+ * (#1192): batch counter and trailing cancel hint never truncate, filename
+ * truncates at its own width cap, and stage (which may carry a page name)
+ * truncates at a wider cap.
+ */
+export function splitStatusBarSegments(
+  fullText: string,
+  actionLabel?: string,
+  knownFilename?: string,
+): StatusBarSegments {
+  const { detail, action } = splitStatusBarParts(fullText, actionLabel);
+  if (!detail) return { counter: '', filename: '', stage: '', action };
+
+  const counterMatch = /^(\[\d+\/\d+\]\s+)/.exec(detail);
+  const counter = counterMatch ? counterMatch[1] : '';
+  const rest = detail.slice(counter.length);
+  if (!rest) return { counter, filename: '', stage: '', action };
+
+  const sepIdx = rest.indexOf(' · ');
+  if (sepIdx !== -1) {
+    return {
+      counter,
+      filename: rest.slice(0, sepIdx),
+      stage: rest.slice(sepIdx + 3),
+      action,
+    };
+  }
+
+  const trimmedKnown = knownFilename?.trim();
+  if (trimmedKnown && rest === trimmedKnown) {
+    return { counter, filename: rest, stage: '', action };
+  }
+  if (knownFilename === '' || (trimmedKnown && rest !== trimmedKnown)) {
+    return { counter, filename: '', stage: rest, action };
+  }
+  return { counter, filename: rest, stage: '', action };
+}
+
 export function splitStatusBarParts(
   fullText: string,
   actionLabel?: string,

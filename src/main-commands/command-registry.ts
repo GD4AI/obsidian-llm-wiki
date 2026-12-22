@@ -206,7 +206,7 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
       const label = getText(plugin.settings.language, 'ingestionStatusBar');
       if (plugin.ingestStatusBar) {
         const text = buildIngestStatusBarText(label, filename, plugin.batchProgress);
-        updateStatusBar(plugin.ingestStatusBar, text, label);
+        updateStatusBar(plugin.ingestStatusBar, text, label, filename ?? '');
       }
     },
     () => {
@@ -224,7 +224,7 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
         const text = filename
           ? `${filename} · ${label}`
           : label;
-        updateStatusBar(plugin.ingestStatusBar, text, label);
+        updateStatusBar(plugin.ingestStatusBar, text, label, filename ?? '');
       }
     },
     () => {
@@ -256,7 +256,12 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
         if (composed === null) {
           plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
         } else {
-          updateStatusBar(plugin.ingestStatusBar, composed, isIngesting ? ingestLabel : lintLabel);
+          updateStatusBar(
+          plugin.ingestStatusBar,
+          composed,
+          isIngesting ? ingestLabel : lintLabel,
+          isIngesting ? (plugin.activeIngestFilename ?? '') : '',
+        );
         }
       }
     }

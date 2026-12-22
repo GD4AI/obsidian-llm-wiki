@@ -979,18 +979,37 @@
   cursor: pointer;
 }
 
-.llm-wiki-status-bar-detail {
-  max-width: 240px;
+.llm-wiki-status-bar-counter {
+  flex-shrink: 0;
+  white-space: pre;
+}
+
+.llm-wiki-status-bar-filename,
+.llm-wiki-status-bar-stage {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+  padding-block: 3px;
+  margin-block: -3px;
 }
 
-.llm-wiki-status-bar-sep,
+.llm-wiki-status-bar-filename {
+  max-width: 130px;
+}
+
+.llm-wiki-status-bar-stage {
+  max-width: 240px;
+}
+
 .llm-wiki-status-bar-action {
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.llm-wiki-status-bar-sep {
+  flex-shrink: 0;
+  white-space: pre;
 }
 
 .llm-wiki-status-bar:focus-visible {

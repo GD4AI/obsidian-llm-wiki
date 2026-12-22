@@ -152,7 +152,12 @@ export class LLMWikiPlugin extends Plugin {
             updateText: msg,
           });
           if (composed !== null) {
-            updateStatusBar(this.ingestStatusBar, composed, isIngesting ? ingestLabel : lintLabel);
+            updateStatusBar(
+              this.ingestStatusBar,
+              composed,
+              isIngesting ? ingestLabel : lintLabel,
+              isIngesting ? (this.activeIngestFilename ?? '') : '',
+            );
           }
         }
         // A Notice only exists when a user-triggered operation opened one;
