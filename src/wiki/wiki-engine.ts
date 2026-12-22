@@ -1353,8 +1353,8 @@ export class WikiEngine {
         tableApplied,
         stubPlan,
       });
-      const deferred = this.applyCanonicalDeferral({ analysis, file, preserveCase: this.settings.slugCase === 'preserve' });
-      await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx });
+      const deferred = this.applyCanonicalDeferral({ analysis, file, preserveCase: this.settings.slugCase === 'preserve', stubPlan });
+      await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx, deferred });
       const plan = await this.planPageSet({ analysis, file, stubPlan });
       const { totalSteps, plannedPaths, preserveCase, sourceSlug } = plan;
       let step = plan.step;
@@ -1617,8 +1617,12 @@ export class WikiEngine {
     stubPlan: StubCandidate[];
     domainVocabulary: string[];
     batchCtx: object | undefined;
+    deferred: readonly DeferredCandidate[];
   }): Promise<void> {
-    const { analysis, file, stubPlan, domainVocabulary, batchCtx } = args;
+    const { analysis, file, stubPlan, domainVocabulary, batchCtx, deferred } = args;
+    const deferredLinks = deferred.length > 0
+      ? new Set(deferred.map(d => formatCanonicalNoteLink(d.notePath)))
+      : undefined;
     // Reset first: a note whose page set is written without a shaping pass must not
     // inherit the projection of the note before it (#664).
     this.pendingProjected = new Map();
@@ -1665,6 +1669,7 @@ export class WikiEngine {
           return { title: titleByRel.get(rel) ?? name, kind: kindOf(rel) };
         },
         willExist: [...noteTitles, ...stubPlan.map(s => s.item.name)],
+        ...(deferredLinks?.size ? { deferredLinks } : {}),
         vocabulary: domainVocabulary,
         granularity: this.ctx.granularity ?? this.settings.extractionGranularity,
         candidates: (self, exclude, placed) => {
@@ -2367,35 +2372,71 @@ export class WikiEngine {
     analysis: SourceAnalysis;
     file: TFile;
     preserveCase: boolean;
+    stubPlan: StubCandidate[];
   }): DeferredCandidate[] {
-    const { analysis, file, preserveCase } = args;
+    const { analysis, file, preserveCase, stubPlan } = args;
     const index = this.buildCanonicalIndex();
     if (index.isEmpty) return [];
 
+    const sourcePath = normalizePath(file.path);
+    const findExistingWikiPath = (name: string, kind: 'entity' | 'concept'): string | null => {
+      const folder = kind === 'entity' ? WIKI_SUBFOLDERS.entities : WIKI_SUBFOLDERS.concepts;
+      const candidatePath = normalizePath(`${this.settings.wikiFolder}/${folder}/${slugify(name, preserveCase)}.md`);
+      return this.app.vault.getAbstractFileByPath(candidatePath) ? candidatePath : null;
+    };
+
     const plan = planCanonicalDeferrals(analysis, index, {
-      excludePaths: [normalizePath(file.path)],
-      findExistingWikiPath: (name, kind) => {
-        const folder = kind === 'entity' ? WIKI_SUBFOLDERS.entities : WIKI_SUBFOLDERS.concepts;
-        const candidatePath = normalizePath(`${this.settings.wikiFolder}/${folder}/${slugify(name, preserveCase)}.md`);
-        return this.app.vault.getAbstractFileByPath(candidatePath) ? candidatePath : null;
-      },
+      excludePaths: [sourcePath],
+      findExistingWikiPath,
     });
+    const deferred: DeferredCandidate[] = [...plan.deferred];
+    const keptExisting: DeferredCandidate[] = [...plan.keptExisting];
+    const claimedKeys = new Set(deferred.map(d => index.lookup(d.name).matchedKey ?? d.name));
+
+    // Dissent stubs planned before deferral must obey the same canonical rule
+    // so no stub page is written beside a user-owned note (#1104 review finding 2).
+    if (stubPlan.length > 0) {
+      const remaining: StubCandidate[] = [];
+      for (const stub of stubPlan) {
+        const lookup = index.lookup(stub.item.name);
+        if (lookup.notePath === null || lookup.notePath === sourcePath) {
+          remaining.push(stub);
+          continue;
+        }
+        const key = lookup.matchedKey ?? stub.item.name;
+        if (!claimedKeys.has(key)) {
+          claimedKeys.add(key);
+          const existingWikiPath = findExistingWikiPath(stub.item.name, stub.kind) ?? undefined;
+          const entry: DeferredCandidate = {
+            name: stub.item.name,
+            kind: stub.kind,
+            notePath: lookup.notePath,
+            item: stub.item,
+            ...(existingWikiPath ? { existingWikiPath } : {}),
+          };
+          deferred.push(entry);
+          if (existingWikiPath) keptExisting.push(entry);
+        }
+      }
+      stubPlan.splice(0, stubPlan.length, ...remaining);
+    }
+
     if (plan.collisions.size > 0) this.reportCanonicalCollisions(plan.collisions);
-    if (plan.deferred.length === 0) return [];
+    if (deferred.length === 0) return [];
 
     analysis.entities = plan.entities;
     analysis.concepts = plan.concepts;
-    retargetDeferredRelatedLinks(analysis, plan.deferred);
+    retargetDeferredRelatedLinks(analysis, deferred);
 
-    if (plan.keptExisting.length > 0) {
-      const kept = plan.keptExisting.map((d) => `${d.existingWikiPath} (deferred to ${d.notePath})`).join('; ');
+    if (keptExisting.length > 0) {
+      const kept = keptExisting.map((d) => `${d.existingWikiPath} (deferred to ${d.notePath})`).join('; ');
       console.warn(`[canonical] ${file.path}: left existing wiki page(s) untouched — ${kept}`);
-      this.onProgress?.(`Left ${plan.keptExisting.length} existing wiki page(s) untouched; deferred to your notes.`);
+      this.onProgress?.(`Left ${keptExisting.length} existing wiki page(s) untouched; deferred to your notes.`);
     }
 
-    const list = plan.deferred.map((d) => `${d.name} -> ${d.notePath}`).join('; ');
-    console.debug(`[canonical] ${file.path}: ${plan.deferred.length} candidate(s) deferred to your own notes — ${list}`);
-    return [...plan.deferred];
+    const list = deferred.map((d) => `${d.name} -> ${d.notePath}`).join('; ');
+    console.debug(`[canonical] ${file.path}: ${deferred.length} candidate(s) deferred to your own notes — ${list}`);
+    return deferred;
   }
 
   private reportCanonicalCollisions(collisions: ReadonlyMap<string, readonly string[]>): void {

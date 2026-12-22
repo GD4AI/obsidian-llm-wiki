@@ -165,4 +165,102 @@ describe('WikiEngine — #326 Track B defers cleanly without stubs (#1104 rewrit
 
     expect(h.files.get('wiki/entities/klotho.md') ?? '').toContain('Klotho is described here.');
   });
+
+  it('keeps the deferred user-note link on second source without duplicating or flipping to wiki/entities (#1104 review finding 1)', async () => {
+    let callNum = 0;
+    const llm = {
+      createMessage: async (params: { task?: string; prompt?: string; messages?: Array<{ content?: string }> }) => {
+        const prompt = params.prompt ?? (typeof params.messages?.[0]?.content === 'string' ? params.messages[0].content : '');
+        if (params.task === 'page-generate') return '# FGF23\n\nFGF23 is described here.\n';
+        if (params.task === 'source-page') return '---\ntype: source\n---\n\n# Paper\n\nSummary body.\n';
+        if (params.task === 'page-merge') return prompt;
+        callNum += 1;
+        return callNum === 1
+          ? extraction([{ name: 'Klotho' }, { name: 'FGF23', related_entities: ['Klotho'] }])
+          : extraction([{ name: 'FGF23', related_entities: ['Klotho'] }]);
+      },
+    } as unknown as LLMClient;
+
+    const h = harness(
+      { canonicalEntityFolders: ['notes'] },
+      {
+        'notes/Klotho.md': '# Klotho\n\nMine.',
+        'wiki/entities/klotho.md': '# Klotho\n\nExisting curated wiki body.\n',
+        'sources/paper2.md': '# Paper 2\n\nFGF23 again.',
+      },
+      llm,
+    );
+
+    await h.engine.ingestSource(note('sources/paper.md'));
+    const afterFirst = h.files.get('wiki/entities/fgf23.md') ?? '';
+    expect(afterFirst).toContain('[[notes/Klotho.md|Klotho]]');
+
+    await h.engine.ingestSource(note('sources/paper2.md'));
+    const afterSecond = h.files.get('wiki/entities/fgf23.md') ?? '';
+    expect(afterSecond).toContain('[[notes/Klotho.md|Klotho]]');
+    expect(afterSecond).not.toMatch(/\[\[entities\/klotho\|Klotho\]\]/i);
+    expect(afterSecond.match(/\[\[notes\/Klotho\.md\|Klotho\]\]/g)?.length).toBe(1);
+  });
+
+  it('defers dissent stubs instead of writing them beside the user note (#1104 review finding 2)', async () => {
+    const llm = {
+      createMessage: async (params: { task?: string }) => {
+        if (params.task === 'page-generate') return '# FGF23\n\nFGF23 is described here.\n';
+        if (params.task === 'source-page') return '---\ntype: source\n---\n\n# Paper\n\nSummary body.\n';
+        return JSON.stringify({
+          source_title: 'Paper',
+          summary: 'A paper.',
+          entities: [
+            {
+              name: 'Klotho',
+              type: 'protein',
+              role: 'mentioned',
+              summary: 'Klotho is briefly mentioned.',
+              mentions_in_source: ['Klotho is discussed.'],
+            },
+            {
+              name: 'FGF23',
+              type: 'protein',
+              role: 'central',
+              summary: 'FGF23 is described here.',
+              mentions_in_source: ['FGF23 is discussed.'],
+              related_entities: ['Klotho'],
+            },
+          ],
+          concepts: [],
+          related_pages: [],
+          key_points: ['a point'],
+        });
+      },
+    } as unknown as LLMClient;
+
+    const h = harness(
+      {
+        canonicalEntityFolders: ['notes'],
+        skipMentionOnlyCandidates: true,
+        gateDissentStubs: true,
+      },
+      { 'notes/Klotho.md': '# Klotho\n\nMine.' },
+      llm,
+    );
+
+    await h.engine.ingestSource(note('sources/paper.md'));
+
+    expect(h.files.has('wiki/entities/klotho.md')).toBe(false);
+    const sourceEntry = [...h.files.entries()].find(([p]) => p.startsWith('wiki/sources/'));
+    expect(sourceEntry?.[1]).toContain('[[notes/Klotho.md|Klotho]]');
+  });
+
+  it('does not accept arbitrary [[...]] entries from the model when canonicalEntityFolders is empty (#1104 review finding 3)', async () => {
+    const h = harness(
+      {},
+      {},
+      client([{ name: 'FGF23', related_entities: ['[[Nowhere]]'] }]),
+    );
+
+    await h.engine.ingestSource(note('sources/paper.md'));
+
+    const page = h.files.get('wiki/entities/fgf23.md') ?? '';
+    expect(page).not.toContain('[[Nowhere');
+  });
 });

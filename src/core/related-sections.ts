@@ -159,7 +159,8 @@ function keptEntries(lines: string[], labels: string[], universe: string[], reso
     if (!m) continue;
     const target = m[1].trim();
     const name = (m[2] ?? target.slice(target.lastIndexOf('/') + 1)).trim();
-    out.push({ rel: resolve(name) ?? target, name });
+    const isWikiTarget = /^(entities|concepts)\//.test(target) || !target.includes('/');
+    out.push({ rel: isWikiTarget ? (resolve(name) ?? target) : target, name });
   }
   return out;
 }
@@ -208,7 +209,8 @@ export function renderRelatedSections(
   const lists: Record<Folder, string[]> = { entities: [], concepts: [] };
   const seen = new Set<string>();
   const add = (rel: string, name: string, into: Folder) => {
-    const k = nameKey(rel.slice(rel.lastIndexOf('/') + 1));
+    const base = rel.slice(rel.lastIndexOf('/') + 1).replace(/\.md$/i, '');
+    const k = nameKey(base);
     if (!k || seen.has(k)) return;
     seen.add(k);
     lists[into].push(`- [[${rel}|${name}]]`);
@@ -283,10 +285,14 @@ export function renderRelatedSections(
     for (const raw of names ?? []) {
       const name = raw.trim();
       if (!name) continue;
-      // Pre-resolved external wikilink (e.g. a #326 deferred user note `[[notes/Klotho.md|Klotho]]`).
-      const explicit = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(name);
-      const explicitTarget = explicit ? explicit[1].trim() : undefined;
-      const label = explicit ? (explicit[2]?.trim() || explicitTarget!) : name;
+      // Pre-resolved external wikilink outside wiki entity/concept folders (e.g. a #326 deferred user note `[[notes/Klotho.md|Klotho]]`).
+      const explicitMatch = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(name);
+      const rawExplicitTarget = explicitMatch ? explicitMatch[1].trim() : undefined;
+      const isExternalWikilink = rawExplicitTarget !== undefined
+        && rawExplicitTarget.includes('/')
+        && !/^(entities|concepts)\//.test(rawExplicitTarget);
+      const explicitTarget = isExternalWikilink ? rawExplicitTarget : undefined;
+      const label = explicitTarget ? (explicitMatch![2]?.trim() || explicitTarget) : name;
       const rel = explicitTarget ?? opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
       const isProjected = projectedKeys.size > 0
         && projectedKeys.has(nameKey(rel.slice(rel.lastIndexOf('/') + 1)));
