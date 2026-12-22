@@ -1483,6 +1483,7 @@
 }
 .llm-wiki-multi-file-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-top: 12px;

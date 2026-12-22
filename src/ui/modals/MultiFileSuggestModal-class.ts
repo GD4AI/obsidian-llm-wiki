@@ -450,6 +450,10 @@ export class MultiFileSuggestModal extends Modal {
     const completedPaths = new Set(
       queue.filter(j => j.status === 'completed').map(j => j.file.path)
     );
+    for (const path of completedPaths) this.selected.delete(path);
+    for (const [path, disk] of this.diskStates) {
+      if (disk === 'ingested') this.selected.delete(path);
+    }
     const rows = this.leftEl.querySelectorAll<HTMLInputElement>('input[type="checkbox"][data-file-path]');
     rows.forEach(checkbox => {
       const path = checkbox.dataset.filePath;
@@ -537,6 +541,7 @@ export class MultiFileSuggestModal extends Modal {
     if (token !== this.diskScanToken) return;
     this.diskStates = states;
     this.refreshRowStates();
+    this.updateCounter();
   }
 
   /**
@@ -663,9 +668,15 @@ export class MultiFileSuggestModal extends Modal {
     const completed = jobs.filter(j => j.status === 'completed').length;
     const failed = jobs.filter(j => j.status === 'failed').length;
     const selectedCount = this.selected.size;
-    const prefix = selectedCount > 0 ? `${selectedCount} selected · ` : '';
+    const prefix = selectedCount > 0
+      ? `${getText(this.settings.language, 'multiFileCounterSelectedPrefix', { count: String(selectedCount) })} · `
+      : '';
     this.counterEl.setText(
-      `${prefix}${pending} pending · ${completed} done · ${failed} failed`
+      `${prefix}${getText(this.settings.language, 'multiFileCounterLine', {
+        pending: String(pending),
+        done: String(completed),
+        failed: String(failed),
+      })}`
     );
     if (this.cancelAllBtn) this.cancelAllBtn.disabled = pending === 0;
     if (this.confirmBtn) this.confirmBtn.disabled = selectedCount === 0;

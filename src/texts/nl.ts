@@ -1112,6 +1112,8 @@ export const NL_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Al ingelezen',
     multiFileRowDrifted: 'Notitie is gewijzigd na het inlezen',
+    multiFileCounterSelectedPrefix: '{count} geselecteerd',
+    multiFileCounterLine: '{pending} in wachtrij · {done} gereed · {failed} mislukt',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

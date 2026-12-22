@@ -1030,6 +1030,8 @@ export const PT_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Ingerido',
     multiFileRowDrifted: 'Nota alterada desde a ingestão',
+    multiFileCounterSelectedPrefix: '{count} selecionada(s)',
+    multiFileCounterLine: '{pending} pendente(s) · {done} concluída(s) · {failed} com falha',
     startupCheckNoticeLevelName: 'Mostrar resultado das correções rápidas',
     startupCheckNoticeLevelDesc: 'Os QuickFixes são sempre executados no arranque do plugin (nota Welcome, estrutura de pastas, normalização de fontes, páginas incompletas, cabeçalho do registo). Escolhe se queres mostrar o aviso de resumo após o arranque. O modo silencioso apenas regista na consola do programador e no painel Histórico de Operações.',
     startupCheckNoticeVisible: 'Visível (mostrar aviso)',

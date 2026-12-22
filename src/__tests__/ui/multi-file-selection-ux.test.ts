@@ -4,20 +4,24 @@ import { MultiFileSuggestModal } from '../../ui/modals/MultiFileSuggestModal-cla
 import type { App, TFile } from 'obsidian';
 import type { LLMWikiSettings } from '../../types';
 
-function makeModal(queue: IngestQueue) {
+function makeModal(queue: IngestQueue, language = 'en') {
   let counterText = '';
   const modal = new MultiFileSuggestModal(
     {} as App,
-    { wikiFolder: 'wiki', language: 'en' } as unknown as LLMWikiSettings,
+    { wikiFolder: 'wiki', language } as unknown as LLMWikiSettings,
     queue,
   );
   const internal = modal as unknown as {
+    leftEl: { querySelectorAll: () => HTMLInputElement[] };
     counterEl: { setText: (v: string) => void };
     cancelAllBtn: { disabled: boolean };
     confirmBtn: { disabled: boolean };
+    diskStates: Map<string, string>;
     setSelected: (path: string, on: boolean) => void;
+    refreshRowStates: () => void;
     updateCounter: () => void;
   };
+  internal.leftEl = { querySelectorAll: () => [] };
   internal.counterEl = { setText: (v: string) => { counterText = v; } };
   internal.cancelAllBtn = { disabled: false };
   internal.confirmBtn = { disabled: false };
@@ -64,5 +68,39 @@ describe('MultiFileSuggestModal selection & button disabled UX (#1159)', () => {
     internal.updateCounter();
     expect(internal.cancelAllBtn.disabled).toBe(true);
     expect(getCounterText()).toBe('0 pending · 1 done · 0 failed');
+  });
+
+  it('prunes completed and disk-settled rows from selected so locked rows are not counted or re-queued', () => {
+    const queue = new IngestQueue();
+    const { internal, getCounterText } = makeModal(queue);
+    const ids = queue.enqueue([
+      { path: 'notes/a.md', basename: 'a' } as TFile,
+      { path: 'notes/b.md', basename: 'b' } as TFile,
+    ]);
+    internal.setSelected('notes/a.md', true);
+    internal.setSelected('notes/b.md', true);
+    internal.setSelected('notes/c.md', true);
+    expect(getCounterText()).toBe('3 selected · 2 pending · 0 done · 0 failed');
+
+    queue.start(ids[0]);
+    queue.complete(ids[0], true);
+    queue.start(ids[1]);
+    queue.complete(ids[1], true);
+    internal.diskStates.set('notes/c.md', 'ingested');
+
+    internal.refreshRowStates();
+    internal.updateCounter();
+
+    expect(internal.confirmBtn.disabled).toBe(true);
+    expect(getCounterText()).toBe('0 pending · 2 done · 0 failed');
+  });
+
+  it('localizes the entire counter line', () => {
+    const queue = new IngestQueue();
+    const { internal, getCounterText } = makeModal(queue, 'de');
+    queue.enqueue([{ path: 'notes/a.md', basename: 'a' } as TFile]);
+    internal.setSelected('notes/b.md', true);
+
+    expect(getCounterText()).toBe('1 ausgewählt · 1 ausstehend · 0 abgeschlossen · 0 fehlgeschlagen');
   });
 });
