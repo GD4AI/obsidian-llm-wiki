@@ -571,6 +571,9 @@ export const PL_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Zapisać do wiki?',
+    querySuggestSaveReasonLabel: 'Powód: ',
+    queryAnswerTruncatedThinkingHint: 'Odpowiedź została ucięta przy max_tokens={budget}. Rozumowanie zużyło większość budżetu. Wyłącz thinking w ustawieniach lub zwiększ maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Wyczyścić bieżącą historię rozmowy? Tej operacji nie można cofnąć.',
     querySuggestSaveDesc: 'Ta rozmowa zawiera wartościową wiedzę. Zapisać ją w wiki?',
     querySuggestSaveYes: 'Zapisz',
     querySuggestSaveNo: 'Nie teraz',

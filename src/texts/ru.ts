@@ -575,6 +575,9 @@ export const RU_TEXTS = {
 
     // Обратная связь Query-to-Wiki
     querySuggestSaveTitle: 'Сохранить в Wiki?',
+    querySuggestSaveReasonLabel: 'Причина: ',
+    queryAnswerTruncatedThinkingHint: 'Ответ был обрезан при max_tokens={budget}. Рассуждения заняли большую часть бюджета. Отключите thinking в настройках или увеличьте maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Очистить текущую историю диалога? Это действие нельзя отменить.',
     querySuggestSaveDesc: 'Эта беседа содержит ценные знания. Сохранить её в вашу Wiki?',
     querySuggestSaveYes: 'Сохранить',
     querySuggestSaveNo: 'Отклонить',

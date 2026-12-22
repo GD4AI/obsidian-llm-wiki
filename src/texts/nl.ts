@@ -571,6 +571,9 @@ export const NL_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Naar de wiki opslaan?',
+    querySuggestSaveReasonLabel: 'Reden: ',
+    queryAnswerTruncatedThinkingHint: 'Het antwoord is afgekapt bij max_tokens={budget}. Het redeneren verbruikte het grootste deel van het budget. Zet thinking uit in de instellingen of verhoog maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'De huidige gespreksgeschiedenis wissen? Dit kan niet ongedaan worden gemaakt.',
     querySuggestSaveDesc: 'Dit gesprek bevat kennis die de moeite waard is. Wil je het in je wiki opslaan?',
     querySuggestSaveYes: 'Opslaan',
     querySuggestSaveNo: 'Niet nu',

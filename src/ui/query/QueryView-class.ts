@@ -44,6 +44,7 @@ import {
 } from '../../wiki/query-engine/renderers/turn-scroll';
 import { renderRetrievalLabel } from '../../wiki/query-engine/renderers/retrieval-label';
 import { SuggestSaveModal } from './SuggestSaveModal-class';
+import { ConfirmModal } from '../modals/ConfirmModal-class';
 import { InternalView } from '../../wiki/query-engine/state';
 
 import { hashConversation } from '../../core/conversation-hash';
@@ -90,6 +91,8 @@ export class QueryView extends ItemView {
   historyContainer: HTMLElement;
   inputArea: HTMLTextAreaElement;
   sendBtn: HTMLButtonElement;
+  saveBtn: HTMLButtonElement | null = null;
+  clearBtn: HTMLButtonElement | null = null;
   historyCountDisplay: HTMLElement;
   // v1.24.0 #251: collapsible Custom Query Instructions panel handle.
   // The panel owns its own DOM + event listeners; the handle is disposed
@@ -317,12 +320,32 @@ export class QueryView extends ItemView {
       onSave: () => {
         if (this.history.messages.length > 0) void this.saveToWiki();
       },
-      onClear: () => { void this.clearHistory(); },
+      onClear: () => {
+        if (this.history.messages.length === 0) return;
+        new ConfirmModal(this.app, {
+          title: texts.queryModalClearButton,
+          body: texts.queryClearHistoryConfirmBody,
+          confirmText: texts.queryModalClearButton,
+          cancelText: texts.cancelButton,
+          onChoice: (confirmed) => {
+            if (confirmed) void this.clearHistory();
+          },
+        }).open();
+      },
     });
     this.inputArea = composer.inputArea;
     this.sendBtn = composer.sendBtn;
+    this.saveBtn = composer.saveBtn;
+    this.clearBtn = composer.clearBtn;
+    this.syncHistoryActionState();
 
     this.inputArea.addEventListener('keydown', (evt) => {
+      if (evt.isComposing || evt.key === 'Process') return;
+      if (evt.key === 'Escape' && this.isStreaming) {
+        evt.preventDefault();
+        this.stopGeneration();
+        return;
+      }
       if (evt.key === 'Enter' && evt.ctrlKey) {
         evt.preventDefault();
         if (this.isStreaming) {
@@ -490,6 +513,7 @@ export class QueryView extends ItemView {
       content: userMessage,
       timestamp: Date.now()
     });
+    this.syncHistoryActionState();
 
     const userTurnIdx = Math.floor((this.history.messages.length - 1) / 2);
     this.renderHistoryMessage('user', userMessage, userTurnIdx);
@@ -619,7 +643,7 @@ export class QueryView extends ItemView {
                 // trace stays where it is — hiding it would lose the only
                 // evidence of what happened.
                 const budget = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
-                const hint = `答案在 max_tokens=${budget} 处被截断。思考过程占用了大量预算。若不需要推理，请在设置中关闭 thinking，或提高 maxTokensPerCall。`;
+                const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(budget));
                 new Notice(hint, NOTICE_ERROR);
                 this.truncationHint = hint;
               }
@@ -815,6 +839,7 @@ export class QueryView extends ItemView {
       retrieval: this._lastRetrieval ?? undefined,
     });
     this.plugin.settings.queryHistory = this.history.messages;
+    this.syncHistoryActionState();
     void this.plugin.saveSettings();
     console.debug(
       `[QueryView.sendMessage:${mode}] persisted queryHistory, length =`,
@@ -1200,10 +1225,10 @@ export class QueryView extends ItemView {
       const report = await this.plugin.wikiEngine.ingestConversation(this.history);
       this.plugin.settings.lastOfferedQueryHash = this.computeConversationHash();
       void this.plugin.saveSettings();
-      const lang = this.plugin.settings.language;
-      const summary = lang === 'en'
-        ? `${report.entitiesCreated} entities, ${report.conceptsCreated} concepts, ${report.createdPages.length} pages`
-        : `${report.entitiesCreated} 实体, ${report.conceptsCreated} 概念, ${report.createdPages.length} 页`;
+      const summary = texts.saveSummary
+        .replace('{entities}', String(report.entitiesCreated))
+        .replace('{concepts}', String(report.conceptsCreated))
+        .replace('{pages}', String(report.createdPages.length));
       // Issue #398: surface `report.errorMessage` so a silent-success outcome
       // (e.g. dedupCheck returned 'fully_redundant' — see conversation-ingest.ts:78-93)
       // does not lie to the user with an unconditional "saved" notice. The
@@ -1225,9 +1250,16 @@ export class QueryView extends ItemView {
     }
   }
 
+  private syncHistoryActionState(): void {
+    const empty = this.history.messages.length === 0;
+    if (this.saveBtn) this.saveBtn.disabled = empty;
+    if (this.clearBtn) this.clearBtn.disabled = empty;
+  }
+
   async clearHistory() {
     const beforeLen = this.history.messages.length;
     this.history.messages = [];
+    this.syncHistoryActionState();
     if (this.activeRenderComponent) {
       this.activeRenderComponent.unload();
       this.activeRenderComponent = null;

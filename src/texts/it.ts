@@ -558,6 +558,9 @@ export const IT_TEXTS = {
 
     // Feedback da Query a Wiki
     querySuggestSaveTitle: 'Salvare nella Wiki?',
+    querySuggestSaveReasonLabel: 'Motivo: ',
+    queryAnswerTruncatedThinkingHint: 'La risposta è stata troncata a max_tokens={budget}. Il ragionamento ha consumato gran parte del budget. Disattiva thinking nelle impostazioni o aumenta maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Cancellare la cronologia attuale della conversazione? L’operazione non è reversibile.',
     querySuggestSaveDesc: 'Questa conversazione contiene conoscenza preziosa. Salvarla nella tua Wiki?',
     querySuggestSaveYes: 'Salva',
     querySuggestSaveNo: 'Ignora',

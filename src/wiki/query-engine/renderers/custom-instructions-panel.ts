@@ -65,7 +65,10 @@ export function renderCustomInstructionsPanel(
   const texts = TEXTS[options.language];
 
   const details = el('details', parent, 'llm-wiki-query-instructions-block');
-  el('summary', details, '', { text: texts.customInstructionsTitle });
+  const summary = el('summary', details, '', { text: texts.customInstructionsTitle });
+  el('span', summary, 'llm-wiki-query-instructions-active-dot', {
+    attrs: { 'aria-hidden': 'true' },
+  });
 
   const body = el('div', details, 'llm-wiki-query-instructions-body');
   el('div', body, 'llm-wiki-query-instructions-desc', { text: texts.customInstructionsDesc });
@@ -98,10 +101,14 @@ export function renderCustomInstructionsPanel(
   // v1.24.0 #251 UX: Apply button is disabled when the textarea is empty
   // (after trim). This prevents a stale-state Notice when the user clicks
   // Apply on an empty box. Re-evaluated on every input event.
+  const updateActiveIndicator = () => {
+    details.classList.toggle('has-instructions', textarea.value.trim().length > 0);
+  };
   const updateApplyDisabledState = () => {
     applyBtn.disabled = textarea.value.trim().length === 0;
   };
   updateApplyDisabledState();
+  updateActiveIndicator();
   const clearBtn = el('button', buttonRow, 'llm-wiki-query-instructions-clear', {
     text: texts.customInstructionsClear,
   });
@@ -114,6 +121,7 @@ export function renderCustomInstructionsPanel(
     }
     updateCounter();
     updateApplyDisabledState();
+    updateActiveIndicator();
   };
   const applyHandler = () => {
     if (disposed) return;
@@ -127,6 +135,7 @@ export function renderCustomInstructionsPanel(
     textarea.value = '';
     updateCounter();
     updateApplyDisabledState();
+    updateActiveIndicator();
     void options.clearHandler();
   };
 
@@ -140,11 +149,15 @@ export function renderCustomInstructionsPanel(
       if (disposed) return;
       textarea.value = value.length > options.maxChars ? value.slice(0, options.maxChars) : value;
       updateCounter();
+      updateApplyDisabledState();
+      updateActiveIndicator();
     },
     clear: () => {
       if (disposed) return;
       textarea.value = '';
       updateCounter();
+      updateApplyDisabledState();
+      updateActiveIndicator();
     },
     dispose: () => {
       if (disposed) return;

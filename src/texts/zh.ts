@@ -548,6 +548,9 @@ export const ZH_TEXTS = {
 
     // Query 回流
     querySuggestSaveTitle: '保存到 Wiki？',
+    querySuggestSaveReasonLabel: '原因：',
+    queryAnswerTruncatedThinkingHint: '答案在 max_tokens={budget} 处被截断。思考过程占用了大量预算。若不需要推理，请在设置中关闭 thinking，或提高 maxTokensPerCall。',
+    queryClearHistoryConfirmBody: '确定清空当前查询对话记录吗？此操作无法撤销。',
     querySuggestSaveDesc: '此对话包含有价值的知识点，是否保存到 Wiki？',
     querySuggestSaveYes: '保存',
     querySuggestSaveNo: '忽略',

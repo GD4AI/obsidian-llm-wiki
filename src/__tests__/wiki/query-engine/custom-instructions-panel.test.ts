@@ -284,4 +284,24 @@ describe('renderCustomInstructionsPanel — Issue #251', () => {
     expect(handle.getValue()).toBe('init');
     handle.dispose();
   });
+
+  it('toggles has-instructions indicator class and dot when custom instructions are non-empty (#1159)', () => {
+    const r = root();
+    const handle = renderCustomInstructionsPanel(r, buildOptions({ initialValue: '' }));
+    const details = r.querySelector('details')!;
+    expect(details.classList.contains('has-instructions')).toBe(false);
+    expect(details.querySelector('summary .llm-wiki-query-instructions-active-dot')).not.toBeNull();
+
+    const ta = getTextarea(r);
+    ta.value = 'Answer concisely';
+    ta.dispatchEvent(newInputEvent());
+    expect(details.classList.contains('has-instructions')).toBe(true);
+
+    handle.clear();
+    expect(details.classList.contains('has-instructions')).toBe(false);
+
+    handle.setValue('Bullet points');
+    expect(details.classList.contains('has-instructions')).toBe(true);
+    handle.dispose();
+  });
 });
