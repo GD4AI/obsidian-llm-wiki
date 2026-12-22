@@ -36,7 +36,7 @@ import { type LanguageModel, APICallError, NoSuchModelError, InvalidPromptError 
 import type { generateText } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { resolveSdkReasoning, type SdkReasoning } from './reasoning-level';
-import { LLMClient } from '../types';
+import { LLMClient, type LLMMessage } from '../types';
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { wrapReasoningContent } from '../core/markdown';
 import {
@@ -428,7 +428,7 @@ export class OpenAISdkClient implements LLMClient {
     max_tokens: number;
     abortSignal?: AbortSignal;
     system?: string;
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: LLMMessage[];
     onChunk: (chunk: string) => void;
     enableThinking?: boolean;
     /** Issue #912: named thinking level, translated by the SDK. */
@@ -453,7 +453,7 @@ export class OpenAISdkClient implements LLMClient {
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
-        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
         maxOutputTokens: max_tokens,
         ...reasoningCallOption(this.reasoningOption({ model, enableThinking, reasoningEffort })),
         providerOptions: this.buildProviderOptions({
@@ -514,7 +514,7 @@ export class OpenAISdkClient implements LLMClient {
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           ...reasoningCallOption(this.reasoningOption({ model, enableThinking, reasoningEffort })),
         providerOptions: this.buildProviderOptions({
@@ -560,7 +560,7 @@ export class OpenAISdkClient implements LLMClient {
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           // The retry after a 400 on the reasoning field sends none of it, so no
           // `reasoning` option is passed at all.

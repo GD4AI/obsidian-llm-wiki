@@ -20,7 +20,7 @@
 
 import { type LanguageModel } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
-import { LLMClient } from '../types';
+import { LLMClient, type LLMMessage } from '../types';
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { generateBuffered } from './buffered-generation';
 import { mapAiSdkError } from './openai-sdk-client';
@@ -284,7 +284,7 @@ export class AnthropicSdkClient implements LLMClient {
     max_tokens: number;
     abortSignal?: AbortSignal;
     system?: string;
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: LLMMessage[];
     onChunk: (chunk: string) => void;
     enableThinking?: boolean;
     /** Issue #904: named thinking level, translated by the SDK. */

@@ -1355,7 +1355,7 @@ export class OpenAICompatSdkClient implements LLMClient {
     max_tokens: number;
     abortSignal?: AbortSignal;
     system?: string;
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: LLMMessage[];
     onChunk: (chunk: string) => void;
     enableThinking?: boolean;
     temperature?: number;
@@ -1393,7 +1393,7 @@ export class OpenAICompatSdkClient implements LLMClient {
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
-        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
         maxOutputTokens: max_tokens,
         // No effort here: the stream path carries no `task` label (#469), so
         // no per-step policy can be resolved for it.
@@ -1470,7 +1470,7 @@ export class OpenAICompatSdkClient implements LLMClient {
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           providerOptions: this.buildProviderOptions({
             model,
@@ -1522,7 +1522,7 @@ export class OpenAICompatSdkClient implements LLMClient {
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           providerOptions: this.buildProviderOptions({
             model,
@@ -1561,7 +1561,7 @@ export class OpenAICompatSdkClient implements LLMClient {
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           providerOptions: this.buildProviderOptions({
             model,
