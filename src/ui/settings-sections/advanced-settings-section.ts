@@ -160,18 +160,22 @@ export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl:
   // actually serve, and a typo'd budget would either truncate every answer or
   // never apply. `0` keeps the pre-#880 behaviour reachable.
   {
-    const budgetOptions = [0, 4096, 8192, 16384, 32768, 65536];
-    const budgetLabels = ['0 (off)', '4K', '8K', '16K', '32K', '64K'];
-    const current = tempSettings.queryContextBudgetTokens ?? 8192;
+    const budgetOptions = ['', '0', '4096', '8192', '16384', '32768', '65536', '131072', '262144'];
+    const budgetLabels = ['Auto (64K cloud / 8K local)', '0 (off)', '4K', '8K', '16K', '32K', '64K', '128K', '256K'];
+    const current = tempSettings.queryContextBudgetTokens === undefined
+      ? ''
+      : String(tempSettings.queryContextBudgetTokens);
     new Setting(containerEl)
       .setName(tab.getText('queryContextBudgetName'))
       .setDesc(tab.getText('queryContextBudgetDesc'))
       .addDropdown(dropdown => {
         budgetOptions.forEach((val, idx) => {
-          dropdown.addOption(String(val), budgetLabels[idx]);
+          dropdown.addOption(val, budgetLabels[idx]);
         });
-        dropdown.setValue(String(current));
-        dropdown.onChange((value) => { tempSettings.queryContextBudgetTokens = parseInt(value); });
+        dropdown.setValue(current);
+        dropdown.onChange((value) => {
+          tempSettings.queryContextBudgetTokens = value === '' ? undefined : parseInt(value, 10);
+        });
       });
   }
 

@@ -98,6 +98,26 @@ function reasoningCallOption(level: SdkReasoning | undefined): { reasoning?: Sdk
   return level === undefined ? {} : { reasoning: level };
 }
 
+async function finalizeOpenAIStream(
+  fullText: string,
+  result: { finishReason: PromiseLike<unknown>; usage: PromiseLike<import('../types').LLMUsage | undefined> },
+  onFinish?: (meta: import('../types').LLMFinishMeta) => void,
+): Promise<string> {
+  try {
+    reportFinish(onFinish, await result.finishReason, await result.usage);
+  } catch { /* finishReason/usage unavailable on this provider */ }
+  let reasoningContent = '';
+  try {
+    reasoningContent = await extractResultReasoning(result);
+  } catch {
+    // No reasoning for this provider (most non-reasoning models) — ignore.
+  }
+  const output = reasoningContent ? wrapReasoningContent(reasoningContent, fullText) : fullText;
+  // Issue #916: a stream that ended with no text and no exception used to render as a blank answer.
+  assertNotEmptyAnswer(output, 'the streamed answer');
+  return output;
+}
+
 export class OpenAISdkClient implements LLMClient {
   private readonly apiKey: string;
   private readonly baseURL: string | undefined;
@@ -439,8 +459,9 @@ export class OpenAISdkClient implements LLMClient {
     seed?: number;
     /** Step label for per-task accounting (Issue #469). Not consumed here — interface conformance. */
     task?: string;
+    onFinish?: (meta: import('../types').LLMFinishMeta) => void;
   }): Promise<string> {
-    const { model, max_tokens, system, messages, onChunk, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, abortSignal } = params;
+    const { model, max_tokens, system, messages, onChunk, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, abortSignal, onFinish } = params;
 
     // v1.23.0 P1.5: same URL fallback as createMessage, so streaming
     // (Query Wiki) is consistent with non-streaming (Ingest / Lint).
@@ -478,25 +499,7 @@ export class OpenAISdkClient implements LLMClient {
         await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
       console.debug(`[STREAM-CHUNK] [openai] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);
-
-      // Collect reasoning content (if any) from the final stream step.
-      let reasoningContent = '';
-      try {
-        reasoningContent = await extractResultReasoning(result);
-      } catch {
-        // No reasoning for this provider (most non-reasoning models) — ignore.
-      }
-
-      // Prepend reasoning as <think> block (only in returned string,
-      // never sent to onChunk to avoid double-render).
-      if (reasoningContent) {
-        fullText = wrapReasoningContent(reasoningContent, fullText);
-      }
-
-      // Issue #916: a stream that ended with no text and no exception used to
-      // render as a blank answer.
-      assertNotEmptyAnswer(fullText, 'the streamed answer');
-      return fullText;
+      return await finalizeOpenAIStream(fullText, result, onFinish);
     } catch (err) {
       // v1.23.0 P1.5: URL fallback for streaming path (Query Wiki)
       // — same logic as createMessage. If 404 on wrong URL, resolve

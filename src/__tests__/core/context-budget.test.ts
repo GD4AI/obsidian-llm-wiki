@@ -16,6 +16,10 @@ import {
   estimateTokens,
   fitPagesToBudget,
   DEFAULT_CONTEXT_BUDGET_TOKENS,
+  CLOUD_CONTEXT_BUDGET_TOKENS,
+  LOCAL_CONTEXT_BUDGET_TOKENS,
+  isLocalDeployment,
+  resolveQueryContextBudget,
 } from '../../core/context-budget';
 
 const CHARS = (n: number) => 'x'.repeat(n);
@@ -184,6 +188,24 @@ describe('the default', () => {
     // low-ranked pages is silent and safe, and one number needs one sentence in
     // eleven locales instead of a rule the user has to understand.
     expect(DEFAULT_CONTEXT_BUDGET_TOKENS).toBe(8192);
+    expect(LOCAL_CONTEXT_BUDGET_TOKENS).toBe(8192);
+    expect(CLOUD_CONTEXT_BUDGET_TOKENS).toBe(65536);
+  });
+
+  it('resolves Auto budget to 64K for cloud deployments and 8K for local runtimes (#1172)', () => {
+    expect(isLocalDeployment('ollama')).toBe(true);
+    expect(isLocalDeployment('lmstudio')).toBe(true);
+    expect(isLocalDeployment('custom', 'http://localhost:1234/v1')).toBe(true);
+    expect(isLocalDeployment('custom', 'http://127.0.0.1:11434/v1')).toBe(true);
+    expect(isLocalDeployment('openai', 'https://api.openai.com/v1')).toBe(false);
+
+    expect(resolveQueryContextBudget({ provider: 'openai' })).toBe(65536);
+    expect(resolveQueryContextBudget({ provider: 'anthropic' })).toBe(65536);
+    expect(resolveQueryContextBudget({ provider: 'ollama' })).toBe(8192);
+    expect(resolveQueryContextBudget({ provider: 'custom', baseURL: 'http://localhost:8000/v1' })).toBe(8192);
+    expect(resolveQueryContextBudget({ provider: 'openai', contextWindow: 32000 }, 16000)).toBe(16000);
+    expect(resolveQueryContextBudget({ provider: 'openai', queryContextBudgetTokens: 16384 })).toBe(16384);
+    expect(resolveQueryContextBudget({ provider: 'openai', queryContextBudgetTokens: 0 })).toBe(0);
   });
 });
 

@@ -582,7 +582,7 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   // needs one sentence in eleven locales rather than a rule the user has to
   // understand. Deliberately conservative: the estimator over-counts tokens, so
   // the cost of this number being low is a slightly shorter answer.
-  queryContextBudgetTokens: 8192,
+  queryContextBudgetTokens: undefined,
 
   // Issue #904: 0 = Auto. Stored explicitly so the dropdown has a value; an
   // absent field in older data.json reads the same way.

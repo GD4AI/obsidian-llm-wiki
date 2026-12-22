@@ -40,7 +40,7 @@ describe('#1172 Slice 3 — QueryView multimodal wiring and fallback', () => {
     };
     const messages: LLMMessage[] = [{ role: 'user', content: 'Explain Fig 1' }];
     const images: AttachedQueryImage[] = [
-      { pagePath: 'wiki/sources/p.md', imageIndex: 1, part: { type: 'image', image: 'aGVsbG8=', mediaType: 'image/png' } },
+      { pagePath: 'wiki/sources/p.md', imageIndex: 1, part: { type: 'image', image: 'aGVsbG8=', mediaType: 'image/png' }, estimatedTokens: 1024 },
     ];
 
     const fn = (QueryView.prototype as unknown as {

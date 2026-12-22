@@ -299,8 +299,9 @@ export class AnthropicSdkClient implements LLMClient {
     cacheBreakpoint?: number;
     /** Step label for per-task accounting (Issue #469). Not consumed here — forwarded for interface conformance. */
     task?: string;
+    onFinish?: (meta: import('../types').LLMFinishMeta) => void;
   }): Promise<string> {
-    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, abortSignal } = params;
+    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, abortSignal, onFinish } = params;
     const reasoningLevel = resolveSdkReasoning({ enableThinking, reasoningEffort });
     const messagesWithCacheControl = buildMessagesWithCacheControl(messages, cacheBreakpoint);
 
@@ -333,6 +334,9 @@ export class AnthropicSdkClient implements LLMClient {
         await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
       console.debug(`[STREAM-CHUNK] [anthropic] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);
+      try {
+        reportFinish(onFinish, await result.finishReason, await result.usage);
+      } catch { /* finishReason/usage unavailable on this provider */ }
 
       // v1.23.0 P2: Collect Anthropic extended thinking content (Opus 4.6+)
       // from the post-stream Promise. Mirrors the OpenAI SDK pattern.

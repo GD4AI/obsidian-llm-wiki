@@ -6,7 +6,7 @@ import { mapAiSdkError } from './openai-sdk-client';
 import type { CodexAuthManager } from './openai-codex/auth-manager';
 import { normalizeCodexRequest } from './openai-codex/request-adapter';
 import { wrapReasoningContent } from '../core/markdown';
-import { extractResultReasoning } from './finish-reason';
+import { extractResultReasoning, reportFinish } from './finish-reason';
 import { forcedTextPromptSystem } from './json-prompt-prefix';
 import { assertNotEmptyAnswer } from './empty-answer';
 
@@ -161,6 +161,9 @@ export class OpenAICodexSdkClient implements LLMClient {
         text += chunk;
         params.onChunk(chunk);
       }
+      try {
+        reportFinish(params.onFinish, await result.finishReason, await result.usage);
+      } catch { /* finishReason/usage unavailable on this provider */ }
       // Match openai-sdk-client / openai-compat-sdk-client / anthropic-sdk-client:
       // collect the post-stream reasoning channel and wrap as <think> so the
       // Query UI's extractThinkingPanel renders it as a collapsible <details>
