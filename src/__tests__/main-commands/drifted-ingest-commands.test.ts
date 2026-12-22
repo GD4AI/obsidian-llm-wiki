@@ -3,7 +3,24 @@ import { Notice, TFile, type App } from 'obsidian';
 import { hashBody } from '../../core/source-requirements';
 import { linkReducedBody } from '../../core/ingest-state';
 import { runReingestDriftedNotes, scanDriftedSourceFiles, type DriftedIngestHost } from '../../main-commands/drifted-ingest-commands';
-import type { LLMWikiSettings } from '../../types';
+import type { LLMWikiSettings, ReindexRunState } from '../../types';
+
+const modalState = vi.hoisted(() => ({
+  opts: null as null | {
+    title: string;
+    body: string;
+    onChoice: (confirmed: boolean) => void;
+  },
+}));
+
+vi.mock('../../ui/modals', () => ({
+  ConfirmModal: class {
+    constructor(_app: unknown, opts: { title: string; body: string; onChoice: (confirmed: boolean) => void }) {
+      modalState.opts = opts;
+    }
+    open(): void {}
+  },
+}));
 
 type NoticeWithInstances = typeof Notice & {
   instances: Array<{ message: string; hidden: boolean }>;
@@ -54,14 +71,31 @@ function makeApp(vaultFiles: Record<string, string>): App {
   } as unknown as App;
 }
 
+function makeHost(
+  app: App,
+  settings: LLMWikiSettings,
+  overrides?: Partial<DriftedIngestHost>,
+): DriftedIngestHost {
+  return {
+    app,
+    settings,
+    wikiEngine: { isIngesting: () => false, wasCancelled: false },
+    batchProgress: null,
+    requireLLMReady: vi.fn().mockReturnValue(true),
+    runBatchIngest: vi.fn().mockResolvedValue(undefined),
+    ...overrides,
+  };
+}
+
 describe('scanDriftedSourceFiles / runReingestDriftedNotes (#1194)', () => {
   const settings = { wikiFolder: 'wiki', slugCase: 'lower', language: 'en' } as unknown as LLMWikiSettings;
 
   beforeEach(() => {
     (Notice as NoticeWithInstances).instances.length = 0;
+    modalState.opts = null;
   });
 
-  it('returns only edited single-source notes and skips unchanged, links-only, unseen, multi-source, and foreign pages', async () => {
+  it('finds fingerprinted source pages and sources: list pages, while skipping unchanged, links-only, unseen, and foreign pages', async () => {
     const editedOld = 'Original paragraph.';
     const editedNew = 'Updated paragraph with new facts.';
     const linksOld = 'See [[Alpha]] for details.';
@@ -70,68 +104,109 @@ describe('scanDriftedSourceFiles / runReingestDriftedNotes (#1194)', () => {
 
     const app = makeApp({
       'notes/edited.md': editedNew,
-      'wiki/sources/edited.md': makeSourcePage('notes/edited.md', editedOld),
+      'wiki/sources/edited_abc12345.md': makeSourcePage('notes/edited.md', editedOld),
       'notes/unchanged.md': unchanged,
-      'wiki/sources/unchanged.md': makeSourcePage('notes/unchanged.md', unchanged),
+      'wiki/sources/unchanged_def67890.md': makeSourcePage('notes/unchanged.md', unchanged),
       'notes/links-only.md': linksNew,
-      'wiki/sources/links-only.md': makeSourcePage('notes/links-only.md', linksOld, { includeLinkHash: true }),
+      'wiki/sources/links-only_11112222.md': makeSourcePage('notes/links-only.md', linksOld, { includeLinkHash: true }),
       'notes/unseen.md': 'Never ingested.',
       'notes/multi.md': 'Changed body.',
-      'wiki/sources/multi.md': makeSourcePage('notes/multi.md', 'Old body.', { multiSource: true }),
+      'wiki/sources/multi_33334444.md': makeSourcePage('notes/multi.md', 'Old body.', { multiSource: true }),
       'notes/foreign.md': 'Changed body.',
-      'wiki/sources/foreign.md': makeSourcePage('other/foreign.md', 'Old body.'),
+      'wiki/sources/foreign_55556666.md': makeSourcePage('other/foreign.md', 'Old body.'),
       'wiki/sources/ignored.md': 'Inside wikiFolder.',
     });
 
     const drifted = await scanDriftedSourceFiles(app, settings);
-    expect(drifted.map(f => f.path)).toEqual(['notes/edited.md']);
+    expect(drifted.map(f => f.path)).toEqual(['notes/edited.md', 'notes/multi.md']);
   });
 
-  it('shows a Notice and skips requireLLMReady and runBatchIngest when nothing drifted', async () => {
-    const requireLLMReady = vi.fn().mockReturnValue(true);
+  it('stops immediately when an ingest is already running', async () => {
     const runBatchIngest = vi.fn().mockResolvedValue(undefined);
-    const host: DriftedIngestHost = {
-      app: makeApp({
-        'notes/clean.md': 'Body.',
-        'wiki/sources/clean.md': makeSourcePage('notes/clean.md', 'Body.'),
+    const host = makeHost(
+      makeApp({
+        'notes/edited.md': 'New body.',
+        'wiki/sources/edited_abc12345.md': makeSourcePage('notes/edited.md', 'Old body.'),
       }),
       settings,
-      requireLLMReady,
-      runBatchIngest,
-    };
+      {
+        wikiEngine: { isIngesting: () => true, wasCancelled: false },
+        runBatchIngest,
+      },
+    );
 
     await runReingestDriftedNotes(host);
 
-    expect(requireLLMReady).not.toHaveBeenCalled();
+    expect(modalState.opts).toBeNull();
+    expect(runBatchIngest).not.toHaveBeenCalled();
+    expect((Notice as NoticeWithInstances).instances).toHaveLength(1);
+  });
+
+  it('shows a Notice and skips ConfirmModal and runBatchIngest when nothing drifted', async () => {
+    const runBatchIngest = vi.fn().mockResolvedValue(undefined);
+    const host = makeHost(
+      makeApp({
+        'notes/clean.md': 'Body.',
+        'wiki/sources/clean_abc12345.md': makeSourcePage('notes/clean.md', 'Body.'),
+      }),
+      settings,
+      { runBatchIngest },
+    );
+
+    await runReingestDriftedNotes(host);
+
+    expect(modalState.opts).toBeNull();
     expect(runBatchIngest).not.toHaveBeenCalled();
     expect((Notice as NoticeWithInstances).instances).toHaveLength(1);
     expect((Notice as NoticeWithInstances).instances[0].message).toContain('No updated');
   });
 
-  it('re-ingests only drifted notes with skipExisting=false when LLM is ready', async () => {
-    const requireLLMReady = vi.fn().mockReturnValue(true);
-    const runBatchIngest = vi.fn().mockResolvedValue(undefined);
-    const host: DriftedIngestHost = {
-      app: makeApp({
+  it('confirms the drifted count before running replace-mode re-ingest with skipExisting=false', async () => {
+    const runBatchIngest = vi.fn().mockImplementation(async (
+      _files: TFile[],
+      _jobIds: string[],
+      _label: string,
+      run?: ReindexRunState,
+    ) => {
+      if (run) {
+        run.replaced = 1;
+        run.merged = 2;
+        run.skippedReviewed = 1;
+      }
+    });
+    const host = makeHost(
+      makeApp({
         'notes/edited.md': 'New body.',
-        'wiki/sources/edited.md': makeSourcePage('notes/edited.md', 'Old body.'),
+        'wiki/sources/edited_abc12345.md': makeSourcePage('notes/edited.md', 'Old body.'),
         'notes/clean.md': 'Same body.',
-        'wiki/sources/clean.md': makeSourcePage('notes/clean.md', 'Same body.'),
+        'wiki/sources/clean_def67890.md': makeSourcePage('notes/clean.md', 'Same body.'),
       }),
       settings,
-      requireLLMReady,
-      runBatchIngest,
-    };
+      { runBatchIngest },
+    );
 
     await runReingestDriftedNotes(host);
 
-    expect(requireLLMReady).toHaveBeenCalledTimes(1);
+    expect(modalState.opts).not.toBeNull();
+    expect(modalState.opts?.body).toContain('1');
+    expect(runBatchIngest).not.toHaveBeenCalled();
+
+    // Declining confirmation makes zero model calls.
+    modalState.opts?.onChoice(false);
+    expect(runBatchIngest).not.toHaveBeenCalled();
+
+    // Confirming starts replace-mode re-ingest and emits summary Notice.
+    modalState.opts?.onChoice(true);
+    await Promise.resolve();
+    await Promise.resolve();
+
     expect(runBatchIngest).toHaveBeenCalledTimes(1);
     const [files, jobIds, label, run, options] = runBatchIngest.mock.calls[0];
     expect(files.map((f: TFile) => f.path)).toEqual(['notes/edited.md']);
     expect(jobIds).toEqual([]);
     expect(label).toContain('1');
-    expect(run).toBeUndefined();
+    expect(run).toEqual({ replace: true, replaced: 1, merged: 2, skippedReviewed: 1 });
     expect(options).toEqual({ skipExisting: false });
+    expect((Notice as NoticeWithInstances).instances.some(n => n.message.includes('1') && n.message.includes('2'))).toBe(true);
   });
 });

@@ -631,6 +631,7 @@ export const IT_TEXTS = {
     cmdReingestDriftedNotes: 'Scansiona e re-ingerisci le note aggiornate',
     driftedIngestNone: 'Nessuna nota aggiornata (modificata) trovata.',
     driftedIngestLabel: 'Note aggiornate ({count})',
+    driftedIngestConfirmBody: 'Trovate {count} nota/e aggiornata/e. Le pagine con una sola fonte verranno ricostruite, quelle condivise unite e quelle verificate lasciate intatte. Continuare?',
     reindexLabel: 'Ricostruzione wiki',
     reindexConfirmTitle: 'Ricostruire il wiki da tutte le fonti?',
     reindexConfirmBody: 'Ogni fonte viene riletta con il modello e le impostazioni attuali. Una pagina scritta da una sola fonte viene ricostruita con la nuova estrazione. Una pagina scritta da più fonti viene unita, e una pagina contrassegnata come reviewed resta intatta.\n\n{sources} fonti, circa {tokens} token. Nel wiki oggi: {single} pagine con una fonte, {shared} con più fonti, {reviewed} reviewed.\n\nNiente viene eliminato: una pagina mantiene il testo precedente finché non viene scritto il sostituto.',

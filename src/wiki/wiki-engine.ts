@@ -1307,6 +1307,7 @@ export class WikiEngine {
     // Path of the summary page written in Stage 2, tracked outside the try so
     // the cancellation path can remove it — see the AbortError branch below.
     let summaryPagePath: string | null = null;
+    let previousSummaryContent: string | null = null;
 
     try {
       await this.ensureWikiStructure();
@@ -1350,12 +1351,10 @@ export class WikiEngine {
       let step = plan.step;
       await this.createDissentStubsPhase({ analysis, file, stubPlan, preserveCase, sourceSlug });
       // Stage 2: Summary Page Generation (contentOverride flows through opts)
-      const summaryStart = Date.now();
-      const summaryPage = await this.createSummaryPage(file, analysis, plannedPaths, sourceSlug, opts?.contentOverride);
-      const summaryTime = Date.now() - summaryStart;
-      console.debug(`[Time] Summary page generation: ${summaryTime}ms`);
-      analysis.created_pages.push(summaryPage);
-      summaryPagePath = summaryPage;
+      const summary = await this.writeSummaryPhase(file, analysis, plannedPaths, sourceSlug, opts);
+      summaryPagePath = summary.path;
+      previousSummaryContent = summary.previous;
+      const summaryTime = summary.elapsedMs;
 
       const pageGen = await this.generateItemPages({
         analysis,
@@ -1427,6 +1426,7 @@ export class WikiEngine {
         failedItems,
         triageContradictions,
         summaryPagePath,
+        previousSummaryContent,
         totalStartTime,
         error,
       });
@@ -2012,6 +2012,24 @@ export class WikiEngine {
    * one entry point: a cancel reports a partial success and returns, any other
    * error reports and re-throws so the caller's retry and log semantics apply.
    */
+  private async writeSummaryPhase(
+    file: TFile,
+    analysis: SourceAnalysis,
+    plannedPaths: string[],
+    sourceSlug: string,
+    opts?: IngestOptions,
+  ): Promise<{ path: string; previous: string | null; elapsedMs: number }> {
+    const previous = opts?.reindex
+      ? await this.tryReadFile(`${this.settings.wikiFolder}/sources/${sourceSlug}.md`)
+      : null;
+    const start = Date.now();
+    const path = await this.createSummaryPage(file, analysis, plannedPaths, sourceSlug, opts?.contentOverride);
+    const elapsedMs = Date.now() - start;
+    console.debug(`[Time] Summary page generation: ${elapsedMs}ms`);
+    analysis.created_pages.push(path);
+    return { path, previous, elapsedMs };
+  }
+
   private async handleIngestFailure(args: {
     file: TFile;
     opts: IngestOptions | undefined;
@@ -2019,10 +2037,11 @@ export class WikiEngine {
     failedItems: Array<{ type: 'entity' | 'concept'; name: string; reason: string }>;
     triageContradictions: ContradictionInfo[];
     summaryPagePath: string | null;
+    previousSummaryContent?: string | null;
     totalStartTime: number;
     error: unknown;
   }): Promise<void> {
-    const { file, opts, analysis, failedItems, triageContradictions, summaryPagePath, totalStartTime, error } = args;
+    const { file, opts, analysis, failedItems, triageContradictions, summaryPagePath, previousSummaryContent = null, totalStartTime, error } = args;
     // A move is a durable change to the vault. The success path writes the moves
     // into the ingest log; this failure path writes no log entry — enumerate the
     // moves here so a failed run cannot leave the user with a renamed page and a
@@ -2047,10 +2066,21 @@ export class WikiEngine {
       // merges them additively.
       if (summaryPagePath) {
         try {
-          await this.deleteFile(summaryPagePath);
-          console.debug('Cancelled ingest: removed summary page so the source re-ingests:', summaryPagePath);
+          if (previousSummaryContent !== null) {
+            const existing = this.app.vault.getAbstractFileByPath(summaryPagePath);
+            if (existing instanceof TFile) {
+              await this.app.vault.process(existing, () => previousSummaryContent);
+              this.invalidatePageCaches(summaryPagePath);
+            } else {
+              await this.app.vault.create(summaryPagePath, previousSummaryContent);
+            }
+            console.debug('Cancelled re-ingest: restored previous summary page:', summaryPagePath);
+          } else {
+            await this.deleteFile(summaryPagePath);
+            console.debug('Cancelled ingest: removed summary page so the source re-ingests:', summaryPagePath);
+          }
         } catch (cleanupError) {
-          console.warn('Cancelled ingest: could not remove summary page:', summaryPagePath, cleanupError);
+          console.warn('Cancelled ingest: could not restore/remove summary page:', summaryPagePath, cleanupError);
         }
       }
       const reportedCreated = createdPages.filter(p => p !== summaryPagePath);

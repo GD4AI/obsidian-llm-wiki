@@ -863,6 +863,7 @@ export const JA_TEXTS = {
     cmdReingestDriftedNotes: '更新されたノートをスキャンして再取り込み',
     driftedIngestNone: '更新（ドリフト）されたノートは見つかりませんでした。',
     driftedIngestLabel: '更新されたノート（{count}）',
+    driftedIngestConfirmBody: '更新されたノートが {count} 件見つかりました。単一ソースのページは再構築され、共有ページはマージされ、レビュー済みページは変更されません。続行しますか？',
     reindexLabel: 'Wiki を再構築',
     reindexConfirmTitle: 'すべてのソースから Wiki を再構築しますか？',
     reindexConfirmBody: '各ソースを現在のモデルと設定でもう一度読み込みます。1つのソースだけが書いたページは新しい抽出で作り直します。複数のソースが書いたページは統合し、reviewed のページは変更しません。\n\n{sources} 件のソース、約 {tokens} トークン。現在のウィキ：単一ソースのページ {single} 件、複数ソース {shared} 件、reviewed {reviewed} 件。\n\n削除は行いません。置き換えの書き込みが成功するまで、ページは古い本文を保ちます。',

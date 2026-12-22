@@ -928,6 +928,7 @@ export const PL_TEXTS = {
     cmdReingestDriftedNotes: 'Skanuj i ponownie wczytaj zaktualizowane notatki',
     driftedIngestNone: 'Nie znaleziono zaktualizowanych (zmienionych) notatek.',
     driftedIngestLabel: 'Zaktualizowane notatki ({count})',
+    driftedIngestConfirmBody: 'Znaleziono {count} zaktualizowanych notatek. Strony z jednym źródłem zostaną przebudowane, współdzielone scalone, a zweryfikowane pozostaną bez zmian. Kontynuować?',
     reindexLabel: 'Odbudowa wiki',
     reindexConfirmTitle: 'Odbudować wiki ze wszystkich źródeł?',
     reindexConfirmBody: 'Każde źródło jest czytane ponownie bieżącym modelem i ustawieniami. Strona napisana przez jedno źródło jest budowana od nowa z nowego wydobycia. Strona z kilkoma źródłami jest scalana, a strona oznaczona reviewed pozostaje nietknięta.\n\n{sources} źródeł, około {tokens} tokenów. Teraz w wiki: {single} stron z jednym źródłem, {shared} z kilkoma, {reviewed} reviewed.\n\nNic nie jest usuwane: strona zachowuje stary tekst, dopóki nie zostanie zapisany zamiennik.',
