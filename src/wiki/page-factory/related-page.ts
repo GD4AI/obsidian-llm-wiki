@@ -25,6 +25,7 @@ import { incomingTypeTag } from '../../core/tag-vocab';
 import { activeVocabulary } from '../../core/vocabulary';
 import { stripMentionsSection } from '../../core/mentions-parser';
 import { guardBodyRewrite } from '../../core/paragraph-provenance';
+import { stripPageFiguresSection } from '../../core/page-figures';
 import { renderTemplate } from '../../core/template-renderer';
 import {
   canonicalizeSectionHeaders,
@@ -195,7 +196,7 @@ export async function updateRelatedPage(
   // owns come back, the H1 comes back (#419). The Mentions section is
   // re-attached by assembleFinalContent below.
   const existingForGuard = canonicalizeSectionHeaders(
-    promptBody,
+    stripPageFiguresSection(promptBody),
     sectionSchema.canonicalLabels,
     sectionSchema.renames,
   );

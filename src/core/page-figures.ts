@@ -1,5 +1,5 @@
 import type { EmbeddedImageAnalysisReport, PageFigureEntry } from '../types';
-import { escapeMarkdownText, wikilinkTarget } from './markdown-escape';
+import { escapeMarkdownText, unescapeMarkdownText, wikilinkTarget } from './markdown-escape';
 
 export const PAGE_FIGURES_START = '<!-- entity-figures:start -->';
 export const PAGE_FIGURES_END = '<!-- entity-figures:end -->';
@@ -107,7 +107,7 @@ export function parsePageFigures(content: string): PageFigureEntry[] {
   let match: RegExpExecArray | null;
   while ((match = FIGURE_ENTRY_RE.exec(section)) !== null) {
     const path = match[1].trim();
-    const caption = match[2].trim();
+    const caption = unescapeMarkdownText(match[2].trim());
     if (path && caption) entries.push({ path, caption });
   }
   return entries;
