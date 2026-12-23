@@ -550,6 +550,9 @@ export const FR_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Enregistrer dans le wiki ?',
+    querySuggestSaveReasonLabel: 'Raison : ',
+    queryAnswerTruncatedThinkingHint: 'La réponse a été tronquée à max_tokens={budget}. Le raisonnement a consommé la majorité du budget. Désactivez thinking dans les paramètres ou augmentez maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Effacer l’historique actuel de la conversation ? Cette action est irréversible.',
     querySuggestSaveDesc: 'Cette conversation contient des connaissances utiles. Voulez-vous les enregistrer dans votre wiki ?',
     querySuggestSaveYes: 'Enregistrer',
     querySuggestSaveNo: 'Ignorer',
@@ -1033,6 +1036,8 @@ export const FR_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Importé',
     multiFileRowDrifted: 'Note modifiée depuis l’import',
+    multiFileCounterSelectedPrefix: '{count} sélectionnée(s)',
+    multiFileCounterLine: '{pending} en attente · {done} terminée(s) · {failed} échouée(s)',
     startupCheckNoticeLevelName: 'Afficher le résultat des correctifs rapides',
     startupCheckNoticeLevelDesc: 'Les QuickFixes s\'exécutent toujours au démarrage du plugin (note Welcome, structure des dossiers, normalisation des sources, pages incomplètes, en-tête du journal). Choisis d\'afficher ou non la notice récapitulative après le démarrage. Le mode silencieux n\'écrit que dans la console développeur et le panneau Historique des opérations.',
     startupCheckNoticeVisible: 'Visible (afficher la notice)',

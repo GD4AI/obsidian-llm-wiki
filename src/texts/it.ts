@@ -558,6 +558,9 @@ export const IT_TEXTS = {
 
     // Feedback da Query a Wiki
     querySuggestSaveTitle: 'Salvare nella Wiki?',
+    querySuggestSaveReasonLabel: 'Motivo: ',
+    queryAnswerTruncatedThinkingHint: 'La risposta è stata troncata a max_tokens={budget}. Il ragionamento ha consumato gran parte del budget. Disattiva thinking nelle impostazioni o aumenta maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Cancellare la cronologia attuale della conversazione? L’operazione non è reversibile.',
     querySuggestSaveDesc: 'Questa conversazione contiene conoscenza preziosa. Salvarla nella tua Wiki?',
     querySuggestSaveYes: 'Salva',
     querySuggestSaveNo: 'Ignora',
@@ -1043,6 +1046,8 @@ export const IT_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Acquisito',
     multiFileRowDrifted: 'Nota modificata dopo l’acquisizione',
+    multiFileCounterSelectedPrefix: '{count} selezionati',
+    multiFileCounterLine: '{pending} in attesa · {done} completati · {failed} non riusciti',
     startupCheckNoticeLevelName: 'Mostra risultato correzioni rapide',
     startupCheckNoticeLevelDesc: 'Le QuickFixes vengono sempre eseguite all\'avvio del plugin (nota Welcome, struttura cartelle, normalizzazione sorgenti, pagine incomplete, intestazione log). Scegli se mostrare l\'avviso riepilogativo dopo l\'avvio. La modalità silenziosa registra solo nella console sviluppatore e nel pannello Cronologia operazioni.',
     startupCheckNoticeVisible: 'Visibile (mostra avviso)',

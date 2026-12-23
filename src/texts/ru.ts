@@ -575,6 +575,9 @@ export const RU_TEXTS = {
 
     // Обратная связь Query-to-Wiki
     querySuggestSaveTitle: 'Сохранить в Wiki?',
+    querySuggestSaveReasonLabel: 'Причина: ',
+    queryAnswerTruncatedThinkingHint: 'Ответ был обрезан при max_tokens={budget}. Рассуждения заняли большую часть бюджета. Отключите thinking в настройках или увеличьте maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Очистить текущую историю диалога? Это действие нельзя отменить.',
     querySuggestSaveDesc: 'Эта беседа содержит ценные знания. Сохранить её в вашу Wiki?',
     querySuggestSaveYes: 'Сохранить',
     querySuggestSaveNo: 'Отклонить',
@@ -1069,6 +1072,8 @@ export const RU_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Импортировано',
     multiFileRowDrifted: 'Заметка изменена после импорта',
+    multiFileCounterSelectedPrefix: 'Выбрано: {count}',
+    multiFileCounterLine: 'В очереди: {pending} · Готово: {done} · Ошибок: {failed}',
     // v1.23.0 Phase 5.1.5: кнопка действия модального окна Multi-File Suggest,
     // которая удаляет каждое задание в ожидании и выполнении из очереди
     // импорта. Завершённые и неудачные задания сохраняются, чтобы пользователь

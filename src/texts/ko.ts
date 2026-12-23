@@ -549,6 +549,9 @@ export const KO_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: '위키에 저장하시겠습니까?',
+    querySuggestSaveReasonLabel: '사유: ',
+    queryAnswerTruncatedThinkingHint: '답변이 max_tokens={budget}에서 잘렸습니다. 추론 과정이 예산 대부분을 사용했습니다. 설정에서 thinking을 끄거나 maxTokensPerCall을 높이세요.',
+    queryClearHistoryConfirmBody: '현재 쿼리 대화 기록을 지우시겠습니까? 이 작업은 되돌릴 수 없습니다.',
     querySuggestSaveDesc: '이 대화에는 가치 있는 지식이 포함되어 있습니다. 위키에 저장하시겠습니까?',
     querySuggestSaveYes: '저장',
     querySuggestSaveNo: '취소',
@@ -1032,6 +1035,8 @@ export const KO_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: '수집됨',
     multiFileRowDrifted: '수집 후 노트가 변경됨',
+    multiFileCounterSelectedPrefix: '{count}개 선택됨',
+    multiFileCounterLine: '대기 {pending} · 완료 {done} · 실패 {failed}',
     startupCheckNoticeLevelName: '빠른 수정 결과 표시',
     startupCheckNoticeLevelDesc: 'QuickFixes는 플러그인 시작 시 항상 실행됩니다(Welcome 노트, 폴더 구조, 소스 정규화, 불완전한 페이지, 로그 헤더). 시작 후 요약 알림을 표시할지 선택합니다. 무음 모드는 개발자 콘솔 및 작업 기록 패널에만 기록됩니다.',
     startupCheckNoticeVisible: '표시(알림 표시)',

@@ -42,7 +42,7 @@ export class SuggestSaveModal extends Modal {
 
     if (this.reason) {
       const reasonBox = contentEl.createDiv({ cls: 'llm-wiki-suggest-save-reason' });
-      reasonBox.createEl('strong', { text: 'Reason: ' });
+      reasonBox.createEl('strong', { text: texts.querySuggestSaveReasonLabel });
       reasonBox.createSpan({ text: this.reason });
     }
 

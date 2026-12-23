@@ -547,6 +547,9 @@ export const ZH_HANT_TEXTS = {
 
     // Query 回流
     querySuggestSaveTitle: '儲存到 Wiki？',
+    querySuggestSaveReasonLabel: '原因：',
+    queryAnswerTruncatedThinkingHint: '答案在 max_tokens={budget} 處被截斷。思考過程佔用了大量預算。若不需要推理，請在設定中關閉 thinking，或提高 maxTokensPerCall。',
+    queryClearHistoryConfirmBody: '確定清空目前查詢對話紀錄嗎？此操作無法復原。',
     querySuggestSaveDesc: '此對話包含有價值的知識點，是否儲存到 Wiki？',
     querySuggestSaveYes: '儲存',
     querySuggestSaveNo: '忽略',
@@ -1025,6 +1028,8 @@ export const ZH_HANT_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: '已攝入',
     multiFileRowDrifted: '攝入後筆記已修改',
+    multiFileCounterSelectedPrefix: '已選 {count}',
+    multiFileCounterLine: '待處理 {pending} · 已完成 {done} · 失敗 {failed}',
     startupCheckNoticeLevelName: '顯示快速修復結果',
     startupCheckNoticeLevelDesc: '快速修復在外掛啟動時始終執行（Welcome note、資料夾結構、來源正規化、不完整頁面、日誌標頭）。選擇啟動後是否顯示摘要通知。靜默模式僅記錄到開發者控制台與操作歷史面板。',
     startupCheckNoticeVisible: '顯示（彈出通知）',

@@ -549,6 +549,9 @@ export const DE_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Im Wiki speichern?',
+    querySuggestSaveReasonLabel: 'Grund: ',
+    queryAnswerTruncatedThinkingHint: 'Die Antwort wurde bei max_tokens={budget} abgeschnitten. Das Denken verbrauchte den Großteil des Budgets. Deaktiviere thinking in den Einstellungen oder erhöhe maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Den aktuellen Abfrage-Chatverlauf löschen? Dies kann nicht rückgängig gemacht werden.',
     querySuggestSaveDesc: 'Diese Konversation enthält wertvolles Wissen. Im Wiki speichern?',
     querySuggestSaveYes: 'Speichern',
     querySuggestSaveNo: 'Verwerfen',
@@ -1032,6 +1035,8 @@ export const DE_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Importiert',
     multiFileRowDrifted: 'Notiz seit dem Import geändert',
+    multiFileCounterSelectedPrefix: '{count} ausgewählt',
+    multiFileCounterLine: '{pending} ausstehend · {done} abgeschlossen · {failed} fehlgeschlagen',
     startupCheckNoticeLevelName: 'Quick-Fix-Ergebnis anzeigen',
     startupCheckNoticeLevelDesc: 'QuickFixes laufen beim Plugin-Start immer (Willkommensnotiz, Ordnerstruktur, Quellen-Normalisierung, unvollständige Seiten, Log-Header). Wählen Sie, ob die Zusammenfassungs-Notiz nach dem Start angezeigt wird. Im Silent-Modus wird nur in die Entwicklerkonsole und das Operationsverlaufs-Panel geschrieben.',
     startupCheckNoticeVisible: 'Sichtbar (Notiz anzeigen)',

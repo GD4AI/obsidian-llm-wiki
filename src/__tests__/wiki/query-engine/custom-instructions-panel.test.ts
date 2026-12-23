@@ -284,4 +284,38 @@ describe('renderCustomInstructionsPanel — Issue #251', () => {
     expect(handle.getValue()).toBe('init');
     handle.dispose();
   });
+
+  it('toggles has-instructions indicator dot only for saved instructions, not unsaved drafts (#1159 / #1200)', () => {
+    const r = root();
+    const handle = renderCustomInstructionsPanel(r, buildOptions({ initialValue: '' }));
+    const details = r.querySelector('details')!;
+    expect(details.classList.contains('has-instructions')).toBe(false);
+    expect(details.querySelector('summary .llm-wiki-query-instructions-active-dot')).not.toBeNull();
+
+    // Typing a draft without clicking Apply must NOT turn the active dot on.
+    const ta = getTextarea(r);
+    ta.value = 'Answer concisely';
+    ta.dispatchEvent(newInputEvent());
+    expect(details.classList.contains('has-instructions')).toBe(false);
+
+    // Clicking Apply activates the dot.
+    getApplyButton(r).click();
+    expect(details.classList.contains('has-instructions')).toBe(true);
+
+    // Emptying the box without clicking Clear must NOT turn the active dot off.
+    ta.value = '';
+    ta.dispatchEvent(newInputEvent());
+    expect(details.classList.contains('has-instructions')).toBe(true);
+
+    // Clicking Clear deactivates the dot.
+    getClearButton(r).click();
+    expect(details.classList.contains('has-instructions')).toBe(false);
+
+    // Programmatic setValue/clear keeps synced with saved state.
+    handle.setValue('Bullet points');
+    expect(details.classList.contains('has-instructions')).toBe(true);
+    handle.clear();
+    expect(details.classList.contains('has-instructions')).toBe(false);
+    handle.dispose();
+  });
 });
