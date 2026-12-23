@@ -311,7 +311,7 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
   plugin.autoMaintainManager?.setOffPeakStatusCallback((status: OffPeakStatus) => {
     if (!plugin.ingestStatusBar) return;
     if (plugin.wikiEngine.isIngesting() || plugin.wikiEngine.isLintRunning()) return;
-    if (plugin.settings.offPeakScheduleEnabled && status.pendingCount > 0) {
+    if (plugin.settings.scheduleEnabled && status.pendingCount > 0) {
       const nextText = status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—';
       const label = getText(plugin.settings.language, 'offPeakStatusBarLabel')
         .replace('{count}', String(status.pendingCount))

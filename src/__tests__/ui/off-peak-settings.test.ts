@@ -136,7 +136,7 @@ describe('Off-peak scheduling UI (#295 E2E improvements)', () => {
 
   it('shows off-peak settings for auto-watch (auto) without periodic-lint gate toggle', () => {
     renderAutoMaintainSection(
-      makeTab({ autoWatchSources: true, autoWatchMode: 'auto', periodicLint: 'off', offPeakScheduleEnabled: true }),
+      makeTab({ autoWatchSources: true, autoWatchMode: 'auto', periodicLint: 'off', scheduleEnabled: true }),
       makeContainer(),
     );
     expect(state.settings.some(s => s.name === 'offPeakEnableName')).toBe(true);
@@ -148,8 +148,8 @@ describe('Off-peak scheduling UI (#295 E2E improvements)', () => {
   it('supports dropdown rows, prevents start === end, flags wraparound, and removes rows', () => {
     const tab = makeTab({
       periodicLint: 'daily',
-      offPeakScheduleEnabled: true,
-      blockedUtcWindows: '22:00-02:00',
+      scheduleEnabled: true,
+      allowedUtcWindows: '22:00-02:00',
     });
     renderAutoMaintainSection(tab, makeContainer());
 
@@ -161,20 +161,20 @@ describe('Off-peak scheduling UI (#295 E2E improvements)', () => {
 
     // Changing start to match end (02:00 = 120) auto-advances end so start !== end is preserved.
     row?.dropdowns[0].onChange?.('120');
-    expect(tab.tempSettings.blockedUtcWindows).toBe('02:00-03:00');
+    expect(tab.tempSettings.allowedUtcWindows).toBe('02:00-03:00');
 
     // Re-render as tab.display() does in Obsidian, then add a second window (skips overlapping 02:00-03:00).
     state.settings.length = 0;
     renderAutoMaintainSection(tab, makeContainer());
     const header = state.settings.find(s => s.name === 'offPeakWindowsName');
     header?.buttons[0].onClick?.();
-    expect(tab.tempSettings.blockedUtcWindows).toBe('02:00-03:00, 00:00-02:00');
+    expect(tab.tempSettings.allowedUtcWindows).toBe('02:00-03:00, 00:00-02:00');
 
     // Re-render and remove the first window.
     state.settings.length = 0;
     renderAutoMaintainSection(tab, makeContainer());
     const firstRow = state.settings.find(s => s.name === 'offPeakWindowLabel');
     firstRow?.extraButtons[0].onClick?.();
-    expect(tab.tempSettings.blockedUtcWindows).toBe('00:00-02:00');
+    expect(tab.tempSettings.allowedUtcWindows).toBe('00:00-02:00');
   });
 });

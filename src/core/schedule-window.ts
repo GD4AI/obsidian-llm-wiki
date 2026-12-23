@@ -1,4 +1,4 @@
-// #295 Slice 1 — Pure UTC off-peak billing window parsing, boundary checks,
+// #295 — Pure UTC allowed-window parsing, boundary checks,
 // next-allowed-window calculation, and UTC daily-cap helpers.
 //
 // Zero Obsidian runtime imports, zero dependencies.
@@ -35,8 +35,8 @@ function parseClockMinute(hourStr: string, minStr: string, allow2400: boolean): 
 }
 
 /**
- * Parse comma/semicolon/newline-separated UTC `HH:MM-HH:MM` blocked windows.
- * Supports midnight wraparound (`22:00-02:00`) and full-day blocks (`00:00-24:00`).
+ * Parse comma/semicolon/newline-separated UTC `HH:MM-HH:MM` allowed windows.
+ * Supports midnight wraparound (`22:00-02:00`) and full-day windows (`00:00-24:00`).
  */
 export function parseUtcWindows(raw: string): ParseUtcWindowsResult {
   const windows: UtcTimeWindow[] = [];
@@ -72,28 +72,31 @@ function utcMinuteOfDay(nowMs: number): number {
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 }
 
-/** True when `nowMs` falls inside any blocked UTC window (`[start, end)`). */
-export function isInBlockedWindow(nowMs: number, windows: readonly UtcTimeWindow[]): boolean {
-  if (windows.length === 0) return false;
+/**
+ * True when `nowMs` is allowed to run under `allowedWindows` (`[start, end)` in UTC).
+ * An empty list imposes no restriction and returns `true`.
+ */
+export function isInAllowedWindow(nowMs: number, allowedWindows: readonly UtcTimeWindow[]): boolean {
+  if (allowedWindows.length === 0) return true;
   const minute = utcMinuteOfDay(nowMs);
-  return windows.some(w => minuteInWindow(minute, w));
+  return allowedWindows.some(w => minuteInWindow(minute, w));
 }
 
 /**
- * Return `nowMs` when already outside every blocked window, the exact epoch ms
- * of the next unblocked UTC minute boundary when blocked, or `null` when all
- * 1,440 minutes of the UTC day are blocked.
+ * Return `nowMs` when already inside an allowed window (or when no windows are
+ * configured), or the exact epoch ms of the next allowed UTC minute boundary.
+ * Returns `null` only if no valid minute exists.
  */
 export function nextAllowedWindowStart(
   nowMs: number,
-  windows: readonly UtcTimeWindow[],
+  allowedWindows: readonly UtcTimeWindow[],
 ): number | null {
-  if (!isInBlockedWindow(nowMs, windows)) return nowMs;
+  if (isInAllowedWindow(nowMs, allowedWindows)) return nowMs;
   const currentMinute = utcMinuteOfDay(nowMs);
   const floorMinuteMs = Math.floor(nowMs / MS_PER_MINUTE) * MS_PER_MINUTE;
   for (let offset = 1; offset <= MINUTES_PER_DAY; offset++) {
     const candidateMinute = (currentMinute + offset) % MINUTES_PER_DAY;
-    if (!windows.some(w => minuteInWindow(candidateMinute, w))) {
+    if (allowedWindows.some(w => minuteInWindow(candidateMinute, w))) {
       return floorMinuteMs + offset * MS_PER_MINUTE;
     }
   }

@@ -7,7 +7,7 @@ import {
   formatUtcClock,
   formatUtcWindows,
   hasAutomaticOffPeakTarget,
-  isInBlockedWindow,
+  isInAllowedWindow,
   isWithinDailyCap,
   nextAllowedWindowStart,
   parseUtcWindows,
@@ -52,47 +52,49 @@ describe('parseUtcWindows (#295 Slice 1)', () => {
   });
 });
 
-describe('isInBlockedWindow (#295 Slice 1)', () => {
-  it('uses [start, end) semantics in UTC', () => {
+describe('isInAllowedWindow (#295)', () => {
+  it('allows all hours when empty and uses [start, end) semantics in UTC otherwise', () => {
+    expect(isInAllowedWindow(utc('2026-12-23T02:00:00Z'), [])).toBe(true);
     const { windows } = parseUtcWindows('01:00-04:00, 06:00-10:00');
-    expect(isInBlockedWindow(utc('2026-12-23T00:59:59Z'), windows)).toBe(false);
-    expect(isInBlockedWindow(utc('2026-12-23T01:00:00Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-23T03:59:59Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-23T04:00:00Z'), windows)).toBe(false);
-    expect(isInBlockedWindow(utc('2026-12-23T06:00:00Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-23T10:00:00Z'), windows)).toBe(false);
+    expect(isInAllowedWindow(utc('2026-12-23T00:59:59Z'), windows)).toBe(false);
+    expect(isInAllowedWindow(utc('2026-12-23T01:00:00Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-23T03:59:59Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-23T04:00:00Z'), windows)).toBe(false);
+    expect(isInAllowedWindow(utc('2026-12-23T06:00:00Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-23T10:00:00Z'), windows)).toBe(false);
   });
 
   it('handles midnight wraparound windows', () => {
     const { windows } = parseUtcWindows('22:00-02:00');
-    expect(isInBlockedWindow(utc('2026-12-23T21:59:59Z'), windows)).toBe(false);
-    expect(isInBlockedWindow(utc('2026-12-23T22:00:00Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-23T23:59:59Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-24T00:00:00Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-24T01:59:59Z'), windows)).toBe(true);
-    expect(isInBlockedWindow(utc('2026-12-24T02:00:00Z'), windows)).toBe(false);
+    expect(isInAllowedWindow(utc('2026-12-23T21:59:59Z'), windows)).toBe(false);
+    expect(isInAllowedWindow(utc('2026-12-23T22:00:00Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-23T23:59:59Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-24T00:00:00Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-24T01:59:59Z'), windows)).toBe(true);
+    expect(isInAllowedWindow(utc('2026-12-24T02:00:00Z'), windows)).toBe(false);
   });
 });
 
-describe('nextAllowedWindowStart (#295 Slice 1)', () => {
-  it('returns nowMs when currently outside every blocked window', () => {
-    const now = utc('2026-12-23T05:12:34Z');
+describe('nextAllowedWindowStart (#295)', () => {
+  it('returns nowMs when currently inside an allowed window or when empty', () => {
+    const now = utc('2026-12-23T02:12:34Z');
     const { windows } = parseUtcWindows('01:00-04:00, 06:00-10:00');
     expect(nextAllowedWindowStart(now, windows)).toBe(now);
     expect(nextAllowedWindowStart(now, [])).toBe(now);
   });
 
-  it('steps past adjacent/overlapping blocked windows and midnight wraparound', () => {
-    const merged = parseUtcWindows('01:00-04:00, 04:00-06:00').windows;
-    expect(nextAllowedWindowStart(utc('2026-12-23T01:30:45Z'), merged)).toBe(utc('2026-12-23T06:00:00Z'));
+  it('returns the next allowed UTC minute boundary including across midnight', () => {
+    const windows = parseUtcWindows('01:00-04:00, 06:00-10:00').windows;
+    expect(nextAllowedWindowStart(utc('2026-12-23T04:30:45Z'), windows)).toBe(utc('2026-12-23T06:00:00Z'));
+    expect(nextAllowedWindowStart(utc('2026-12-23T12:00:00Z'), windows)).toBe(utc('2026-12-24T01:00:00Z'));
 
     const wrap = parseUtcWindows('22:00-02:00').windows;
-    expect(nextAllowedWindowStart(utc('2026-12-23T23:15:10Z'), wrap)).toBe(utc('2026-12-24T02:00:00Z'));
+    expect(nextAllowedWindowStart(utc('2026-12-23T10:15:10Z'), wrap)).toBe(utc('2026-12-23T22:00:00Z'));
   });
 
-  it('returns null when the entire UTC day is blocked', () => {
-    expect(nextAllowedWindowStart(utc('2026-12-23T12:00:00Z'), parseUtcWindows('00:00-24:00').windows)).toBeNull();
-    expect(nextAllowedWindowStart(utc('2026-12-23T12:00:00Z'), parseUtcWindows('00:00-12:00, 12:00-24:00').windows)).toBeNull();
+  it('returns nowMs for full-day allowed windows', () => {
+    const now = utc('2026-12-23T12:00:00Z');
+    expect(nextAllowedWindowStart(now, parseUtcWindows('00:00-24:00').windows)).toBe(now);
   });
 });
 

@@ -40,8 +40,8 @@ function makeHarness(
 ) {
   const settings: LLMWikiSettings = {
     ...DEFAULT_SETTINGS,
-    offPeakScheduleEnabled: true,
-    blockedUtcWindows: '01:00-04:00, 06:00-10:00',
+    scheduleEnabled: true,
+    allowedUtcWindows: '04:00-06:00, 10:00-22:00',
     ...overrides,
   };
   const saved: Array<Record<string, unknown>> = [];
@@ -84,22 +84,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('AutoMaintainManager off-peak scheduling (#295)', () => {
-  it('defers files during a blocked UTC window and drains them once allowed', async () => {
-    vi.setSystemTime(Date.parse('2026-12-23T02:00:00Z')); // blocked
+describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
+  it('defers files outside allowed UTC windows and drains them once inside', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T02:00:00Z')); // outside allowed windows
     const a = makeFile('notes/a.md');
     const b = makeFile('notes/b.md');
     const h = makeHarness({ 'notes/a.md': a, 'notes/b.md': b });
 
     h.mgr.queueFilesForOffPeak([a, b]);
     expect(h.mgr.getOffPeakStatus().pendingCount).toBe(2);
-    expect(h.mgr.getOffPeakStatus().blockedNow).toBe(true);
+    expect(h.mgr.getOffPeakStatus().waitingForWindow).toBe(true);
 
     const blockedRes = await h.mgr.drainDeferredBatch();
     expect(blockedRes).toEqual({ success: 0, fail: 0, remaining: 2 });
     expect(h.ingested).toEqual([]);
 
-    vi.setSystemTime(Date.parse('2026-12-23T04:05:00Z')); // allowed
+    vi.setSystemTime(Date.parse('2026-12-23T04:05:00Z')); // inside 04:00-06:00
     const allowedRes = await h.mgr.drainDeferredBatch();
     expect(allowedRes).toEqual({ success: 2, fail: 0, remaining: 0 });
     expect(h.ingested).toEqual(['notes/a.md', 'notes/b.md']);
@@ -108,13 +108,13 @@ describe('AutoMaintainManager off-peak scheduling (#295)', () => {
     expect(h.settings.scheduledDeferredPaths).toEqual([]);
   });
 
-  it('stops starting new files when entering a peak window mid-batch without aborting in-flight', async () => {
-    vi.setSystemTime(Date.parse('2026-12-23T00:59:00Z')); // allowed
+  it('stops starting new files when leaving an allowed window mid-batch without aborting in-flight', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:59:00Z')); // inside 04:00-06:00
     const a = makeFile('notes/a.md');
     const b = makeFile('notes/b.md');
     const h = makeHarness({ 'notes/a.md': a, 'notes/b.md': b }, {}, async () => {
-      // Simulate clock crossing into 01:00 UTC peak while note A runs.
-      vi.setSystemTime(Date.parse('2026-12-23T01:01:00Z'));
+      // Simulate clock leaving 04:00-06:00 while note A runs.
+      vi.setSystemTime(Date.parse('2026-12-23T06:01:00Z'));
     });
 
     h.mgr.queueFilesForOffPeak([a, b]);
@@ -166,16 +166,16 @@ describe('AutoMaintainManager off-peak scheduling (#295)', () => {
     expect(h.mgr.getOffPeakStatus().pendingCount).toBe(OFF_PEAK_DEFERRED_CAP);
   });
 
-  it('skips periodicLint tick when offPeakGatePeriodicLint is on and UTC window is blocked', async () => {
-    vi.setSystemTime(Date.parse('2026-12-23T02:00:00Z')); // blocked
+  it('skips periodicLint tick when scheduleGatePeriodicLint is on and outside allowed UTC window', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T02:00:00Z')); // outside allowed window
     const lintCallback = vi.fn(async () => {});
     const settings: LLMWikiSettings = {
       ...DEFAULT_SETTINGS,
       periodicLint: 'daily',
       lastPeriodicLintAt: Date.parse('2026-12-21T00:00:00Z'),
-      offPeakScheduleEnabled: true,
-      offPeakGatePeriodicLint: true,
-      blockedUtcWindows: '01:00-04:00',
+      scheduleEnabled: true,
+      scheduleGatePeriodicLint: true,
+      allowedUtcWindows: '04:00-08:00',
     };
     const app = {
       vault: { getMarkdownFiles: () => [], getAbstractFileByPath: () => null, configDir: '.obsidian' },

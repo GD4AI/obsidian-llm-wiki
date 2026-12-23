@@ -21,7 +21,7 @@ import { persistedSettings } from '../types/settings';
 import {
   OFF_PEAK_DEFERRED_CAP,
   formatUtcClock,
-  isInBlockedWindow,
+  isInAllowedWindow,
   isWithinDailyCap,
   nextAllowedWindowStart,
   parseUtcWindows,
@@ -67,7 +67,7 @@ const OFF_PEAK_TICK_MS = 5 * 60 * 1000;
 
 export interface OffPeakStatus {
   pendingCount: number;
-  blockedNow: boolean;
+  waitingForWindow: boolean;
   nextAllowedAt: number | null;
   spentToday: number;
   dailyCap: number;
@@ -927,21 +927,21 @@ export class AutoMaintainManager {
   // === Off-Peak Scheduling (#295) ===
 
   private getParsedOffPeakWindows(): ReturnType<typeof parseUtcWindows> {
-    return parseUtcWindows(this.settings.blockedUtcWindows ?? '');
+    return parseUtcWindows(this.settings.allowedUtcWindows ?? '');
   }
 
   private isPeriodicLintBlockedByOffPeak(nowMs: number): boolean {
-    if (!this.settings.offPeakScheduleEnabled || !this.settings.offPeakGatePeriodicLint) return false;
+    if (!this.settings.scheduleEnabled || !this.settings.scheduleGatePeriodicLint) return false;
     const { windows, errors } = this.getParsedOffPeakWindows();
     if (errors.length > 0 || windows.length === 0) return false;
-    return isInBlockedWindow(nowMs, windows);
+    return !isInAllowedWindow(nowMs, windows);
   }
 
   getOffPeakStatus(nowMs = Date.now()): OffPeakStatus {
     const { windows, errors } = this.getParsedOffPeakWindows();
-    const blockedNow = this.settings.offPeakScheduleEnabled === true
+    const waitingForWindow = this.settings.scheduleEnabled === true
       && errors.length === 0
-      && isInBlockedWindow(nowMs, windows);
+      && !isInAllowedWindow(nowMs, windows);
     const nextAllowedAt = errors.length > 0 ? null : nextAllowedWindowStart(nowMs, windows);
     const spentToday = resolveDailyCount(
       this.settings.scheduledRunUtcDate,
@@ -950,7 +950,7 @@ export class AutoMaintainManager {
     );
     return {
       pendingCount: this.deferredPaths.size,
-      blockedNow,
+      waitingForWindow,
       nextAllowedAt,
       spentToday,
       dailyCap: this.settings.maxScheduledFilesPerDay ?? 0,
@@ -986,7 +986,7 @@ export class AutoMaintainManager {
       offPeakDeferredNotice: string;
     },
   ): boolean {
-    if (!this.settings.offPeakScheduleEnabled) return false;
+    if (!this.settings.scheduleEnabled) return false;
     const nowMs = Date.now();
     const status = this.getOffPeakStatus(nowMs);
     if (status.errors.length > 0) {
@@ -994,7 +994,7 @@ export class AutoMaintainManager {
       return false;
     }
     const overCap = !isWithinDailyCap(status.spentToday, status.dailyCap);
-    if (!status.blockedNow && !overCap) return false;
+    if (!status.waitingForWindow && !overCap) return false;
 
     const { added } = this.queueFilesForOffPeak(sourceFiles);
     const nextText = status.nextAllowedAt !== null
@@ -1027,7 +1027,7 @@ export class AutoMaintainManager {
 
   scheduleOffPeakDrain(): void {
     if (this.offPeakScheduled) return;
-    if (!this.settings.offPeakScheduleEnabled) return;
+    if (!this.settings.scheduleEnabled) return;
     this.offPeakIntervalId = this.plugin.registerInterval(
       window.setInterval(() => {
         void this.drainDeferredBatch().catch((error) => {
@@ -1063,7 +1063,7 @@ export class AutoMaintainManager {
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
     const { windows, errors } = this.getParsedOffPeakWindows();
-    if (!options.ignoreWindow && (errors.length > 0 || isInBlockedWindow(Date.now(), windows))) {
+    if (!options.ignoreWindow && (errors.length > 0 || !isInAllowedWindow(Date.now(), windows))) {
       this.emitOffPeakStatus();
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
@@ -1077,7 +1077,7 @@ export class AutoMaintainManager {
       const snapshot = [...this.deferredPaths];
       for (const path of snapshot) {
         const nowMs = Date.now();
-        if (!options.ignoreWindow && isInBlockedWindow(nowMs, windows)) break;
+        if (!options.ignoreWindow && !isInAllowedWindow(nowMs, windows)) break;
         const spent = resolveDailyCount(this.settings.scheduledRunUtcDate, this.settings.scheduledFilesRunToday, nowMs);
         if (!options.ignoreCap && !isWithinDailyCap(spent, dailyCap)) break;
 

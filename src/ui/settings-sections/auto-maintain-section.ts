@@ -111,7 +111,7 @@ function renderOffPeakWindowRow(
   if (kind === 'wraparound') {
     descEl.createSpan({ cls: 'llm-wiki-off-peak-badge', text: tab.getText('offPeakRowWraparound') });
   } else if (kind === 'full-day') {
-    descEl.createSpan({ cls: 'llm-wiki-off-peak-badge llm-wiki-off-peak-badge-warn', text: tab.getText('offPeakRowFullDay') });
+    descEl.createSpan({ cls: 'llm-wiki-off-peak-badge', text: tab.getText('offPeakRowFullDay') });
   } else if (kind === 'empty') {
     descEl.createSpan({ cls: 'llm-wiki-off-peak-badge llm-wiki-off-peak-badge-error', text: tab.getText('offPeakRowSameTime') });
   }
@@ -163,15 +163,15 @@ function renderOffPeakScheduleControls(tab: SettingsTabHost, containerEl: HTMLEl
     .setName(tab.getText('offPeakEnableName'))
     .setDesc(tab.getText('offPeakEnableDesc'))
     .addToggle(toggle => toggle
-      .setValue(Boolean(tempSettings.offPeakScheduleEnabled))
+      .setValue(Boolean(tempSettings.scheduleEnabled))
       .onChange((value) => {
-        tempSettings.offPeakScheduleEnabled = value;
+        tempSettings.scheduleEnabled = value;
         tab.display();
       }));
 
-  if (!tempSettings.offPeakScheduleEnabled) return;
+  if (!tempSettings.scheduleEnabled) return;
 
-  const parsed = parseUtcWindows(tempSettings.blockedUtcWindows ?? '');
+  const parsed = parseUtcWindows(tempSettings.allowedUtcWindows ?? '');
   const buildStatusText = (): string => {
     if (parsed.errors.length > 0) {
       return tab.getText('offPeakStatusInvalid').replace('{error}', parsed.errors[0]);
@@ -184,7 +184,7 @@ function renderOffPeakScheduleControls(tab: SettingsTabHost, containerEl: HTMLEl
   };
 
   const saveWindows = (next: UtcTimeWindow[]): void => {
-    tempSettings.blockedUtcWindows = formatUtcWindows(next);
+    tempSettings.allowedUtcWindows = formatUtcWindows(next);
     tab.display();
   };
 
@@ -222,8 +222,8 @@ function renderOffPeakScheduleControls(tab: SettingsTabHost, containerEl: HTMLEl
       .setName(tab.getText('offPeakGateLintName'))
       .setDesc(tab.getText('offPeakGateLintDesc'))
       .addToggle(toggle => toggle
-        .setValue(Boolean(tempSettings.offPeakGatePeriodicLint))
-        .onChange((value) => { tempSettings.offPeakGatePeriodicLint = value; }));
+        .setValue(Boolean(tempSettings.scheduleGatePeriodicLint))
+        .onChange((value) => { tempSettings.scheduleGatePeriodicLint = value; }));
   }
 }
 

@@ -124,14 +124,14 @@ export interface LLMWikiSettings {
    * type-checks; the read site falls back to "never run".
    */
   lastPeriodicLintAt?: number;
-  /** #295 — opt-in UTC off-peak scheduling gate for auto-ingest and optional periodic lint. */
-  offPeakScheduleEnabled?: boolean;
-  /** Comma/semicolon/newline-separated UTC `HH:MM-HH:MM` blocked peak windows. */
-  blockedUtcWindows?: string;
-  /** Daily file ceiling for scheduled off-peak runs (UTC day; `0` = unlimited). */
+  /** #295 — opt-in UTC allowed-window scheduling gate for auto-ingest and optional periodic lint. */
+  scheduleEnabled?: boolean;
+  /** Comma/semicolon/newline-separated UTC `HH:MM-HH:MM` allowed run windows (empty = all hours allowed). */
+  allowedUtcWindows?: string;
+  /** Daily file ceiling for scheduled runs (UTC day; `0` = unlimited). */
   maxScheduledFilesPerDay?: number;
-  /** When true, `periodicLint` skips ticks inside blocked UTC windows. */
-  offPeakGatePeriodicLint?: boolean;
+  /** When true, `periodicLint` runs only inside `allowedUtcWindows`. */
+  scheduleGatePeriodicLint?: boolean;
   /** Runtime-persisted UTC date stamp (`YYYY-MM-DD`) for `scheduledFilesRunToday`. */
   scheduledRunUtcDate?: string;
   /** Runtime-persisted number of scheduled files executed during `scheduledRunUtcDate`. */
@@ -566,10 +566,10 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   watchedFolders: [],
   periodicLint: 'off',
   lastPeriodicLintAt: 0,
-  offPeakScheduleEnabled: false,
-  blockedUtcWindows: '',
+  scheduleEnabled: false,
+  allowedUtcWindows: '',
   maxScheduledFilesPerDay: 0,
-  offPeakGatePeriodicLint: false,
+  scheduleGatePeriodicLint: false,
   scheduledRunUtcDate: '',
   scheduledFilesRunToday: 0,
   scheduledDeferredPaths: [],
