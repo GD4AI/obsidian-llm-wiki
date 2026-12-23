@@ -65,7 +65,10 @@ export function renderCustomInstructionsPanel(
   const texts = TEXTS[options.language];
 
   const details = el('details', parent, 'llm-wiki-query-instructions-block');
-  el('summary', details, '', { text: texts.customInstructionsTitle });
+  const summary = el('summary', details, '', { text: texts.customInstructionsTitle });
+  el('span', summary, 'llm-wiki-query-instructions-active-dot', {
+    attrs: { 'aria-hidden': 'true' },
+  });
 
   const body = el('div', details, 'llm-wiki-query-instructions-body');
   el('div', body, 'llm-wiki-query-instructions-desc', { text: texts.customInstructionsDesc });
@@ -98,10 +101,16 @@ export function renderCustomInstructionsPanel(
   // v1.24.0 #251 UX: Apply button is disabled when the textarea is empty
   // (after trim). This prevents a stale-state Notice when the user clicks
   // Apply on an empty box. Re-evaluated on every input event.
+  // Track SAVED/APPLIED state independently of unsaved textarea edits (#1200).
+  let appliedInstructions = initialCapped.trim().length > 0;
+  const updateActiveIndicator = () => {
+    details.classList.toggle('has-instructions', appliedInstructions);
+  };
   const updateApplyDisabledState = () => {
     applyBtn.disabled = textarea.value.trim().length === 0;
   };
   updateApplyDisabledState();
+  updateActiveIndicator();
   const clearBtn = el('button', buttonRow, 'llm-wiki-query-instructions-clear', {
     text: texts.customInstructionsClear,
   });
@@ -120,13 +129,17 @@ export function renderCustomInstructionsPanel(
     // Defensive: ignore click if somehow still disabled (race with dispose
     // during click — input event may not have fired yet).
     if (textarea.value.trim().length === 0) return;
+    appliedInstructions = true;
+    updateActiveIndicator();
     void options.applyHandler(textarea.value);
   };
   const clearHandler = () => {
     if (disposed) return;
     textarea.value = '';
+    appliedInstructions = false;
     updateCounter();
     updateApplyDisabledState();
+    updateActiveIndicator();
     void options.clearHandler();
   };
 
@@ -139,12 +152,18 @@ export function renderCustomInstructionsPanel(
     setValue: (value: string) => {
       if (disposed) return;
       textarea.value = value.length > options.maxChars ? value.slice(0, options.maxChars) : value;
+      appliedInstructions = textarea.value.trim().length > 0;
       updateCounter();
+      updateApplyDisabledState();
+      updateActiveIndicator();
     },
     clear: () => {
       if (disposed) return;
       textarea.value = '';
+      appliedInstructions = false;
       updateCounter();
+      updateApplyDisabledState();
+      updateActiveIndicator();
     },
     dispose: () => {
       if (disposed) return;

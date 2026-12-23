@@ -571,6 +571,9 @@ export const EN_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Save to Wiki?',
+    querySuggestSaveReasonLabel: 'Reason: ',
+    queryAnswerTruncatedThinkingHint: 'Answer was truncated at max_tokens={budget}. Reasoning consumed most of the budget. Disable thinking in Settings or raise maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Clear the current query conversation history? This cannot be undone.',
     querySuggestSaveDesc: 'This conversation contains valuable knowledge. Save it to your Wiki?',
     querySuggestSaveYes: 'Save',
     querySuggestSaveNo: 'Dismiss',

@@ -550,6 +550,9 @@ export const FR_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Enregistrer dans le wiki ?',
+    querySuggestSaveReasonLabel: 'Raison : ',
+    queryAnswerTruncatedThinkingHint: 'La réponse a été tronquée à max_tokens={budget}. Le raisonnement a consommé la majorité du budget. Désactivez thinking dans les paramètres ou augmentez maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Effacer l’historique actuel de la conversation ? Cette action est irréversible.',
     querySuggestSaveDesc: 'Cette conversation contient des connaissances utiles. Voulez-vous les enregistrer dans votre wiki ?',
     querySuggestSaveYes: 'Enregistrer',
     querySuggestSaveNo: 'Ignorer',

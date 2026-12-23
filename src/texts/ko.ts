@@ -549,6 +549,9 @@ export const KO_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: '위키에 저장하시겠습니까?',
+    querySuggestSaveReasonLabel: '사유: ',
+    queryAnswerTruncatedThinkingHint: '답변이 max_tokens={budget}에서 잘렸습니다. 추론 과정이 예산 대부분을 사용했습니다. 설정에서 thinking을 끄거나 maxTokensPerCall을 높이세요.',
+    queryClearHistoryConfirmBody: '현재 쿼리 대화 기록을 지우시겠습니까? 이 작업은 되돌릴 수 없습니다.',
     querySuggestSaveDesc: '이 대화에는 가치 있는 지식이 포함되어 있습니다. 위키에 저장하시겠습니까?',
     querySuggestSaveYes: '저장',
     querySuggestSaveNo: '취소',

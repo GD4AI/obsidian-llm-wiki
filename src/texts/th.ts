@@ -571,6 +571,9 @@ export const TH_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'บันทึกลงวิกิไหม',
+    querySuggestSaveReasonLabel: 'เหตุผล: ',
+    queryAnswerTruncatedThinkingHint: 'คำตอบถูกตัดทอนที่ max_tokens={budget} กระบวนการคิดใช้งบประมาณไปเกือบทั้งหมด ปิด thinking ในการตั้งค่าหรือเพิ่มค่า maxTokensPerCall',
+    queryClearHistoryConfirmBody: 'ล้างประวัติการสนทนาปัจจุบันหรือไม่ การกระทำนี้ไม่สามารถย้อนกลับได้',
     querySuggestSaveDesc: 'บทสนทนานี้มีความรู้ที่มีค่า ต้องการบันทึกลงวิกิหรือไม่',
     querySuggestSaveYes: 'บันทึก',
     querySuggestSaveNo: 'ไว้ก่อน',
