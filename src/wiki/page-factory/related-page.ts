@@ -140,7 +140,13 @@ export async function updateRelatedPage(
   // The Mentions section is programmatic since #244 and must never be
   // LLM-rewritten. Strip it from the prompt body so the model cannot drift its
   // format; it is re-attached deterministically by assembleFinalContent below.
-  const promptBody = stripMentionsSection(existingBody, labels.mentions_in_source);
+  // Strip Figures before Mentions: the entity-figures start marker can sit right
+  // after Mentions (where stripMentionsSection would consume it and leave the
+  // heading + end marker orphaned).
+  const promptBody = stripMentionsSection(
+    stripPageFiguresSection(existingBody),
+    labels.mentions_in_source,
+  );
 
   const prompt = renderTemplate(PROMPTS.updateRelatedPage, {
     page_name: pageName,
@@ -196,7 +202,7 @@ export async function updateRelatedPage(
   // owns come back, the H1 comes back (#419). The Mentions section is
   // re-attached by assembleFinalContent below.
   const existingForGuard = canonicalizeSectionHeaders(
-    stripPageFiguresSection(promptBody),
+    promptBody,
     sectionSchema.canonicalLabels,
     sectionSchema.renames,
   );
