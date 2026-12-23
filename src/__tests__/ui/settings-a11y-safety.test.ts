@@ -40,7 +40,12 @@ vi.mock('obsidian', () => {
     };
     constructor(private readonly record: NonNullable<CapturedSetting['extraButton']>) {}
     setIcon(icon: string): this { this.record.icon = icon; return this; }
-    setTooltip(tooltip: string): this { this.record.tooltip = tooltip; return this; }
+    setTooltip(tooltip: string): this {
+      this.record.tooltip = tooltip;
+      // Mirrors Obsidian: setTooltip overwrites aria-label on extraSettingsEl.
+      this.record.attrs['aria-label'] = tooltip;
+      return this;
+    }
     onClick(cb: () => void): this { this.record.click = cb; return this; }
   }
 
@@ -199,6 +204,12 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     const spacePrevent = vi.fn();
     apiKeyRow?.extraButton?.keydown?.({ key: ' ', preventDefault: spacePrevent } as unknown as KeyboardEvent);
     expect(spacePrevent).toHaveBeenCalledTimes(1);
+    expect(apiKeyRow?.textInput?.type).toBe('text');
+
+    // Obsidian 1.16.1+ calls preventDefault() and toggles via its built-in handler before our listener runs.
+    const alreadyHandledPrevent = vi.fn();
+    apiKeyRow?.extraButton?.keydown?.({ key: 'Enter', defaultPrevented: true, preventDefault: alreadyHandledPrevent } as unknown as KeyboardEvent);
+    expect(alreadyHandledPrevent).not.toHaveBeenCalled();
     expect(apiKeyRow?.textInput?.type).toBe('text');
 
     apiKeyRow?.extraButton?.click?.();

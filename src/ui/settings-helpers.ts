@@ -173,6 +173,8 @@ export function addSecretVisibilityToggle(
       inputEl.type = revealed ? 'text' : 'password';
       button.setIcon(revealed ? 'eye-off' : 'eye');
       button.setTooltip(revealed ? labels.hide : labels.show);
+      // Obsidian's setTooltip also writes aria-label; restore the fixed toggle name.
+      el.setAttribute('aria-label', labels.show);
       el.setAttribute('aria-pressed', revealed ? 'true' : 'false');
     };
     const toggle = (): void => {
@@ -181,6 +183,8 @@ export function addSecretVisibilityToggle(
     applyState(false);
     button.onClick(toggle);
     el.addEventListener('keydown', (evt: KeyboardEvent) => {
+      // Obsidian 1.16.1+ already handles Enter/Space on addExtraButton and calls preventDefault().
+      if (evt.defaultPrevented) return;
       if (evt.key === 'Enter' || evt.key === ' ') {
         evt.preventDefault();
         toggle();
