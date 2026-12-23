@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   OFF_PEAK_DEFERRED_CAP,
+  classifyUtcWindow,
+  formatLocalRangeForUtcWindow,
+  formatMinuteClock,
   formatUtcClock,
+  formatUtcWindows,
+  hasAutomaticOffPeakTarget,
   isInBlockedWindow,
   isWithinDailyCap,
   nextAllowedWindowStart,
@@ -114,5 +119,30 @@ describe('UTC daily cap helpers (#295 Slice 1)', () => {
     expect(formatUtcClock(utc('2026-12-23T04:05:00Z'))).toBe('04:05 UTC');
     expect(formatUtcClock(utc('2026-12-23T23:59:59Z'))).toBe('23:59 UTC');
     expect(OFF_PEAK_DEFERRED_CAP).toBe(500);
+  });
+
+  it('serializes, classifies, and formats structured dropdown windows cleanly', () => {
+    expect(formatMinuteClock(0)).toBe('00:00');
+    expect(formatMinuteClock(1440)).toBe('24:00');
+    expect(formatUtcWindows([
+      { startMin: 60, endMin: 240 },
+      { startMin: 300, endMin: 300 }, // empty filtered out
+      { startMin: 1320, endMin: 120 },
+    ])).toBe('01:00-04:00, 22:00-02:00');
+
+    expect(classifyUtcWindow({ startMin: 60, endMin: 240 })).toBe('normal');
+    expect(classifyUtcWindow({ startMin: 1320, endMin: 120 })).toBe('wraparound');
+    expect(classifyUtcWindow({ startMin: 0, endMin: 1440 })).toBe('full-day');
+    expect(classifyUtcWindow({ startMin: 120, endMin: 120 })).toBe('empty');
+
+    expect(formatLocalRangeForUtcWindow({ startMin: 0, endMin: 1440 })).toBe('00:00–24:00');
+    expect(formatLocalRangeForUtcWindow({ startMin: 60, endMin: 240 })).toMatch(/^\d{2}:\d{2}–\d{2}:\d{2}$/);
+  });
+
+  it('gates off-peak settings visibility on active automatic LLM triggers', () => {
+    expect(hasAutomaticOffPeakTarget({ autoWatchSources: false, autoWatchMode: 'auto', periodicLint: 'off' })).toBe(false);
+    expect(hasAutomaticOffPeakTarget({ autoWatchSources: true, autoWatchMode: 'notify', periodicLint: 'off' })).toBe(false);
+    expect(hasAutomaticOffPeakTarget({ autoWatchSources: true, autoWatchMode: 'auto', periodicLint: 'off' })).toBe(true);
+    expect(hasAutomaticOffPeakTarget({ autoWatchSources: false, autoWatchMode: 'notify', periodicLint: 'daily' })).toBe(true);
   });
 });

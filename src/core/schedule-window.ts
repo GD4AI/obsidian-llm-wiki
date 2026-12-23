@@ -9,11 +9,6 @@ const RANGE_RE = /^(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})$/;
 
 /** Maximum deferred source-note paths persisted on disk for off-peak scheduling (#295). */
 export const OFF_PEAK_DEFERRED_CAP = 500;
-/**
- * Editable starting preset matching DeepSeek's historical UTC peak hours
- * (01:00-04:00 and 06:00-10:00 UTC). Runtime logic reads only the user field.
- */
-export const DEEPSEEK_PEAK_UTC_PRESET = '01:00-04:00, 06:00-10:00';
 
 /** One UTC daily time window using half-open `[startMin, endMin)` semantics. */
 export interface UtcTimeWindow {
@@ -133,4 +128,56 @@ export function formatUtcClock(epochMs: number): string {
   const hh = String(d.getUTCHours()).padStart(2, '0');
   const mm = String(d.getUTCMinutes()).padStart(2, '0');
   return `${hh}:${mm} UTC`;
+}
+
+/** Format a minute-of-day (`0..1440`) as `HH:MM`. */
+export function formatMinuteClock(minuteOfDay: number): string {
+  if (minuteOfDay === MINUTES_PER_DAY) return '24:00';
+  const clamped = ((Math.floor(minuteOfDay) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
+  const mm = String(clamped % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+/** Serialize structured UTC windows back into canonical `HH:MM-HH:MM` comma-separated form. */
+export function formatUtcWindows(windows: readonly UtcTimeWindow[]): string {
+  return windows
+    .filter(w => w.startMin !== w.endMin)
+    .map(w => `${formatMinuteClock(w.startMin)}-${formatMinuteClock(w.endMin)}`)
+    .join(', ');
+}
+
+/** Classify a UTC window for clear inline UI badges (wraparound, full-day, empty). */
+export function classifyUtcWindow(window: UtcTimeWindow): 'normal' | 'wraparound' | 'full-day' | 'empty' {
+  if (window.startMin === window.endMin) return 'empty';
+  if (window.startMin === 0 && window.endMin === MINUTES_PER_DAY) return 'full-day';
+  if (window.startMin > window.endMin) return 'wraparound';
+  return 'normal';
+}
+
+/** Format today's equivalent local wall-clock range for a UTC `[startMin, endMin)` window. */
+export function formatLocalRangeForUtcWindow(
+  window: UtcTimeWindow,
+  refMs = Date.now(),
+): string {
+  const ref = new Date(refMs);
+  const offsetMin = -ref.getTimezoneOffset();
+  const toLocal = (utcMin: number): string => formatMinuteClock(utcMin + offsetMin);
+  if (window.startMin === 0 && window.endMin === MINUTES_PER_DAY) return '00:00–24:00';
+  return `${toLocal(window.startMin)}–${toLocal(window.endMin)}`;
+}
+
+/**
+ * True when at least one automatic LLM trigger is enabled (`autoWatchSources`
+ * in `auto` mode, or `periodicLint` != `off`). Controls whether off-peak
+ * scheduling settings are shown in the Auto Maintenance tab.
+ */
+export function hasAutomaticOffPeakTarget(settings: {
+  autoWatchSources?: boolean;
+  autoWatchMode?: 'notify' | 'auto';
+  periodicLint?: 'off' | 'daily' | 'weekly' | 'monthly';
+}): boolean {
+  const autoWatchActive = settings.autoWatchSources === true && settings.autoWatchMode === 'auto';
+  const periodicLintActive = settings.periodicLint !== undefined && settings.periodicLint !== 'off';
+  return autoWatchActive || periodicLintActive;
 }
