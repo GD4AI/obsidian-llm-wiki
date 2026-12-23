@@ -548,6 +548,9 @@ export const ZH_TEXTS = {
 
     // Query 回流
     querySuggestSaveTitle: '保存到 Wiki？',
+    querySuggestSaveReasonLabel: '原因：',
+    queryAnswerTruncatedThinkingHint: '答案在 max_tokens={budget} 处被截断。思考过程占用了大量预算。若不需要推理，请在设置中关闭 thinking，或提高 maxTokensPerCall。',
+    queryClearHistoryConfirmBody: '确定清空当前查询对话记录吗？此操作无法撤销。',
     querySuggestSaveDesc: '此对话包含有价值的知识点，是否保存到 Wiki？',
     querySuggestSaveYes: '保存',
     querySuggestSaveNo: '忽略',
@@ -1034,6 +1037,8 @@ export const ZH_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: '已摄入',
     multiFileRowDrifted: '摄入后笔记已修改',
+    multiFileCounterSelectedPrefix: '已选 {count}',
+    multiFileCounterLine: '待处理 {pending} · 已完成 {done} · 失败 {failed}',
     startupCheckNoticeLevelName: '显示快速修复结果',
     startupCheckNoticeLevelDesc: '快速修复在插件启动时始终运行（Welcome note、文件夹结构、源归一化、不完整页面、日志头）。选择启动后是否显示摘要通知。静默模式仅记录到开发者控制台和操作历史面板。',
     startupCheckNoticeVisible: '显示（弹出通知）',

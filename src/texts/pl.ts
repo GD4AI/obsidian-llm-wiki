@@ -571,6 +571,9 @@ export const PL_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Zapisać do wiki?',
+    querySuggestSaveReasonLabel: 'Powód: ',
+    queryAnswerTruncatedThinkingHint: 'Odpowiedź została ucięta przy max_tokens={budget}. Rozumowanie zużyło większość budżetu. Wyłącz thinking w ustawieniach lub zwiększ maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Wyczyścić bieżącą historię rozmowy? Tej operacji nie można cofnąć.',
     querySuggestSaveDesc: 'Ta rozmowa zawiera wartościową wiedzę. Zapisać ją w wiki?',
     querySuggestSaveYes: 'Zapisz',
     querySuggestSaveNo: 'Nie teraz',
@@ -1113,6 +1116,8 @@ export const PL_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Już wczytana',
     multiFileRowDrifted: 'Notatka zmieniona po wczytaniu',
+    multiFileCounterSelectedPrefix: 'Zaznaczono: {count}',
+    multiFileCounterLine: 'Oczekujące: {pending} · Ukończone: {done} · Błędy: {failed}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

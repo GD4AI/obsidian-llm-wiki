@@ -547,6 +547,9 @@ export const JA_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Wikiに保存しますか？',
+    querySuggestSaveReasonLabel: '理由：',
+    queryAnswerTruncatedThinkingHint: '回答が max_tokens={budget} で切り詰められました。推論が予算の大半を消費しました。設定で thinking をオフにするか、maxTokensPerCall を引き上げてください。',
+    queryClearHistoryConfirmBody: '現在のクエリ会話履歴を消去しますか？この操作は元に戻せません。',
     querySuggestSaveDesc: 'この会話には価値のある知識が含まれています。Wikiに保存しますか？',
     querySuggestSaveYes: '保存',
     querySuggestSaveNo: '閉じる',
@@ -1027,6 +1030,8 @@ export const JA_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: '取り込み済み',
     multiFileRowDrifted: '取り込み後にノートが変更されました',
+    multiFileCounterSelectedPrefix: '{count} 件選択',
+    multiFileCounterLine: '待機 {pending} · 完了 {done} · 失敗 {failed}',
     startupCheckNoticeLevelName: 'クイック修正結果の表示',
     startupCheckNoticeLevelDesc: 'QuickFixes はプラグイン起動時に常に実行されます（Welcome note、フォルダ構造、ソース正規化、不完全ページ、ログヘッダー）。起動後にサマリー通知を表示するかどうかを選択します。サイレントモードでは開発者コンソールと操作履歴パネルのみに記録されます。',
     startupCheckNoticeVisible: '表示（通知を表示）',

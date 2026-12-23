@@ -571,6 +571,9 @@ export const NL_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Naar de wiki opslaan?',
+    querySuggestSaveReasonLabel: 'Reden: ',
+    queryAnswerTruncatedThinkingHint: 'Het antwoord is afgekapt bij max_tokens={budget}. Het redeneren verbruikte het grootste deel van het budget. Zet thinking uit in de instellingen of verhoog maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'De huidige gespreksgeschiedenis wissen? Dit kan niet ongedaan worden gemaakt.',
     querySuggestSaveDesc: 'Dit gesprek bevat kennis die de moeite waard is. Wil je het in je wiki opslaan?',
     querySuggestSaveYes: 'Opslaan',
     querySuggestSaveNo: 'Niet nu',
@@ -1113,6 +1116,8 @@ export const NL_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Al ingelezen',
     multiFileRowDrifted: 'Notitie is gewijzigd na het inlezen',
+    multiFileCounterSelectedPrefix: '{count} geselecteerd',
+    multiFileCounterLine: '{pending} in wachtrij · {done} gereed · {failed} mislukt',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

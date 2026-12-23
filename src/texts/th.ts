@@ -571,6 +571,9 @@ export const TH_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'บันทึกลงวิกิไหม',
+    querySuggestSaveReasonLabel: 'เหตุผล: ',
+    queryAnswerTruncatedThinkingHint: 'คำตอบถูกตัดทอนที่ max_tokens={budget} กระบวนการคิดใช้งบประมาณไปเกือบทั้งหมด ปิด thinking ในการตั้งค่าหรือเพิ่มค่า maxTokensPerCall',
+    queryClearHistoryConfirmBody: 'ล้างประวัติการสนทนาปัจจุบันหรือไม่ การกระทำนี้ไม่สามารถย้อนกลับได้',
     querySuggestSaveDesc: 'บทสนทนานี้มีความรู้ที่มีค่า ต้องการบันทึกลงวิกิหรือไม่',
     querySuggestSaveYes: 'บันทึก',
     querySuggestSaveNo: 'ไว้ก่อน',
@@ -1113,6 +1116,8 @@ export const TH_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'นำเข้าแล้ว',
     multiFileRowDrifted: 'โน้ตเปลี่ยนหลังนำเข้า',
+    multiFileCounterSelectedPrefix: 'เลือก {count}',
+    multiFileCounterLine: 'รอ {pending} · เสร็จ {done} · ล้มเหลว {failed}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user
