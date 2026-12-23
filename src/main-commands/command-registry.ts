@@ -46,7 +46,7 @@ export interface CommandRegistryHost extends Plugin {
     jobIds: string[],
     sourceLabel: string,
     run?: import('../types').ReindexRunState,
-    options?: { skipExisting?: boolean },
+    options?: { skipExisting?: boolean; sourceSlugByPath?: Map<string, string> },
   ): Promise<void>;
   selectMultipleFilesToIngest(): void;
   ingestActiveFile(): void;

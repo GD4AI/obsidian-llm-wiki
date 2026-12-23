@@ -1345,8 +1345,8 @@ export class WikiEngine {
         tableApplied,
         stubPlan,
       });
-      await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx });
-      const plan = await this.planPageSet({ analysis, file, stubPlan });
+      await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx, sourceSlugOverride: opts?.sourceSlugOverride });
+      const plan = await this.planPageSet({ analysis, file, stubPlan, sourceSlugOverride: opts?.sourceSlugOverride });
       const { totalSteps, plannedPaths, preserveCase, sourceSlug } = plan;
       let step = plan.step;
       await this.createDissentStubsPhase({ analysis, file, stubPlan, preserveCase, sourceSlug });
@@ -1607,8 +1607,9 @@ export class WikiEngine {
     stubPlan: StubCandidate[];
     domainVocabulary: string[];
     batchCtx: object | undefined;
+    sourceSlugOverride?: string;
   }): Promise<void> {
-    const { analysis, file, stubPlan, domainVocabulary, batchCtx } = args;
+    const { analysis, file, stubPlan, domainVocabulary, batchCtx, sourceSlugOverride } = args;
     // Reset first: a note whose page set is written without a shaping pass must not
     // inherit the projection of the note before it (#664).
     this.pendingProjected = new Map();
@@ -1680,7 +1681,7 @@ export class WikiEngine {
           // it; its source rel is the one fact the caller knows that the graph
           // cannot. The shaper was about to offer same-note candidates on a
           // first-time page (re-ingest) — hand it the rel (#1017).
-          const sourceRel = `sources/${resolveSourceSlug(file.path, {
+          const sourceRel = `sources/${sourceSlugOverride || resolveSourceSlug(file.path, {
             preserveCase: this.settings.slugCase === 'preserve',
           })}`;
           return coCitationCandidates(selfRel ?? self, coCitation, {
@@ -2005,13 +2006,6 @@ export class WikiEngine {
     });
   }
 
-  /**
-   * What a failed or cancelled run leaves behind.
-   *
-   * Moved out of `ingestSource` by #932 with its own comments. Two exits share
-   * one entry point: a cancel reports a partial success and returns, any other
-   * error reports and re-throws so the caller's retry and log semantics apply.
-   */
   private async writeSummaryPhase(
     file: TFile,
     analysis: SourceAnalysis,
@@ -2030,6 +2024,13 @@ export class WikiEngine {
     return { path, previous, elapsedMs };
   }
 
+  /**
+   * What a failed or cancelled run leaves behind.
+   *
+   * Moved out of `ingestSource` by #932 with its own comments. Two exits share
+   * one entry point: a cancel reports a partial success and returns, any other
+   * error reports and re-throws so the caller's retry and log semantics apply.
+   */
   private async handleIngestFailure(args: {
     file: TFile;
     opts: IngestOptions | undefined;
@@ -2264,8 +2265,9 @@ export class WikiEngine {
     analysis: SourceAnalysis;
     file: TFile;
     stubPlan: StubCandidate[];
+    sourceSlugOverride?: string;
   }): Promise<{ totalSteps: number; step: number; plannedPaths: string[]; preserveCase: boolean; sourceSlug: string }> {
-    const { analysis, file, stubPlan } = args;
+    const { analysis, file, stubPlan, sourceSlugOverride } = args;
     const totalSteps = 1 + analysis.entities.length + analysis.concepts.length + analysis.related_pages.length + 2;
     const step = 1;
 
@@ -2293,7 +2295,9 @@ export class WikiEngine {
     // Issue #155: derive the source slug (<basename>-<path fingerprint>) ONCE,
     // before any page is written, so the summary page, entity/concept backlinks,
     // and related pages all reference the same canonical [[sources/<slug>]].
-    const sourceSlug = resolveSourceSlug(file.path, { preserveCase });
+    // Drifted-note re-ingest (#1194) overrides this with the scanned page's
+    // existing slug so moved notes and pre-#155 short pages update in place.
+    const sourceSlug = sourceSlugOverride || resolveSourceSlug(file.path, { preserveCase });
 
     return { totalSteps, step, plannedPaths, preserveCase, sourceSlug };
   }

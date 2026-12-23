@@ -206,7 +206,40 @@ describe('scanDriftedSourceFiles / runReingestDriftedNotes (#1194)', () => {
     expect(jobIds).toEqual([]);
     expect(label).toContain('1');
     expect(run).toEqual({ replace: true, replaced: 1, merged: 2, skippedReviewed: 1 });
-    expect(options).toEqual({ skipExisting: false });
+    expect(options).toEqual({
+      skipExisting: false,
+      sourceSlugByPath: new Map([['notes/edited.md', 'edited_abc12345']]),
+    });
     expect((Notice as NoticeWithInstances).instances.some(n => n.message.includes('1') && n.message.includes('2'))).toBe(true);
+  });
+
+  it('passes existing source page slugs for moved notes and pre-#155 short names (#1195 re-review)', async () => {
+    const runBatchIngest = vi.fn().mockResolvedValue(undefined);
+    const host = makeHost(
+      makeApp({
+        'archive/Alpha.md': 'New moved body.',
+        'wiki/sources/Alpha_f013b7.md': makeSourcePage('archive/Alpha.md', 'Old moved body.'),
+        'notes/Beta.md': 'New short-name body.',
+        'wiki/sources/Beta.md': makeSourcePage('notes/Beta.md', 'Old short-name body.'),
+      }),
+      settings,
+      { runBatchIngest },
+    );
+
+    await runReingestDriftedNotes(host);
+    modalState.opts?.onChoice(true);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(runBatchIngest).toHaveBeenCalledTimes(1);
+    const [files, , , , options] = runBatchIngest.mock.calls[0];
+    expect(files.map((f: TFile) => f.path)).toEqual(['archive/Alpha.md', 'notes/Beta.md']);
+    expect(options).toEqual({
+      skipExisting: false,
+      sourceSlugByPath: new Map([
+        ['archive/Alpha.md', 'Alpha_f013b7'],
+        ['notes/Beta.md', 'Beta'],
+      ]),
+    });
   });
 });

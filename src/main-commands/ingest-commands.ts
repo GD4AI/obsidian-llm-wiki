@@ -107,7 +107,7 @@ export interface IngestMethods {
     jobIds: string[],
     sourceLabel: string,
     run?: ReindexRunState,
-    options?: { skipExisting?: boolean },
+    options?: { skipExisting?: boolean; sourceSlugByPath?: Map<string, string> },
   ): Promise<void>;
 }
 
@@ -253,7 +253,7 @@ export const ingestCommands = {
     jobIds: string[],
     sourceLabel: string,
     run?: ReindexRunState,
-    options?: { skipExisting?: boolean },
+    options?: { skipExisting?: boolean; sourceSlugByPath?: Map<string, string> },
   ): Promise<void> {
     void this.preparePdfCacheForBatchIngest();
 
@@ -322,7 +322,13 @@ export const ingestCommands = {
         }
         this.batchProgress = { current: i + 1, total: ingestCount };
         this.showProgressFor(ProgressScope.IngestManual, `[${i + 1}/${ingestCount}] ${file.basename}`);
-        await this.wikiEngine.ingestSource(file, run ? { batchCtx, reindex: run } : { batchCtx });
+        const sourceSlugOverride = options?.sourceSlugByPath?.get(file.path);
+        const ingestOpts = {
+          batchCtx,
+          ...(run ? { reindex: run } : {}),
+          ...(sourceSlugOverride ? { sourceSlugOverride } : {}),
+        };
+        await this.wikiEngine.ingestSource(file, ingestOpts);
         if (this.wikiEngine.wasCancelled) {
           if (jobId) {
             this.ingestQueue.complete(jobId, false, 'Cancelled by user');

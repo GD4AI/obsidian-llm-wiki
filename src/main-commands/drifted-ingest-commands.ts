@@ -9,6 +9,11 @@ import { makeUserIgnorePredicate } from '../core/user-ignore';
 import { scanSourceDrift, type ScannerPage } from '../wiki/lint/scanners';
 import { ConfirmModal } from '../ui/modals';
 
+export interface DriftedSourceEntry {
+  file: TFile;
+  sourceSlug: string;
+}
+
 export interface DriftedIngestHost {
   app: App;
   settings: LLMWikiSettings;
@@ -20,7 +25,7 @@ export interface DriftedIngestHost {
     jobIds: string[],
     sourceLabel: string,
     run?: ReindexRunState,
-    options?: { skipExisting?: boolean },
+    options?: { skipExisting?: boolean; sourceSlugByPath?: Map<string, string> },
   ): Promise<void>;
 }
 
@@ -36,10 +41,10 @@ function isIngestBusy(host: DriftedIngestHost): boolean {
  * carrying a `sources:` list are both handled accurately, while unchanged, links-only (#677),
  * unseen, and pre-#164 hashless pages are skipped cleanly.
  */
-export async function scanDriftedSourceFiles(
+export async function scanDriftedSourceEntries(
   app: App,
   settings: LLMWikiSettings,
-): Promise<TFile[]> {
+): Promise<DriftedSourceEntry[]> {
   const isIgnored = makeUserIgnorePredicate(app.metadataCache);
   const sourcesPrefix = `${settings.wikiFolder}/sources/`;
   const pageMap = new Map<string, ScannerPage>();
@@ -74,15 +79,27 @@ export async function scanDriftedSourceFiles(
     }
   }
 
-  const issues = scanSourceDrift(pageMap, noteContents, settings.wikiFolder);
-  const driftedByPath = new Map<string, TFile>();
+  const issues = scanSourceDrift(pageMap, noteContents, settings.wikiFolder)
+    .filter(issue => issue.kind === 'edited')
+    .sort((a, b) => a.sourcePage.localeCompare(b.sourcePage));
+  const driftedByPath = new Map<string, DriftedSourceEntry>();
   for (const issue of issues) {
-    if (issue.kind !== 'edited') continue;
     const file = candidateNotes.get(issue.note);
-    if (file) driftedByPath.set(file.path, file);
+    if (!file || driftedByPath.has(file.path)) continue;
+    const sourceSlug = issue.sourcePage.startsWith(sourcesPrefix)
+      ? issue.sourcePage.slice(sourcesPrefix.length).replace(/\.md$/i, '')
+      : '';
+    driftedByPath.set(file.path, { file, sourceSlug });
   }
 
-  return [...driftedByPath.values()].sort((a, b) => a.path.localeCompare(b.path));
+  return [...driftedByPath.values()].sort((a, b) => a.file.path.localeCompare(b.file.path));
+}
+
+export async function scanDriftedSourceFiles(
+  app: App,
+  settings: LLMWikiSettings,
+): Promise<TFile[]> {
+  return (await scanDriftedSourceEntries(app, settings)).map(entry => entry.file);
 }
 
 /**
@@ -97,10 +114,16 @@ export async function runReingestDriftedNotes(host: DriftedIngestHost): Promise<
     return;
   }
 
-  const drifted = await scanDriftedSourceFiles(host.app, host.settings);
-  if (drifted.length === 0) {
+  const entries = await scanDriftedSourceEntries(host.app, host.settings);
+  if (entries.length === 0) {
     new Notice(getText(host.settings.language, 'driftedIngestNone'), NOTICE_NORMAL);
     return;
+  }
+
+  const drifted = entries.map(entry => entry.file);
+  const sourceSlugByPath = new Map<string, string>();
+  for (const entry of entries) {
+    if (entry.sourceSlug) sourceSlugByPath.set(entry.file.path, entry.sourceSlug);
   }
 
   const lang = host.settings.language;
@@ -117,7 +140,10 @@ export async function runReingestDriftedNotes(host: DriftedIngestHost): Promise<
         return;
       }
       const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
-      void host.runBatchIngest(drifted, [], label, run, { skipExisting: false }).then(() => {
+      const options = sourceSlugByPath.size > 0
+        ? { skipExisting: false, sourceSlugByPath }
+        : { skipExisting: false };
+      void host.runBatchIngest(drifted, [], label, run, options).then(() => {
         if (host.wikiEngine.wasCancelled) return;
         new Notice(
           getText(lang, 'reindexSummary', {
