@@ -481,7 +481,7 @@ export const ZH_TEXTS = {
     autoSmartFixName: '自动智能修复',
     autoSmartFixDesc: '运行 Lint 时，自动执行所有修复（智能一键修复），无需显示报告弹窗。修复完成后仍会显示摘要。',
     offPeakEnableName: "仅在指定时段运行",
-    offPeakEnableDesc: "将监控目录自动入库（及可选周期 Lint）限制在下方 UTC 允许时段内运行。仅在 Obsidian 打开时生效。",
+    offPeakEnableDesc: "将监控目录自动入库（及可选周期 Lint）限制在下方 UTC 允许时段内运行。适合适配服务商峰谷定价策略，或避免后台自动任务占用前台工作时间。仅在 Obsidian 打开时生效。",
     offPeakWindowsName: "允许运行的时段（UTC）",
     offPeakWindowsDesc: "添加允许自动运行的 UTC 时间段（支持跨零点如 22:00–02:00）。未添加时表示全天允许。",
     offPeakAddWindowBtn: "+ 添加时段",

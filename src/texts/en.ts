@@ -500,7 +500,7 @@ export const EN_TEXTS = {
     autoSmartFixName: 'Auto Smart Fix',
     autoSmartFixDesc: 'When lint runs, automatically apply all fixes (Smart Fix All) without showing the report modal. The fix summary is still shown on completion.',
     offPeakEnableName: "Run only during allowed hours",
-    offPeakEnableDesc: "Limit watched-folder auto-ingest (and optional periodic lint) to the UTC time windows below. Runs only while Obsidian is open.",
+    offPeakEnableDesc: "Limit watched-folder auto-ingest (and optional periodic lint) to the UTC time windows below. Useful for matching providers' peak/off-peak pricing or keeping background work out of active work hours. Runs only while Obsidian is open.",
     offPeakWindowsName: "Allowed run windows (UTC)",
     offPeakWindowsDesc: "Add UTC time ranges when automatic runs are allowed (midnight wraparound supported). Empty allows all hours.",
     offPeakAddWindowBtn: "+ Add window",

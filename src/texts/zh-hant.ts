@@ -480,7 +480,7 @@ export const ZH_HANT_TEXTS = {
     autoSmartFixName: '自動智慧修復',
     autoSmartFixDesc: '執行 Lint 時，自動執行所有修復（智慧一鍵修復），無需顯示報告彈窗。修復完成後仍會顯示摘要。',
     offPeakEnableName: "僅在指定時段執行",
-    offPeakEnableDesc: "將監控資料夾自動匯入（及可選週期 Lint）限制在下方 UTC 允許時段內執行。僅在 Obsidian 開啟時生效。",
+    offPeakEnableDesc: "將監控資料夾自動匯入（及可選週期 Lint）限制在下方 UTC 允許時段內執行。適合搭配服務商尖離峰定價政策，或避免背景自動任務佔用工作時間。僅在 Obsidian 開啟時生效。",
     offPeakWindowsName: "允許執行的時段（UTC）",
     offPeakWindowsDesc: "新增允許自動執行的 UTC 時段（支援跨午夜如 22:00–02:00）。未新增時表示全天允許。",
     offPeakAddWindowBtn: "+ 新增時段",
