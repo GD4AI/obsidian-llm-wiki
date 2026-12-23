@@ -73,4 +73,36 @@ describe('run-related-cap-ranking (#664)', () => {
     expect(out).toContain('mean shared-target count, same-note entries kept (n=8):    0.00');
     expect(out).toContain('cross-source share on over-ceiling pages: 0 / 9 (0.0 %)');
   });
+
+  it('ignores source pages as shared targets and excludes sources/ entries from Related', () => {
+    // @DocTpoint review on #1202:
+    // Every page links its own source page (`[[sources/note-a]]` or `[[sources/note-b]]`),
+    // and the subject also carries a `sources/other-note` link under Related.
+    // Source-page links must not inflate same-note shared-target counts, and
+    // `sources/` entries must not be counted as cross-source Related entries.
+    const sameNames = ['same-1', 'same-2', 'same-3', 'same-4', 'same-5', 'same-6', 'same-7', 'same-8'];
+    const related = ['cross-1', ...sameNames, 'other-note']
+      .map((n) => `- [[${n === 'other-note' ? 'sources' : 'entities'}/${n}]]`)
+      .join('\n');
+
+    const files: Record<string, string> = {
+      'sources/note-a.md': '---\ntype: source\n---\nSource A.\n',
+      'sources/note-b.md': '---\ntype: source\n---\nSource B.\n',
+      'sources/other-note.md': '---\ntype: source\n---\nOther source.\n',
+      'concepts/shared.md': '---\ntype: concept\nsources: ["[[sources/note-a]]"]\n---\nShared target.\n',
+      'entities/subject.md': makeEntity(['note-a'], `See [[concepts/shared]] — [[sources/note-a]].\n\n## Related Entities\n${related}`),
+      'entities/cross-1.md': makeEntity(['note-b'], 'See [[concepts/shared]] — [[sources/note-b]].'),
+    };
+    for (const name of sameNames) {
+      files[`entities/${name}.md`] = makeEntity(['note-a'], 'See [[concepts/shared]] — [[sources/note-a]].');
+    }
+
+    const out = runToolOnVault(files);
+    // 1 cross-source + 8 same-note = 9 non-source Related entries (1 dropped, sources/other-note excluded).
+    expect(out).toContain('entries a cap would remove: 1');
+    expect(out).toContain('cross-source share on over-ceiling pages: 1 / 9 (11.1 %)');
+    expect(out).toContain('cross-source share among dropped entries: 0 / 1 (0.0 %)');
+    expect(out).toContain('mean shared-target count, cross-source entries kept (n=1): 1.00');
+    expect(out).toContain('mean shared-target count, same-note entries kept (n=7):    1.00');
+  });
 });

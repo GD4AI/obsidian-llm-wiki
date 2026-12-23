@@ -141,6 +141,7 @@ function scoreExisting(subject, entries, coGraph) {
     scores.set(entry, { count: 0, weight: 0, rarest: Number.POSITIVE_INFINITY, degree: 0 });
   }
   for (const target of targets) {
+    if (isSourcePage(target)) continue;
     const citing = coGraph.incoming.get(target) ?? [];
     const weight = targetWeight(citing.length);
     for (const shared of citing) {
@@ -219,7 +220,7 @@ function measure(vaultName, pages, ceiling) {
   const droppedCross = { ascending: 0, descending: 0 };
 
   for (const page of pages) {
-    const entries = relatedEntries(page.content).filter(e => byPath.has(e));
+    const entries = relatedEntries(page.content).filter(e => byPath.has(e) && !isSourcePage(e));
     if (entries.length <= ceiling) continue;
     pagesOver++;
     entriesOver += entries.length - ceiling;
@@ -297,7 +298,7 @@ function measure(vaultName, pages, ceiling) {
   let withoutEvidence = 0;
   const decisive = { count: 0, weight: 0, rarest: 0, degree: 0, path: 0 };
   for (const page of pages) {
-    const entries = relatedEntries(page.content).filter(e => byPath.has(e));
+    const entries = relatedEntries(page.content).filter(e => byPath.has(e) && !isSourcePage(e));
     if (entries.length === 0) continue;
     const scores = scoreExisting(page.path, entries, coGraph);
     for (const e of entries) {
