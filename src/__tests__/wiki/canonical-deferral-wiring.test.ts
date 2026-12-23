@@ -263,4 +263,58 @@ describe('WikiEngine — #326 Track B defers cleanly without stubs (#1104 rewrit
     const page = h.files.get('wiki/entities/fgf23.md') ?? '';
     expect(page).not.toContain('[[Nowhere');
   });
+
+  it('still repairs non-canonical Related links when canonicalEntityFolders is empty (#1104 re-review)', async () => {
+    const existingKlotho = [
+      '---',
+      'type: entity',
+      'created: 2026-12-01',
+      'updated: 2026-12-01',
+      'sources: ["[[sources/old]]"]',
+      'tags: []',
+      '---',
+      '# Klotho',
+      '',
+      '## Description',
+      'Existing entity.',
+    ].join('\n');
+
+    for (const badLink of [
+      '- [[wiki/entities/old-klotho|Klotho]]',
+      '- [[sources/klotho|Klotho]]',
+      '- [[wiki/entities/klotho|Klotho]]',
+    ]) {
+      const existingFgf23 = [
+        '---',
+        'type: entity',
+        'created: 2026-12-01',
+        'updated: 2026-12-01',
+        'sources: ["[[sources/old]]"]',
+        'tags: []',
+        '---',
+        '# FGF23',
+        '',
+        '## Description',
+        'Existing FGF23.',
+        '',
+        '## Related Entities',
+        badLink,
+      ].join('\n');
+
+      const h = harness(
+        { canonicalEntityFolders: [] },
+        {
+          'wiki/entities/klotho.md': existingKlotho,
+          'wiki/entities/fgf23.md': existingFgf23,
+        },
+        client([{ name: 'FGF23', related_entities: [] }]),
+      );
+
+      await h.engine.ingestSource(note('sources/paper.md'));
+
+      const page = h.files.get('wiki/entities/fgf23.md') ?? '';
+      expect(page).toContain('- [[entities/klotho|Klotho]]');
+      expect(page).not.toContain(badLink);
+    }
+  });
 });
