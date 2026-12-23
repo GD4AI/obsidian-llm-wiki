@@ -199,6 +199,7 @@ export class LLMWikiPlugin extends Plugin {
       this.autoMaintainManager.startWatching();
     }
     this.autoMaintainManager.schedulePeriodicLint();
+    this.autoMaintainManager.scheduleOffPeakDrain();
     void this.autoMaintainManager.runStartupCheck();
 
     this.registerView(
@@ -416,6 +417,7 @@ export class LLMWikiPlugin extends Plugin {
         this.autoMaintainManager.startWatching();
       }
       this.autoMaintainManager.schedulePeriodicLint();
+      this.autoMaintainManager.scheduleOffPeakDrain();
     }
   }
 

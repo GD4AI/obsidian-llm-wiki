@@ -11,16 +11,20 @@
  * Dedicated module to avoid circular deps with main.ts.
  */
 
-import { Notice } from 'obsidian';
+import { Notice, TFile } from 'obsidian';
 import type { Plugin } from 'obsidian';
-import type { AutoMaintainManager } from '../schema/auto-maintain';
+import type { AutoMaintainManager, OffPeakStatus } from '../schema/auto-maintain';
 import type { BatchProgress } from '../core/status-bar';
 import type { IngestQueue } from '../core/ingest-queue';
 import { getText } from '../core/i18n';
+import { isIngestableSource } from '../core/folder-scope';
+import { makeUserIgnorePredicate } from '../core/user-ignore';
+import { formatUtcClock } from '../core/schedule-window';
 import { buildIngestStatusBarText, composeStatusBarUpdate } from '../core/status-bar';
 import { updateStatusBar } from './status-bar-dom';
 import { TEXTS } from '../texts';
 import { HistoryModal } from '../ui/history-modal';
+import { FolderSuggestModal } from '../ui/modals';
 import { registerWikiGraph } from './graph-commands';
 import { LLMWikiSettingTab } from '../ui/settings';
 
@@ -169,6 +173,43 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
     callback: () => { void plugin.migrateApiKeyToSettings(); },
   });
 
+  plugin.addCommand({
+    id: 'queue-folder-off-peak',
+    name: getText(plugin.settings.language, 'cmdQueueFolderOffPeak'),
+    callback: () => {
+      new FolderSuggestModal(plugin.app, plugin.settings.wikiFolder, (folder) => {
+        const trimmed = folder.path.replace(/\/+$/, '');
+        const isIgnored = makeUserIgnorePredicate(plugin.app.metadataCache);
+        const files = plugin.app.vault.getMarkdownFiles().filter((file: TFile) =>
+          isIngestableSource(
+            file.path,
+            trimmed,
+            trimmed.length === 0,
+            plugin.settings.wikiFolder,
+            plugin.app.vault.configDir,
+            isIgnored,
+          ),
+        );
+        const { added } = plugin.autoMaintainManager.queueFilesForOffPeak(files);
+        const status = plugin.autoMaintainManager.getOffPeakStatus();
+        const nextText = status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—';
+        new Notice(
+          getText(plugin.settings.language, 'offPeakQueuedNotice')
+            .replace('{count}', String(added))
+            .replace('{pending}', String(status.pendingCount))
+            .replace('{time}', nextText),
+          8000,
+        );
+      }).open();
+    },
+  });
+
+  plugin.addCommand({
+    id: 'run-deferred-off-peak-now',
+    name: getText(plugin.settings.language, 'cmdRunDeferredOffPeakNow'),
+    callback: () => { void plugin.autoMaintainManager.runDeferredNow(); },
+  });
+
   registerRibbonIcons(plugin, t);
   registerStatusBarAndCallbacks(plugin);
   plugin.addSettingTab(new LLMWikiSettingTab(plugin.app, plugin as never));
@@ -257,13 +298,27 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
           plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
         } else {
           updateStatusBar(
-          plugin.ingestStatusBar,
-          composed,
-          isIngesting ? ingestLabel : lintLabel,
-          isIngesting ? (plugin.activeIngestFilename ?? '') : '',
-        );
+            plugin.ingestStatusBar,
+            composed,
+            isIngesting ? ingestLabel : lintLabel,
+            isIngesting ? (plugin.activeIngestFilename ?? '') : '',
+          );
         }
       }
     }
   );
+
+  plugin.autoMaintainManager?.setOffPeakStatusCallback((status: OffPeakStatus) => {
+    if (!plugin.ingestStatusBar) return;
+    if (plugin.wikiEngine.isIngesting() || plugin.wikiEngine.isLintRunning()) return;
+    if (plugin.settings.offPeakScheduleEnabled && status.pendingCount > 0) {
+      const nextText = status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—';
+      const label = getText(plugin.settings.language, 'offPeakStatusBarLabel')
+        .replace('{count}', String(status.pendingCount))
+        .replace('{time}', nextText);
+      updateStatusBar(plugin.ingestStatusBar, label, label, '');
+    } else {
+      plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
+    }
+  });
 }

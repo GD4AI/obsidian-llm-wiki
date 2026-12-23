@@ -18,6 +18,16 @@ import { isIngestableSource } from '../core/folder-scope';
 import { makeUserIgnorePredicate } from '../core/user-ignore';
 import { localDateStamp } from '../core/format';
 import { persistedSettings } from '../types/settings';
+import {
+  OFF_PEAK_DEFERRED_CAP,
+  formatUtcClock,
+  isInBlockedWindow,
+  isWithinDailyCap,
+  nextAllowedWindowStart,
+  parseUtcWindows,
+  resolveDailyCount,
+  utcDateStamp,
+} from '../core/schedule-window';
 
 /**
  * Issue #957 — the periodic lint period for a setting value, in milliseconds.
@@ -52,6 +62,17 @@ function periodicLintPeriodMs(mode: LLMWikiSettings['periodicLint']): number | u
  * Each tick compares `Date.now()` against the period instead of trusting the timer to represent it.
  */
 const PERIODIC_LINT_TICK_MS = 60 * 60 * 1000;
+/** Tick cadence for draining deferred off-peak files (#295). */
+const OFF_PEAK_TICK_MS = 5 * 60 * 1000;
+
+export interface OffPeakStatus {
+  pendingCount: number;
+  blockedNow: boolean;
+  nextAllowedAt: number | null;
+  spentToday: number;
+  dailyCap: number;
+  errors: string[];
+}
 
 export interface AutoMaintainPluginHost {
   registerEvent: Plugin['registerEvent'];
@@ -86,6 +107,13 @@ export class AutoMaintainManager {
   private watching = false;
   private lintScheduled = false;
 
+  // Off-peak scheduling state (#295)
+  private offPeakIntervalId: number | null = null;
+  private offPeakScheduled = false;
+  private deferredInFlight = false;
+  private deferredPaths: Set<string> = new Set();
+  private offPeakStatusCallback: ((status: OffPeakStatus) => void) | null = null;
+
   constructor(
     app: App,
     settings: LLMWikiSettings,
@@ -98,6 +126,14 @@ export class AutoMaintainManager {
     this.wikiEngine = wikiEngine;
     this.plugin = plugin;
     this.lintCallback = lintCallback || null;
+    for (const p of (settings.scheduledDeferredPaths ?? []).slice(0, OFF_PEAK_DEFERRED_CAP)) {
+      if (typeof p === 'string' && p.trim()) this.deferredPaths.add(p.trim());
+    }
+  }
+
+  setOffPeakStatusCallback(cb: ((status: OffPeakStatus) => void) | null): void {
+    this.offPeakStatusCallback = cb;
+    if (cb) cb(this.getOffPeakStatus());
   }
 
   // === File Watcher ===
@@ -289,6 +325,8 @@ export class AutoMaintainManager {
         8000
       );
     } else {
+      const texts = TEXTS[this.settings.language];
+      if (this.shouldDeferAutoIngest(sourceFiles, texts)) return;
       new Notice(texts.autoIngestRunning.replace('{count}', String(sourceFiles.length)), NOTICE_SHORT);
 
       let successCount = 0;
@@ -374,6 +412,10 @@ export class AutoMaintainManager {
   private async periodicLintTick(period: number): Promise<void> {
     if (this.lintInFlight) return;
     if (Date.now() - this.periodicLintBaseline < period) return;
+    if (this.isPeriodicLintBlockedByOffPeak(Date.now())) {
+      console.debug('AutoMaintain: Periodic lint skipped during blocked UTC peak window');
+      return;
+    }
 
     this.lintInFlight = true;
     try {
@@ -882,9 +924,204 @@ export class AutoMaintainManager {
 
   // === Full Stop ===
 
+  // === Off-Peak Scheduling (#295) ===
+
+  private getParsedOffPeakWindows(): ReturnType<typeof parseUtcWindows> {
+    return parseUtcWindows(this.settings.blockedUtcWindows ?? '');
+  }
+
+  private isPeriodicLintBlockedByOffPeak(nowMs: number): boolean {
+    if (!this.settings.offPeakScheduleEnabled || !this.settings.offPeakGatePeriodicLint) return false;
+    const { windows, errors } = this.getParsedOffPeakWindows();
+    if (errors.length > 0 || windows.length === 0) return false;
+    return isInBlockedWindow(nowMs, windows);
+  }
+
+  getOffPeakStatus(nowMs = Date.now()): OffPeakStatus {
+    const { windows, errors } = this.getParsedOffPeakWindows();
+    const blockedNow = this.settings.offPeakScheduleEnabled === true
+      && errors.length === 0
+      && isInBlockedWindow(nowMs, windows);
+    const nextAllowedAt = errors.length > 0 ? null : nextAllowedWindowStart(nowMs, windows);
+    const spentToday = resolveDailyCount(
+      this.settings.scheduledRunUtcDate,
+      this.settings.scheduledFilesRunToday,
+      nowMs,
+    );
+    return {
+      pendingCount: this.deferredPaths.size,
+      blockedNow,
+      nextAllowedAt,
+      spentToday,
+      dailyCap: this.settings.maxScheduledFilesPerDay ?? 0,
+      errors,
+    };
+  }
+
+  private emitOffPeakStatus(): void {
+    this.offPeakStatusCallback?.(this.getOffPeakStatus());
+  }
+
+  private async persistOffPeakState(nowMs = Date.now()): Promise<void> {
+    this.settings.scheduledDeferredPaths = [...this.deferredPaths].slice(0, OFF_PEAK_DEFERRED_CAP);
+    this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+    this.settings.scheduledFilesRunToday = resolveDailyCount(
+      this.settings.scheduledRunUtcDate,
+      this.settings.scheduledFilesRunToday,
+      nowMs,
+    );
+    try {
+      await this.plugin.saveData(persistedSettings(this.settings));
+    } catch (error) {
+      console.warn('AutoMaintain: could not persist off-peak scheduler state:', error);
+    }
+    this.emitOffPeakStatus();
+  }
+
+  private shouldDeferAutoIngest(
+    sourceFiles: TFile[],
+    texts: {
+      offPeakInvalidWindowsNotice: string;
+      offPeakDeferredNoWindowNotice: string;
+      offPeakDeferredNotice: string;
+    },
+  ): boolean {
+    if (!this.settings.offPeakScheduleEnabled) return false;
+    const nowMs = Date.now();
+    const status = this.getOffPeakStatus(nowMs);
+    if (status.errors.length > 0) {
+      new Notice(texts.offPeakInvalidWindowsNotice, 8000);
+      return false;
+    }
+    const overCap = !isWithinDailyCap(status.spentToday, status.dailyCap);
+    if (!status.blockedNow && !overCap) return false;
+
+    const { added } = this.queueFilesForOffPeak(sourceFiles);
+    const nextText = status.nextAllowedAt !== null
+      ? formatUtcClock(status.nextAllowedAt)
+      : '—';
+    const notice = status.nextAllowedAt === null
+      ? texts.offPeakDeferredNoWindowNotice.replace('{count}', String(this.deferredPaths.size))
+      : texts.offPeakDeferredNotice
+          .replace('{count}', String(added || sourceFiles.length))
+          .replace('{time}', nextText);
+    new Notice(notice, 8000);
+    return true;
+  }
+
+  queueFilesForOffPeak(files: TFile[]): { added: number; capped: number } {
+    let added = 0;
+    let capped = 0;
+    for (const file of files) {
+      if (this.deferredPaths.has(file.path)) continue;
+      if (this.deferredPaths.size >= OFF_PEAK_DEFERRED_CAP) {
+        capped++;
+        continue;
+      }
+      this.deferredPaths.add(file.path);
+      added++;
+    }
+    void this.persistOffPeakState();
+    return { added, capped };
+  }
+
+  scheduleOffPeakDrain(): void {
+    if (this.offPeakScheduled) return;
+    if (!this.settings.offPeakScheduleEnabled) return;
+    this.offPeakIntervalId = this.plugin.registerInterval(
+      window.setInterval(() => {
+        void this.drainDeferredBatch().catch((error) => {
+          console.error('Off-peak drain tick failed:', error);
+        });
+      }, OFF_PEAK_TICK_MS),
+    );
+    this.offPeakScheduled = true;
+    this.emitOffPeakStatus();
+  }
+
+  clearOffPeakScheduler(): void {
+    if (this.offPeakIntervalId !== null) {
+      window.clearInterval(this.offPeakIntervalId);
+      this.offPeakIntervalId = null;
+    }
+    this.offPeakScheduled = false;
+    this.emitOffPeakStatus();
+  }
+
+  async runDeferredNow(): Promise<void> {
+    if (this.deferredPaths.size === 0) {
+      new Notice(TEXTS[this.settings.language].offPeakQueueEmptyNotice, NOTICE_SHORT);
+      return;
+    }
+    await this.drainDeferredBatch({ ignoreWindow: true, ignoreCap: true });
+  }
+
+  async drainDeferredBatch(
+    options: { ignoreWindow?: boolean; ignoreCap?: boolean } = {},
+  ): Promise<{ success: number; fail: number; remaining: number }> {
+    if (this.deferredInFlight || this.deferredPaths.size === 0 || !this.plugin.llmClient) {
+      return { success: 0, fail: 0, remaining: this.deferredPaths.size };
+    }
+    const { windows, errors } = this.getParsedOffPeakWindows();
+    if (!options.ignoreWindow && (errors.length > 0 || isInBlockedWindow(Date.now(), windows))) {
+      this.emitOffPeakStatus();
+      return { success: 0, fail: 0, remaining: this.deferredPaths.size };
+    }
+
+    const dailyCap = this.settings.maxScheduledFilesPerDay ?? 0;
+    this.deferredInFlight = true;
+    let success = 0;
+    let fail = 0;
+    try {
+      const batchCtx = this.wikiEngine.createBatchContext();
+      const snapshot = [...this.deferredPaths];
+      for (const path of snapshot) {
+        const nowMs = Date.now();
+        if (!options.ignoreWindow && isInBlockedWindow(nowMs, windows)) break;
+        const spent = resolveDailyCount(this.settings.scheduledRunUtcDate, this.settings.scheduledFilesRunToday, nowMs);
+        if (!options.ignoreCap && !isWithinDailyCap(spent, dailyCap)) break;
+
+        const target = this.app.vault.getAbstractFileByPath(path);
+        if (!(target instanceof TFile)) {
+          this.deferredPaths.delete(path);
+          continue;
+        }
+        try {
+          this.markRecentWrite(target.path);
+          await this.wikiEngine.ingestSource(target, { batchCtx, trigger: 'auto' });
+          success++;
+        } catch (error) {
+          console.error(`Off-peak ingest failed for ${path}:`, error);
+          fail++;
+        }
+        this.deferredPaths.delete(path);
+        this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+        this.settings.scheduledFilesRunToday = spent + 1;
+        await this.persistOffPeakState(nowMs);
+      }
+      await this.persistOffPeakState();
+    } finally {
+      this.deferredInFlight = false;
+      this.emitOffPeakStatus();
+    }
+
+    const remaining = this.deferredPaths.size;
+    if (success > 0 || fail > 0) {
+      new Notice(
+        TEXTS[this.settings.language].offPeakDrainSummaryNotice
+          .replace('{success}', String(success))
+          .replace('{fail}', String(fail))
+          .replace('{remaining}', String(remaining)),
+        8000,
+      );
+    }
+    return { success, fail, remaining };
+  }
+
   stop(): void {
     this.stopWatching();
     this.clearPeriodicLint();
+    this.clearOffPeakScheduler();
     this.clearDebounce();
     this.pendingFiles.clear();
   }

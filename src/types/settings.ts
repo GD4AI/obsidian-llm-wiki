@@ -124,6 +124,20 @@ export interface LLMWikiSettings {
    * type-checks; the read site falls back to "never run".
    */
   lastPeriodicLintAt?: number;
+  /** #295 — opt-in UTC off-peak scheduling gate for auto-ingest and optional periodic lint. */
+  offPeakScheduleEnabled?: boolean;
+  /** Comma/semicolon/newline-separated UTC `HH:MM-HH:MM` blocked peak windows. */
+  blockedUtcWindows?: string;
+  /** Daily file ceiling for scheduled off-peak runs (UTC day; `0` = unlimited). */
+  maxScheduledFilesPerDay?: number;
+  /** When true, `periodicLint` skips ticks inside blocked UTC windows. */
+  offPeakGatePeriodicLint?: boolean;
+  /** Runtime-persisted UTC date stamp (`YYYY-MM-DD`) for `scheduledFilesRunToday`. */
+  scheduledRunUtcDate?: string;
+  /** Runtime-persisted number of scheduled files executed during `scheduledRunUtcDate`. */
+  scheduledFilesRunToday?: number;
+  /** Runtime-persisted vault-relative paths waiting for the next allowed window (capped at 500). */
+  scheduledDeferredPaths?: string[];
   startupCheck: boolean;
   /**
    * v1.23.0: controls whether the QuickFixes startup-check Notice is
@@ -552,6 +566,13 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   watchedFolders: [],
   periodicLint: 'off',
   lastPeriodicLintAt: 0,
+  offPeakScheduleEnabled: false,
+  blockedUtcWindows: '',
+  maxScheduledFilesPerDay: 0,
+  offPeakGatePeriodicLint: false,
+  scheduledRunUtcDate: '',
+  scheduledFilesRunToday: 0,
+  scheduledDeferredPaths: [],
   startupCheck: true,  // Issue #81: default ON for low-level format fixes
   startupCheckNoticeLevel: 'visible',  // v1.23.0: show QuickFixes results Notice by default
   autoSmartFix: false,

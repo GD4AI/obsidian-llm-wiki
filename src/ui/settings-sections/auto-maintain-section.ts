@@ -41,6 +41,12 @@ import type { SettingsTabHost } from '../settings-host';
 import { NOTICE_SHORT } from '../../constants';
 import { FolderSuggestModal } from '../modals';
 import type { LLMWikiSettings } from '../../types';
+import {
+  DEEPSEEK_PEAK_UTC_PRESET,
+  formatUtcClock,
+  nextAllowedWindowStart,
+  parseUtcWindows,
+} from '../../core/schedule-window';
 
 /**
  * A dropdown hands back `string`; `strictFunctionTypes` (#816) no longer lets the
@@ -49,6 +55,95 @@ import type { LLMWikiSettings } from '../../types';
  */
 function toPeriodicLint(value: string): LLMWikiSettings['periodicLint'] {
   return value === 'daily' || value === 'weekly' || value === 'monthly' ? value : 'off';
+}
+
+function renderOffPeakScheduleControls(tab: SettingsTabHost, containerEl: HTMLElement): void {
+  const { tempSettings } = tab;
+  new Setting(containerEl)
+    .setName(tab.getText('offPeakEnableName'))
+    .setDesc(tab.getText('offPeakEnableDesc'))
+    .addToggle(toggle => toggle
+      .setValue(Boolean(tempSettings.offPeakScheduleEnabled))
+      .onChange((value) => {
+        tempSettings.offPeakScheduleEnabled = value;
+        tab.display();
+      }));
+
+  if (!tempSettings.offPeakScheduleEnabled) return;
+
+  const buildWindowStatus = (raw: string): string => {
+    const parsed = parseUtcWindows(raw);
+    if (parsed.errors.length > 0) {
+      return tab.getText('offPeakStatusInvalid').replace('{error}', parsed.errors[0]);
+    }
+    const next = nextAllowedWindowStart(Date.now(), parsed.windows);
+    if (next === null) return tab.getText('offPeakStatusAllBlocked');
+    if (next <= Date.now()) return tab.getText('offPeakStatusAllowed');
+    return tab.getText('offPeakStatusNext').replace('{time}', formatUtcClock(next));
+  };
+
+  const windowSetting = new Setting(containerEl)
+    .setName(tab.getText('offPeakWindowsName'))
+    .setDesc(`${tab.getText('offPeakWindowsDesc')} ${buildWindowStatus(tempSettings.blockedUtcWindows ?? '')}`);
+
+  let windowInputEl: HTMLInputElement | null = null;
+  windowSetting
+    .addText(text => {
+      windowInputEl = text.inputEl;
+      text
+        .setPlaceholder(DEEPSEEK_PEAK_UTC_PRESET)
+        .setValue(tempSettings.blockedUtcWindows ?? '')
+        .onChange((value) => {
+          tempSettings.blockedUtcWindows = value;
+          windowSetting.setDesc(`${tab.getText('offPeakWindowsDesc')} ${buildWindowStatus(value)}`);
+        });
+    })
+    .addButton(btn => btn
+      .setButtonText(tab.getText('offPeakPresetBtn'))
+      .onClick(() => {
+        tempSettings.blockedUtcWindows = DEEPSEEK_PEAK_UTC_PRESET;
+        if (windowInputEl) windowInputEl.value = DEEPSEEK_PEAK_UTC_PRESET;
+        windowSetting.setDesc(`${tab.getText('offPeakWindowsDesc')} ${buildWindowStatus(DEEPSEEK_PEAK_UTC_PRESET)}`);
+      }));
+
+  new Setting(containerEl)
+    .setName(tab.getText('offPeakDailyCapName'))
+    .setDesc(tab.getText('offPeakDailyCapDesc'))
+    .addText(text => {
+      text
+        .setPlaceholder('0')
+        .setValue(String(tempSettings.maxScheduledFilesPerDay ?? 0))
+        .onChange((value) => {
+          const parsed = Number.parseInt(value, 10);
+          tempSettings.maxScheduledFilesPerDay = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        });
+      text.inputEl.type = 'number';
+      text.inputEl.min = '0';
+      text.inputEl.classList.add('llm-wiki-number-input');
+    });
+
+  new Setting(containerEl)
+    .setName(tab.getText('offPeakGateLintName'))
+    .setDesc(tab.getText('offPeakGateLintDesc'))
+    .addToggle(toggle => toggle
+      .setValue(Boolean(tempSettings.offPeakGatePeriodicLint))
+      .onChange((value) => { tempSettings.offPeakGatePeriodicLint = value; }));
+}
+
+function renderPeriodicAndOffPeak(tab: SettingsTabHost, containerEl: HTMLElement): void {
+  const { tempSettings } = tab;
+  new Setting(containerEl)
+    .setName(tab.getText('periodicLintName'))
+    .setDesc(tab.getText('periodicLintDesc'))
+    .addDropdown(dropdown => {
+      dropdown.addOption('off', tab.getText('periodicLintOff'));
+      dropdown.addOption('daily', tab.getText('periodicLintDaily'));
+      dropdown.addOption('weekly', tab.getText('periodicLintWeekly'));
+      dropdown.addOption('monthly', tab.getText('periodicLintMonthly'));
+      dropdown.setValue(tempSettings.periodicLint);
+      dropdown.onChange((value: string) => { tempSettings.periodicLint = toPeriodicLint(value); });
+    });
+  renderOffPeakScheduleControls(tab, containerEl);
 }
 
 export function renderAutoMaintainSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
@@ -193,18 +288,7 @@ export function renderAutoMaintainSection(tab: SettingsTabHost, containerEl: HTM
       });
   }
 
-  // Periodic Lint
-  new Setting(containerEl)
-    .setName(tab.getText('periodicLintName'))
-    .setDesc(tab.getText('periodicLintDesc'))
-    .addDropdown(dropdown => {
-      dropdown.addOption('off', tab.getText('periodicLintOff'));
-      dropdown.addOption('daily', tab.getText('periodicLintDaily'));
-      dropdown.addOption('weekly', tab.getText('periodicLintWeekly'));
-      dropdown.addOption('monthly', tab.getText('periodicLintMonthly'));
-      dropdown.setValue(tempSettings.periodicLint);
-      dropdown.onChange((value: string) => { tempSettings.periodicLint = toPeriodicLint(value); });
-    });
+  renderPeriodicAndOffPeak(tab, containerEl);
 
   // Auto Smart Fix
   new Setting(containerEl)

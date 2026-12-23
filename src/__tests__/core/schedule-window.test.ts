@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  OFF_PEAK_DEFERRED_CAP,
+  formatUtcClock,
   isInBlockedWindow,
   isWithinDailyCap,
   nextAllowedWindowStart,
@@ -106,5 +108,11 @@ describe('UTC daily cap helpers (#295 Slice 1)', () => {
     expect(isWithinDailyCap(4, 5)).toBe(true);
     expect(isWithinDailyCap(5, 5)).toBe(false);
     expect(isWithinDailyCap(6, 5)).toBe(false);
+  });
+
+  it('formats UTC clock strings and exposes the 500-path cap', () => {
+    expect(formatUtcClock(utc('2026-12-23T04:05:00Z'))).toBe('04:05 UTC');
+    expect(formatUtcClock(utc('2026-12-23T23:59:59Z'))).toBe('23:59 UTC');
+    expect(OFF_PEAK_DEFERRED_CAP).toBe(500);
   });
 });

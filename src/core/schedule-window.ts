@@ -7,6 +7,14 @@ const MINUTES_PER_DAY = 24 * 60;
 const MS_PER_MINUTE = 60 * 1000;
 const RANGE_RE = /^(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})$/;
 
+/** Maximum deferred source-note paths persisted on disk for off-peak scheduling (#295). */
+export const OFF_PEAK_DEFERRED_CAP = 500;
+/**
+ * Editable starting preset matching DeepSeek's historical UTC peak hours
+ * (01:00-04:00 and 06:00-10:00 UTC). Runtime logic reads only the user field.
+ */
+export const DEEPSEEK_PEAK_UTC_PRESET = '01:00-04:00, 06:00-10:00';
+
 /** One UTC daily time window using half-open `[startMin, endMin)` semantics. */
 export interface UtcTimeWindow {
   /** Start minute of the UTC day (`0..1439`). */
@@ -117,4 +125,12 @@ export function resolveDailyCount(
 export function isWithinDailyCap(spentToday: number, cap: number): boolean {
   if (!Number.isFinite(cap) || cap <= 0) return true;
   return spentToday < cap;
+}
+
+/** Format an epoch timestamp as `HH:MM UTC` for notices, settings hints, and status bar. */
+export function formatUtcClock(epochMs: number): string {
+  const d = new Date(epochMs);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm} UTC`;
 }
