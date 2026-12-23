@@ -471,6 +471,7 @@ export class OpenAISdkClient implements LLMClient {
 
       // v1.23.0 P2: consume only textStream — iterating fullStream first makes
       // textStream buffer every chunk until completion (see the compat client).
+      let streamError: unknown;
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
@@ -482,6 +483,7 @@ export class OpenAISdkClient implements LLMClient {
           repetitionPenalty: repetition_penalty,
         }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
+        onError: ({ error }) => { streamError = error; },
       });
 
       // Accumulate text deltas (sent to onChunk) and reasoning (prepended).
@@ -498,6 +500,7 @@ export class OpenAISdkClient implements LLMClient {
         // openai-compat-sdk-client.ts for rationale).
         await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
+      if (streamError !== undefined) throw streamError instanceof Error ? streamError : new Error(typeof streamError === 'string' ? streamError : 'Stream failed');
       console.debug(`[STREAM-CHUNK] [openai] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);
       return await finalizeOpenAIStream(fullText, result, onFinish);
     } catch (err) {
@@ -514,6 +517,7 @@ export class OpenAISdkClient implements LLMClient {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
         const { streamText } = await import('ai');
 
+        let retryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
@@ -525,6 +529,7 @@ export class OpenAISdkClient implements LLMClient {
             repetitionPenalty: repetition_penalty,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
+          onError: ({ error }) => { retryError = error; },
         });
 
         let fullText = '';
@@ -532,6 +537,7 @@ export class OpenAISdkClient implements LLMClient {
           fullText += chunk;
           onChunk(chunk);
         }
+        if (retryError !== undefined) throw retryError instanceof Error ? retryError : new Error(typeof retryError === 'string' ? retryError : 'Stream failed');
 
         let reasoningContent = '';
         try {

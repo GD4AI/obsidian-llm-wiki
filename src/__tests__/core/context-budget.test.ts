@@ -206,6 +206,11 @@ describe('the default', () => {
     expect(resolveQueryContextBudget({ provider: 'openai', contextWindow: 32000 }, 16000)).toBe(16000);
     expect(resolveQueryContextBudget({ provider: 'openai', queryContextBudgetTokens: 16384 })).toBe(16384);
     expect(resolveQueryContextBudget({ provider: 'openai', queryContextBudgetTokens: 0 })).toBe(0);
+    // Small windows must never collapse a computed budget to 0 (which means "unlimited").
+    expect(resolveQueryContextBudget({ provider: 'custom', baseURL: 'http://localhost:11434/v1', queryContextBudgetTokens: 8192, contextWindow: 8192 }, 16000)).toBe(4096);
+    expect(resolveQueryContextBudget({ provider: 'custom', baseURL: 'http://localhost:11434/v1', queryContextBudgetTokens: 8192, contextWindow: 4096 }, 16000)).toBe(2048);
+    expect(resolveQueryContextBudget({ provider: 'custom', baseURL: 'http://localhost:11434/v1', queryContextBudgetTokens: 8192, contextWindow: 16384 }, 16000)).toBe(8192);
+    expect(resolveQueryContextBudget({ provider: 'openai', contextWindow: 16384 }, 4096)).toBe(12288);
   });
 });
 

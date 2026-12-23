@@ -161,7 +161,7 @@ export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl:
   // never apply. `0` keeps the pre-#880 behaviour reachable.
   {
     const budgetOptions = ['', '0', '4096', '8192', '16384', '32768', '65536', '131072', '262144'];
-    const budgetLabels = ['Auto (64K cloud / 8K local)', '0 (off)', '4K', '8K', '16K', '32K', '64K', '128K', '256K'];
+    const budgetLabels = [tab.getText('queryContextBudgetAuto'), '0 (off)', '4K', '8K', '16K', '32K', '64K', '128K', '256K'];
     const current = tempSettings.queryContextBudgetTokens === undefined
       ? ''
       : String(tempSettings.queryContextBudgetTokens);

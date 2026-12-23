@@ -617,6 +617,7 @@ export class QueryView extends ItemView {
         const estimatedTextTokens = estimateTokens(streamSystem)
           + conversationMessages.reduce((sum, m) => sum + estimateTokens(typeof m.content === 'string' ? m.content : ''), 0);
         const estimatedImageTokens = attachedImages.reduce((sum, img) => sum + img.estimatedTokens, 0);
+        const uncalibratedImageTokens = attachedImages.reduce((sum, img) => sum + (img.uncalibratedTokens ?? img.estimatedTokens), 0);
         const provider = this.plugin.settings.provider;
         const streamParams = {
           model: queryModel,
@@ -629,6 +630,7 @@ export class QueryView extends ItemView {
                 actualInputTokens: meta.usage.inputTokens,
                 estimatedTextTokens,
                 estimatedImageTokens,
+                uncalibratedImageTokens,
                 attachedImageCount: attachedImages.length,
               });
             }
@@ -1520,7 +1522,7 @@ export class QueryView extends ItemView {
           queryContextBudgetTokens: this.plugin.settings.queryContextBudgetTokens,
           contextWindow: this.plugin.settings.contextWindow,
         },
-        TOKENS_QUERY_ANSWER,
+        capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings),
       );
       // #1172: reserve budget for explicitly requested figures (e.g. "Fig 2", "图2")
       // ahead of tail text pages so prose cannot starve a figure the user named.
@@ -1645,29 +1647,18 @@ export class QueryView extends ItemView {
     }).filter((c: QueryImageCandidate) => (explicitOnly ? c.isExplicitRequest : !c.isExplicitRequest));
     if (candidates.length === 0) return { attached: [], estimatedTokens: 0 };
 
-    const partCache = new Map<string, AttachedQueryImage['part']>();
+    // Phase 1: parse header dimensions and estimate token cost without base64-encoding
+    // rejected candidates. Only `selected` images (at most 8) are encoded in Phase 2.
+    const rawCache = new Map<string, { bytes: Uint8Array; uncalibratedTokens: number }>();
     const readAndEstimate = async (candidate: QueryImageCandidate): Promise<number | null> => {
       try {
         const raw = await this.app.vault.adapter.readBinary(candidate.path);
         const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
         const dims = parseImageDimensions(bytes, candidate.mediaType);
-        const part = await readEmbeddedImagePart(
-          {
-            index: candidate.imageIndex,
-            path: candidate.path,
-            mediaType: candidate.mediaType,
-            byteLength: bytes.byteLength,
-            sourceOffset: 0,
-            contextBefore: '',
-            contextAfter: '',
-          },
-          {
-            readBinary: async () => bytes,
-            gifFirstFrame: gifFirstFrameToPng,
-          },
-        );
-        partCache.set(candidate.path, part);
-        return this.imageTokenCalibrator.estimate(provider, queryModel, dims);
+        const uncalibratedTokens = this.imageTokenCalibrator.estimateBase(dims);
+        const estimated = this.imageTokenCalibrator.estimate(provider, queryModel, dims);
+        rawCache.set(candidate.path, { bytes, uncalibratedTokens });
+        return estimated;
       } catch (err) {
         console.warn('[QueryView] skipped unreadable query image:', candidate.path, err);
         return null;
@@ -1681,15 +1672,36 @@ export class QueryView extends ItemView {
     );
     const attached: AttachedQueryImage[] = [];
     for (const img of selected) {
-      const part = partCache.get(img.path);
-      if (!part) continue;
-      attached.push({
-        pagePath: img.pagePath,
-        imageIndex: img.imageIndex,
-        part,
-        estimatedTokens: img.estimatedTokens,
-      });
+      const cached = rawCache.get(img.path);
+      if (!cached) continue;
+      try {
+        const part = await readEmbeddedImagePart(
+          {
+            index: img.imageIndex,
+            path: img.path,
+            mediaType: img.mediaType,
+            byteLength: cached.bytes.byteLength,
+            sourceOffset: 0,
+            contextBefore: '',
+            contextAfter: '',
+          },
+          {
+            readBinary: async () => cached.bytes,
+            gifFirstFrame: gifFirstFrameToPng,
+          },
+        );
+        attached.push({
+          pagePath: img.pagePath,
+          imageIndex: img.imageIndex,
+          part,
+          estimatedTokens: img.estimatedTokens,
+          uncalibratedTokens: cached.uncalibratedTokens,
+        });
+      } catch (err) {
+        console.warn('[QueryView] skipped unreadable query image:', img.path, err);
+      }
     }
+    rawCache.clear();
     return { attached, estimatedTokens: totalEstimatedTokens };
   }
 

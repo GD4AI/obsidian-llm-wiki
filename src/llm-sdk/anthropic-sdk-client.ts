@@ -313,6 +313,7 @@ export class AnthropicSdkClient implements LLMClient {
       const languageModel = this.getProvider(model, this.streamFetchImpl);
       const { streamText } = await import('ai');
 
+      let streamError: unknown;
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
@@ -320,6 +321,7 @@ export class AnthropicSdkClient implements LLMClient {
         maxOutputTokens: max_tokens,
         ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
         ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
+        onError: ({ error }) => { streamError = error; },
       });
 
       let fullText = '';
@@ -333,6 +335,7 @@ export class AnthropicSdkClient implements LLMClient {
         // openai-compat-sdk-client.ts for rationale).
         await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
+      if (streamError !== undefined) throw streamError instanceof Error ? streamError : new Error(typeof streamError === 'string' ? streamError : 'Stream failed');
       console.debug(`[STREAM-CHUNK] [anthropic] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);
       try {
         reportFinish(onFinish, await result.finishReason, await result.usage);
@@ -365,6 +368,7 @@ export class AnthropicSdkClient implements LLMClient {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
         const { streamText } = await import('ai');
 
+        let retryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
@@ -372,6 +376,7 @@ export class AnthropicSdkClient implements LLMClient {
           maxOutputTokens: max_tokens,
           ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
           ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
+          onError: ({ error }) => { retryError = error; },
         });
 
         let fullText = '';
@@ -379,6 +384,7 @@ export class AnthropicSdkClient implements LLMClient {
           fullText += chunk;
           onChunk(chunk);
         }
+        if (retryError !== undefined) throw retryError instanceof Error ? retryError : new Error(typeof retryError === 'string' ? retryError : 'Stream failed');
         let reasoningContent = '';
         try {
           reasoningContent = await extractResultReasoning(result);

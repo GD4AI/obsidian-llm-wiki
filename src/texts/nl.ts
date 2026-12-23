@@ -941,7 +941,8 @@ export const NL_TEXTS = {
     legacyScorerDesc: 'Standaard uit. Staat dit aan, dan gebruikt het rangschikken van zoekresultaten de oudere, met de hand afgestelde methode in plaats van de nieuwere BM25F. Zet het aan als de resultaten na een update slechter werden.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: 'Budget aan contexttokens',
-    queryContextBudgetDesc: 'Begrenst het aantal tokens aan wikipagina\'s dat met één antwoord meegaat. Uit = 0. 8K past bij de meeste lokale omgevingen; verhoog het voor een groot model in de cloud. Pagina\'s die het laagst staan, vallen als eerste af.',
+    queryContextBudgetDesc: "Begrenst het aantal tokens aan wikipagina's per antwoord. Auto gebruikt 64K voor cloud en 8K voor lokaal (begrensd op contextWindow minus uitvoerreserve). Uit = 0. Pagina's die het laagst staan, vallen als eerste af.",
+    queryContextBudgetAuto: "Auto (64K cloud / 8K lokaal)",
     // Issue #514: opt-in candidate gate (bottom Advanced settings panel).
     skipMentionOnlyCandidatesName: 'Kandidaten overslaan die alleen genoemd worden',
     skipMentionOnlyCandidatesDesc: 'Standaard uit. Staat dit aan, dan krijgt een geëxtraheerde entiteit of concept waarvan de naam niet in de lopende tekst van de notitie staat — niet aanwezig, of alleen tussen haakjes, in opsommingen of in korte lijstregels — geen pagina en geen volgende modelaanroep, en verdwijnt de naam uit de verwante lijsten van de andere kandidaten. Werkt voor talen met een woordgrensprofiel (Duits is gemeten; Engels, Frans, Spaans, Portugees en Nederlands zijn geschat); voor andere talen meldt het inlezen één keer dat het niet kan worden toegepast. Laat het uit voor een kluis met woordenlijsten of met notities in steekwoorden, waar elke genoemde term een pagina hoort te krijgen.',

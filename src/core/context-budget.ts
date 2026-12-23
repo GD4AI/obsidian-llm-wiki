@@ -126,7 +126,10 @@ export function resolveQueryContextBudget(
 
   const windowCap = settings.contextWindow;
   if (windowCap && windowCap > 0) {
-    return Math.max(0, Math.min(baseBudget, windowCap - Math.max(0, outputReserveTokens)));
+    // Cap the output reserve at half the window so small 4K/8K runtimes never
+    // collapse the computed budget to 0 (which fitPagesToBudget reads as "unlimited").
+    const effectiveReserve = Math.min(Math.max(0, outputReserveTokens), Math.floor(windowCap * 0.5));
+    return Math.max(1, Math.min(baseBudget, windowCap - effectiveReserve));
   }
   return baseBudget;
 }

@@ -11,6 +11,7 @@ import {
   estimateImageTokensFromDimensions,
   parseImageDimensions,
   selectQueryImagesWithinBudget,
+  type QueryImageSourcePage,
 } from '../../core/query-images';
 import type { LLMMessage } from '../../types';
 
@@ -199,5 +200,97 @@ describe('query-images (#1172)', () => {
     expect(cache.isUnsupported('other', 'llama-text')).toBe(false);
     cache.clear();
     expect(cache.isUnsupported('custom', 'llama-text')).toBe(false);
+  });
+
+  it('converges EMA calibration to the real factor over multiple turns using uncalibrated base tokens', () => {
+    const calibrator = createImageTokenCalibrator();
+    const dims = { width: 1000, height: 1000 };
+    const base = calibrator.estimateBase(dims);
+
+    // Real factor = 2.0x over 6 turns
+    for (let i = 0; i < 6; i++) {
+      const est = calibrator.estimate('openai', 'vision-2x', dims);
+      calibrator.record('openai', 'vision-2x', {
+        actualInputTokens: 1000 + Math.round(base * 2),
+        estimatedTextTokens: 1000,
+        estimatedImageTokens: est,
+        uncalibratedImageTokens: base,
+        attachedImageCount: 1,
+      });
+    }
+    expect(calibrator.getMultiplier('openai', 'vision-2x')).toBeCloseTo(2, 2);
+
+    // Real factor = 0.5x over 6 turns
+    for (let i = 0; i < 6; i++) {
+      const est = calibrator.estimate('openai', 'vision-half', dims);
+      calibrator.record('openai', 'vision-half', {
+        actualInputTokens: 1000 + Math.round(base * 0.5),
+        estimatedTextTokens: 1000,
+        estimatedImageTokens: est,
+        uncalibratedImageTokens: base,
+        attachedImageCount: 1,
+      });
+    }
+    expect(calibrator.getMultiplier('openai', 'vision-half')).toBeCloseTo(0.5, 2);
+  });
+
+  it('selects a named figure only from the best-matching source page and ignores entity-figures indices', () => {
+    const makeSource = (fig: string) => [
+      '<!-- embedded-image-evidence:start -->',
+      '### Image 2',
+      `![[${fig}]]`,
+      'Model comparison plot.',
+      '<!-- embedded-image-evidence:end -->',
+    ].join('\n');
+    const entityPage = [
+      '<!-- entity-figures:start -->',
+      '## Figures',
+      '![[assets/e1.png]]',
+      '*First entity figure*',
+      '![[assets/e2.png]]',
+      '*Second entity figure (actually source Image 9)*',
+      '<!-- entity-figures:end -->',
+    ].join('\n');
+
+    const pages: QueryImageSourcePage[] = [
+      { path: 'wiki/entities/paperA.md', rawContent: entityPage, rank: 0 },
+      { path: 'wiki/sources/paperB.md', rawContent: makeSource('assets/b2.png'), rank: 1 },
+      { path: 'wiki/sources/paperA.md', rawContent: makeSource('assets/a2.png'), rank: 2 },
+      { path: 'wiki/sources/paperC.md', rawContent: makeSource('assets/c2.png'), rank: 3 },
+    ];
+    const resolve = (target: string) => `wiki/${target}`;
+    const result = collectQueryImageCandidates(pages, {
+      userQuery: 'Explain Figure 2 of paperA',
+      queryTerms: ['paperA', 'figure'],
+      resolveLink: resolve,
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0].path).toBe('wiki/assets/a2.png');
+    expect(result[0].source).toBe('embedded-image-evidence');
+    expect(result[0].pagePath).toBe('wiki/sources/paperA.md');
+  });
+
+  it('stops reading tail candidates once no minimum-cost image can fit the remaining budget', async () => {
+    const candidates = Array.from({ length: 60 }, (_, i) => ({
+      path: `wiki/assets/img-${i}.png`,
+      mediaType: 'image/png' as const,
+      pagePath: `wiki/sources/p-${i}.md`,
+      pageRank: i,
+      imageIndex: 1,
+      caption: 'chart',
+      source: 'embedded-image-evidence' as const,
+      score: 1,
+      isExplicitRequest: false,
+    }));
+    const stat = vi.fn(async () => ({ size: 10_000 }));
+    const estimate = vi.fn(async () => 1800);
+
+    const res = await selectQueryImagesWithinBudget(candidates, stat, {
+      tokenBudget: 2048,
+      estimateTokensForCandidate: estimate,
+    });
+    expect(res.selected).toHaveLength(1);
+    expect(stat).toHaveBeenCalledTimes(1);
+    expect(estimate).toHaveBeenCalledTimes(1);
   });
 });

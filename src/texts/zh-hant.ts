@@ -873,7 +873,8 @@ export const ZH_HANT_TEXTS = {
     legacyScorerDesc: '預設關閉。開啟後，查詢排序使用舊的手動調整評分器，而非新版 BM25F。若更新後搜尋結果變差，可開啟此項。',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: '上下文 token 預算',
-    queryContextBudgetDesc: '限制單次回答隨附的 wiki 頁面上限，單位為 token。關閉 = 0。8K 適合多數本機執行環境；雲端大模型可調高。超出時從排名最低的頁面開始捨棄。',
+    queryContextBudgetDesc: "限制單次回答隨附的 wiki 頁面上限（token）。自動模式在雲端使用 64K、本機使用 8K（並受 contextWindow 減去輸出預留限制）。關閉 = 0。超出時從排名最低的頁面開始捨棄。",
+    queryContextBudgetAuto: "自動（雲端 64K / 本機 8K）",
     // Issue #514: opt-in candidate gate (bottom Advanced settings panel).
     skipMentionOnlyCandidatesName: '跳過來源僅提及的候選',
     skipMentionOnlyCandidatesDesc: '預設關閉。開啟後，擷取出的實體或概念若其名稱未出現在筆記內文中（完全未出現，或僅出現在括號、列舉或簡短清單項目中），將不產生頁面、不再呼叫模型，並從其他候選的相關清單中移除。適用於具有詞邊界設定檔的 Wiki 語言（德語已量測；英語、法語、西班牙語、葡萄牙語、荷蘭語為估計）；其他語言在擷取時會提示一次無法套用。若你的庫是術語表風格或筆記以要點為主、希望每個被點名的術語都成為頁面，請保持關閉。',

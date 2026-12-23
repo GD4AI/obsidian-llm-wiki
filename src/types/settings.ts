@@ -577,11 +577,10 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   // model's own output ceiling, 128,000 when unknown).
   maxTokensPerCall: 0,
 
-  // Issue #880: the answer context's ceiling in tokens. 8192 because that is
-  // the common floor a local runtime will serve, and because a single default
-  // needs one sentence in eleven locales rather than a rule the user has to
-  // understand. Deliberately conservative: the estimator over-counts tokens, so
-  // the cost of this number being low is a slightly shorter answer.
+  // Issue #880 / #1172: the answer context's ceiling in tokens.
+  // `undefined` = Auto (64K for cloud deployments, 8K for local runtimes,
+  // clamped to `contextWindow - outputReserve` without collapsing to 0).
+  // `0` = unlimited (disabled). Older `data.json` files keep their saved value.
   queryContextBudgetTokens: undefined,
 
   // Issue #904: 0 = Auto. Stored explicitly so the dropdown has a value; an

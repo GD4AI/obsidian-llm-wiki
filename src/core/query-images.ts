@@ -67,6 +67,7 @@ export interface SelectedQueryImage extends QueryImageCandidate {
   byteLength: number;
   estimatedWireBytes: number;
   estimatedTokens: number;
+  uncalibratedTokens?: number;
 }
 
 export interface AttachedQueryImage {
@@ -74,6 +75,8 @@ export interface AttachedQueryImage {
   imageIndex: number;
   part: ImageContentPart;
   estimatedTokens: number;
+  /** Pre-multiplier pixel/fallback token estimate, used as the unbiased divisor for EMA calibration. */
+  uncalibratedTokens?: number;
 }
 
 export interface VisionCapabilityCache {
@@ -84,6 +87,7 @@ export interface VisionCapabilityCache {
 
 export interface ImageTokenCalibrator {
   estimate(provider: string, model: string, dims?: ImageDimensions | null): number;
+  estimateBase(dims?: ImageDimensions | null): number;
   record(
     provider: string,
     model: string,
@@ -91,6 +95,8 @@ export interface ImageTokenCalibrator {
       actualInputTokens: number;
       estimatedTextTokens: number;
       estimatedImageTokens: number;
+      /** Uncalibrated sum across attached images; preferred over `estimatedImageTokens` to avoid sqrt convergence. */
+      uncalibratedImageTokens?: number;
       attachedImageCount: number;
     },
   ): void;
@@ -333,16 +339,25 @@ export function collectQueryImageCandidates(
   )];
   if (requested.size === 0 && terms.length === 0) return [];
 
+  const isExplicitRequest = requested.size > 0;
+  const queryLower = options.userQuery.toLowerCase();
+  const explicitPageMatches = new Map<string, { score: number; rank: number; candidates: QueryImageCandidate[] }>();
+
   const bestByPath = new Map<string, QueryImageCandidate>();
   for (const page of pages) {
     const pageBase = (page.path.split('/').pop() ?? page.path).replace(/\.md$/i, '').toLowerCase();
-    const rawEntries = [
-      ...parseSourceEvidenceEntries(page.rawContent),
-      ...parseEntityFigureEntries(page.rawContent),
-    ];
+    // For explicit figure numbers (e.g. "Figure 2 of paperA"), only read
+    // source evidence — `entity-figures` numbers are position-in-block, not
+    // the source's figure number.
+    const rawEntries = isExplicitRequest
+      ? parseSourceEvidenceEntries(page.rawContent)
+      : [
+          ...parseSourceEvidenceEntries(page.rawContent),
+          ...parseEntityFigureEntries(page.rawContent),
+        ];
     for (const entry of rawEntries) {
       if (/^(?:https?:)?\/\//i.test(entry.target)) continue;
-      if (requested.size > 0 && !requested.has(entry.imageIndex)) continue;
+      if (isExplicitRequest && !requested.has(entry.imageIndex)) continue;
 
       const resolvedPath = options.resolveLink(entry.target, page.path);
       if (!resolvedPath) continue;
@@ -350,16 +365,33 @@ export function collectQueryImageCandidates(
       if (!mediaType) continue;
 
       let score = 0;
-      const isExplicitRequest = requested.size > 0;
       if (isExplicitRequest) {
-        score = 1000;
-      } else {
-        const haystack = `${entry.caption} ${pageBase}`.toLowerCase();
-        for (const term of terms) {
-          if (haystack.includes(term)) score += 1;
-        }
-        if (score === 0) continue;
+        const stem = pageBase.replace(/_[0-9a-f]{6,}$/i, '').replace(/[-_]+/g, ' ').trim();
+        const namedMatch = (pageBase.length >= 2 && queryLower.includes(pageBase))
+          || (stem.length >= 2 && queryLower.includes(stem));
+        score = namedMatch ? 2000 : 1000;
+        const pageEntry = explicitPageMatches.get(page.path) ?? { score, rank: page.rank, candidates: [] };
+        pageEntry.score = Math.max(pageEntry.score, score);
+        pageEntry.candidates.push({
+          path: resolvedPath,
+          mediaType,
+          pagePath: page.path,
+          pageRank: page.rank,
+          imageIndex: entry.imageIndex,
+          caption: entry.caption,
+          source: entry.source,
+          score,
+          isExplicitRequest: true,
+        });
+        explicitPageMatches.set(page.path, pageEntry);
+        continue;
       }
+
+      const haystack = `${entry.caption} ${pageBase}`.toLowerCase();
+      for (const term of terms) {
+        if (haystack.includes(term)) score += 1;
+      }
+      if (score === 0) continue;
 
       const candidate: QueryImageCandidate = {
         path: resolvedPath,
@@ -370,7 +402,7 @@ export function collectQueryImageCandidates(
         caption: entry.caption,
         source: entry.source,
         score,
-        isExplicitRequest,
+        isExplicitRequest: false,
       };
       const key = normalizeImagePath(resolvedPath);
       const prev = bestByPath.get(key);
@@ -378,6 +410,25 @@ export function collectQueryImageCandidates(
         bestByPath.set(key, candidate);
       }
     }
+  }
+
+  if (isExplicitRequest) {
+    // Named figure: return matches from the single best-matching source page only
+    // so "Figure 2 of paperA" does not pull Image 2 from unrelated pages.
+    let bestPage: { score: number; rank: number; candidates: QueryImageCandidate[] } | null = null;
+    for (const entry of explicitPageMatches.values()) {
+      if (!bestPage || entry.score > bestPage.score || (entry.score === bestPage.score && entry.rank < bestPage.rank)) {
+        bestPage = entry;
+      }
+    }
+    if (!bestPage) return [];
+    const dedup = new Map<string, QueryImageCandidate>();
+    for (const candidate of bestPage.candidates) {
+      const key = normalizeImagePath(candidate.path);
+      const prev = dedup.get(key);
+      if (!prev || isBetterCandidate(candidate, prev)) dedup.set(key, candidate);
+    }
+    return [...dedup.values()].sort((a, b) => (isBetterCandidate(a, b) ? -1 : isBetterCandidate(b, a) ? 1 : 0));
   }
 
   return [...bestByPath.values()].sort((a, b) => (isBetterCandidate(a, b) ? -1 : isBetterCandidate(b, a) ? 1 : 0));
@@ -417,6 +468,8 @@ export async function selectQueryImagesWithinBudget(
   let totalEstimatedTokens = 0;
   for (const candidate of candidates) {
     if (selected.length >= remainingSlots) break;
+    // Early exit: once even a minimum-cost image cannot fit, stop reading/statting the tail.
+    if (!unlimited && totalEstimatedTokens + QUERY_IMAGE_MIN_TOKENS > options.tokenBudget) break;
     let info: { size: number } | null;
     try {
       info = await stat(candidate.path);
@@ -468,6 +521,12 @@ export function buildOutboundMultimodalMessages(
 }
 
 /** Session-scoped cache of `(provider, model)` pairs known to reject image input. */
+export function isVisionInputRejected(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /(?:image|vision|multimodal|content[_ -]?type).{0,80}(?:unsupported|not supported|invalid|reject)/i.test(message)
+    || /(?:unsupported|not supported|invalid|reject).{0,80}(?:image|vision|multimodal|content[_ -]?type)/i.test(message);
+}
+
 export function createVisionCapabilityCache(): VisionCapabilityCache {
   const unsupported = new Set<string>();
   const keyOf = (provider: string, model: string) => `${provider.trim().toLowerCase()}:${model.trim().toLowerCase()}`;
@@ -486,17 +545,23 @@ export function createVisionCapabilityCache(): VisionCapabilityCache {
 export function createImageTokenCalibrator(): ImageTokenCalibrator {
   const multipliers = new Map<string, number>();
   const keyOf = (provider: string, model: string) => `${provider.trim().toLowerCase()}:${model.trim().toLowerCase()}`;
+  const estimateBase = (dims?: ImageDimensions | null): number =>
+    dims ? estimateImageTokensFromDimensions(dims.width, dims.height) : QUERY_IMAGE_TOKEN_FALLBACK;
   return {
     estimate(provider, model, dims) {
-      const base = dims ? estimateImageTokensFromDimensions(dims.width, dims.height) : QUERY_IMAGE_TOKEN_FALLBACK;
+      const base = estimateBase(dims);
       const mult = multipliers.get(keyOf(provider, model)) ?? 1;
       return Math.max(64, Math.round(base * mult));
     },
+    estimateBase,
     record(provider, model, sample) {
-      if (sample.attachedImageCount <= 0 || sample.estimatedImageTokens <= 0) return;
+      const baseImageTokens = sample.uncalibratedImageTokens ?? sample.estimatedImageTokens;
+      if (sample.attachedImageCount <= 0 || baseImageTokens <= 0) return;
       const imageDelta = sample.actualInputTokens - sample.estimatedTextTokens;
       if (!Number.isFinite(imageDelta) || imageDelta <= 0) return;
-      const observedMult = Math.min(4, Math.max(0.25, imageDelta / sample.estimatedImageTokens));
+      // Divide by the UNCALIBRATED base estimate so EMA converges to the true
+      // provider factor rather than sqrt(factor).
+      const observedMult = Math.min(4, Math.max(0.25, imageDelta / baseImageTokens));
       const key = keyOf(provider, model);
       const prev = multipliers.get(key);
       multipliers.set(key, prev === undefined ? observedMult : (prev * 0.5 + observedMult * 0.5));
