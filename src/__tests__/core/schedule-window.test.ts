@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import {
+  isInBlockedWindow,
+  isWithinDailyCap,
+  nextAllowedWindowStart,
+  parseUtcWindows,
+  resolveDailyCount,
+  utcDateStamp,
+} from '../../core/schedule-window';
+
+function utc(iso: string): number {
+  return Date.parse(iso);
+}
+
+describe('parseUtcWindows (#295 Slice 1)', () => {
+  it('returns empty windows and no errors for blank input', () => {
+    expect(parseUtcWindows('')).toEqual({ windows: [], errors: [] });
+    expect(parseUtcWindows('   , \n  ')).toEqual({ windows: [], errors: [] });
+  });
+
+  it('parses multiple windows including DeepSeek UTC peak ranges', () => {
+    const result = parseUtcWindows('01:00-04:00, 06:00-10:00');
+    expect(result.errors).toEqual([]);
+    expect(result.windows).toEqual([
+      { startMin: 60, endMin: 240 },
+      { startMin: 360, endMin: 600 },
+    ]);
+  });
+
+  it('accepts semicolons, newlines, 24:00 end, and midnight wraparound', () => {
+    const result = parseUtcWindows('22:00-02:00;\n00:00-24:00');
+    expect(result.errors).toEqual([]);
+    expect(result.windows).toEqual([
+      { startMin: 1320, endMin: 120 },
+      { startMin: 0, endMin: 1440 },
+    ]);
+  });
+
+  it('reports explicit errors for malformed or zero-length ranges', () => {
+    for (const bad of ['bad', '01:00-01:00', '25:00-26:00', '01:60-02:00', '24:00-02:00', '01:00-24:30']) {
+      const result = parseUtcWindows(bad);
+      expect(result.windows, `expected "${bad}" to produce no valid windows`).toEqual([]);
+      expect(result.errors.length, `expected "${bad}" to report an error`).toBe(1);
+    }
+  });
+});
+
+describe('isInBlockedWindow (#295 Slice 1)', () => {
+  it('uses [start, end) semantics in UTC', () => {
+    const { windows } = parseUtcWindows('01:00-04:00, 06:00-10:00');
+    expect(isInBlockedWindow(utc('2026-12-23T00:59:59Z'), windows)).toBe(false);
+    expect(isInBlockedWindow(utc('2026-12-23T01:00:00Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-23T03:59:59Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-23T04:00:00Z'), windows)).toBe(false);
+    expect(isInBlockedWindow(utc('2026-12-23T06:00:00Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-23T10:00:00Z'), windows)).toBe(false);
+  });
+
+  it('handles midnight wraparound windows', () => {
+    const { windows } = parseUtcWindows('22:00-02:00');
+    expect(isInBlockedWindow(utc('2026-12-23T21:59:59Z'), windows)).toBe(false);
+    expect(isInBlockedWindow(utc('2026-12-23T22:00:00Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-23T23:59:59Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-24T00:00:00Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-24T01:59:59Z'), windows)).toBe(true);
+    expect(isInBlockedWindow(utc('2026-12-24T02:00:00Z'), windows)).toBe(false);
+  });
+});
+
+describe('nextAllowedWindowStart (#295 Slice 1)', () => {
+  it('returns nowMs when currently outside every blocked window', () => {
+    const now = utc('2026-12-23T05:12:34Z');
+    const { windows } = parseUtcWindows('01:00-04:00, 06:00-10:00');
+    expect(nextAllowedWindowStart(now, windows)).toBe(now);
+    expect(nextAllowedWindowStart(now, [])).toBe(now);
+  });
+
+  it('steps past adjacent/overlapping blocked windows and midnight wraparound', () => {
+    const merged = parseUtcWindows('01:00-04:00, 04:00-06:00').windows;
+    expect(nextAllowedWindowStart(utc('2026-12-23T01:30:45Z'), merged)).toBe(utc('2026-12-23T06:00:00Z'));
+
+    const wrap = parseUtcWindows('22:00-02:00').windows;
+    expect(nextAllowedWindowStart(utc('2026-12-23T23:15:10Z'), wrap)).toBe(utc('2026-12-24T02:00:00Z'));
+  });
+
+  it('returns null when the entire UTC day is blocked', () => {
+    expect(nextAllowedWindowStart(utc('2026-12-23T12:00:00Z'), parseUtcWindows('00:00-24:00').windows)).toBeNull();
+    expect(nextAllowedWindowStart(utc('2026-12-23T12:00:00Z'), parseUtcWindows('00:00-12:00, 12:00-24:00').windows)).toBeNull();
+  });
+});
+
+describe('UTC daily cap helpers (#295 Slice 1)', () => {
+  it('formats UTC calendar dates and resets counters on day rollover or invalid data', () => {
+    const t = utc('2026-12-23T00:05:00Z');
+    expect(utcDateStamp(t)).toBe('2026-12-23');
+    expect(resolveDailyCount('2026-12-23', 4, t)).toBe(4);
+    expect(resolveDailyCount('2026-12-22', 4, t)).toBe(0);
+    expect(resolveDailyCount('2026-12-23', -2, t)).toBe(0);
+    expect(resolveDailyCount('2026-12-23', Number.NaN, t)).toBe(0);
+    expect(resolveDailyCount(undefined, 9, t)).toBe(0);
+  });
+
+  it('treats cap <= 0 as unlimited and enforces strict upper bound otherwise', () => {
+    expect(isWithinDailyCap(100, 0)).toBe(true);
+    expect(isWithinDailyCap(100, -1)).toBe(true);
+    expect(isWithinDailyCap(4, 5)).toBe(true);
+    expect(isWithinDailyCap(5, 5)).toBe(false);
+    expect(isWithinDailyCap(6, 5)).toBe(false);
+  });
+});
