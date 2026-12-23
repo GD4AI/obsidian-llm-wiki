@@ -1116,6 +1116,8 @@ export const EN_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Ingested',
     multiFileRowDrifted: 'Note changed since ingest',
+    multiFileCounterSelectedPrefix: '{count} selected',
+    multiFileCounterLine: '{pending} pending · {done} done · {failed} failed',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

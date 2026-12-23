@@ -1518,8 +1518,17 @@
   cursor: pointer;
   font-size: var(--font-ui-smaller);
 }
-.llm-wiki-multi-file-cancel-all:hover {
+.llm-wiki-multi-file-cancel-all:hover:not(:disabled) {
   background: var(--background-modifier-hover);
+}
+.llm-wiki-multi-file-cancel-all:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.llm-wiki-multi-file-cancel:focus-visible,
+.llm-wiki-multi-file-cancel-all:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
 }
 .llm-wiki-multi-file-remove {
   background: none;
@@ -1540,6 +1549,7 @@
 }
 .llm-wiki-multi-file-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-top: 12px;

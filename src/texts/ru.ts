@@ -1069,6 +1069,8 @@ export const RU_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Импортировано',
     multiFileRowDrifted: 'Заметка изменена после импорта',
+    multiFileCounterSelectedPrefix: 'Выбрано: {count}',
+    multiFileCounterLine: 'В очереди: {pending} · Готово: {done} · Ошибок: {failed}',
     // v1.23.0 Phase 5.1.5: кнопка действия модального окна Multi-File Suggest,
     // которая удаляет каждое задание в ожидании и выполнении из очереди
     // импорта. Завершённые и неудачные задания сохраняются, чтобы пользователь

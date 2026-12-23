@@ -1032,6 +1032,8 @@ export const DE_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Importiert',
     multiFileRowDrifted: 'Notiz seit dem Import geändert',
+    multiFileCounterSelectedPrefix: '{count} ausgewählt',
+    multiFileCounterLine: '{pending} ausstehend · {done} abgeschlossen · {failed} fehlgeschlagen',
     startupCheckNoticeLevelName: 'Quick-Fix-Ergebnis anzeigen',
     startupCheckNoticeLevelDesc: 'QuickFixes laufen beim Plugin-Start immer (Willkommensnotiz, Ordnerstruktur, Quellen-Normalisierung, unvollständige Seiten, Log-Header). Wählen Sie, ob die Zusammenfassungs-Notiz nach dem Start angezeigt wird. Im Silent-Modus wird nur in die Entwicklerkonsole und das Operationsverlaufs-Panel geschrieben.',
     startupCheckNoticeVisible: 'Sichtbar (Notiz anzeigen)',
