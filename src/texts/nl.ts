@@ -124,6 +124,14 @@ export const NL_TEXTS = {
     contextWindowDesc: 'Hoeveel tokens het model tegelijk vasthoudt, invoer en uitvoer samen. Als dit is ingevuld, wordt de prompt eraf getrokken, zodat er nooit meer wordt gevraagd dan er overblijft. Auto laat de bovengrens onbegrensd.',
 
     // Issue #111: slug casing
+    canonicalFoldersName: 'Notities waaraan de wiki zich overgeeft',
+    canonicalFoldersDesc: 'Mappen met je eigen notities over onderwerpen die de wiki ook beschrijft. Noemt een extractie er een, dan linkt de wiki naar je notitie in plaats van een tweede pagina te schrijven. Zowel de bestandsnaam als de aliassen van de notitie worden vergeleken. Laat leeg om zoals voorheen voor elk onderwerp een pagina te schrijven.',
+    canonicalFoldersPlaceholder: 'notes/personen, notes/bedrijven',
+    canonicalFoldersAdd: 'Map toevoegen',
+    canonicalFoldersEmpty: 'Geen map toegevoegd. De wiki schrijft voor elk onderwerp een eigen pagina.',
+    canonicalFoldersRemove: 'Verwijderen',
+    canonicalFoldersInvalid: 'Geen map in deze kluis: {{path}}',
+    canonicalFoldersCollision: 'Twee notities claimen dezelfde naam: {{key}} — {{paths}}. Het eerste pad wint.',
     slugCaseName: 'Hoofdletters in bestandsnamen',
     slugCaseDesc: 'Bepaalt of gegenereerde wikibestandsnamen in kleine letters worden geschreven. "Behouden" is aan te raden voor talen waarin kleine letters de betekenis veranderen, zoals bij Duitse zelfstandige naamwoorden.',
     slugCaseLower: 'Kleine letters (standaard)',
@@ -571,6 +579,9 @@ export const NL_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Naar de wiki opslaan?',
+    querySuggestSaveReasonLabel: 'Reden: ',
+    queryAnswerTruncatedThinkingHint: 'Het antwoord is afgekapt bij max_tokens={budget}. Het redeneren verbruikte het grootste deel van het budget. Zet thinking uit in de instellingen of verhoog maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'De huidige gespreksgeschiedenis wissen? Dit kan niet ongedaan worden gemaakt.',
     querySuggestSaveDesc: 'Dit gesprek bevat kennis die de moeite waard is. Wil je het in je wiki opslaan?',
     querySuggestSaveYes: 'Opslaan',
     querySuggestSaveNo: 'Niet nu',
@@ -1116,6 +1127,8 @@ export const NL_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Al ingelezen',
     multiFileRowDrifted: 'Notitie is gewijzigd na het inlezen',
+    multiFileCounterSelectedPrefix: '{count} geselecteerd',
+    multiFileCounterLine: '{pending} in wachtrij · {done} gereed · {failed} mislukt',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

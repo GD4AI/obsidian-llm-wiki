@@ -25,7 +25,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Key Concepts', main_points: 'Main Points',
     new_claim: 'New Claim',
     existing_knowledge: 'Existing Knowledge', resolution_suggestion: 'Resolution Suggestion',
-    source_page: 'Source Page', related_pages: 'Related Pages', updated: 'Updated', embedded_image_evidence: 'Embedded Image Visual Evidence',
+    source_page: 'Source Page', related_pages: 'Related Pages', updated: 'Updated', embedded_image_evidence: 'Embedded Image Visual Evidence', figures: 'Figures',
   },
   zh: {
     basic_information: '基本信息', description: '描述',
@@ -37,7 +37,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: '关键概念', main_points: '要点',
     new_claim: '新主张',
     existing_knowledge: '已有知识', resolution_suggestion: '解决建议',
-    source_page: '来源页面', related_pages: '相关页面', updated: '更新于', embedded_image_evidence: '内嵌图片视觉证据',
+    source_page: '来源页面', related_pages: '相关页面', updated: '更新于', embedded_image_evidence: '内嵌图片视觉证据', figures: '相关图片',
   },
   // v1.22.0: Traditional Chinese (zh-Hant) for HK/MO/TW/MY/SG users
   'zh-Hant': {
@@ -50,7 +50,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: '關鍵概念', main_points: '要點',
     new_claim: '新主張',
     existing_knowledge: '已有知識', resolution_suggestion: '解決建議',
-    source_page: '來源頁面', related_pages: '相關頁面', updated: '更新於', embedded_image_evidence: '內嵌圖片視覺證據',
+    source_page: '來源頁面', related_pages: '相關頁面', updated: '更新於', embedded_image_evidence: '內嵌圖片視覺證據', figures: '相關圖片',
   },
   ja: {
     basic_information: '基本情報', description: '説明',
@@ -62,7 +62,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: '主要概念', main_points: '要点',
     new_claim: '新しい主張',
     existing_knowledge: '既存の知識', resolution_suggestion: '解決案',
-    source_page: 'ソースページ', related_pages: '関連ページ', updated: '更新日', embedded_image_evidence: '埋め込み画像の視覚的証拠',
+    source_page: 'ソースページ', related_pages: '関連ページ', updated: '更新日', embedded_image_evidence: '埋め込み画像の視覚的証拠', figures: '関連図',
   },
   ko: {
     basic_information: '기본 정보', description: '설명',
@@ -74,7 +74,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: '주요 개념', main_points: '주요 사항',
     new_claim: '새 주장',
     existing_knowledge: '기존 지식', resolution_suggestion: '해결 제안',
-    source_page: '출처 페이지', related_pages: '관련 페이지', updated: '업데이트', embedded_image_evidence: '포함된 이미지 시각 증거',
+    source_page: '출처 페이지', related_pages: '관련 페이지', updated: '업데이트', embedded_image_evidence: '포함된 이미지 시각 증거', figures: '관련 그림',
   },
   de: {
     basic_information: 'Grundlegende Informationen', description: 'Beschreibung',
@@ -86,7 +86,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Wichtige Konzepte', main_points: 'Hauptpunkte',
     new_claim: 'Neue Behauptung',
     existing_knowledge: 'Bestehendes Wissen', resolution_suggestion: 'Lösungsvorschlag',
-    source_page: 'Quellseite', related_pages: 'Verwandte Seiten', updated: 'Aktualisiert', embedded_image_evidence: 'Visuelle Evidenz eingebetteter Bilder',
+    source_page: 'Quellseite', related_pages: 'Verwandte Seiten', updated: 'Aktualisiert', embedded_image_evidence: 'Visuelle Evidenz eingebetteter Bilder', figures: 'Abbildungen',
   },
   fr: {
     basic_information: 'Informations de base', description: 'Description',
@@ -98,7 +98,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Concepts clés', main_points: 'Points principaux',
     new_claim: 'Nouvelle affirmation',
     existing_knowledge: 'Connaissances existantes', resolution_suggestion: 'Suggestion de résolution',
-    source_page: 'Page source', related_pages: 'Pages associées', updated: 'Mis à jour', embedded_image_evidence: 'Preuves visuelles des images intégrées',
+    source_page: 'Page source', related_pages: 'Pages associées', updated: 'Mis à jour', embedded_image_evidence: 'Preuves visuelles des images intégrées', figures: 'Figures',
   },
   es: {
     basic_information: 'Información básica', description: 'Descripción',
@@ -110,7 +110,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Conceptos clave', main_points: 'Puntos principales',
     new_claim: 'Nueva afirmación',
     existing_knowledge: 'Conocimiento existente', resolution_suggestion: 'Sugerencia de resolución',
-    source_page: 'Página de origen', related_pages: 'Páginas relacionadas', updated: 'Actualizado', embedded_image_evidence: 'Evidencia visual de imágenes incrustadas',
+    source_page: 'Página de origen', related_pages: 'Páginas relacionadas', updated: 'Actualizado', embedded_image_evidence: 'Evidencia visual de imágenes incrustadas', figures: 'Figuras',
   },
   pt: {
     basic_information: 'Informações básicas', description: 'Descrição',
@@ -122,7 +122,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Conceitos principais', main_points: 'Pontos principais',
     new_claim: 'Nova afirmação',
     existing_knowledge: 'Conhecimento existente', resolution_suggestion: 'Sugestão de resolução',
-    source_page: 'Página de origem', related_pages: 'Páginas relacionadas', updated: 'Atualizado', embedded_image_evidence: 'Evidências visuais de imagens incorporadas',
+    source_page: 'Página de origem', related_pages: 'Páginas relacionadas', updated: 'Atualizado', embedded_image_evidence: 'Evidências visuais de imagens incorporadas', figures: 'Figuras',
   },
   it: {
     basic_information: 'Informazioni di base', description: 'Descrizione',
@@ -134,7 +134,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Concetti chiave', main_points: 'Punti principali',
     new_claim: 'Nuova affermazione',
     existing_knowledge: 'Conoscenza esistente', resolution_suggestion: 'Suggerimento di risoluzione',
-    source_page: 'Pagina sorgente', related_pages: 'Pagine correlate', updated: 'Aggiornato', embedded_image_evidence: 'Evidenza visiva delle immagini incorporate',
+    source_page: 'Pagina sorgente', related_pages: 'Pagine correlate', updated: 'Aggiornato', embedded_image_evidence: 'Evidenza visiva delle immagini incorporate', figures: 'Figure',
   },
   // v1.26.0: Russian (ru) section labels
   ru: {
@@ -147,7 +147,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Ключевые концепции', main_points: 'Основные пункты',
     new_claim: 'Новое утверждение',
     existing_knowledge: 'Существующее знание', resolution_suggestion: 'Предложение по разрешению',
-    source_page: 'Страница-источник', related_pages: 'Связанные страницы', updated: 'Обновлено', embedded_image_evidence: 'Визуальные свидетельства встроенных изображений',
+    source_page: 'Страница-источник', related_pages: 'Связанные страницы', updated: 'Обновлено', embedded_image_evidence: 'Визуальные свидетельства встроенных изображений', figures: 'Иллюстрации',
   },
   nl: {
     basic_information: 'Basisinformatie', description: 'Beschrijving',
@@ -159,7 +159,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Belangrijkste concepten', main_points: 'Belangrijkste punten',
     new_claim: 'Nieuwe bewering',
     existing_knowledge: 'Bestaande kennis', resolution_suggestion: 'Voorstel om het op te lossen',
-    source_page: 'Bronpagina', related_pages: 'Verwante pagina\'s', updated: 'Bijgewerkt', embedded_image_evidence: 'Beeldmateriaal bij de notitie'
+    source_page: 'Bronpagina', related_pages: 'Verwante pagina\'s', updated: 'Bijgewerkt', embedded_image_evidence: 'Beeldmateriaal bij de notitie', figures: 'Figuren'
   },
   pl: {
     basic_information: 'Podstawowe informacje', description: 'Opis',
@@ -171,7 +171,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'Najważniejsze pojęcia', main_points: 'Najważniejsze punkty',
     new_claim: 'Nowe twierdzenie',
     existing_knowledge: 'Istniejąca wiedza', resolution_suggestion: 'Propozycja rozwiązania',
-    source_page: 'Strona źródłowa', related_pages: 'Powiązane strony', updated: 'Zaktualizowano', embedded_image_evidence: 'Materiał obrazowy z notatki'
+    source_page: 'Strona źródłowa', related_pages: 'Powiązane strony', updated: 'Zaktualizowano', embedded_image_evidence: 'Materiał obrazowy z notatki', figures: 'Ilustracje'
   },
   th: {
     basic_information: 'ข้อมูลพื้นฐาน', description: 'คำอธิบาย',
@@ -183,7 +183,7 @@ export const SECTION_LABELS: Record<string, Record<string, string>> = {
     key_concepts: 'แนวคิดสำคัญ', main_points: 'ประเด็นสำคัญ',
     new_claim: 'ข้อกล่าวอ้างใหม่',
     existing_knowledge: 'ความรู้ที่มีอยู่', resolution_suggestion: 'ข้อเสนอในการแก้ไข',
-    source_page: 'หน้าต้นทาง', related_pages: 'หน้าที่เกี่ยวข้อง', updated: 'อัปเดตแล้ว', embedded_image_evidence: 'หลักฐานภาพจากโน้ต'
+    source_page: 'หน้าต้นทาง', related_pages: 'หน้าที่เกี่ยวข้อง', updated: 'อัปเดตแล้ว', embedded_image_evidence: 'หลักฐานภาพจากโน้ต', figures: 'รูปภาพประกอบ'
   },
 };
 
@@ -218,7 +218,8 @@ export const PAGE_SECTION_KEYS: Record<WikiPageType, readonly string[]> = {
 // - `related_pages` — written by the orphan repair (`lint/link-orphan.ts:125`).
 // - `new_information` — written by the complementary fallback when a target
 //   section cannot be found (`page-factory/complementary-appends.ts:366`).
-export const ADDED_BY_WRITERS_KEYS = ['related_pages', 'new_information'] as const;
+// - `figures` — written deterministically from verified embedded images (#1173).
+export const ADDED_BY_WRITERS_KEYS = ['related_pages', 'new_information', 'figures'] as const;
 
 export interface PageSectionSchema {
   labels: string[];

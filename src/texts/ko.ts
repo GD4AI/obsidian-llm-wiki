@@ -126,6 +126,14 @@ export const KO_TEXTS = {
     thinkingEffortMedium: '중간',
     thinkingEffortHigh: '높음',
 
+    canonicalFoldersName: 'wiki가 양보할 노트',
+    canonicalFoldersDesc: 'wiki가 다루는 주제에 대해 직접 작성한 노트가 있는 폴더입니다. 추출 결과가 그중 하나를 지목하면 wiki는 두 번째 페이지를 쓰지 않고 당신의 노트로 연결합니다. 노트의 파일 이름과 별칭이 모두 대조됩니다. 비워 두면 이전과 같이 모든 주제의 페이지를 씁니다.',
+    canonicalFoldersPlaceholder: 'notes/인물, notes/기업',
+    canonicalFoldersAdd: '폴더 추가',
+    canonicalFoldersEmpty: '폴더가 없습니다. wiki는 모든 주제에 대해 자체 페이지를 씁니다.',
+    canonicalFoldersRemove: '제거',
+    canonicalFoldersInvalid: '이 보관소의 폴더가 아닙니다: {{path}}',
+    canonicalFoldersCollision: '두 노트가 같은 이름을 주장합니다: {{key}} — {{paths}}. 경로 사전순으로 앞선 것이 적용됩니다.',
     slugCaseName: '파일명 대소문자',
     slugCaseDesc: '생성되는 Wiki 파일명을 소문자로 변환할지 제어합니다. 대소문자가 의미 있는 언어(예: 독일어 명사)는 "유지" 권장.',
     slugCaseLower: '소문자(기본값)',
@@ -549,6 +557,9 @@ export const KO_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: '위키에 저장하시겠습니까?',
+    querySuggestSaveReasonLabel: '사유: ',
+    queryAnswerTruncatedThinkingHint: '답변이 max_tokens={budget}에서 잘렸습니다. 추론 과정이 예산 대부분을 사용했습니다. 설정에서 thinking을 끄거나 maxTokensPerCall을 높이세요.',
+    queryClearHistoryConfirmBody: '현재 쿼리 대화 기록을 지우시겠습니까? 이 작업은 되돌릴 수 없습니다.',
     querySuggestSaveDesc: '이 대화에는 가치 있는 지식이 포함되어 있습니다. 위키에 저장하시겠습니까?',
     querySuggestSaveYes: '저장',
     querySuggestSaveNo: '취소',
@@ -1036,6 +1047,8 @@ export const KO_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: '수집됨',
     multiFileRowDrifted: '수집 후 노트가 변경됨',
+    multiFileCounterSelectedPrefix: '{count}개 선택됨',
+    multiFileCounterLine: '대기 {pending} · 완료 {done} · 실패 {failed}',
     startupCheckNoticeLevelName: '빠른 수정 결과 표시',
     startupCheckNoticeLevelDesc: 'QuickFixes는 플러그인 시작 시 항상 실행됩니다(Welcome 노트, 폴더 구조, 소스 정규화, 불완전한 페이지, 로그 헤더). 시작 후 요약 알림을 표시할지 선택합니다. 무음 모드는 개발자 콘솔 및 작업 기록 패널에만 기록됩니다.',
     startupCheckNoticeVisible: '표시(알림 표시)',

@@ -31,7 +31,7 @@ vi.mock('obsidian', () => {
     // The real `Setting.settingEl` is an `HTMLDivElement`. The prompt-focus rows
     // stack the row so the textarea can use the panel width, which needs the
     // element's class surface.
-    settingEl = { style: { display: '' }, classList: { add: vi.fn(), remove: vi.fn(), contains: () => false } };
+    settingEl = { style: { display: '' }, classList: { add: vi.fn(), remove: vi.fn(), toggle: vi.fn(), contains: () => false } };
     constructor(_container: HTMLElement) {}
     setName(value: string): this { currentName = value; return this; }
     setDesc(): this { return this; }

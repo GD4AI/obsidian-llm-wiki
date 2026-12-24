@@ -41,6 +41,7 @@ import {
   stripUnknownSections,
 } from '../../core/section-header-canonicalizer';
 import { guardBodyRewrite } from '../../core/paragraph-provenance';
+import { stripPageFiguresSection } from '../../core/page-figures';
 import { applyRelatedLinks, relatedWriteOpts } from './related-links';
 import type { RelatedProjection } from '../../core/related-sections';
 import { relatedListLines } from '../../core/related-sections';
@@ -119,7 +120,7 @@ async function assembleRewrittenBody(args: {
   // owns come back, the H1 comes back (#419). The Mentions section is
   // re-attached by assembleFinalContent below.
   const existingForGuard = canonicalizeSectionHeaders(
-    existingBody,
+    stripPageFiguresSection(existingBody),
     sectionSchema.canonicalLabels,
     sectionSchema.renames,
   );

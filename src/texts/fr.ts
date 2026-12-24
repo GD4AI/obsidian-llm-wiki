@@ -126,6 +126,14 @@ export const FR_TEXTS = {
     thinkingEffortMedium: 'Moyen',
     thinkingEffortHigh: 'Élevé',
 
+    canonicalFoldersName: 'Notes auxquelles le wiki se réfère',
+    canonicalFoldersDesc: "Dossiers contenant vos propres notes sur des sujets que le wiki traite aussi. Quand une extraction en nomme une, le wiki renvoie à votre note au lieu d'écrire une seconde page. Le nom de fichier et les alias de la note sont comparés. Laisser vide pour écrire une page pour chaque sujet, comme avant.",
+    canonicalFoldersPlaceholder: 'notes/personnes, notes/entreprises',
+    canonicalFoldersAdd: 'Ajouter un dossier',
+    canonicalFoldersEmpty: 'Aucun dossier ajouté. Le wiki écrit sa propre page pour chaque sujet.',
+    canonicalFoldersRemove: 'Retirer',
+    canonicalFoldersInvalid: "Ce dossier n'existe pas dans ce coffre : {{path}}",
+    canonicalFoldersCollision: "Deux notes revendiquent le même nom : {{key}} — {{paths}}. Le premier chemin l'emporte.",
     slugCaseName: 'Casse des noms de fichiers',
     slugCaseDesc: "Contrôle si les noms de fichiers Wiki générés sont mis en minuscules. 'Conserver' recommandé pour les langues où la casse est significative (ex. noms allemands).",
     slugCaseLower: 'Minuscules (défaut)',
@@ -550,6 +558,9 @@ export const FR_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Enregistrer dans le wiki ?',
+    querySuggestSaveReasonLabel: 'Raison : ',
+    queryAnswerTruncatedThinkingHint: 'La réponse a été tronquée à max_tokens={budget}. Le raisonnement a consommé la majorité du budget. Désactivez thinking dans les paramètres ou augmentez maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Effacer l’historique actuel de la conversation ? Cette action est irréversible.',
     querySuggestSaveDesc: 'Cette conversation contient des connaissances utiles. Voulez-vous les enregistrer dans votre wiki ?',
     querySuggestSaveYes: 'Enregistrer',
     querySuggestSaveNo: 'Ignorer',
@@ -1037,6 +1048,8 @@ export const FR_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Importé',
     multiFileRowDrifted: 'Note modifiée depuis l’import',
+    multiFileCounterSelectedPrefix: '{count} sélectionnée(s)',
+    multiFileCounterLine: '{pending} en attente · {done} terminée(s) · {failed} échouée(s)',
     startupCheckNoticeLevelName: 'Afficher le résultat des correctifs rapides',
     startupCheckNoticeLevelDesc: 'Les QuickFixes s\'exécutent toujours au démarrage du plugin (note Welcome, structure des dossiers, normalisation des sources, pages incomplètes, en-tête du journal). Choisis d\'afficher ou non la notice récapitulative après le démarrage. Le mode silencieux n\'écrit que dans la console développeur et le panneau Historique des opérations.',
     startupCheckNoticeVisible: 'Visible (afficher la notice)',

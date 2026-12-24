@@ -236,6 +236,26 @@ export const SourceAnalysisLLMSchema = z.object({
 export type SourceAnalysisLLM = z.infer<typeof SourceAnalysisLLMSchema>;
 
 /**
+ * Image-aware extraction schema variant (#1173). Used ONLY when a source has
+ * analyzed embedded-image captions to choose from, so image-less sources and
+ * conversation ingests never declare `relevant_images` (which `json_schema_strict`
+ * turns into a `required` field on every entity and concept).
+ */
+const EntityItemWithImages = EntityItem.extend({
+  relevant_images: z.array(z.number().int()).optional(),
+}).loose();
+
+const ConceptItemWithImages = ConceptItem.extend({
+  relevant_images: z.array(z.number().int()).optional(),
+}).loose();
+
+export const SourceAnalysisWithImagesLLMSchema = SourceAnalysisLLMSchema.extend({
+  entities: z.array(EntityItemWithImages),
+  concepts: z.array(ConceptItemWithImages),
+}).loose();
+export type SourceAnalysisWithImagesLLM = z.infer<typeof SourceAnalysisWithImagesLLMSchema>;
+
+/**
  * source-analyzer.ts lemma-classify — "is this extracted lemma an
  * entity or a concept?" Existing cast: `{ kind?: unknown }`. The
  * caller filters to `'entity' | 'concept'` post-parse; widening

@@ -134,6 +134,7 @@ async function callVision(
     const errMsg = error instanceof Error ? error.message : String(error);
     const next = ceilingAfterRejection(first, 0, errMsg);
     if (next === null) throw error;
+    // Shared with the batch loop, so a limit learned here seeds the extraction call too.
     rememberCeiling(ctx.settings, next);
     console.debug(`[embedded-images] provider rejected max_tokens; retrying with ceiling ${next}`);
     return request(next);
@@ -257,6 +258,10 @@ async function readPackageParts(
   return parts;
 }
 
+/**
+ * Interleave each image with a text label naming its index and context.
+ * The label wording is load-bearing because the model uses it to answer per index.
+ */
 function buildVisionContent(parts: ImagePartEntry[]): MessageContentPart[] {
   const visionContent: MessageContentPart[] = [{ type: 'text', text: PROMPTS.analyzeEmbeddedImages }];
   for (const { image, part } of parts) {

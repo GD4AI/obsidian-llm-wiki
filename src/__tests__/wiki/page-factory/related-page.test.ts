@@ -459,3 +459,66 @@ describe('updateRelatedPage — only entity and concept pages are related target
     expect(ctx.written.get(SOURCE_PATH)).toBe(EXISTING_FM);
   });
 });
+
+describe('updateRelatedPage — Figures block is stripped before Mentions (#1199)', () => {
+  it('keeps a single Figures block and preserves all quotes across repeated updates', async () => {
+    let pageContent = [
+      '---',
+      'created: 2026-07-10',
+      'updated: 2026-07-10',
+      'sources:',
+      '  - "[[sources/s1]]"',
+      'tags: []',
+      '---',
+      '',
+      '# Alpha',
+      '',
+      '## Description',
+      'Initial body.',
+      '',
+      '## Mentions in Source',
+      '',
+      '- "quote 1" — [[sources/s1|s1]]',
+      '',
+      '<!-- entity-figures:start -->',
+      '## Figures',
+      '',
+      '![[wiki/assets/f1.png]]',
+      '*Figure 1 — Caption 1*',
+      '<!-- entity-figures:end -->',
+    ].join('\n');
+
+    let lastPrompt = '';
+    for (const [idx, quote] of ['quote 2', 'quote 3', 'quote 4'].entries()) {
+      const src = `s${idx + 2}`;
+      const ctx = makeCtx({ pageContent });
+      ctx.getClient = () => ({
+        createMessage: (params: { messages?: Array<{ content?: string }> }) => {
+          lastPrompt = params.messages?.[0]?.content ?? '';
+          return Promise.resolve('## Description\nUpdated body.');
+        },
+        createMessageStream: () => Promise.resolve(''),
+      }) as unknown as ReturnType<typeof ctx.getClient>;
+      const analysis: SourceAnalysis = {
+        ...makeAnalysis(PAGE_TITLE),
+        entities: [{
+          name: PAGE_TITLE,
+          type: 'other' as const,
+          summary: 's',
+          mentions_in_source: [quote],
+          related_entities: [],
+          related_concepts: [],
+        }],
+      };
+      await updateRelatedPage(ctx, PAGE_TITLE, analysis, { path: `notes/${src}.md`, basename: src });
+      pageContent = ctx.written.get(PAGE_PATH)!;
+      expect(lastPrompt).not.toContain('entity-figures');
+      expect(pageContent.match(/## Figures/g)).toHaveLength(1);
+      expect(pageContent.match(/<!-- entity-figures:start -->/g)).toHaveLength(1);
+      expect(pageContent.match(/<!-- entity-figures:end -->/g)).toHaveLength(1);
+    }
+    for (const q of ['quote 1', 'quote 2', 'quote 3', 'quote 4']) {
+      expect(pageContent).toContain(q);
+    }
+  });
+});

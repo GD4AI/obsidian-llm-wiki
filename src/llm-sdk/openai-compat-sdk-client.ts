@@ -30,7 +30,7 @@ import {
   type LLMMessage,
 } from '../types';
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
-import type { generateText } from 'ai';
+import { buildOpenAICompatProviderOptions, type SdkProviderOptions } from './openai-compat-provider-options';
 import { generateBuffered } from './buffered-generation';
 import { mapAiSdkError } from './openai-sdk-client';
 import {
@@ -400,7 +400,7 @@ export class OpenAICompatSdkClient implements LLMClient {
           enableThinking,
           reasoningEffort,
           repetitionPenalty: repetition_penalty,
-        }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+        }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
       });
       reportFinish(onFinish, result.finishReason, result.usage);
@@ -568,7 +568,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             enableThinking,
             reasoningEffort,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         reportFinish(onFinish, result.finishReason, result.usage);
@@ -651,7 +651,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             model,
             enableThinking: true,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         // Retry succeeded — commit the cache decision now. If the
@@ -789,7 +789,7 @@ export class OpenAICompatSdkClient implements LLMClient {
               enableThinking,
               reasoningEffort,
               repetitionPenalty: repetition_penalty,
-            }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+            }),
             ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
           });
           console.debug(`[OUTPUT-MODE-DEMOTE-DEBUG] baseURL=${this.baseURL} retry succeeded. Cache committed: mode=${demotedMode}.`);
@@ -851,7 +851,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             enableThinking,
             reasoningEffort,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         reportFinish(onFinish, result.finishReason, result.usage);
@@ -969,7 +969,7 @@ export class OpenAICompatSdkClient implements LLMClient {
           enableThinking,
           reasoningEffort,
           repetitionPenalty: repetition_penalty,
-        }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+        }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
       });
       reportFinish(onFinish, result.finishReason, result.usage);
@@ -1084,7 +1084,7 @@ export class OpenAICompatSdkClient implements LLMClient {
                   enableThinking,
                   reasoningEffort,
                   repetitionPenalty: repetition_penalty,
-                }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+                }),
                 ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
               });
               reportFinish(onFinish, retryResult.finishReason, retryResult.usage);
@@ -1184,7 +1184,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             enableThinking,
             reasoningEffort,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         reportFinish(onFinish, result.finishReason, result.usage);
@@ -1247,7 +1247,7 @@ export class OpenAICompatSdkClient implements LLMClient {
                 enableThinking,
                 reasoningEffort,
                 repetitionPenalty: repetition_penalty,
-              }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+              }),
               ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
             });
             reportFinish(onFinish, result.finishReason, result.usage);
@@ -1286,7 +1286,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             enableThinking,
             reasoningEffort,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof generateText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         reportFinish(onFinish, result.finishReason, result.usage);
@@ -1338,125 +1338,16 @@ export class OpenAICompatSdkClient implements LLMClient {
     enableThinking?: boolean;
     reasoningEffort?: 'low' | 'medium' | 'high';
     repetitionPenalty?: number;
-  }): Record<string, Record<string, unknown>> {
-    const openaiOpts: Record<string, unknown> = {};
-
-    // Issue #481: a named effort bounds the thinking instead of only permitting
-    // it. Same wire key as the force-disable path below, different value, and it
-    // takes precedence — asking for `low` and `none` at once is a contradiction
-    // the policy layer cannot produce (`off` yields no effort) and that a call
-    // site should not be able to smuggle in either.
-    if (opts.reasoningEffort && !this.reasoningStripProber.shouldStrip(this.baseURL, opts.model)) {
-      openaiOpts.reasoningEffort = opts.reasoningEffort;
-    } else if (opts.enableThinking === false && !this.reasoningStripProber.shouldStrip(this.baseURL, opts.model)) {
-      // v1.26.0 Batch 6: force-disable thinking via reasoningEffort.
-      //
-      // Prior mechanism (PR #410 / Batch 2) used `thinking.type: 'disabled'`
-      // + `chat_template_kwargs.enable_thinking: false` — neither is in
-      // @ai-sdk/openai-compatible's zod schema
-      // (openaiCompatibleLanguageModelChatOptions, line 322-344 of dist/index.mjs),
-      // and the SDK's "passthrough" path at line 533-534 reads from
-      // `providerOptions[this.providerOptionsName]` (our provider id —
-      // `deepseek` / `kimi` / `lmstudio` / etc.), not the hardcoded
-      // `"openaiCompatible"` key that buildProviderOptions returns under.
-      // For every provider id we ship (none is literally
-      // `"openai-compatible"`), that lookup misses and the fields never
-      // reach the wire. Verified by DocTpoint via fetch-interceptor
-      // (Issue #382 comment 3, 2026-08-04 — supersedes his earlier
-      // comment 2 which called this "stripped"; it is misaddressed).
-      //
-      // The new mechanism is `reasoningEffort: 'none'` (camelCase) which
-      // the zod schema DOES accept (line 331: `z.string().optional()`) and
-      // which the SDK emits as `reasoning_effort: 'none'` (snake_case) on
-      // the wire (line 541). DocTpoint's LM Studio / gemma-4-12b
-      // measurement confirmed wire-reaches + reasoning_tokens=0.
-      //
-      // Backend compatibility (no per-vendor matching):
-      //   - DeepSeek V3/V3.1/V4 — accepts (official reasoning_effort field)
-      //   - Kimi k2.5/2.6 — accepts
-      //   - GLM-4.6 (智谱 BigModel) — accepts
-      //   - LM Studio / llama.cpp — DocTpoint measured
-      //   - OpenRouter — uses `reasoning: { enabled: false }` (different
-      //     dialect, silently ignored on openai-compat path; not a 400)
-      //   - Gemini via OpenAI shim — likely 400; handled by Layer 3
-      //     (400-retry in commit B6-3) which strips the field and retries
-      //
-      // The `!shouldStrip(this.baseURL)` guard: once the Layer-3 retry
-      // learned this backend rejects reasoning_effort, future calls on
-      // this baseURL should NOT re-add the field (otherwise the retry
-      // path would just re-400 forever). The strip decision is a
-      // per-baseURL "this backend doesn't accept this field" signal.
-      openaiOpts.reasoningEffort = 'none';
-    }
-
-    if (opts.repetitionPenalty !== undefined) {
-      // Issue #414: per-provider spelling dispatch. The AI SDK's
-      // openai-compat passthrough (dist/index.mjs:525-540) reads from
-      // `providerOptions[this.providerOptionsName]` (our provider id —
-      // `lmstudio` / `kimi` / etc.), not the hardcoded `"openaiCompatible"`
-      // key. This branch now emits under the per-id key (the return key
-      // below) so passthrough delivers the field to the wire body.
-      //
-      // Different backends accept different spellings (see constructor
-      // for the dispatch table — the field is `null` for providers whose
-      // public API does not document `repetition_penalty`, in which case
-      // we drop silently to avoid the "user sets 1.5 expecting a
-      // reduction, field is silently ignored" failure class that
-      // motivated #414):
-      //   - `lmstudio` / `ollama` (llama.cpp dialect) → `repeat_penalty`
-      //     (no `-ion`). Verified by DocTpoint #414 type-error test on
-      //     LM Studio / gemma-4-12b.
-      //   - `kimi` / `openrouter` / `custom` (OpenAI-spec dialect) →
-      //     `repetition_penalty` (snake_case).
-      //
-      // No 400-strip retry: `repetitionPenalty` is a user opt-in
-      // setting (not a plugin default), so a backend rejection should
-      // surface to the user, not be silently swallowed. If a future
-      // pattern emerges of "users frequently 400 because they set
-      // repetitionPenalty", add a per-baseURL strip prober (see
-      // `reasoning-strip-probe.ts` for the pattern) — not preemptively,
-      // per dead-code-as-docs policy.
-      //
-      // Log fires only when the field IS sent (not on drop), matching
-      // the `[REASONING-STRIP-DEBUG]` convention of "log on the action
-      // the caller will care about". The drop path is documented in
-      // the constructor field's JSDoc + in `repetitionPenaltyWireField`.
-      //
-      // Tag `[REPETITION-PENALTY-EMIT]` (parallel to `[REASONING-STRIP-DEBUG]`)
-      // includes `baseURL=` for disambiguation across `custom` providers
-      // pointing at different backends — same provider id, different
-      // contract.
-      const wireField = this.repetitionPenaltyWireField;
-      if (wireField !== null) {
-        console.debug(
-          `[REPETITION-PENALTY-EMIT] baseURL=${this.baseURL} ` +
-          `provider=${this.provider} wireField=${wireField} ` +
-          `value=${opts.repetitionPenalty}`,
-        );
-        openaiOpts[wireField] = opts.repetitionPenalty;
-      }
-    }
-
-    // Issue #414: return under `this.provider` (e.g. `lmstudio`,
-    // `kimi`), not the hardcoded `"openaiCompatible"` key. The AI SDK's
-    // openai-compat passthrough at
-    // `@ai-sdk/openai-compatible@2.0.62/dist/index.mjs:525-540` reads
-    // from `providerOptions[this.providerOptionsName]` (camelCase,
-    // double-lookup) and forwards every field not in the zod whitelist
-    // (`reasoningEffort` / `textVerbosity` / `strictJsonSchema` / `user`)
-    // to the wire body unchanged. `reasoningEffort` is handled by the
-    // SDK separately (whitelisted → wire `reasoning_effort` at line
-    // 541); the per-provider key swap is what allows `repetition_penalty`
-    // (and any future per-provider field we add) to reach the wire.
-    //
-    // Side-effect: `thinking` + `chat_template_kwargs` (no longer used
-    // post-PR #411 / Batch 6) would now also passthrough if added
-    // here. We never add them, so this is a non-concern. PR #411's
-    // `reasoningEffort` → `reasoning_effort` path is unaffected (it's
-    // a zod-whitelist translation, not a passthrough).
-    return Object.keys(openaiOpts).length > 0
-      ? { [this.provider]: openaiOpts }
-      : {};
+  }): SdkProviderOptions {
+    return buildOpenAICompatProviderOptions({
+      baseURL: this.baseURL,
+      provider: this.provider,
+      shouldStripReasoning: this.reasoningStripProber.shouldStrip(this.baseURL, opts.model),
+      repetitionPenaltyWireField: this.repetitionPenaltyWireField,
+      enableThinking: opts.enableThinking,
+      reasoningEffort: opts.reasoningEffort,
+      repetitionPenalty: opts.repetitionPenalty,
+    });
   }
 
   async createMessageStream(params: {
@@ -1510,7 +1401,7 @@ export class OpenAICompatSdkClient implements LLMClient {
           model,
           enableThinking,
           repetitionPenalty: repetition_penalty,
-        }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+        }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
       });
 
@@ -1585,7 +1476,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             model,
             enableThinking,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
 
@@ -1637,7 +1528,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             model,
             enableThinking: true,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         let fullText = '';
@@ -1676,7 +1567,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             model,
             enableThinking,
             repetitionPenalty: repetition_penalty,
-          }) as unknown as Parameters<typeof streamText>[0]['providerOptions'],
+          }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
         let fullText = '';

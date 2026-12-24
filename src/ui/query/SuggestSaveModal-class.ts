@@ -42,21 +42,22 @@ export class SuggestSaveModal extends Modal {
 
     if (this.reason) {
       const reasonBox = contentEl.createDiv({ cls: 'llm-wiki-suggest-save-reason' });
-      reasonBox.createEl('strong', { text: 'Reason: ' });
+      reasonBox.createEl('strong', { text: texts.querySuggestSaveReasonLabel });
       reasonBox.createSpan({ text: this.reason });
     }
 
     const buttonRow = contentEl.createDiv({ cls: 'llm-wiki-suggest-save-buttons' });
 
+    // Match ConfirmModal CTA order: secondary dismiss first, primary action last.
+    buttonRow.createEl('button', { text: texts.querySuggestSaveNo })
+      .addEventListener('click', () => {
+        this.close();
+      });
+
     buttonRow.createEl('button', { text: texts.querySuggestSaveYes, cls: 'mod-cta' })
       .addEventListener('click', () => {
         this.close();
         void this.doSave();
-      });
-
-    buttonRow.createEl('button', { text: texts.querySuggestSaveNo })
-      .addEventListener('click', () => {
-        this.close();
       });
   }
 

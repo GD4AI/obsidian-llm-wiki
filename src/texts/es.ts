@@ -126,6 +126,14 @@ export const ES_TEXTS = {
     thinkingEffortMedium: 'Medio',
     thinkingEffortHigh: 'Alto',
 
+    canonicalFoldersName: 'Notas a las que el wiki cede',
+    canonicalFoldersDesc: 'Carpetas con tus propias notas sobre temas que el wiki también escribe. Cuando una extracción nombra una de ellas, el wiki enlaza a tu nota en lugar de escribir una segunda página. Se comparan el nombre de archivo y los alias de la nota. Déjalo vacío para escribir una página por cada tema, como antes.',
+    canonicalFoldersPlaceholder: 'notes/personas, notes/empresas',
+    canonicalFoldersAdd: 'Añadir carpeta',
+    canonicalFoldersEmpty: 'Sin carpetas. El wiki escribe su propia página para cada tema.',
+    canonicalFoldersRemove: 'Quitar',
+    canonicalFoldersInvalid: 'No es una carpeta de este cofre: {{path}}',
+    canonicalFoldersCollision: 'Dos notas reclaman el mismo nombre: {{key}} — {{paths}}. Gana la primera ruta.',
     slugCaseName: 'Mayúsculas en nombres de archivo',
     slugCaseDesc: "Controla si los nombres de archivo Wiki generados se ponen en minúsculas. Se recomienda 'Conservar' para idiomas donde las mayúsculas son significativas (p. ej. sustantivos alemanes).",
     slugCaseLower: 'Minúsculas (predeterminado)',
@@ -549,6 +557,9 @@ export const ES_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: '¿Guardar en la Wiki?',
+    querySuggestSaveReasonLabel: 'Motivo: ',
+    queryAnswerTruncatedThinkingHint: 'La respuesta se truncó en max_tokens={budget}. El razonamiento consumió la mayor parte del presupuesto. Desactiva thinking en los ajustes o aumenta maxTokensPerCall.',
+    queryClearHistoryConfirmBody: '¿Borrar el historial actual de la conversación? Esta acción no se puede deshacer.',
     querySuggestSaveDesc: 'Esta conversación contiene conocimiento valioso. ¿Guardarlo en tu Wiki?',
     querySuggestSaveYes: 'Guardar',
     querySuggestSaveNo: 'Descartar',
@@ -1034,6 +1045,8 @@ export const ES_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Ingerido',
     multiFileRowDrifted: 'Nota modificada desde la ingesta',
+    multiFileCounterSelectedPrefix: '{count} seleccionada(s)',
+    multiFileCounterLine: '{pending} pendiente(s) · {done} completada(s) · {failed} fallida(s)',
     startupCheckNoticeLevelName: 'Mostrar resultado de arreglos rápidos',
     startupCheckNoticeLevelDesc: 'Los QuickFixes siempre se ejecutan al iniciar el plugin (nota Welcome, estructura de carpetas, normalización de fuentes, páginas incompletas, encabezado del registro). Elige si mostrar el aviso resumen tras el inicio. El modo silencioso solo registra en la consola del desarrollador y en el panel Historial de operaciones.',
     startupCheckNoticeVisible: 'Visible (mostrar aviso)',
