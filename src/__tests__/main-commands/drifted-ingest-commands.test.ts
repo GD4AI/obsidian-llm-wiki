@@ -242,4 +242,17 @@ describe('scanDriftedSourceFiles / runReingestDriftedNotes (#1194)', () => {
       ]),
     });
   });
+
+  it('skips a note when another source page for it already matches the current hash (#1195)', async () => {
+    const app = makeApp({
+      'notes/Alpha.md': 'current body v2',
+      'notes/Gamma.md': 'current body v3',
+      'wiki/sources/Alpha.md': makeSourcePage('notes/Alpha.md', 'stale body v1'),
+      'wiki/sources/Alpha_f013b7.md': makeSourcePage('notes/Alpha.md', 'current body v2'),
+      'wiki/sources/Gamma.md': makeSourcePage('notes/Gamma.md', 'stale body v1'),
+      'wiki/sources/Gamma_99aaaa.md': makeSourcePage('notes/Gamma.md', 'stale body v2'),
+    });
+    const drifted = await scanDriftedSourceFiles(app, settings);
+    expect(drifted.map(f => f.path)).toEqual(['notes/Gamma.md']);
+  });
 });

@@ -3,7 +3,8 @@ import type { LLMWikiSettings, ReindexRunState } from '../types';
 import { NOTICE_NORMAL } from '../constants';
 import { getText } from '../core/i18n';
 import type { BatchProgress } from '../core/status-bar';
-import { originNoteRefs, parseFrontmatter } from '../core/frontmatter';
+import { extractBody, originNoteRefs, parseFrontmatter } from '../core/frontmatter';
+import { hashBody } from '../core/source-requirements';
 import { isIngestableSource } from '../core/folder-scope';
 import { makeUserIgnorePredicate } from '../core/user-ignore';
 import { scanSourceDrift, type ScannerPage } from '../wiki/lint/scanners';
@@ -79,11 +80,26 @@ export async function scanDriftedSourceEntries(
     }
   }
 
+  const upToDateNotes = new Set<string>();
+  for (const page of pageMap.values()) {
+    const fm = parseFrontmatter(page.content);
+    const storedHash = fm?.contentHash;
+    if (typeof storedHash !== 'string' || !storedHash || !fm) continue;
+    for (const notePath of originNoteRefs(fm)) {
+      const noteContent = noteContents.get(notePath);
+      if (noteContent === undefined) continue;
+      if (hashBody(extractBody(noteContent)) === storedHash) {
+        upToDateNotes.add(notePath);
+      }
+    }
+  }
+
   const issues = scanSourceDrift(pageMap, noteContents, settings.wikiFolder)
     .filter(issue => issue.kind === 'edited')
     .sort((a, b) => a.sourcePage.localeCompare(b.sourcePage));
   const driftedByPath = new Map<string, DriftedSourceEntry>();
   for (const issue of issues) {
+    if (upToDateNotes.has(issue.note)) continue;
     const file = candidateNotes.get(issue.note);
     if (!file || driftedByPath.has(file.path)) continue;
     const sourceSlug = issue.sourcePage.startsWith(sourcesPrefix)
