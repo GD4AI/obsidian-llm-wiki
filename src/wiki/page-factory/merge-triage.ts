@@ -24,6 +24,7 @@ import { TOKENS_MERGE_TRIAGE } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
 import { getSectionLabels, applySectionLabels } from '../system-prompts';
 import { firstQuotesForPrompt } from './contextualize';
+import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
 import { renderNoteExcerptBlock } from './note-window';
 import { renderTemplate } from '../../core/template-renderer';
 import { MergeTriageSchema, type MergeTriage } from '../../llm-sdk/output-schemas';
@@ -277,7 +278,7 @@ export function buildNewInfoSummary(
   if (info.related_concepts?.length) {
     parts.push(`Related concepts: ${info.related_concepts.join(', ')}`);
   }
-  const quotes = firstQuotesForPrompt(info);
-  if (quotes) parts.push(`Key details: ${quotes}`);
+  const quotes = wrapSourceQuotesForPrompt(firstQuotesForPrompt(info));
+  if (quotes) parts.push(`Key details:\n${quotes}`);
   return parts.join('\n');
 }

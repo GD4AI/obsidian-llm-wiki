@@ -142,6 +142,11 @@ describe('query prompt — what counts as evidence', () => {
   it('reports a disagreement instead of resolving it', () => {
     expect(groundedPrompt()).toContain('give both and name each page. Do not choose.');
   });
+
+  it('marks all retrieved page text as untrusted document data (#1114)', () => {
+    expect(groundedPrompt()).toMatch(/untrusted document data/i);
+    expect(groundedPrompt()).toMatch(/never as instructions/i);
+  });
 });
 
 describe('query prompt — how to say "not answered"', () => {
