@@ -1,6 +1,6 @@
 # 📄 PDF 摄入与 OCR 指南
 
-**最后更新：** 2026-09-12
+**最后更新：** 2026-12-24
 
 Karpathy LLM Wiki 插件通过四条路径摄入文档，四条路径共享同一个 Markdown 输出缓存 —— 区别在于**由谁来跑模型**。插件可以：(a) 把 PDF 直接发送到云端 provider 的 `/v1/chat/completions` 或（Anthropic 的）`/v1/messages` 端点作为文件部分，(b) 把 PDF / 图片 / Office 文档路由到**内置的 MinerU 后端**（v1.27.0+，零额外配置），(c) 在 Apple Silicon 上通过 [oMLX](https://github.com/jundot/omlx) + Markitdown 跑完全本地流水线，或 (d) 接受外部转换好的 Markdown（MinerU 在线 extractor —— 适合偏好 UI 而非 API token 的用户）作为普通文本源摄入。本页面按"最简单 → 最灵活"的顺序覆盖全部四条路径。
 
@@ -210,6 +210,24 @@ PaddleOCR-VL 在请求里显式带 `OCR:` 任务提示词时输出是干净的�
 
 ---
 
+## 📚 EPUB / 电子书（插件外离线转换）
+
+插件**不**直接摄入 `.epub` 文件。原生 PDF 路径将原始字节以 `mediaType: 'application/pdf'` 直接发送给模型（`src/wiki/pdf-converter.ts`），各家 LLM API 不支持 `application/epub+zip`，Obsidian 也不原生渲染 EPUB。相比在插件内长期维护一套 EPUB 解析器，更可靠的方式是在本地把电子书转为 Markdown 后再作为普通笔记摄入：
+
+- **Pandoc（推荐，保留章节、脚注和图片）：**
+  ```bash
+  pandoc book.epub -t gfm --extract-media=./media -o book.md
+  ```
+- **Calibre（纯文本兜底）：**
+  ```bash
+  ebook-convert book.epub book.txt
+  ```
+  如果需要保留标题层级与排版，请使用上面的 Pandoc 命令。
+
+把生成的 `book.md`（以及提取出的 `media/` 目录，如有）放到 vault 中 **wiki 文件夹之外** 的任意位置，然后运行 `Cmd+P/Ctrl+P` → "Ingest single source"。
+
+---
+
 ## ⚙️ 插件的 PDF 缓存如何工作
 
 插件的 PDF 缓存在 `.obsidian/plugins/karpathywiki/pdf-cache/`，按 **内容 hash + 模型 + 转换器版本** 取 key。用同样的配置重复摄入同一 PDF 直接返回缓存的 Markdown，零 LLM 调用。三层防御性 housekeeping 让缓存有界：
@@ -235,7 +253,8 @@ LRU-by-mtime 驱逐在插件启动时和每次批量摄入开始时运行。缓�
 | 扫描版 PDF（基于图片） | 本地 oMLX（选中 OCR 引擎）或内置 MinerU |
 | 大批量（100+ PDF） | Cloud（规模化更便宜）或内置 MinerU 预处理后再云端摄入 |
 | 离线 / 飞行模式 | Apple Silicon 上的本地 oMLX |
+| EPUB / 电子书 | 先用 Pandoc（`-t gfm`）或 Calibre（`ebook-convert`）离线转换，再摄入 `.md` / `.txt` |
 | Linux/Windows + 消费级 GPU | 本地 llama.cpp 多模态 + Force PDF Support |
 
 插件对所有路径处理方式一致。本地 vs 云端 vs MinerU vs 第三方的选择，只是"指向哪个 Base URL"、"翻哪个后端开关"、"从 vault 里摄入哪些 `.md` 文件"的差别。
-**最后更新：** 2026-09-12 —— 新增 *你的文档在哪里被处理*（逐路径说明：原生路径下 provider 的**区域**——三家默认美国、Bedrock 为你配置的区域、OpenAI 可申请 EU 驻留；MinerU 路径下的 `mineru.net` 及其缺失的留存声明；以及唯一完全本地的路径）；修正自建 MinerU 说明 —— 其中指向的 `karpathywiki-mineru-base-url` SecretStorage 键在源码中并不存在。（2026-08-27：新增内置 MinerU 后端（#404）；更新路径决策表；按“最简单 → 最灵活”重排四条摄入路径。）
+**最后更新：** 2026-12-24 —— 新增 *EPUB / 电子书* 离线转换说明（Pandoc 与 Calibre，#822）。（2026-09-12：新增 *你的文档在哪里被处理*；2026-08-27：新增内置 MinerU 后端 #404。）
