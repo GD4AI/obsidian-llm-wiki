@@ -225,30 +225,19 @@ export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl:
   new Setting(containerEl)
     .setName(tab.getText('welcomeNoteSettingsToggle'))
     .setDesc(tab.getText('welcomeNoteSettingsToggleDesc'))
-    .addToggle(toggle => toggle
-      .setValue(tempSettings.createWelcomeNote)
-      .onChange((value) => { tempSettings.createWelcomeNote = value; }));
+    .addToggle(toggle => toggle.setValue(tempSettings.createWelcomeNote).onChange((value) => { tempSettings.createWelcomeNote = value; }));
 
-  // Issue #514: skip candidates the source only mentions. An ingest policy
-  // (which pages get written), not an LLM sampling parameter — so it sits in
-  // this panel, not in the LLM Advanced section. Off by default.
+  // Issue #514: skip candidates the source only mentions.
   new Setting(containerEl)
     .setName(tab.getText('skipMentionOnlyCandidatesName'))
     .setDesc(tab.getText('skipMentionOnlyCandidatesDesc'))
-    .addToggle(toggle => toggle
-      .setValue(tempSettings.skipMentionOnlyCandidates === true)
-      .onChange((value) => { tempSettings.skipMentionOnlyCandidates = value; }));
+    .addToggle(toggle => toggle.setValue(tempSettings.skipMentionOnlyCandidates === true).onChange((value) => { tempSettings.skipMentionOnlyCandidates = value; }));
 
-  // Issue #485: whether Fix Dead Links writes an empty placeholder page for
-  // an unresolvable link. A maintenance-write policy (which pages get
-  // created at all), not an LLM sampling parameter — same panel as its
-  // sibling #514 gate above. On by default (the existing outcome).
+  // Issue #485: whether Fix Dead Links writes an empty placeholder page for an unresolvable link.
   new Setting(containerEl)
     .setName(tab.getText('createStubsForUnresolvableLinksName'))
     .setDesc(tab.getText('createStubsForUnresolvableLinksDesc'))
-    .addToggle(toggle => toggle
-      .setValue(tempSettings.createStubsForUnresolvableLinks !== false)
-      .onChange((value) => { tempSettings.createStubsForUnresolvableLinks = value; }));
+    .addToggle(toggle => toggle.setValue(tempSettings.createStubsForUnresolvableLinks !== false).onChange((value) => { tempSettings.createStubsForUnresolvableLinks = value; }));
 
   // ─── v1.26.0 (#382 item 1, Batch 2): Duplicate detection sub-group ───
   // Sub-heading separates the 3 dedup threshold inputs + 1 dedup scope
