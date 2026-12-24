@@ -5,6 +5,7 @@
 // `keepFrom`, so the relations the page already had stay in front.
 
 import { correctRelatedLinkPrefixes, buildVaultResolver } from '../../core/related-link-corrector';
+import { filterValidCanonicalFolders } from '../../core/canonical-deferral';
 import { renderRelatedSections } from '../../core/related-sections';
 import type { Folder, RelatedProjection } from '../../core/related-sections';
 import { RELATED_BUDGET } from '../../constants';
@@ -12,7 +13,12 @@ import type { ExtractionGranularity } from '../../constants';
 import type { WikiPageRef } from '../../types';
 
 interface RelatedLinkCtx {
-  settings: { wikiFolder: string; slugCase?: string; extractionGranularity?: ExtractionGranularity };
+  settings: {
+    wikiFolder: string;
+    slugCase?: string;
+    extractionGranularity?: ExtractionGranularity;
+    canonicalEntityFolders?: string[];
+  };
   /**
    * The granularity this run resolved to (#168). Present on the engine's own
    * context; a caller that builds a narrower one falls back to the setting.
@@ -77,6 +83,10 @@ export async function applyRelatedLinks(
     const rel = page.path.slice(prefix.length).replace(/\.md$/, '');
     if (rel.startsWith('entities/') || rel.startsWith('concepts/')) paths.add(rel);
   }
+  const { valid: canonicalFolders } = filterValidCanonicalFolders(
+    ctx.settings.canonicalEntityFolders ?? [],
+    ctx.settings.wikiFolder,
+  );
   return renderRelatedSections(
     prefixed,
     lists.related_entities,
@@ -88,6 +98,7 @@ export async function applyRelatedLinks(
       resolve: buildVaultResolver(vaultIndex),
       keepFrom: opts.keepFrom,
       paths,
+      ...(canonicalFolders.length > 0 ? { canonicalFolders } : {}),
       // #664, first half: the page-level budget bounds what a write may ADD. Kept
       // entries are untouched, so a list already over the ceiling keeps every entry
       // and simply stops growing until #729 Phase 2 truncates it.

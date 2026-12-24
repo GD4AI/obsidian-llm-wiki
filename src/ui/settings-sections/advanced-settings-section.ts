@@ -34,6 +34,7 @@
  */
 
 import { Notice, Setting, MarkdownView, TFile } from 'obsidian';
+import { filterValidCanonicalFolders } from '../../core/canonical-deferral';
 import type { SettingsTabHost } from '../settings-host';
 import { DEFAULT_SETTINGS, type LLMWikiSettings } from '../../types';
 import { MIN_ALIAS_LENGTH, MIN_ALIAS_LENGTH_MIN, MIN_ALIAS_LENGTH_MAX, NOTICE_SHORT } from '../../constants';
@@ -173,6 +174,8 @@ export function renderAdvancedSettingsSection(tab: SettingsTabHost, containerEl:
         tempSettings.slugCase = value as 'lower' | 'preserve';
       });
     });
+
+  renderCanonicalFolders(tempSettings, containerEl, tab);
 
   // Minimum alias length. The v1.25.10 floor (MIN_ALIAS_LENGTH = 2) stays the
   // default; this lets a vault that surfaces two-letter clutter raise it
@@ -471,4 +474,44 @@ function addResetAdvancedSettingsButton(
           },
         }).open();
       }));
+}
+
+/**
+ * #326 Track B — the folders whose notes the wiki defers to.
+ *
+ * A comma-separated field rather than a folder picker. The runtime value is a **prefix test** on a
+ * vault path, so naming `notes/people` is the whole contract; a picker would add a tree walk for a
+ * value that needs none, and it could not accept a folder the user has not created yet.
+ *
+ * Empty stores `[]` rather than `undefined`. The field has a default and `[]` *is* that default;
+ * leaving `undefined` would make "the user cleared it" indistinguishable from "never set", and
+ * while the runtime treats both as off, only one of them survives a settings round-trip intact.
+ */
+export function renderCanonicalFolders(
+  tempSettings: SettingsTabHost['tempSettings'],
+  containerEl: HTMLElement,
+  tab: SettingsTabHost,
+): void {
+  new Setting(containerEl)
+    .setName(tab.getText('canonicalFoldersName'))
+    .setDesc(tab.getText('canonicalFoldersDesc'))
+    .addText(text => {
+      text
+        .setPlaceholder(tab.getText('canonicalFoldersPlaceholder'))
+        .setValue((tempSettings.canonicalEntityFolders ?? []).join(', '))
+        .onChange((value) => {
+          const parsed = value
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean);
+          const { valid, rejected } = filterValidCanonicalFolders(parsed, tempSettings.wikiFolder);
+          tempSettings.canonicalEntityFolders = valid;
+          if (rejected.length > 0) {
+            new Notice(
+              `Skipped folder(s) overlapping "${tempSettings.wikiFolder}": ${rejected.join(', ')}`,
+              NOTICE_SHORT,
+            );
+          }
+        });
+    });
 }

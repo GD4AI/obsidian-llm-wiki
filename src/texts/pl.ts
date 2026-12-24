@@ -124,6 +124,14 @@ export const PL_TEXTS = {
     contextWindowDesc: 'Ile tokenów model trzyma naraz, wejście i wyjście razem. Gdy ta wartość jest ustawiona, odejmowany jest od niej prompt, więc odpowiedź nigdy nie przekracza tego, co zostało. Auto zostawia limit bez ograniczenia.',
 
     // Issue #111: slug casing
+    canonicalFoldersName: 'Notatki, którym wiki ustępuje',
+    canonicalFoldersDesc: 'Foldery z Twoimi notatkami o tematach, o których pisze też wiki. Gdy ekstrakcja wskaże jedną z nich, wiki linkuje do Twojej notatki zamiast pisać drugą stronę. Porównywana jest nazwa pliku i aliasy notatki. Pozostaw puste, aby jak wcześniej pisać stronę dla każdego tematu.',
+    canonicalFoldersPlaceholder: 'notes/osoby, notes/firmy',
+    canonicalFoldersAdd: 'Dodaj folder',
+    canonicalFoldersEmpty: 'Brak folderów. Wiki pisze własną stronę dla każdego tematu.',
+    canonicalFoldersRemove: 'Usuń',
+    canonicalFoldersInvalid: 'To nie jest folder w tym sejfie: {{path}}',
+    canonicalFoldersCollision: 'Dwie notatki roszczą sobie tę samą nazwę: {{key}} — {{paths}}. Wygrywa pierwsza ścieżka.',
     slugCaseName: 'Wielkość liter w nazwach plików',
     slugCaseDesc: 'Decyduje, czy nazwy generowanych plików wiki są zapisywane małymi literami. "Zachowaj" jest zalecane w językach, w których małe litery zmieniają znaczenie, na przykład w rzeczownikach niemieckich.',
     slugCaseLower: 'Małe litery (domyślnie)',
@@ -571,6 +579,9 @@ export const PL_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Zapisać do wiki?',
+    querySuggestSaveReasonLabel: 'Powód: ',
+    queryAnswerTruncatedThinkingHint: 'Odpowiedź została ucięta przy max_tokens={budget}. Rozumowanie zużyło większość budżetu. Wyłącz thinking w ustawieniach lub zwiększ maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Wyczyścić bieżącą historię rozmowy? Tej operacji nie można cofnąć.',
     querySuggestSaveDesc: 'Ta rozmowa zawiera wartościową wiedzę. Zapisać ją w wiki?',
     querySuggestSaveYes: 'Zapisz',
     querySuggestSaveNo: 'Nie teraz',
@@ -1118,6 +1129,8 @@ export const PL_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Już wczytana',
     multiFileRowDrifted: 'Notatka zmieniona po wczytaniu',
+    multiFileCounterSelectedPrefix: 'Zaznaczono: {count}',
+    multiFileCounterLine: 'Oczekujące: {pending} · Ukończone: {done} · Błędy: {failed}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

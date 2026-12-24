@@ -36,31 +36,6 @@
   resize: none;
 }
 
-.llm-wiki-answer-modal {
-  max-height: 60vh;
-  overflow-y: auto;
-  padding: 10px;
-  font-family: var(--font-text);
-  line-height: 1.6;
-}
-
-/* Advanced LLM settings — collapsed by default, expanded when .llm-wiki-advanced-expanded is added */
-.llm-wiki-advanced-settings {
-  display: none;
-  padding-inline-start: 16px;
-  border-inline-start: 2px solid var(--background-modifier-border);
-  margin-inline-start: 8px;
-}
-
-.llm-wiki-settings .llm-wiki-advanced-expanded {
-  display: block;
-}
-
-/* Cursor hint on the heading that toggles the advanced section */
-.llm-wiki-settings .llm-wiki-advanced-toggle {
-  cursor: pointer;
-}
-
 /* Issue #668 — the settings header holds the hero and the tab bar.
    Deliberately NOT sticky: the first version pinned it, and the panel content
    slid underneath a slab that never left. */
@@ -262,15 +237,6 @@
   border-bottom: none;
 }
 
-/* 命令面板提示 */
-.llm-wiki-notice {
-  padding: 10px 15px;
-  background: var(--background-modifier-success);
-  color: var(--text-on-accent);
-  border-radius: var(--radius-s);
-  margin: 10px 0;
-}
-
 /* Query View (right-docked side panel) */
 .llm-wiki-query-view {
   display: flex;
@@ -416,9 +382,19 @@
   text-align: start;
 }
 
-.llm-wiki-query-ghost-btn:hover {
+.llm-wiki-query-ghost-btn:hover:not(:disabled) {
   background: var(--background-modifier-hover);
   color: var(--text-normal);
+}
+
+.llm-wiki-query-ghost-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.llm-wiki-query-ghost-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
 }
 
 .llm-wiki-query-count {
@@ -538,8 +514,35 @@
 }
 
 .llm-wiki-query-message-wrapper:hover .llm-wiki-query-copy-btn,
-.llm-wiki-query-response-live .llm-wiki-query-copy-btn {
+.llm-wiki-query-message-wrapper:focus-within .llm-wiki-query-copy-btn,
+.llm-wiki-query-response-live .llm-wiki-query-copy-btn,
+.llm-wiki-query-copy-btn:focus-visible {
   opacity: 1;
+}
+
+.llm-wiki-query-copy-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .llm-wiki-query-copy-btn {
+    opacity: 0.7;
+  }
+}
+
+.llm-wiki-query-instructions-active-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--interactive-accent);
+  margin-inline-start: 6px;
+  vertical-align: middle;
+}
+
+.llm-wiki-query-instructions-block:not(.has-instructions) .llm-wiki-query-instructions-active-dot {
+  display: none;
 }
 
 .llm-wiki-query-copy-btn:hover {
@@ -902,31 +905,6 @@
   font-size: 13px;
 }
 
-.llm-wiki-connection-status {
-  margin: 12px 0;
-  font-weight: 500;
-}
-.llm-wiki-status-ready {
-  color: var(--color-green);
-}
-.llm-wiki-status-notready {
-  color: var(--color-orange);
-}
-
-.llm-wiki-status-row {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.llm-wiki-plugin-info {
-  margin: 16px 0 8px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
 /* Settings infoboxes — v1.25.11 PATCH follow-up.
    ---
    Obsidian does NOT ship a `.notice.warning` modifier class for
@@ -978,7 +956,52 @@
   margin: 0 0 8px 0;
 }
 
-/* Ingestion status bar */
+/* Ingestion status bar (#1159 — clickable affordance, detail-only truncation, keyboard focus) */
+.llm-wiki-status-bar {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.llm-wiki-status-bar-counter {
+  flex-shrink: 0;
+  white-space: pre;
+}
+
+.llm-wiki-status-bar-filename,
+.llm-wiki-status-bar-stage {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  padding-block: 3px;
+  margin-block: -3px;
+}
+
+.llm-wiki-status-bar-filename {
+  max-width: 130px;
+}
+
+.llm-wiki-status-bar-stage {
+  max-width: 240px;
+}
+
+.llm-wiki-status-bar-action {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.llm-wiki-status-bar-sep {
+  flex-shrink: 0;
+  white-space: pre;
+}
+
+.llm-wiki-status-bar:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
 .llm-wiki-status-bar-hidden {
   display: none;
 }
@@ -1242,12 +1265,6 @@
   margin: 0 0 4px 0;
 }
 
-.llm-wiki-schema-diff-empty-rationale {
-  margin: 0;
-  color: var(--text-muted);
-  white-space: pre-wrap;
-}
-
 /* === v1.23.0 Multi-File Suggest Modal (#130) === */
 /* v1.23.0 fix (2026-06-28): sizing the outer `.modal` container
  * directly, not the inner `contentEl`. The original CSS put `width:
@@ -1407,15 +1424,6 @@
   white-space: nowrap;
   font-family: var(--font-monospace);
 }
-.llm-wiki-multi-file-parent {
-  flex: 1;
-  color: var(--text-muted);
-  font-family: var(--font-monospace);
-  font-size: var(--font-ui-smaller);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .llm-wiki-multi-file-ingested-tag {
   flex-shrink: 0;
   white-space: nowrap;
@@ -1479,18 +1487,17 @@
   cursor: pointer;
   font-size: var(--font-ui-smaller);
 }
-.llm-wiki-multi-file-cancel-all:hover {
+.llm-wiki-multi-file-cancel-all:hover:not(:disabled) {
   background: var(--background-modifier-hover);
 }
-.llm-wiki-multi-file-remove {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text-muted);
-  font-size: var(--font-ui-small);
+.llm-wiki-multi-file-cancel-all:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
-.llm-wiki-multi-file-remove:hover {
-  color: var(--text-error);
+.llm-wiki-multi-file-cancel:focus-visible,
+.llm-wiki-multi-file-cancel-all:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
 }
 .llm-wiki-multi-file-empty {
   color: var(--text-muted);
@@ -1501,6 +1508,7 @@
 }
 .llm-wiki-multi-file-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-top: 12px;

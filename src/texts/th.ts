@@ -124,6 +124,14 @@ export const TH_TEXTS = {
     contextWindowDesc: 'จำนวนโทเคนที่โมเดลถือได้ในเวลาเดียวกัน ทั้งอินพุตและเอาต์พุตรวมกัน เมื่อกำหนดค่านี้ ระบบจะหักพรอมต์ออก คำตอบจึงไม่ถูกขอเกินกว่าที่เหลืออยู่ ค่า Auto จะไม่จำกัดเพดาน',
 
     // Issue #111: slug casing
+    canonicalFoldersName: 'โน้ตที่ wiki ยอมให้',
+    canonicalFoldersDesc: 'โฟลเดอร์ที่เก็บโน้ตของคุณเองเกี่ยวกับหัวข้อที่ wiki เขียนด้วย เมื่อการสกัดระบุชื่อหนึ่งในนั้น wiki จะเชื่อมไปยังโน้ตของคุณแทนการเขียนหน้าอีกหน้า ทั้งชื่อไฟล์และนามแฝงของโน้ตถูกนำมาเทียบ เว้นว่างไว้เพื่อเขียนหน้าสำหรับทุกหัวข้อเหมือนเดิม',
+    canonicalFoldersPlaceholder: 'notes/บุคคล, notes/บริษัท',
+    canonicalFoldersAdd: 'เพิ่มโฟลเดอร์',
+    canonicalFoldersEmpty: 'ยังไม่มีโฟลเดอร์ wiki จะเขียนหน้าของตัวเองสำหรับทุกหัวข้อ',
+    canonicalFoldersRemove: 'ลบ',
+    canonicalFoldersInvalid: 'ไม่ใช่โฟลเดอร์ในคลังนี้: {{path}}',
+    canonicalFoldersCollision: 'สองโน้ตอ้างชื่อเดียวกัน: {{key}} — {{paths}} เส้นทางแรกชนะ',
     slugCaseName: 'ตัวพิมพ์ในชื่อไฟล์',
     slugCaseDesc: 'กำหนดว่าชื่อไฟล์วิกิที่สร้างขึ้นจะเขียนด้วยตัวพิมพ์เล็กทั้งหมดหรือไม่ แนะนำให้เลือก "คงไว้" สำหรับภาษาที่ตัวพิมพ์เล็กเปลี่ยนความหมาย เช่น คำนามในภาษาเยอรมัน',
     slugCaseLower: 'ตัวพิมพ์เล็ก (ค่าเริ่มต้น)',
@@ -571,6 +579,9 @@ export const TH_TEXTS = {
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'บันทึกลงวิกิไหม',
+    querySuggestSaveReasonLabel: 'เหตุผล: ',
+    queryAnswerTruncatedThinkingHint: 'คำตอบถูกตัดทอนที่ max_tokens={budget} กระบวนการคิดใช้งบประมาณไปเกือบทั้งหมด ปิด thinking ในการตั้งค่าหรือเพิ่มค่า maxTokensPerCall',
+    queryClearHistoryConfirmBody: 'ล้างประวัติการสนทนาปัจจุบันหรือไม่ การกระทำนี้ไม่สามารถย้อนกลับได้',
     querySuggestSaveDesc: 'บทสนทนานี้มีความรู้ที่มีค่า ต้องการบันทึกลงวิกิหรือไม่',
     querySuggestSaveYes: 'บันทึก',
     querySuggestSaveNo: 'ไว้ก่อน',
@@ -1118,6 +1129,8 @@ export const TH_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'นำเข้าแล้ว',
     multiFileRowDrifted: 'โน้ตเปลี่ยนหลังนำเข้า',
+    multiFileCounterSelectedPrefix: 'เลือก {count}',
+    multiFileCounterLine: 'รอ {pending} · เสร็จ {done} · ล้มเหลว {failed}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal action button
     // that removes every pending and running job from the ingest
     // queue. Completed and failed jobs are preserved so the user

@@ -130,6 +130,14 @@ export const IT_TEXTS = {
     thinkingEffortHigh: 'Alto',
 
     // Issue #111: maiuscole/minuscole slug
+    canonicalFoldersName: 'Note a cui il wiki rimanda',
+    canonicalFoldersDesc: "Cartelle con le tue note su argomenti di cui scrive anche il wiki. Quando un'estrazione ne nomina una, il wiki collega la tua nota invece di scrivere una seconda pagina. Vengono confrontati sia il nome del file sia gli alias della nota. Lascia vuoto per scrivere una pagina per ogni argomento, come prima.",
+    canonicalFoldersPlaceholder: 'notes/persone, notes/aziende',
+    canonicalFoldersAdd: 'Aggiungi cartella',
+    canonicalFoldersEmpty: 'Nessuna cartella. Il wiki scrive una propria pagina per ogni argomento.',
+    canonicalFoldersRemove: 'Rimuovi',
+    canonicalFoldersInvalid: 'Non è una cartella di questo vault: {{path}}',
+    canonicalFoldersCollision: 'Due note rivendicano lo stesso nome: {{key}} — {{paths}}. Vince il primo percorso.',
     slugCaseName: 'Maiuscole/minuscole nome file',
     slugCaseDesc: 'Controlla se i nomi dei file wiki generati vengono convertiti in minuscolo. "Preserva" è consigliato per le lingue in cui il minuscolo cambia il significato (es. i sostantivi tedeschi).',
     slugCaseLower: 'Minuscolo (predefinito)',
@@ -558,6 +566,9 @@ export const IT_TEXTS = {
 
     // Feedback da Query a Wiki
     querySuggestSaveTitle: 'Salvare nella Wiki?',
+    querySuggestSaveReasonLabel: 'Motivo: ',
+    queryAnswerTruncatedThinkingHint: 'La risposta è stata troncata a max_tokens={budget}. Il ragionamento ha consumato gran parte del budget. Disattiva thinking nelle impostazioni o aumenta maxTokensPerCall.',
+    queryClearHistoryConfirmBody: 'Cancellare la cronologia attuale della conversazione? L’operazione non è reversibile.',
     querySuggestSaveDesc: 'Questa conversazione contiene conoscenza preziosa. Salvarla nella tua Wiki?',
     querySuggestSaveYes: 'Salva',
     querySuggestSaveNo: 'Ignora',
@@ -1049,6 +1060,8 @@ export const IT_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: 'Acquisito',
     multiFileRowDrifted: 'Nota modificata dopo l’acquisizione',
+    multiFileCounterSelectedPrefix: '{count} selezionati',
+    multiFileCounterLine: '{pending} in attesa · {done} completati · {failed} non riusciti',
     startupCheckNoticeLevelName: 'Mostra risultato correzioni rapide',
     startupCheckNoticeLevelDesc: 'Le QuickFixes vengono sempre eseguite all\'avvio del plugin (nota Welcome, struttura cartelle, normalizzazione sorgenti, pagine incomplete, intestazione log). Scegli se mostrare l\'avviso riepilogativo dopo l\'avvio. La modalità silenziosa registra solo nella console sviluppatore e nel pannello Cronologia operazioni.',
     startupCheckNoticeVisible: 'Visibile (mostra avviso)',

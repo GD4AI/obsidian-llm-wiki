@@ -20,6 +20,7 @@ import type { EntityInfo, ConceptInfo, MentionWithProvenance, LLMWikiSettings } 
 import { TFile } from 'obsidian';
 import { getSectionLabels } from '../system-prompts';
 import { injectMentionsSection } from '../../core/mentions-injector';
+import { injectPageFiguresSection, mergePageFigures, parsePageFigures, stripPageFiguresSection } from '../../core/page-figures';
 import { DEFAULT_MENTIONS_MAX_CHARS } from '../../core/mentions-formatter';
 import { stripMentionsSection, computeReingestMentions } from '../../core/mentions-parser';
 import { isConversationSource } from './contextualize';
@@ -93,8 +94,15 @@ export async function assembleFinalContent(
         extracted_at: '',
       }));
 
+  // Read existing figures BEFORE stripping them from both bodies so the
+  // `<!-- entity-figures:start -->` fence never lands inside the Mentions
+  // section and breaks `computeReingestMentions` (#1199 review findings 1 & 2).
+  const mergedFigures = mergePageFigures(parsePageFigures(existingBody), info.figures ?? []);
+  const cleanExistingBody = stripPageFiguresSection(existingBody);
+  const cleanBody = stripPageFiguresSection(body);
+
   const { mentions: unioned, preserveRaw, existingLength } = computeReingestMentions(
-    existingBody,
+    cleanExistingBody,
     newMentions,
     labels.mentions_in_source,
     sourceFile.path,
@@ -107,9 +115,12 @@ export async function assembleFinalContent(
     console.warn(
       `[assembleFinalContent] Mentions section on the existing page for "${info.name}" has hand-edited or unrecognized lines — preserving it verbatim and skipping the mentions merge for ${sourceFile.path} to avoid dropping curated quotes (#267).`,
     );
-    const stripped = stripMentionsSection(body, labels.mentions_in_source);
+    const stripped = stripMentionsSection(cleanBody, labels.mentions_in_source);
     const preserved = stripped ? `${stripped}\n\n${preserveRaw}` : preserveRaw;
-    return `${frontmatter}\n\n${preserved}`;
+    const withFigures = mergedFigures.length > 0
+      ? injectPageFiguresSection(preserved, mergedFigures, { sectionLabel: labels.figures })
+      : preserved;
+    return `${frontmatter}\n\n${withFigures}`;
   }
 
   // The formatter's budget is sized for a fresh page. Applied to the union it
@@ -119,11 +130,14 @@ export async function assembleFinalContent(
   // "non-lossy" union of #267 was lossy exactly when it had something to keep.
   // What the page already holds is the floor; the default budget is the
   // headroom this source may add on top of it.
-  const bodyWithMentions = injectMentionsSection(body, unioned, sourceFile.path, {
+  const bodyWithMentions = injectMentionsSection(cleanBody, unioned, sourceFile.path, {
     sectionLabel: labels.mentions_in_source,
     conversationMode: false,
     conversationLabel: `Conversation: ${sourceFile.basename}`,
     maxChars: existingLength + DEFAULT_MENTIONS_MAX_CHARS,
   });
-  return `${frontmatter}\n\n${bodyWithMentions}`;
+  const bodyWithFigures = mergedFigures.length > 0
+    ? injectPageFiguresSection(bodyWithMentions, mergedFigures, { sectionLabel: labels.figures })
+    : bodyWithMentions;
+  return `${frontmatter}\n\n${bodyWithFigures}`;
 }

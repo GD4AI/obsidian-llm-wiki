@@ -126,6 +126,14 @@ export const ZH_HANT_TEXTS = {
     thinkingEffortMedium: '中',
     thinkingEffortHigh: '高',
 
+    canonicalFoldersName: 'wiki 應讓位的筆記',
+    canonicalFoldersDesc: '存放你自己所寫筆記的資料夾。當抽取結果提到其中之一時，wiki 連接到你的筆記，而不再寫第二個頁面。筆記的檔名與別名都會被比對。留空則與先前一樣，為每個主題寫頁面。',
+    canonicalFoldersPlaceholder: 'notes/人員, notes/公司',
+    canonicalFoldersAdd: '新增資料夾',
+    canonicalFoldersEmpty: '未新增資料夾。wiki 會為每個主題寫自己的頁面。',
+    canonicalFoldersRemove: '移除',
+    canonicalFoldersInvalid: '不是此儲存庫中的資料夾：{{path}}',
+    canonicalFoldersCollision: '兩則筆記宣告了同一名稱：{{key}} — {{paths}}。路徑字典序在前者生效。',
     slugCaseName: '檔名大小寫',
     slugCaseDesc: '控制生成的 Wiki 檔名是否轉為小寫。對於大小寫有語義的語言（如德語名詞），建議選擇“保留”。',
     slugCaseLower: '小寫（預設）',
@@ -547,6 +555,9 @@ export const ZH_HANT_TEXTS = {
 
     // Query 回流
     querySuggestSaveTitle: '儲存到 Wiki？',
+    querySuggestSaveReasonLabel: '原因：',
+    queryAnswerTruncatedThinkingHint: '答案在 max_tokens={budget} 處被截斷。思考過程佔用了大量預算。若不需要推理，請在設定中關閉 thinking，或提高 maxTokensPerCall。',
+    queryClearHistoryConfirmBody: '確定清空目前查詢對話紀錄嗎？此操作無法復原。',
     querySuggestSaveDesc: '此對話包含有價值的知識點，是否儲存到 Wiki？',
     querySuggestSaveYes: '儲存',
     querySuggestSaveNo: '忽略',
@@ -1031,6 +1042,8 @@ export const ZH_HANT_TEXTS = {
     // opens. The queue only knows this session.
     multiFileRowIngested: '已攝入',
     multiFileRowDrifted: '攝入後筆記已修改',
+    multiFileCounterSelectedPrefix: '已選 {count}',
+    multiFileCounterLine: '待處理 {pending} · 已完成 {done} · 失敗 {failed}',
     startupCheckNoticeLevelName: '顯示快速修復結果',
     startupCheckNoticeLevelDesc: '快速修復在外掛啟動時始終執行（Welcome note、資料夾結構、來源正規化、不完整頁面、日誌標頭）。選擇啟動後是否顯示摘要通知。靜默模式僅記錄到開發者控制台與操作歷史面板。',
     startupCheckNoticeVisible: '顯示（彈出通知）',
