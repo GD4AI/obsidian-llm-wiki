@@ -7,6 +7,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { TFile } from 'obsidian';
 import { ingestCommands, aggregateBatchIngestReports, type IngestHost } from '../../main-commands/ingest-commands';
+import { IngestQueue } from '../../core/ingest-queue';
 import type { IngestReport } from '../../types';
 
 const REPORT = { sourceFile: 'Notizen/A.md', createdPages: [], updatedPages: [], success: true } as unknown as IngestReport;
@@ -54,6 +55,122 @@ describe('runBatchIngest done callback', () => {
 
     await ingestCommands.runBatchIngest.call(h, [file], [], '1 file');
     expect(h.dismissProgress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('runBatchIngest per-row cancel wiring (#1159)', () => {
+  it('skips a queued job that was removed before its turn started', async () => {
+    const queue = new IngestQueue();
+    const fileA = Object.assign(new TFile(), { path: 'Notes/A.md', basename: 'A', extension: 'md' });
+    const fileB = Object.assign(new TFile(), { path: 'Notes/B.md', basename: 'B', extension: 'md' });
+    const ids = queue.enqueue([fileA, fileB]);
+    const ingested: string[] = [];
+
+    const engine = {
+      done: null as ((r: IngestReport) => void) | null,
+      wasCancelled: false,
+      setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
+      getDoneCallback() { return this.done; },
+      createBatchContext: () => ({}),
+      cancelIngestion: vi.fn(),
+      ingestSource: async (f: TFile) => {
+        ingested.push(f.path);
+        // Simulate user cancelling job B while job A is running.
+        if (f === fileA) queue.remove(ids[1]);
+        engine.done?.({ ...REPORT, sourceFile: f.path });
+      },
+    };
+    const h = {
+      app: {},
+      settings: { language: 'en' },
+      wikiEngine: engine,
+      ingestQueue: queue,
+      batchProgress: null,
+      showProgressFor: vi.fn(),
+      dismissProgress: vi.fn(),
+      preparePdfCacheForBatchIngest: async () => {},
+      isAlreadyIngested: async () => false,
+    } as unknown as IngestHost;
+
+    await ingestCommands.runBatchIngest.call(h, [fileA, fileB], ids, '2 files');
+    expect(ingested).toEqual(['Notes/A.md']);
+  });
+
+  it('aborts the active engine call when the running job is removed, then continues uncancelled siblings', async () => {
+    const queue = new IngestQueue();
+    const fileA = Object.assign(new TFile(), { path: 'Notes/A.md', basename: 'A', extension: 'md' });
+    const fileB = Object.assign(new TFile(), { path: 'Notes/B.md', basename: 'B', extension: 'md' });
+    const ids = queue.enqueue([fileA, fileB]);
+    const ingested: string[] = [];
+
+    const engine = {
+      done: null as ((r: IngestReport) => void) | null,
+      wasCancelled: false,
+      setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
+      getDoneCallback() { return this.done; },
+      createBatchContext: () => ({}),
+      cancelIngestion: vi.fn(() => { engine.wasCancelled = true; }),
+      ingestSource: async (f: TFile) => {
+        ingested.push(f.path);
+        if (f === fileA) {
+          engine.wasCancelled = false;
+          queue.remove(ids[0]);
+        } else {
+          engine.wasCancelled = false;
+          engine.done?.({ ...REPORT, sourceFile: f.path });
+        }
+      },
+    };
+    const h = {
+      app: {},
+      settings: { language: 'en' },
+      wikiEngine: engine,
+      ingestQueue: queue,
+      batchProgress: null,
+      showProgressFor: vi.fn(),
+      dismissProgress: vi.fn(),
+      preparePdfCacheForBatchIngest: async () => {},
+      isAlreadyIngested: async () => false,
+    } as unknown as IngestHost;
+
+    await ingestCommands.runBatchIngest.call(h, [fileA, fileB], ids, '2 files');
+    expect(engine.cancelIngestion).toHaveBeenCalledTimes(1);
+    expect(ingested).toEqual(['Notes/A.md', 'Notes/B.md']);
+  });
+
+  it('stops the whole batch when cancelled outside the queue (status bar)', async () => {
+    const queue = new IngestQueue();
+    const fileA = Object.assign(new TFile(), { path: 'Notes/A.md', basename: 'A', extension: 'md' });
+    const fileB = Object.assign(new TFile(), { path: 'Notes/B.md', basename: 'B', extension: 'md' });
+    const ids = queue.enqueue([fileA, fileB]);
+    const ingested: string[] = [];
+
+    const engine = {
+      done: null as ((r: IngestReport) => void) | null,
+      wasCancelled: false,
+      setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
+      getDoneCallback() { return this.done; },
+      createBatchContext: () => ({}),
+      cancelIngestion: vi.fn(),
+      ingestSource: async (f: TFile) => {
+        ingested.push(f.path);
+        engine.wasCancelled = true;
+      },
+    };
+    const h = {
+      app: {},
+      settings: { language: 'en' },
+      wikiEngine: engine,
+      ingestQueue: queue,
+      batchProgress: null,
+      showProgressFor: vi.fn(),
+      dismissProgress: vi.fn(),
+      preparePdfCacheForBatchIngest: async () => {},
+      isAlreadyIngested: async () => false,
+    } as unknown as IngestHost;
+
+    await ingestCommands.runBatchIngest.call(h, [fileA, fileB], ids, '2 files');
+    expect(ingested).toEqual(['Notes/A.md']);
   });
 });
 

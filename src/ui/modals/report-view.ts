@@ -86,7 +86,7 @@ export interface ReportSection {
    * the text it acts on is; a footer button would put the copy far from the
    * thing being copied.
    */
-  readonly action?: { readonly label: string; readonly onActivate: () => void };
+  readonly action?: { readonly label: string; readonly onActivate: (button?: HTMLButtonElement) => void };
 }
 
 /**
@@ -428,7 +428,7 @@ export function renderSection(
       text: action.label,
       attr: { type: 'button' },
     });
-    button.addEventListener('click', () => { action.onActivate(); });
+    button.addEventListener('click', () => { action.onActivate(button); });
   }
   return true;
 }

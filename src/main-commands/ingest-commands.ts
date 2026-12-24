@@ -294,19 +294,33 @@ export const ingestCommands = {
     for (let i = 0; i < newFiles.length; i++) {
       const file = newFiles[i];
       const jobId = resolvedJobIds[i];
+      const job = jobId && typeof this.ingestQueue.getSnapshot === 'function'
+        ? this.ingestQueue.getSnapshot().find(j => j.id === jobId)
+        : undefined;
+      if (jobId && typeof this.ingestQueue.getSnapshot === 'function' && !job) {
+        continue;
+      }
+      const onAbort = job ? () => { this.wikiEngine.cancelIngestion(); } : null;
 
       try {
         if (jobId) {
           this.ingestQueue.start(jobId);
         }
+        if (job && onAbort) {
+          job.abortController.signal.addEventListener('abort', onAbort, { once: true });
+        }
         this.batchProgress = { current: i + 1, total: ingestCount };
         this.showProgressFor(ProgressScope.IngestManual, `[${i + 1}/${ingestCount}] ${file.basename}`);
         await this.wikiEngine.ingestSource(file, run ? { batchCtx, reindex: run } : { batchCtx });
-        if (this.wikiEngine.wasCancelled) {
+        const removedByQueue = job?.abortController.signal.aborted === true;
+        if (this.wikiEngine.wasCancelled && !removedByQueue) {
           if (jobId) {
             this.ingestQueue.complete(jobId, false, 'Cancelled by user');
           }
           break;
+        }
+        if (removedByQueue) {
+          continue;
         }
         if (jobId) {
           this.ingestQueue.complete(jobId, true);
@@ -328,6 +342,10 @@ export const ingestCommands = {
             success: false,
             errorMessage: errMsg,
           });
+        }
+      } finally {
+        if (job && onAbort) {
+          job.abortController.signal.removeEventListener('abort', onAbort);
         }
       }
     }

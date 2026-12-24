@@ -502,6 +502,7 @@ describe('report-view — a section that carries its own action', () => {
     expect(button?.textContent).toBe('Copy the reason');
     (button as HTMLButtonElement).click();
     expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onActivate).toHaveBeenCalledWith(button);
     // Under the note, not above it: the button acts on the sentence.
     const wrap = body.querySelector('.llm-wiki-report-section') as HTMLElement;
     const order = Array.from(wrap.children).map(el => el.className.split(' ')[0]);
