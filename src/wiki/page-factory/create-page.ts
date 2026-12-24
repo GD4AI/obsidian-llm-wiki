@@ -37,6 +37,7 @@ import type { RelatedProjection } from '../../core/related-sections';
 import { parseFrontmatter, enforceFrontmatterConstraints, mergeFrontmatterArrayField } from '../../core/frontmatter';
 import { activeVocabulary } from '../../core/vocabulary';
 import { injectMentionsSection } from '../../core/mentions-injector';
+import { injectPageFiguresSection, mergePageFigures } from '../../core/page-figures';
 import { renderTemplate } from '../../core/template-renderer';
 import { applySectionLabels, getPageSectionSchema, getSectionLabels } from '../system-prompts';
 import { resolvePagePath, type PathResolutionContext } from './path-resolution';
@@ -282,6 +283,13 @@ export async function createNewPage(
         conversationLabel: `Conversation: ${sourceFile.basename}`,
       },
     );
+    const figuresInjectedContent = !isConv && info.figures?.length
+      ? injectPageFiguresSection(
+          mentionsInjectedContent,
+          mergePageFigures([], info.figures),
+          { sectionLabel: labels.figures },
+        )
+      : mentionsInjectedContent;
     // #365 v1.25.11 PATCH: stamp `sources:` provenance on every freshly
     // generated page. `enforceFrontmatterConstraints` rewrites the
     // frontmatter block from a fixed allowlist (`type/created/updated/tags/
@@ -327,8 +335,8 @@ export async function createNewPage(
     // constraints pass. Drop whatever the model wrote before stamping the
     // true source: fabricated provenance is worse than none.
     const sourcedContent = sourceSlug
-      ? appendSourceSlugToFrontmatter(dropSourcesField(mentionsInjectedContent), sourceSlug)
-      : mentionsInjectedContent;
+      ? appendSourceSlugToFrontmatter(dropSourcesField(figuresInjectedContent), sourceSlug)
+      : figuresInjectedContent;
     // Stage 4 (#568): one field — the extraction's validated belonging
     // subset joins the identity value in `tags:` instead of feeding a
     // separate `domains:` field. The template put the type there; this

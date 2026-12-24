@@ -14,6 +14,7 @@ import { isStubPage } from '../page-factory/stub-page';
 import { LLMWikiSettings } from '../../types';
 import { linkReducedBody } from '../../core/ingest-state';
 import { stripEmbeddedImageEvidenceSection } from '../../core/embedded-image-evidence';
+import { stripPageFiguresSection } from '../../core/page-figures';
 
 export interface ScannerPage {
   path: string;
@@ -186,7 +187,7 @@ export function scanDeadLinks(
     // embeds are images, which `buildKnownTargets` (now fed from `getFiles()`) knows,
     // but a model-written `[[entities/x]]` inside a description is not an assertion
     // the page made. `edgesForPage` already strips it; the scanners must agree.
-    const scannable = maskCodeRegions(stripEmbeddedImageEvidenceSection(content));
+    const scannable = maskCodeRegions(stripPageFiguresSection(stripEmbeddedImageEvidenceSection(content)));
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
       const target = match[1].trim();
@@ -227,7 +228,7 @@ export function scanOrphans(
     // #1083: a link inside the evidence audit trail does not either — it is a mention
     // the vision model wrote in a description, not a link the page asserts. (`scanDeadLinks`
     // strips it for the same reason; keep the two in step.)
-    const scannable = maskCodeRegions(stripEmbeddedImageEvidenceSection(content));
+    const scannable = maskCodeRegions(stripPageFiguresSection(stripEmbeddedImageEvidenceSection(content)));
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
       const target = match[1].trim();

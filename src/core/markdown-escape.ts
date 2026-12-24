@@ -78,6 +78,20 @@ export function escapeMarkdownText(text: string): string {
 }
 
 /**
+ * Inverse of `escapeMarkdownText` for round-tripping plugin-owned sections
+ * (e.g. `## Figures`) across merges without double-escaping captions.
+ */
+export function unescapeMarkdownText(text: string): string {
+  return text
+    .replace(/^(\s*)\\([#>+\-=])/gm, '$1$2')
+    .replace(/^(\s*)(\d+)\\([.)])/gm, '$1$2$3')
+    .replace(/\\([`*_[\]|\\])/g, '$1')
+    .replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<')
+    .replace(/&amp;/g, '&');
+}
+
+/**
  * A path the plugin computed, written so Obsidian resolves it.
  *
  * The path is not model output — it is the vault's own answer to "where does this image live" — so

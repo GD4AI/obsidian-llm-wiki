@@ -141,6 +141,7 @@ function scoreExisting(subject, entries, coGraph) {
     scores.set(entry, { count: 0, weight: 0, rarest: Number.POSITIVE_INFINITY, degree: 0 });
   }
   for (const target of targets) {
+    if (isSourcePage(target)) continue;
     const citing = coGraph.incoming.get(target) ?? [];
     const weight = targetWeight(citing.length);
     for (const shared of citing) {
@@ -209,6 +210,8 @@ function measure(vaultName, pages, ceiling) {
   let crossCountN = 0;
   let sameCountSum = 0;
   let sameCountN = 0;
+  let entriesTotalOnOverPages = 0;
+  let crossTotalOnOverPages = 0;
   let pagesWithCrossDropped = 0;
   let crossDroppedTotal = 0;
   const detail = [];
@@ -217,7 +220,7 @@ function measure(vaultName, pages, ceiling) {
   const droppedCross = { ascending: 0, descending: 0 };
 
   for (const page of pages) {
-    const entries = relatedEntries(page.content).filter(e => byPath.has(e));
+    const entries = relatedEntries(page.content).filter(e => byPath.has(e) && !isSourcePage(e));
     if (entries.length <= ceiling) continue;
     pagesOver++;
     entriesOver += entries.length - ceiling;
@@ -231,20 +234,24 @@ function measure(vaultName, pages, ceiling) {
       for (const c of cut) if (!sharesNote(page.path, c)) droppedCross[reading]++;
     }
     for (const c of cuts.ascending) if (!cuts.descending.has(c)) readingSetsDiffer++;
-    const asc = rankEntries(entries, scores, true).slice(ceiling);
-    const kept = entries.filter(e => !asc.includes(e));
+    const rankedAsc = rankEntries(entries, scores, true);
+    const kept = rankedAsc.slice(0, ceiling);
+    const asc = rankedAsc.slice(ceiling);
+    const crossAll = entries.filter(e => !sharesNote(page.path, e));
     const crossKept = kept.filter(e => !sharesNote(page.path, e));
+    const sameKept = kept.filter(e => sharesNote(page.path, e));
     const crossDropped = asc.filter(e => !sharesNote(page.path, e));
+    entriesTotalOnOverPages += entries.length;
+    crossTotalOnOverPages += crossAll.length;
     // The decisive number: do the cross-source entries carry **less** evidence
-    // than the same-note ones? If they do, a rank-ordered cut removes them
-    // first, and the cut throws away the only entries that carry information
-    // from another note — the failure @DocTpoint measured on the shared-sources
-    // rank.
-    const meanCount = list => (list.length ? list.reduce((s2, e) => s2 + scores.get(e).count, 0) / list.length : 0);
-    crossCountSum += meanCount(crossKept);
+    // than the same-note ones? Sum raw counts across all kept entries so every
+    // entry carries equal weight (averaging per page first and dividing by
+    // entry count biases the side with more entries per page downward).
+    const sumCount = list => list.reduce((s2, e) => s2 + scores.get(e).count, 0);
+    crossCountSum += sumCount(crossKept);
     crossCountN += crossKept.length;
-    sameCountSum += meanCount(kept.filter(e => sharesNote(page.path, e)));
-    sameCountN += kept.filter(e => sharesNote(page.path, e)).length;
+    sameCountSum += sumCount(sameKept);
+    sameCountN += sameKept.length;
     if (crossDropped.length > 0) {
       pagesWithCrossDropped++;
       crossDroppedTotal += crossDropped.length;
@@ -252,7 +259,7 @@ function measure(vaultName, pages, ceiling) {
     detail.push({
       path: page.path,
       size: entries.length,
-      cross: entries.filter(e => !sharesNote(page.path, e)).length,
+      cross: crossAll.length,
       droppedAsc: asc.length,
       droppedCrossAsc: crossDropped.length,
       names: asc.slice(0, 3),
@@ -291,7 +298,7 @@ function measure(vaultName, pages, ceiling) {
   let withoutEvidence = 0;
   const decisive = { count: 0, weight: 0, rarest: 0, degree: 0, path: 0 };
   for (const page of pages) {
-    const entries = relatedEntries(page.content).filter(e => byPath.has(e));
+    const entries = relatedEntries(page.content).filter(e => byPath.has(e) && !isSourcePage(e));
     if (entries.length === 0) continue;
     const scores = scoreExisting(page.path, entries, coGraph);
     for (const e of entries) {
@@ -320,6 +327,10 @@ function measure(vaultName, pages, ceiling) {
     withEvidence, withoutEvidence, decisive,
     meanCrossCount: crossCountN ? crossCountSum / crossCountN : 0,
     meanSameCount: sameCountN ? sameCountSum / sameCountN : 0,
+    crossCountN,
+    sameCountN,
+    entriesTotalOnOverPages,
+    crossTotalOnOverPages,
     pagesWithCrossDropped, crossDroppedTotal,
     // The two readings drop the same **number** of entries — the cut is the
     // same size — so what differs is *which* ones.
@@ -359,8 +370,10 @@ function report(r) {
   lines.push(`      the two readings drop the same NUMBER of entries; they differ on ${r.readingSetsDiffer}`);
   lines.push('');
   lines.push('   Would the cut take the cross-source entries first?');
-  lines.push(`      mean shared-target count, cross-source entries kept:   ${r.meanCrossCount.toFixed(2)}`);
-  lines.push(`      mean shared-target count, same-note entries kept:      ${r.meanSameCount.toFixed(2)}`);
+  lines.push(`      mean shared-target count, cross-source entries kept (n=${r.crossCountN}): ${r.meanCrossCount.toFixed(2)}`);
+  lines.push(`      mean shared-target count, same-note entries kept (n=${r.sameCountN}):    ${r.meanSameCount.toFixed(2)}`);
+  lines.push(`      cross-source share on over-ceiling pages: ${r.crossTotalOnOverPages} / ${r.entriesTotalOnOverPages} (${r.entriesTotalOnOverPages ? p(r.crossTotalOnOverPages / r.entriesTotalOnOverPages) : '0.0 %'})`);
+  lines.push(`      cross-source share among dropped entries: ${r.droppedCross.ascending} / ${r.dropped.ascending} (${r.dropped.ascending ? p(r.droppedCross.ascending / r.dropped.ascending) : '0.0 %'})`);
   lines.push(`      pages where a cross-source entry was dropped: ${r.pagesWithCrossDropped}, entries ${r.crossDroppedTotal}`);
   lines.push('      A lower count for the cross-source side means the rank-ordered cut');
   lines.push('      removes them first — which is the failure the shared-sources rank had.');

@@ -13,6 +13,7 @@
 
 import type { Graph } from './monte-carlo-ppr';
 import { stripEmbeddedImageEvidenceSection } from './embedded-image-evidence';
+import { stripPageFiguresSection } from './page-figures';
 
 export type { Graph };
 
@@ -87,7 +88,7 @@ export function edgesForPage(
   // The visual-evidence section is an audit trail the model wrote, not part of the page's content:
   // a `[[...]]` inside it would be a link the page never asserted. Stripped here rather than at
   // each call site, so the full build and the incremental one cannot disagree about it.
-  const body = stripEmbeddedImageEvidenceSection(content);
+  const body = stripPageFiguresSection(stripEmbeddedImageEvidenceSection(content));
   const prefix = wikiFolder.endsWith('/') ? wikiFolder : wikiFolder + '/';
   const pathBySlug = new Map<string, string>();
   for (const p of allPaths) pathBySlug.set(p.split('/').pop() || p, p);
