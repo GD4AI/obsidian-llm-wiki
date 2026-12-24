@@ -119,6 +119,13 @@ export interface RelatedRenderOpts {
    * here rather than in the shaper.
    */
   selfPath?: string;
+  /**
+   * Nominated user-note folders (#326 Track B). Only targets inside one of
+   * these folders are preserved verbatim without re-resolution against the
+   * wiki vault index; empty/absent preserves `main`'s repair behaviour for all
+   * other links (including `wiki/entities/...` and `sources/...`).
+   */
+  canonicalFolders?: readonly string[];
 }
 
 export type Folder = 'entities' | 'concepts';
@@ -148,8 +155,23 @@ function findSection(lines: string[], labels: string[], universe: string[]): { s
 
 interface Entry { rel: string; name: string }
 
+function isInCanonicalFolder(target: string, folders?: readonly string[]): boolean {
+  if (!folders || folders.length === 0) return false;
+  const normalized = target.trim().replace(/\\/g, '/').replace(/^\/+/, '');
+  return folders.some(f => {
+    const prefix = f.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+    return prefix.length > 0 && normalized.startsWith(`${prefix}/`);
+  });
+}
+
 /** The list links of one Related section, re-resolved: the page's current path when the vault knows the name. */
-function keptEntries(lines: string[], labels: string[], universe: string[], resolve: RelatedRenderOpts['resolve']): Entry[] {
+function keptEntries(
+  lines: string[],
+  labels: string[],
+  universe: string[],
+  resolve: RelatedRenderOpts['resolve'],
+  canonicalFolders?: readonly string[],
+): Entry[] {
   const sec = findSection(lines, labels, universe);
   if (!sec) return [];
   const out: Entry[] = [];
@@ -159,7 +181,8 @@ function keptEntries(lines: string[], labels: string[], universe: string[], reso
     if (!m) continue;
     const target = m[1].trim();
     const name = (m[2] ?? target.slice(target.lastIndexOf('/') + 1)).trim();
-    out.push({ rel: resolve(name) ?? target, name });
+    const preserveVerbatim = isInCanonicalFolder(target, canonicalFolders);
+    out.push({ rel: preserveVerbatim ? target : (resolve(name) ?? target), name });
   }
   return out;
 }
@@ -208,7 +231,8 @@ export function renderRelatedSections(
   const lists: Record<Folder, string[]> = { entities: [], concepts: [] };
   const seen = new Set<string>();
   const add = (rel: string, name: string, into: Folder) => {
-    const k = nameKey(rel.slice(rel.lastIndexOf('/') + 1));
+    const base = rel.slice(rel.lastIndexOf('/') + 1).replace(/\.md$/i, '');
+    const k = nameKey(base);
     if (!k || seen.has(k)) return;
     seen.add(k);
     lists[into].push(`- [[${rel}|${name}]]`);
@@ -244,7 +268,7 @@ export function renderRelatedSections(
     .flatMap(folder => [slugify(name, false), slugify(name, true)].map(slug => `${folder}/${slug}`));
   for (const folder of ['entities', 'concepts'] as const) {
     const pruned: string[] = [];
-    for (const e of keptEntries(keptLines, labelsOf[folder], universe, opts.resolve)) {
+    for (const e of keptEntries(keptLines, labelsOf[folder], universe, opts.resolve, opts.canonicalFolders)) {
       const unresolved = opts.paths !== undefined
         && /^(entities|concepts)\//.test(e.rel)
         && opts.resolve(e.name) === undefined
@@ -283,19 +307,26 @@ export function renderRelatedSections(
     for (const raw of names ?? []) {
       const name = raw.trim();
       if (!name) continue;
-      const rel = opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
+      // Pre-resolved wikilink inside a nominated user-note folder (e.g. a #326 deferred note `[[notes/Klotho.md|Klotho]]`).
+      const explicitMatch = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(name);
+      const rawExplicitTarget = explicitMatch ? explicitMatch[1].trim() : undefined;
+      const isExternalWikilink = rawExplicitTarget !== undefined
+        && isInCanonicalFolder(rawExplicitTarget, opts.canonicalFolders);
+      const explicitTarget = isExternalWikilink ? rawExplicitTarget : undefined;
+      const label = explicitTarget ? (explicitMatch![2]?.trim() || explicitTarget) : name;
+      const rel = explicitTarget ?? opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
       const isProjected = projectedKeys.size > 0
         && projectedKeys.has(nameKey(rel.slice(rel.lastIndexOf('/') + 1)));
       const refusedNow = isProjected
         ? pageCeiling !== undefined && seen.size >= pageCeiling
         : atNoteCeiling();
-      if (refusedNow) { refused.push(name); continue; }
+      if (refusedNow) { refused.push(label); continue; }
       // #676: a name that resolves to the page being written must not become a
       // self-link. The shaper excludes the page's own name key before this, but
       // an alias or a differently-spelled title gets past that and only the
       // resolver knows where the name actually points.
       if (opts.selfPath && isSelfReplacement(opts.selfPath, rel)) continue;
-      add(rel, name, folderOf(rel, folder));
+      add(rel, label, folderOf(rel, folder));
     }
     if (refused.length) opts.onRefused?.(folder, refused);
   }
