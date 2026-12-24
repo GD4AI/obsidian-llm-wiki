@@ -211,4 +211,26 @@ describe('OpenAICompatSdkClient — token-key fallback integration', () => {
     expect(result).toBe('b-ok');
     expect(mockGenerateText).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps the max_completion_tokens retry for text-only requests even when error mentions vision (#1201)', async () => {
+    mockGenerateText
+      .mockRejectedValueOnce(new APICallError({
+        message: "Unsupported parameter 'max_tokens' for model grok-vision-beta, use max_completion_tokens",
+        statusCode: 400,
+        responseBody: '{"error":{"message":"Unsupported parameter \'max_tokens\' for model grok-vision-beta, use max_completion_tokens"}}',
+        responseHeaders: {},
+        url: 'https://gateway.example.com/v1/chat/completions',
+        requestBodyValues: { model: 'grok-vision-beta', max_tokens: 100 },
+      }))
+      .mockResolvedValueOnce({ text: 'answer-after-retry' });
+
+    const result = await client.createMessage({
+      model: 'grok-vision-beta',
+      max_tokens: 100,
+      messages: [{ role: 'user', content: 'hi' }],
+    });
+
+    expect(result).toBe('answer-after-retry');
+    expect(mockGenerateText).toHaveBeenCalledTimes(2);
+  });
 });

@@ -43,6 +43,14 @@ import { ReasoningStripProber } from './reasoning-strip-probe';
 import { OutputModeProber, type OutputMode } from './output-mode-prober';
 import { assertNotReasoningOnly, extractResultReasoning, isReasoningOnly, normalizeUsage, reportFinish } from './finish-reason';
 import { isVisionInputRejected } from '../core/query-images';
+
+function hasImagePart(messages: ReadonlyArray<{ content: unknown }>): boolean {
+  return messages.some(
+    (m) => Array.isArray(m.content) && m.content.some(
+      (p) => typeof p === 'object' && p !== null && (p as { type?: unknown }).type === 'image',
+    ),
+  );
+}
 import { buildSamplingArgs } from './sampling-args';
 import { buildOutputArgs } from './output-args';
 import { withExplicitStreamFalse } from './explicit-stream-flag';
@@ -839,7 +847,7 @@ export class OpenAICompatSdkClient implements LLMClient {
       if (
         APICallError.isInstance(err) &&
         err.statusCode === 400 &&
-        !isVisionInputRejected(err) &&
+        !(hasImagePart(messages) && isVisionInputRejected(err)) &&
         !this.tokenKeyProber.getCachedKey(this.baseURL, model)
       ) {
         // The default wire format is `max_tokens`. If the gateway
@@ -1281,7 +1289,7 @@ export class OpenAICompatSdkClient implements LLMClient {
       if (
         APICallError.isInstance(err) &&
         err.statusCode === 400 &&
-        !isVisionInputRejected(err) &&
+        !(hasImagePart(messages) && isVisionInputRejected(err)) &&
         !this.tokenKeyProber.getCachedKey(this.baseURL, model)
       ) {
         this.tokenKeyProber.setCachedKey(this.baseURL, model, 'max_completion_tokens');
@@ -1577,7 +1585,7 @@ export class OpenAICompatSdkClient implements LLMClient {
       if (
         APICallError.isInstance(err) &&
         err.statusCode === 400 &&
-        !isVisionInputRejected(err) &&
+        !(hasImagePart(messages) && isVisionInputRejected(err)) &&
         !this.tokenKeyProber.getCachedKey(this.baseURL, model)
       ) {
         this.tokenKeyProber.setCachedKey(this.baseURL, model, 'max_completion_tokens');

@@ -6,6 +6,7 @@ import {
   QUERY_IMAGE_TRUST_BOUNDARY_CLAUSE,
   buildOutboundMultimodalMessages,
   collectQueryImageCandidates,
+  createImageDimensionCache,
   createImageTokenCalibrator,
   createVisionCapabilityCache,
   estimateImageTokensFromDimensions,
@@ -292,5 +293,42 @@ describe('query-images (#1172)', () => {
     expect(res.selected).toHaveLength(1);
     expect(stat).toHaveBeenCalledTimes(1);
     expect(estimate).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefers the longer matching page name over a higher-ranked substring match (#1201)', () => {
+    const makeSource = (target: string) => [
+      '<!-- embedded-image-evidence:start -->',
+      '### Image 2',
+      `![[${target}]]`,
+      'plot',
+      '<!-- embedded-image-evidence:end -->',
+    ].join('\n');
+
+    const pages: QueryImageSourcePage[] = [
+      { path: 'wiki/sources/FGF23.md', rawContent: makeSource('assets/short.png'), rank: 0 },
+      { path: 'wiki/sources/FGF23-and-Klotho.md', rawContent: makeSource('assets/long.png'), rank: 3 },
+    ];
+    const result = collectQueryImageCandidates(pages, {
+      userQuery: 'Explain Figure 2 of FGF23 and Klotho',
+      queryTerms: ['fgf23', 'klotho'],
+      resolveLink: (target) => `wiki/${target}`,
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0].path).toBe('wiki/assets/long.png');
+  });
+
+  it('caches parsed image dimensions by path, size, and mtime with a bounded cap (#1201)', () => {
+    const cache = createImageDimensionCache(2);
+    cache.set('a.png', { size: 100, mtime: 10 }, { width: 800, height: 600 });
+    expect(cache.get('a.png', 100, 10)).toEqual({ width: 800, height: 600 });
+    expect(cache.get('a.png', 101, 10)).toBeUndefined();
+    expect(cache.get('a.png', 100, 11)).toBeUndefined();
+
+    cache.set('b.png', { size: 200, mtime: 20 }, { width: 1024, height: 768 });
+    cache.set('c.png', { size: 300, mtime: 30 }, { width: 512, height: 512 });
+    // Oldest entry ('a.png') evicted when exceeding maxEntries=2.
+    expect(cache.get('a.png', 100, 10)).toBeUndefined();
+    expect(cache.get('b.png', 200, 20)).toEqual({ width: 1024, height: 768 });
+    expect(cache.get('c.png', 300, 30)).toEqual({ width: 512, height: 512 });
   });
 });

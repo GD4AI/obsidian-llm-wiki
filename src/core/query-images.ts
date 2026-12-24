@@ -85,6 +85,40 @@ export interface VisionCapabilityCache {
   clear(): void;
 }
 
+export interface ImageDimensionCache {
+  get(path: string, size: number, mtime?: number): ImageDimensions | null | undefined;
+  set(path: string, stat: { size: number; mtime?: number }, dims: ImageDimensions | null): void;
+  clear(): void;
+}
+
+/**
+ * Bounded per-session cache of parsed image header dimensions keyed by vault
+ * path and invalidated whenever `size` or `mtime` changes (#1201).
+ */
+export function createImageDimensionCache(maxEntries = 512): ImageDimensionCache {
+  const entries = new Map<string, { size: number; mtime?: number; dims: ImageDimensions | null }>();
+  return {
+    get(path, size, mtime) {
+      const hit = entries.get(path);
+      if (!hit || hit.size !== size || hit.mtime !== mtime) return undefined;
+      entries.delete(path);
+      entries.set(path, hit);
+      return hit.dims;
+    },
+    set(path, stat, dims) {
+      entries.delete(path);
+      if (entries.size >= maxEntries) {
+        const oldest = entries.keys().next().value;
+        if (oldest !== undefined) entries.delete(oldest);
+      }
+      entries.set(path, { size: stat.size, mtime: stat.mtime, dims });
+    },
+    clear() {
+      entries.clear();
+    },
+  };
+}
+
 export interface ImageTokenCalibrator {
   estimate(provider: string, model: string, dims?: ImageDimensions | null): number;
   estimateBase(dims?: ImageDimensions | null): number;
@@ -341,7 +375,7 @@ export function collectQueryImageCandidates(
 
   const isExplicitRequest = requested.size > 0;
   const queryLower = options.userQuery.toLowerCase();
-  const explicitPageMatches = new Map<string, { score: number; rank: number; candidates: QueryImageCandidate[] }>();
+  const explicitPageMatches = new Map<string, { score: number; matchLen: number; rank: number; candidates: QueryImageCandidate[] }>();
 
   const bestByPath = new Map<string, QueryImageCandidate>();
   for (const page of pages) {
@@ -367,11 +401,13 @@ export function collectQueryImageCandidates(
       let score = 0;
       if (isExplicitRequest) {
         const stem = pageBase.replace(/_[0-9a-f]{6,}$/i, '').replace(/[-_]+/g, ' ').trim();
-        const namedMatch = (pageBase.length >= 2 && queryLower.includes(pageBase))
-          || (stem.length >= 2 && queryLower.includes(stem));
-        score = namedMatch ? 2000 : 1000;
-        const pageEntry = explicitPageMatches.get(page.path) ?? { score, rank: page.rank, candidates: [] };
+        const baseMatchLen = pageBase.length >= 2 && queryLower.includes(pageBase) ? pageBase.length : 0;
+        const stemMatchLen = stem.length >= 2 && queryLower.includes(stem) ? stem.length : 0;
+        const matchLen = Math.max(baseMatchLen, stemMatchLen);
+        score = matchLen > 0 ? 2000 : 1000;
+        const pageEntry = explicitPageMatches.get(page.path) ?? { score, matchLen, rank: page.rank, candidates: [] };
         pageEntry.score = Math.max(pageEntry.score, score);
+        pageEntry.matchLen = Math.max(pageEntry.matchLen, matchLen);
         pageEntry.candidates.push({
           path: resolvedPath,
           mediaType,
@@ -415,9 +451,13 @@ export function collectQueryImageCandidates(
   if (isExplicitRequest) {
     // Named figure: return matches from the single best-matching source page only
     // so "Figure 2 of paperA" does not pull Image 2 from unrelated pages.
-    let bestPage: { score: number; rank: number; candidates: QueryImageCandidate[] } | null = null;
+    let bestPage: { score: number; matchLen: number; rank: number; candidates: QueryImageCandidate[] } | null = null;
     for (const entry of explicitPageMatches.values()) {
-      if (!bestPage || entry.score > bestPage.score || (entry.score === bestPage.score && entry.rank < bestPage.rank)) {
+      const better = !bestPage
+        || entry.score > bestPage.score
+        || (entry.score === bestPage.score && entry.matchLen > bestPage.matchLen)
+        || (entry.score === bestPage.score && entry.matchLen === bestPage.matchLen && entry.rank < bestPage.rank);
+      if (better) {
         bestPage = entry;
       }
     }
@@ -442,13 +482,16 @@ export function collectQueryImageCandidates(
  */
 export async function selectQueryImagesWithinBudget(
   candidates: readonly QueryImageCandidate[],
-  stat: (path: string) => Promise<{ size: number } | null>,
+  stat: (path: string) => Promise<{ size: number; mtime?: number } | null>,
   options: {
     tokenBudget: number;
     maxCount?: number;
     maxBytes?: number;
     maxSingleBytes?: number;
-    estimateTokensForCandidate?: (candidate: QueryImageCandidate) => Promise<number | null> | number | null;
+    estimateTokensForCandidate?: (
+      candidate: QueryImageCandidate,
+      info: { size: number; mtime?: number },
+    ) => Promise<number | null> | number | null;
     existingCount?: number;
     existingWireBytes?: number;
   },
@@ -480,7 +523,7 @@ export async function selectQueryImagesWithinBudget(
     const estimatedWireBytes = Math.ceil(info.size * QUERY_IMAGE_BASE64_OVERHEAD);
     if (totalWireBytes + estimatedWireBytes > maxBytes) continue;
     const estimatedTokens = options.estimateTokensForCandidate
-      ? await options.estimateTokensForCandidate(candidate)
+      ? await options.estimateTokensForCandidate(candidate, info)
       : QUERY_IMAGE_TOKEN_FALLBACK;
     if (estimatedTokens === null) continue;
     if (!unlimited && totalEstimatedTokens + estimatedTokens > options.tokenBudget) continue;

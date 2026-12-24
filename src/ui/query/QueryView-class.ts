@@ -32,6 +32,7 @@ import {
   QUERY_IMAGE_IMPLICIT_BUDGET_SHARE,
   buildOutboundMultimodalMessages,
   collectQueryImageCandidates,
+  createImageDimensionCache,
   createImageTokenCalibrator,
   createVisionCapabilityCache,
   parseImageDimensions,
@@ -140,6 +141,7 @@ export class QueryView extends ItemView {
   private readonly expansionCache = new ExpansionTermsCache();
   private readonly visionCapabilityCache = createVisionCapabilityCache();
   private readonly imageTokenCalibrator = createImageTokenCalibrator();
+  private readonly imageDimensionCache = createImageDimensionCache();
   private _pendingTurnImages: AttachedQueryImage[] = [];
   private _turnIndicator: HTMLElement | null = null;
   /** Issue #850: set when the stream ran out of output budget. Rendered at the
@@ -1684,17 +1686,25 @@ export class QueryView extends ItemView {
     }).filter((c: QueryImageCandidate) => (explicitOnly ? c.isExplicitRequest : !c.isExplicitRequest));
     if (candidates.length === 0) return { attached: [], estimatedTokens: 0 };
 
-    // Phase 1: parse header dimensions and estimate token cost without base64-encoding
-    // rejected candidates. Only `selected` images (at most 8) are encoded in Phase 2.
-    const rawCache = new Map<string, { bytes: Uint8Array; uncalibratedTokens: number }>();
-    const readAndEstimate = async (candidate: QueryImageCandidate): Promise<number | null> => {
+    // Phase 1: check the bounded session dimension cache (keyed by path, size, mtime)
+    // before reading binary bytes, and never retain raw buffers across all candidates.
+    // Phase 2 reads bytes strictly for the selected images (at most 8).
+    const uncalibratedByPath = new Map<string, number>();
+    const readAndEstimate = async (
+      candidate: QueryImageCandidate,
+      info: { size: number; mtime?: number },
+    ): Promise<number | null> => {
       try {
-        const raw = await this.app.vault.adapter.readBinary(candidate.path);
-        const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
-        const dims = parseImageDimensions(bytes, candidate.mediaType);
+        let dims = this.imageDimensionCache.get(candidate.path, info.size, info.mtime);
+        if (dims === undefined) {
+          const raw = await this.app.vault.adapter.readBinary(candidate.path);
+          const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+          dims = parseImageDimensions(bytes, candidate.mediaType);
+          this.imageDimensionCache.set(candidate.path, info, dims);
+        }
         const uncalibratedTokens = this.imageTokenCalibrator.estimateBase(dims);
         const estimated = this.imageTokenCalibrator.estimate(provider, queryModel, dims);
-        rawCache.set(candidate.path, { bytes, uncalibratedTokens });
+        uncalibratedByPath.set(candidate.path, uncalibratedTokens);
         return estimated;
       } catch (err) {
         console.warn('[QueryView] skipped unreadable query image:', candidate.path, err);
@@ -1709,21 +1719,19 @@ export class QueryView extends ItemView {
     );
     const attached: AttachedQueryImage[] = [];
     for (const img of selected) {
-      const cached = rawCache.get(img.path);
-      if (!cached) continue;
       try {
         const part = await readEmbeddedImagePart(
           {
             index: img.imageIndex,
             path: img.path,
             mediaType: img.mediaType,
-            byteLength: cached.bytes.byteLength,
+            byteLength: img.byteLength,
             sourceOffset: 0,
             contextBefore: '',
             contextAfter: '',
           },
           {
-            readBinary: async () => cached.bytes,
+            readBinary: (path) => this.app.vault.adapter.readBinary(path),
             gifFirstFrame: gifFirstFrameToPng,
           },
         );
@@ -1732,13 +1740,12 @@ export class QueryView extends ItemView {
           imageIndex: img.imageIndex,
           part,
           estimatedTokens: img.estimatedTokens,
-          uncalibratedTokens: cached.uncalibratedTokens,
+          uncalibratedTokens: uncalibratedByPath.get(img.path),
         });
       } catch (err) {
         console.warn('[QueryView] skipped unreadable query image:', img.path, err);
       }
     }
-    rawCache.clear();
     return { attached, estimatedTokens: totalEstimatedTokens };
   }
 
