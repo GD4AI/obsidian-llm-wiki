@@ -58,11 +58,11 @@ export class HistoryModal extends Modal {
     // Header
     container.createEl('h2', {
       text: t.historyModalHeaderTitle,
-      attr: { style: 'margin: 0 0 4px 0;' },
+      cls: 'llm-wiki-history-title',
     });
     const subtitle = container.createEl('p', {
       text: t.historyModalSubtitle,
-      attr: { style: 'font-size: 0.85em; color: var(--text-muted); margin: 0 0 12px 0;' },
+      cls: 'llm-wiki-history-subtitle',
     });
 
     // Read log.md
@@ -72,11 +72,11 @@ export class HistoryModal extends Modal {
     } catch {
       container.createEl('p', {
         text: t.historyReadError.replace('{error}', 'file not found'),
-        attr: { style: 'color: var(--text-warning); padding: 12px;' },
+        cls: 'llm-wiki-history-error',
       });
       container.createEl('p', {
         text: t.historyGlobalInsightNoData,
-        attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
+        cls: 'llm-wiki-history-empty',
       });
       renderCloseFooter(container, t, () => this.close());
       return;
@@ -94,15 +94,15 @@ export class HistoryModal extends Modal {
 
     // Controls
     const controls = container.createDiv({
-      attr: { style: 'display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;' },
+      cls: 'llm-wiki-history-controls',
     });
     const searchInput = controls.createEl('input', {
       type: 'text',
       placeholder: t.historySearchPlaceholder,
-      attr: { style: 'flex: 1; min-width: 200px; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--background-modifier-border);' },
+      cls: 'llm-wiki-history-search',
     });
     const filterSelect = controls.createEl('select', {
-      attr: { style: 'padding: 6px 10px; border-radius: 4px; border: 1px solid var(--background-modifier-border);' },
+      cls: 'llm-wiki-history-select',
     });
     filterSelect.createEl('option', { value: 'all', text: t.historyFilterAll });
     filterSelect.createEl('option', { value: 'ingest', text: t.historyFilterIngest });
@@ -111,7 +111,7 @@ export class HistoryModal extends Modal {
     filterSelect.createEl('option', { value: 'contradictions', text: t.historyFilterContradictions });
 
     const rangeSelect = controls.createEl('select', {
-      attr: { style: 'padding: 6px 10px; border-radius: 4px; border: 1px solid var(--background-modifier-border);' },
+      cls: 'llm-wiki-history-select',
     });
     rangeSelect.createEl('option', { value: 'all', text: t.historyTimeRangeAll });
     rangeSelect.createEl('option', { value: '1d', text: t.historyTimeRange1d });
@@ -125,7 +125,7 @@ export class HistoryModal extends Modal {
     });
     customRangeContainer.createSpan({
       text: t.historyCustomRangeFrom,
-      attr: { style: 'font-size: 0.85em; color: var(--text-muted);' },
+      cls: 'llm-wiki-history-range-label',
     });
     const fromDate = customRangeContainer.createEl('input', {
       type: 'date',
@@ -133,7 +133,7 @@ export class HistoryModal extends Modal {
     });
     customRangeContainer.createSpan({
       text: t.historyCustomRangeTo,
-      attr: { style: 'font-size: 0.85em; color: var(--text-muted);' },
+      cls: 'llm-wiki-history-range-label',
     });
     const toDate = customRangeContainer.createEl('input', {
       type: 'date',
@@ -141,16 +141,16 @@ export class HistoryModal extends Modal {
     });
     const applyBtn = customRangeContainer.createEl('button', {
       text: t.historyCustomRangeApply,
-      attr: { style: 'padding: 4px 12px; border-radius: 4px; cursor: pointer;' },
+      cls: 'llm-wiki-history-btn-sm',
     });
     const clearBtn = customRangeContainer.createEl('button', {
       text: t.historyCustomRangeClear,
-      attr: { style: 'padding: 4px 12px; border-radius: 4px; cursor: pointer;' },
+      cls: 'llm-wiki-history-btn-sm',
     });
 
     const refreshBtn = controls.createEl('button', {
       text: t.historyRefreshButton,
-      attr: { style: 'padding: 6px 12px; border-radius: 4px; cursor: pointer;' },
+      cls: 'llm-wiki-history-btn',
     });
 
     const resultsContainer = container.createDiv();
@@ -241,14 +241,14 @@ export class HistoryModal extends Modal {
     if (result.kind === 'empty') {
       resultsContainer.createEl('p', {
         text: t.historyEmpty,
-        attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
+        cls: 'llm-wiki-history-empty',
       });
       return;
     }
     if (result.kind === 'noMatch') {
       resultsContainer.createEl('p', {
         text: t.historyNoMatch,
-        attr: { style: 'color: var(--text-muted); text-align: center; padding: 24px 0;' },
+        cls: 'llm-wiki-history-empty',
       });
       return;
     }
@@ -259,11 +259,11 @@ export class HistoryModal extends Modal {
 
     for (const group of result.groups) {
       const dayEl = resultsContainer.createDiv({
-        attr: { style: 'margin-bottom: 16px;' },
+        cls: 'llm-wiki-history-day-group',
       });
       dayEl.createEl('strong', {
         text: group.date,
-        attr: { style: 'display: block; font-size: 0.9em; color: var(--text-muted); margin-bottom: 6px;' },
+        cls: 'llm-wiki-history-day-heading',
       });
       for (const entry of group.entries) {
         renderEntry(dayEl, entry, t, ctx);
@@ -273,7 +273,8 @@ export class HistoryModal extends Modal {
     if (result.overflow > 0) {
       const showMoreBtn = resultsContainer.createEl('button', {
         text: t.historyShowMore.replace('{count}', String(result.overflow)),
-        attr: { type: 'button', style: 'margin-top: 8px; padding: 6px 12px; border-radius: 4px; cursor: pointer;' },
+        cls: 'llm-wiki-history-show-more',
+        attr: { type: 'button' },
       });
       showMoreBtn.addEventListener('click', onShowMore);
     }

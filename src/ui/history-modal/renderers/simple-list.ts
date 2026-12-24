@@ -21,10 +21,10 @@ export function renderSimpleListSection(
   const finalLabel = section.heading || labelText.replace('{count}', String(section.items.length));
   renderSectionTitle(body, finalLabel, 'low');
   const list = body.createEl('ul', {
-    attr: { style: 'margin: 0; padding-left: 20px; list-style: none;' },
+    cls: 'llm-wiki-history-list',
   });
   for (const item of section.items) {
-    const li = list.createEl('li', { attr: { style: 'margin: 2px 0;' } });
+    const li = list.createEl('li', { cls: 'llm-wiki-history-list-item' });
     const firstLink = item.links[0];
     if (firstLink) {
       createWikiLink(li, { path: firstLink.path }, ctx);

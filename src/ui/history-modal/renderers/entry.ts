@@ -18,78 +18,68 @@ export function renderEntry(
   t: HistoryTexts,
   ctx: RendererContext,
 ): void {
-  // Border color per kind for visual scanability.
-  const borderColor =
-    entry.kind === 'ingest' ? 'var(--text-accent)'
-    : entry.kind === 'maintenance' ? 'var(--text-warning)'
-    : entry.kind === 'fix' ? 'var(--text-success)'
-    : 'var(--text-faint)';
+  const kindCls =
+    entry.kind === 'ingest' ? 'is-ingest'
+    : entry.kind === 'maintenance' ? 'is-maintenance'
+    : entry.kind === 'fix' ? 'is-fix'
+    : 'is-other';
   const entryEl = parent.createDiv({
-    attr: {
-      style:
-        `padding: 8px 12px; border-left: 3px solid ${borderColor}; ` +
-        'margin-bottom: 6px; border-radius: 0 4px 4px 0; ' +
-        'background: var(--background-secondary);',
-    },
+    cls: `llm-wiki-history-entry ${kindCls}`,
   });
 
   // Row 1: badge + time + kind label + (source title for ingest)
   const row1 = entryEl.createDiv({
-    attr: { style: 'display: flex; gap: 8px; align-items: baseline; margin-bottom: 2px;' },
+    cls: 'llm-wiki-history-entry-row',
   });
   row1.createSpan({
     text: entry.badge,
-    attr: { style: 'font-size: 1em;' },
+    cls: 'llm-wiki-history-entry-badge',
   });
   row1.createSpan({
     text: entry.kindLabel,
-    attr: { style: 'font-size: 0.75em; color: var(--text-muted); font-weight: 500;' },
+    cls: 'llm-wiki-history-entry-kind',
   });
   if (entry.time) {
     row1.createSpan({
       text: entry.time,
-      attr: { style: 'color: var(--text-muted); font-size: 0.8em;' },
+      cls: 'llm-wiki-history-entry-time',
     });
   }
   if (entry.kind === 'ingest' && entry.sourceTitle) {
     row1.createSpan({
       text: entry.sourceTitle,
-      attr: { style: 'font-weight: 500;' },
+      cls: 'llm-wiki-history-entry-source',
     });
   }
 
   // Row 2: 1-line INSIGHT (replaces raw operation name + summary)
-  const insightColor =
-    entry.insight.severity === 'high' ? 'var(--text-warning)'
-    : entry.insight.severity === 'medium' ? 'var(--text-normal)'
-    : 'var(--text-muted)';
+  const insightCls =
+    entry.insight.severity === 'high' ? 'is-high'
+    : entry.insight.severity === 'medium' ? 'is-medium'
+    : 'is-low';
   entryEl.createDiv({
     text: entry.insight.primary,
-    attr: {
-      style:
-        `font-size: 0.95em; color: ${insightColor}; ` +
-        (entry.insight.severity === 'high' ? 'font-weight: 600;' : ''),
-    },
+    cls: `llm-wiki-history-entry-insight ${insightCls}`,
   });
 
   // Row 3 (optional): delta vs previous
   if (entry.insight.delta) {
     entryEl.createDiv({
       text: entry.insight.delta,
-      attr: { style: 'font-size: 0.8em; color: var(--text-faint); margin-top: 2px;' },
+      cls: 'llm-wiki-history-entry-delta',
     });
   }
 
   // Expandable details
   const detailsEl = entryEl.createEl('details', {
-    attr: { style: 'margin-top: 6px;' },
+    cls: 'llm-wiki-history-entry-details',
   });
   detailsEl.createEl('summary', {
     text: t.historyEntrySectionDetails,
-    attr: { style: 'cursor: pointer; font-size: 0.8em; color: var(--text-faint); user-select: none;' },
+    cls: 'llm-wiki-history-entry-summary',
   });
   const detailsBody = detailsEl.createDiv({
-    attr: { style: 'padding: 8px 0 0 0; font-size: 0.85em;' },
+    cls: 'llm-wiki-history-entry-body',
   });
 
   if (entry.kind === 'maintenance') {
@@ -102,7 +92,7 @@ export function renderEntry(
     // other — raw text
     detailsBody.createDiv({
       text: entry.rawDetails || entry.operation,
-      attr: { style: 'white-space: pre-wrap; color: var(--text-muted); margin-left: 8px;' },
+      cls: 'llm-wiki-history-raw-details',
     });
   }
 

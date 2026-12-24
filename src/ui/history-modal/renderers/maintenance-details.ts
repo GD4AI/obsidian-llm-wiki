@@ -34,11 +34,7 @@ export function renderMaintenanceDetails(
   if (entry.sections.length > 0) {
     body.createDiv({
       text: t.historyEntrySectionReport,
-      attr: {
-        style:
-          'font-weight: 600; margin-top: 12px; margin-bottom: 6px; ' +
-          'color: var(--text-normal); font-size: 0.9em;',
-      },
+      cls: 'llm-wiki-history-subsection-title is-maintenance',
     });
     for (const section of entry.sections) {
       renderReportSection(body, section, t, ctx);
@@ -48,7 +44,7 @@ export function renderMaintenanceDetails(
   if (!entry.kpi && entry.sections.length === 0 && entry.rawDetails) {
     body.createDiv({
       text: entry.rawDetails,
-      attr: { style: 'white-space: pre-wrap; color: var(--text-muted); margin-left: 8px;' },
+      cls: 'llm-wiki-history-raw-details',
     });
   }
 }
@@ -66,11 +62,7 @@ export function renderCriticalKpiCards(
   t: HistoryTexts,
 ): void {
   const grid = body.createDiv({
-    attr: {
-      style:
-        'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); ' +
-        'gap: 6px; margin-bottom: 8px;',
-    },
+    cls: 'llm-wiki-history-kpi-grid',
   });
 
   interface Card {
@@ -154,39 +146,22 @@ export function renderCriticalKpiCards(
   }
 
   for (const card of cards) {
-    const valueColor =
-      card.severity === 'high' ? 'var(--text-error)' // red-ish
-      : card.severity === 'medium' ? 'var(--text-warning)'
-      : card.severity === 'low' ? 'var(--text-accent)'
-      : 'var(--text-normal)';
+    const severityCls = card.severity === 'none' ? 'is-none' : `is-${card.severity}`;
     const cardEl = grid.createDiv({
-      attr: {
-        style:
-          'padding: 8px 10px; border-radius: 4px; ' +
-          'background: var(--background-primary); ' +
-          'border: 1px solid var(--background-modifier-border); ' +
-          'position: relative;',
-      },
+      cls: 'llm-wiki-history-kpi-card',
     });
     cardEl.createDiv({
       text: String(card.value),
-      attr: {
-        style:
-          `font-size: 1.3em; font-weight: 700; line-height: 1.2; color: ${valueColor};`,
-      },
+      cls: `llm-wiki-history-kpi-value ${severityCls}`,
     });
     cardEl.createDiv({
       text: card.label,
-      attr: { style: 'font-size: 0.7em; color: var(--text-muted); margin-top: 2px;' },
+      cls: 'llm-wiki-history-kpi-label',
     });
     if (card.deltaChip) {
       cardEl.createDiv({
         text: card.deltaChip,
-        attr: {
-          style:
-            'position: absolute; top: 4px; right: 6px; font-size: 0.7em; ' +
-            'font-weight: 600; color: var(--text-muted);',
-        },
+        cls: 'llm-wiki-history-kpi-delta',
       });
     }
   }

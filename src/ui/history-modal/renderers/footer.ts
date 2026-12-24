@@ -18,18 +18,9 @@ export function renderSectionTitle(
   label: string,
   severity: 'high' | 'medium' | 'low' | 'none',
 ): void {
-  const color =
-    severity === 'high' ? 'var(--text-error)'
-    : severity === 'medium' ? 'var(--text-warning)'
-    : severity === 'low' ? 'var(--text-accent)'
-    : 'var(--text-muted)';
   body.createDiv({
     text: label,
-    attr: {
-      style:
-        `font-weight: 600; margin-top: 10px; margin-bottom: 4px; ` +
-        `color: ${color}; font-size: 0.85em;`,
-    },
+    cls: `llm-wiki-history-section-title is-${severity}`,
   });
 }
 
@@ -39,15 +30,11 @@ export function renderCloseFooter(
   closeModal: () => void,
 ): void {
   const footer = container.createDiv({
-    attr: {
-      style:
-        'display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 12px; ' +
-        'border-top: 1px solid var(--background-modifier-border);',
-    },
+    cls: 'llm-wiki-history-footer',
   });
   const closeBtn = footer.createEl('button', {
     text: t.historyCloseButton,
-    attr: { style: 'padding: 6px 16px; border-radius: 4px; cursor: pointer;' },
+    cls: 'llm-wiki-history-close-btn',
   });
   closeBtn.addEventListener('click', () => closeModal());
 }
