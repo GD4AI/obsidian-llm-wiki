@@ -2394,13 +2394,13 @@
   flex: 1;
   min-width: 200px;
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   border: 1px solid var(--background-modifier-border);
 }
 
 .llm-wiki-history-select {
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   border: 1px solid var(--background-modifier-border);
 }
 
@@ -2411,13 +2411,13 @@
 
 .llm-wiki-history-btn {
   padding: 6px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   cursor: pointer;
 }
 
 .llm-wiki-history-btn-sm {
   padding: 4px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   cursor: pointer;
 }
 
@@ -2435,45 +2435,46 @@
 .llm-wiki-history-show-more {
   margin-top: 8px;
   padding: 6px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   cursor: pointer;
 }
 
 .llm-wiki-history-insight {
   padding: 12px 14px;
   margin-bottom: 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-m);
   background: var(--background-secondary);
-  border-left: 4px solid var(--text-warning);
+  border-inline-start: 4px solid var(--text-warning);
   font-size: 0.95em;
 }
 
 .llm-wiki-history-insight.is-clean {
-  border-left-color: var(--text-success);
+  border-inline-start-color: var(--text-success);
 }
 
 .llm-wiki-history-insight.is-nodata {
-  border-left-color: var(--text-faint);
+  border-inline-start-color: var(--text-faint);
 }
 
 .llm-wiki-history-entry {
   padding: 8px 12px;
-  border-left: 3px solid var(--text-faint);
+  border-inline-start: 3px solid var(--text-faint);
   margin-bottom: 6px;
-  border-radius: 0 4px 4px 0;
+  border-start-end-radius: var(--radius-s);
+  border-end-end-radius: var(--radius-s);
   background: var(--background-secondary);
 }
 
 .llm-wiki-history-entry.is-ingest {
-  border-left-color: var(--text-accent);
+  border-inline-start-color: var(--text-accent);
 }
 
 .llm-wiki-history-entry.is-maintenance {
-  border-left-color: var(--text-warning);
+  border-inline-start-color: var(--text-warning);
 }
 
 .llm-wiki-history-entry.is-fix {
-  border-left-color: var(--text-success);
+  border-inline-start-color: var(--text-success);
 }
 
 .llm-wiki-history-entry-row {
@@ -2541,7 +2542,7 @@
 .llm-wiki-history-raw-details {
   white-space: pre-wrap;
   color: var(--text-muted);
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
 .llm-wiki-history-section-title {
@@ -2590,7 +2591,7 @@
 
 .llm-wiki-history-close-btn {
   padding: 6px 16px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   cursor: pointer;
 }
 
@@ -2629,11 +2630,11 @@
 
 .llm-wiki-history-ok-mark {
   color: var(--text-success);
-  margin-left: 12px;
+  margin-inline-start: 12px;
 }
 
 .llm-wiki-history-collapse-details {
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 
 .llm-wiki-history-details-summary {
@@ -2647,7 +2648,7 @@
 }
 
 .llm-wiki-history-details-inner.is-indented {
-  padding-left: 8px;
+  padding-inline-start: 8px;
 }
 
 .llm-wiki-history-deadlink-table {
@@ -2707,7 +2708,7 @@
 
 .llm-wiki-history-ingest-empty {
   color: var(--text-faint);
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 
 .llm-wiki-history-metric-grid {
@@ -2719,7 +2720,7 @@
 
 .llm-wiki-history-metric-card {
   padding: 6px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
 }
@@ -2750,7 +2751,7 @@
 .llm-wiki-history-type-chip {
   flex-shrink: 0;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-l);
   background: var(--background-modifier-border);
   font-size: 0.7em;
   font-weight: 600;
@@ -2772,7 +2773,7 @@
 
 .llm-wiki-history-kpi-card {
   padding: 8px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-s);
   background: var(--background-primary);
   border: 1px solid var(--background-modifier-border);
   position: relative;
@@ -2806,7 +2807,7 @@
 .llm-wiki-history-kpi-delta {
   position: absolute;
   top: 4px;
-  right: 6px;
+  inset-inline-end: 6px;
   font-size: 0.7em;
   font-weight: 600;
   color: var(--text-muted);
@@ -2814,20 +2815,20 @@
 
 .llm-wiki-history-llm-group {
   margin: 6px 0 0 0;
-  padding-left: 4px;
-  border-left: 2px solid var(--text-muted);
+  padding-inline-start: 4px;
+  border-inline-start: 2px solid var(--text-muted);
 }
 
 .llm-wiki-history-llm-group.is-error {
-  border-left-color: var(--text-error);
+  border-inline-start-color: var(--text-error);
 }
 
 .llm-wiki-history-llm-group.is-warning {
-  border-left-color: var(--text-warning);
+  border-inline-start-color: var(--text-warning);
 }
 
 .llm-wiki-history-llm-group.is-accent {
-  border-left-color: var(--text-accent);
+  border-inline-start-color: var(--text-accent);
 }
 
 .llm-wiki-history-llm-header {
@@ -2840,7 +2841,7 @@
   font-size: 0.7em;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-l);
   background: var(--text-muted);
   color: var(--text-on-accent);
 }
@@ -2868,7 +2869,7 @@
 
 .llm-wiki-history-list {
   margin: 0;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   list-style: none;
 }
 
@@ -2877,7 +2878,7 @@
 }
 
 .llm-wiki-history-list.is-compact {
-  padding-left: 16px;
+  padding-inline-start: 16px;
   list-style: disc;
 }
 
