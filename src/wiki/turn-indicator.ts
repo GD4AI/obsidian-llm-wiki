@@ -285,17 +285,19 @@ export function pickActiveTurn(
   return idx >= 0 ? idx : null;
 }
 
-/** Create an IntersectionObserver that updates the active dot. */
+/** Create an IntersectionObserver (plus ResizeObserver for window px sync) that updates the active dot. */
 export function observeVisibleTurn(
   historyContainer: HTMLElement,
   indicator: HTMLElement,
   onActiveTurnChange: (turnIdx: number | null) => void,
 ): IntersectionObserver {
   const turns = findTurnElements(historyContainer);
+  let activeIdx = 0;
 
   const observer = new IntersectionObserver(
     (entries) => {
       const idx = pickActiveTurn(entries, turns);
+      if (idx !== null) activeIdx = idx;
       onActiveTurnChange(idx);
     },
     {
@@ -305,5 +307,18 @@ export function observeVisibleTurn(
   );
 
   turns.forEach((t) => observer.observe(t));
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const resizeObserver = new ResizeObserver(() => {
+      syncIndicatorWindowPx(indicator, historyContainer);
+      updateIndicatorTranslation(indicator, activeIdx);
+    });
+    resizeObserver.observe(historyContainer);
+    const origDisconnect = observer.disconnect.bind(observer);
+    observer.disconnect = () => {
+      resizeObserver.disconnect();
+      origDisconnect();
+    };
+  }
   return observer;
 }

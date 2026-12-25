@@ -15,6 +15,7 @@ import { installObsidianDomHelpers } from '../__support__/dom-helpers';
 import {
   buildTurnIndicator,
   findTurnElements,
+  observeVisibleTurn,
   pickActiveTurn,
   scrollTurnToStart,
   updateActiveDot,
@@ -200,5 +201,54 @@ describe('turn-indicator helpers', () => {
     expect(called[0].turn).toBe('1');
     expect(called[0].options.block).toBe('start');
     expect(called[0].options.behavior).toBe('smooth');
+  });
+
+  describe('observeVisibleTurn ResizeObserver (#1159)', () => {
+    it('resyncs top/bottom px offsets on container resize and disconnects both observers', () => {
+      const g = globalThis as Record<string, unknown>;
+      const prevIO = g.IntersectionObserver;
+      const prevRO = g.ResizeObserver;
+      let ioDisconnected = false;
+      let roDisconnected = false;
+      let resizeCb: (() => void) | null = null;
+      let observedTarget: Element | null = null;
+
+      g.IntersectionObserver = class {
+        observe(): void {}
+        disconnect(): void { ioDisconnected = true; }
+      };
+      g.ResizeObserver = class {
+        constructor(cb: () => void) { resizeCb = cb; }
+        observe(el: Element): void { observedTarget = el; }
+        disconnect(): void { roDisconnected = true; }
+      };
+
+      try {
+        const container = makeHistoryContainer(3);
+        let height = 600;
+        Object.defineProperty(container, 'clientHeight', { configurable: true, get: () => height });
+        const indicator = buildTurnIndicator(container, 0, ['q1', 'q2', 'q3'], () => {});
+        const obs = observeVisibleTurn(container, indicator, () => {});
+
+        expect(observedTarget).toBe(container);
+        expect(indicator.style.top).toBe('150px');
+        expect(indicator.style.bottom).toBe('300px');
+
+        height = 800;
+        if (!resizeCb) throw new Error('ResizeObserver callback was not registered');
+        (resizeCb as () => void)();
+        expect(indicator.style.top).toBe('200px');
+        expect(indicator.style.bottom).toBe('400px');
+
+        obs.disconnect();
+        expect(ioDisconnected).toBe(true);
+        expect(roDisconnected).toBe(true);
+      } finally {
+        if (prevIO === undefined) delete g.IntersectionObserver;
+        else g.IntersectionObserver = prevIO;
+        if (prevRO === undefined) delete g.ResizeObserver;
+        else g.ResizeObserver = prevRO;
+      }
+    });
   });
 });

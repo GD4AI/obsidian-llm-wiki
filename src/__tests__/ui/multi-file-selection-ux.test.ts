@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IngestQueue } from '../../core/ingest-queue';
-import { MultiFileSuggestModal } from '../../ui/modals/MultiFileSuggestModal-class';
+import { MultiFileSuggestModal, toggleFolderCheckboxes } from '../../ui/modals/MultiFileSuggestModal-class';
 import type { App, TFile } from 'obsidian';
 import type { LLMWikiSettings } from '../../types';
 
@@ -102,5 +102,36 @@ describe('MultiFileSuggestModal selection & button disabled UX (#1159)', () => {
     internal.setSelected('notes/b.md', true);
 
     expect(getCounterText()).toBe('1 ausgewählt · 1 ausstehend · 0 abgeschlossen · 0 fehlgeschlagen');
+  });
+
+  it('toggles enabled direct-child checkboxes between select-all and deselect-all (#1159)', () => {
+    const makeCb = (path: string, checked: boolean, disabled = false) => ({
+      checked,
+      disabled,
+      dataset: { filePath: path },
+    }) as unknown as HTMLInputElement;
+    const cbs = [makeCb('a.md', false), makeCb('b.md', true), makeCb('c.md', true, true)];
+    const calls: Array<[string, boolean]> = [];
+    const setSelected = (path: string, on: boolean) => calls.push([path, on]);
+
+    // Not all enabled rows are checked -> selects remaining enabled rows.
+    const allSelectedAfterFirst = toggleFolderCheckboxes(cbs, setSelected);
+    expect(allSelectedAfterFirst).toBe(true);
+    expect(cbs[0].checked).toBe(true);
+    expect(cbs[1].checked).toBe(true);
+    expect(cbs[2].checked).toBe(true);
+
+    // All enabled rows are checked -> deselects all enabled rows, skips disabled.
+    const allSelectedAfterSecond = toggleFolderCheckboxes(cbs, setSelected);
+    expect(allSelectedAfterSecond).toBe(false);
+    expect(cbs[0].checked).toBe(false);
+    expect(cbs[1].checked).toBe(false);
+    expect(cbs[2].checked).toBe(true);
+    expect(calls).toEqual([
+      ['a.md', true],
+      ['b.md', true],
+      ['a.md', false],
+      ['b.md', false],
+    ]);
   });
 });
