@@ -122,6 +122,11 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       ...this.tempSettings,
       watchedFolders: [...(this.tempSettings.watchedFolders || [])],
       thinkingControlCache: this.plugin.settings.thinkingControlCache,
+      // Runtime-owned off-peak queue fields (#295): closing Settings must never
+      // roll back items queued or counted while the tab was open.
+      scheduledDeferredPaths: this.plugin.settings.scheduledDeferredPaths,
+      scheduledRunUtcDate: this.plugin.settings.scheduledRunUtcDate,
+      scheduledFilesRunToday: this.plugin.settings.scheduledFilesRunToday,
     };
     return true;
   }

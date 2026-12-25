@@ -5,6 +5,33 @@
   width: 100px;
 }
 
+/* #295 — Off-peak UTC peak-window dropdown rows */
+.llm-wiki-off-peak-arrow {
+  color: var(--text-muted);
+  padding-inline: 4px;
+  user-select: none;
+}
+
+.llm-wiki-off-peak-badge {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-smallest);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+}
+
+.llm-wiki-off-peak-badge-warn {
+  color: var(--text-warning);
+  border-color: var(--text-warning);
+}
+
+.llm-wiki-off-peak-badge-error {
+  color: var(--text-error);
+  border-color: var(--text-error);
+}
+
 /* 查询模态框样式 */
 .llm-wiki-query-textarea {
   width: 100%;
