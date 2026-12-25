@@ -630,6 +630,10 @@ export const KO_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: '모든 소스에서 위키 재구성',
+    cmdReingestDriftedNotes: '업데이트된 노트 스캔 및 다시 수집',
+    driftedIngestNone: '업데이트(변경)된 노트를 찾을 수 없습니다.',
+    driftedIngestLabel: '업데이트된 노트 ({count})',
+    driftedIngestConfirmBody: '업데이트된 노트 {count}개를 찾았습니다. 단일 소스 페이지는 다시 생성되고, 공유 페이지는 병합되며, 검토 완료 페이지는 유지됩니다. 계속할까요?',
     reindexLabel: '위키 재구성',
     reindexConfirmTitle: '모든 소스에서 위키를 재구성할까요?',
     reindexConfirmBody: '각 소스를 현재 모델과 설정으로 다시 읽습니다. 한 소스만 쓴 페이지는 새 추출로 다시 만들고, 여러 소스가 쓴 페이지는 병합하며, reviewed 페이지는 그대로 둡니다.\n\n소스 {sources}개, 약 {tokens} 토큰. 현재 위키: 단일 소스 페이지 {single}개, 다중 소스 {shared}개, reviewed {reviewed}개.\n\n삭제는 없습니다. 대체본이 기록되기 전까지 페이지는 기존 본문을 유지합니다.',

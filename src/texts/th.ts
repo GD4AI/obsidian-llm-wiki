@@ -936,6 +936,10 @@ export const TH_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'สร้างวิกิใหม่จากทุกแหล่งข้อมูล',
+    cmdReingestDriftedNotes: 'สแกนและนำเข้าบันทึกที่อัปเดตใหม่',
+    driftedIngestNone: 'ไม่พบบันทึกที่อัปเดต (เปลี่ยนแปลง)',
+    driftedIngestLabel: 'บันทึกที่อัปเดต ({count})',
+    driftedIngestConfirmBody: 'พบบันทึกที่อัปเดต {count} รายการ หน้าที่มาจากแหล่งเดียวจะถูกสร้างใหม่ หน้าที่ใช้ร่วมกันจะถูกรวม และหน้าที่ตรวจสอบแล้วจะไม่ถูกแก้ไข ดำเนินการต่อหรือไม่?',
     reindexLabel: 'สร้างวิกิใหม่',
     reindexConfirmTitle: 'สร้างวิกิใหม่จากทุกแหล่งข้อมูลหรือไม่?',
     reindexConfirmBody: 'แต่ละแหล่งจะถูกอ่านใหม่ด้วยโมเดลและการตั้งค่าปัจจุบัน หน้าที่มีแหล่งเดียวเป็นผู้เขียนจะถูกสร้างใหม่จากการสกัดครั้งใหม่ หน้าที่มีหลายแหล่งจะถูกผสาน และหน้าที่ทำเครื่องหมาย reviewed จะไม่ถูกแตะต้อง\n\n{sources} แหล่ง ประมาณ {tokens} โทเคน ในวิกิปัจจุบัน: หน้าแหล่งเดียว {single} หน้า หลายแหล่ง {shared} หน้า reviewed {reviewed} หน้า\n\nไม่มีการลบข้อมูล: หน้าจะเก็บเนื้อหาเดิมไว้จนกว่าจะเขียนฉบับแทนสำเร็จ',
