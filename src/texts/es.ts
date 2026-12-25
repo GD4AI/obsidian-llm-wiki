@@ -630,6 +630,10 @@ export const ES_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Reconstruir wiki desde todas las fuentes',
+    cmdReingestDriftedNotes: 'Escanear y volver a ingestar notas actualizadas',
+    driftedIngestNone: 'No se encontraron notas actualizadas (modificadas).',
+    driftedIngestLabel: 'Notas actualizadas ({count})',
+    driftedIngestConfirmBody: 'Se encontraron {count} nota(s) actualizada(s). Las páginas de una sola fuente se reconstruirán, las compartidas se fusionarán y las revisadas no se tocarán. ¿Continuar?',
     reindexLabel: 'Reconstrucción del wiki',
     reindexConfirmTitle: '¿Reconstruir el wiki desde todas las fuentes?',
     reindexConfirmBody: 'Cada fuente se vuelve a leer con el modelo y los ajustes actuales. Una página escrita por una sola fuente se reconstruye con la nueva extracción. Una página escrita por varias fuentes se fusiona, y una página marcada como reviewed no se toca.\n\n{sources} fuentes, unos {tokens} tokens. En el wiki ahora: {single} páginas de una fuente, {shared} de varias, {reviewed} reviewed.\n\nNo se borra nada: una página conserva su texto anterior hasta que se escribe su reemplazo.',

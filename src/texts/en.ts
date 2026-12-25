@@ -938,6 +938,10 @@ export const EN_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Rebuild wiki from all sources',
+    cmdReingestDriftedNotes: 'Scan and re-ingest updated notes',
+    driftedIngestNone: 'No updated (drifted) notes found.',
+    driftedIngestLabel: 'Updated notes ({count})',
+    driftedIngestConfirmBody: '{count} updated note(s) found. Single-source pages will be rebuilt with the current model, shared pages will be merged, and reviewed pages will be left untouched. Continue?',
     reindexLabel: 'Rebuild wiki',
     reindexConfirmTitle: 'Rebuild the wiki from all sources?',
     reindexConfirmBody: 'Each source is read again with the current model and settings. A page written by one source is rebuilt from the new extraction. A page several sources wrote is merged instead, and a page marked reviewed is left untouched.\n\n{sources} sources, about {tokens} tokens. In the wiki today: {single} pages with one source, {shared} with several, {reviewed} reviewed.\n\nNothing is deleted: a page keeps its old body until its replacement is written.',
