@@ -265,7 +265,7 @@ export async function createNewPage(
     const prunedContent = stripUnknownSections(canonicalizedContent, sectionSchema.labels);
     // Related links resolved against every page, sections written from the
     // lists — see page-factory/related-links.ts.
-    const correctedContent = await applyRelatedLinks(ctx, prunedContent, info, labels, relatedWriteOpts(pageType, {}, projected));
+    const correctedContent = await applyRelatedLinks(ctx, prunedContent, info, labels, relatedWriteOpts(pageType, { selfPath: path }, projected));
     // Issue #244: programmatically inject the Mentions section.
     const isConv = isConversationSource(sourceFile, ctx.settings.wikiFolder);
     const mentionsForInject = isConv

@@ -19,6 +19,20 @@ import { isSelfReplacement } from './dead-link-detector';
 import { slugify } from './slug';
 import { snapHeaderToCanonical } from './section-header-canonicalizer';
 import { nameKey } from './related-shaping';
+import { compareCoCitationScores } from './co-citation';
+import type { CoCitationScore } from './co-citation';
+
+/**
+ * Dual-bucket ranked cap (#729 Phase 2 + #664): note-grounded / same-note
+ * entries and cross-source entries are capped independently so same-note hubs
+ * cannot evict cross-source links.
+ */
+export interface RelatedDualBucketCap {
+  total: number;
+  crossSource: number;
+  isCrossSource: (rel: string) => boolean;
+  score: (rel: string) => CoCitationScore;
+}
 
 /**
  * The cross-source names one write adds to one page (#664, second half).
@@ -107,7 +121,12 @@ export interface RelatedRenderOpts {
    * budget decision and the other is a removal — and a caller that words its
    * trace for the first would misreport the second.
    */
-  onRefused?: (section: Folder, names: string[], reason?: 'ceiling' | 'unresolvable') => void;
+  onRefused?: (section: Folder, names: string[], reason?: 'ceiling' | 'unresolvable' | 'cap') => void;
+  /**
+   * Dual-bucket ranked cap over kept + new wiki entries (#729 Phase 2 + #664).
+   * Absent preserves ceiling-only additive bounding.
+   */
+  cap?: RelatedDualBucketCap;
   /** Which Related section the page's schema puts first — decides where a missing one is inserted. */
   firstSection?: Folder;
   /**
@@ -207,6 +226,107 @@ function folderOf(rel: string, fallback: Folder): Folder {
   return rel.startsWith('concepts/') ? 'concepts' : rel.startsWith('entities/') ? 'entities' : fallback;
 }
 
+interface CandidateEntry {
+  rel: string;
+  name: string;
+  section: Folder;
+  isProjected: boolean;
+  isExternal: boolean;
+  isKept: boolean;
+}
+
+function applyDualBucketCap(
+  entries: readonly CandidateEntry[],
+  cap: RelatedDualBucketCap,
+  onRefused?: RelatedRenderOpts['onRefused'],
+): CandidateEntry[] {
+  const norm = (rel: string) => rel.replace(/\.md$/i, '');
+  const rankable = entries.filter(e => !e.isExternal && /^(entities|concepts)\//.test(e.rel));
+  const sameBucket = rankable.filter(e => !e.isProjected && !cap.isCrossSource(norm(e.rel)));
+  const crossBucket = rankable.filter(e => e.isProjected || cap.isCrossSource(norm(e.rel)));
+  const dropped = new Set<CandidateEntry>();
+
+  const pruneBucket = (bucket: CandidateEntry[], limit: number) => {
+    const bound = Math.max(0, limit);
+    if (bucket.length <= bound) return;
+    const ordered = [...bucket].sort((a, b) => {
+      const aKey = norm(a.rel);
+      const bKey = norm(b.rel);
+      return compareCoCitationScores(aKey, cap.score(aKey), bKey, cap.score(bKey));
+    });
+    for (const item of ordered.slice(bound)) dropped.add(item);
+  };
+
+  pruneBucket(sameBucket, cap.total);
+  pruneBucket(crossBucket, cap.crossSource);
+
+  if (dropped.size > 0 && onRefused) {
+    const bySection: Record<Folder, string[]> = { entities: [], concepts: [] };
+    for (const item of entries) {
+      if (dropped.has(item)) bySection[item.section].push(item.name);
+    }
+    for (const section of ['entities', 'concepts'] as const) {
+      if (bySection[section].length > 0) onRefused(section, bySection[section], 'cap');
+    }
+  }
+
+  return entries.filter(e => !dropped.has(e));
+}
+
+function parseIncomingEntry(
+  raw: string,
+  folder: Folder,
+  opts: RelatedRenderOpts,
+  projectedKeys: ReadonlySet<string>,
+): CandidateEntry | null {
+  const name = raw.trim();
+  if (!name) return null;
+  // Pre-resolved wikilink inside a nominated user-note folder (e.g. a #326 deferred note `[[notes/Klotho.md|Klotho]]`).
+  const explicitMatch = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(name);
+  const rawExplicitTarget = explicitMatch ? explicitMatch[1].trim() : undefined;
+  const isExternal = rawExplicitTarget !== undefined
+    && isInCanonicalFolder(rawExplicitTarget, opts.canonicalFolders);
+  const explicitTarget = isExternal ? rawExplicitTarget : undefined;
+  const label = explicitTarget ? (explicitMatch![2]?.trim() || explicitTarget) : name;
+  const rel = explicitTarget ?? opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
+  const isProjected = projectedKeys.size > 0
+    && projectedKeys.has(nameKey(rel.slice(rel.lastIndexOf('/') + 1)));
+  return { rel, name: label, section: folder, isProjected, isExternal, isKept: false };
+}
+
+function renderWithDualBucketCap(
+  kept: CandidateEntry[],
+  incoming: CandidateEntry[],
+  add: (rel: string, name: string, into: Folder) => void,
+  cap: RelatedDualBucketCap,
+  onRefused?: RelatedRenderOpts['onRefused'],
+): void {
+  const pool: CandidateEntry[] = [];
+  const poolByKey = new Map<string, CandidateEntry>();
+  const pushUnique = (item: CandidateEntry) => {
+    const base = item.rel.slice(item.rel.lastIndexOf('/') + 1).replace(/\.md$/i, '');
+    const k = nameKey(base);
+    if (!k) return;
+    const existing = poolByKey.get(k);
+    if (existing) {
+      if (item.isProjected) existing.isProjected = true;
+      return;
+    }
+    poolByKey.set(k, item);
+    pool.push(item);
+  };
+  for (const item of kept) pushUnique(item);
+  for (const item of incoming) pushUnique(item);
+  const survivors = applyDualBucketCap(pool, cap, onRefused);
+  // B1: write kept survivors first in their original relative order, then new arrivals.
+  for (const item of survivors) {
+    if (item.isKept) add(item.rel, item.name, folderOf(item.rel, item.section));
+  }
+  for (const item of survivors) {
+    if (!item.isKept) add(item.rel, item.name, folderOf(item.rel, item.section));
+  }
+}
+
 /**
  * Replace (or insert) the two Related sections with lists rendered from the
  * typed related names. Everything outside the two sections is left byte-identical.
@@ -264,6 +384,7 @@ export function renderRelatedSections(
   // on the next write, because the shape the file carries is the one the old
   // setting produced.
   const keptLines = opts.keepFrom ? opts.keepFrom.split('\n') : [];
+  const keptPool: CandidateEntry[] = [];
   const plannedFor = (name: string): string[] => (['entities', 'concepts'] as const)
     .flatMap(folder => [slugify(name, false), slugify(name, true)].map(slug => `${folder}/${slug}`));
   for (const folder of ['entities', 'concepts'] as const) {
@@ -278,7 +399,12 @@ export function renderRelatedSections(
         pruned.push(e.name);
         continue;
       }
-      add(e.rel, e.name, folderOf(e.rel, folder));
+      const isExternal = isInCanonicalFolder(e.rel, opts.canonicalFolders);
+      if (opts.cap) {
+        keptPool.push({ rel: e.rel, name: e.name, section: folder, isProjected: false, isExternal, isKept: true });
+      } else {
+        add(e.rel, e.name, folderOf(e.rel, folder));
+      }
     }
     if (pruned.length) opts.onRefused?.(folder, pruned, 'unresolvable');
   }
@@ -295,40 +421,42 @@ export function renderRelatedSections(
       projectedKeys.add(nameKey(rel.slice(rel.lastIndexOf('/') + 1)));
     }
   }
-  // #664, second half: the projection gets its own allowance above the note ceiling,
-  // sized by what it actually produced, so a page whose note side is full still gains
-  // its cross-source entries and no note-grounded name loses a slot to them.
-  const reserve = Math.min(opts.projectedBudget ?? 0, projectedKeys.size);
-  const noteCeiling = opts.ceiling;
-  const atNoteCeiling = () => noteCeiling !== undefined && seen.size >= noteCeiling;
-  const pageCeiling = noteCeiling === undefined ? undefined : noteCeiling + reserve;
-  for (const [names, folder] of [[relatedEntities, 'entities'], [relatedConcepts, 'concepts']] as const) {
-    const refused: string[] = [];
-    for (const raw of names ?? []) {
-      const name = raw.trim();
-      if (!name) continue;
-      // Pre-resolved wikilink inside a nominated user-note folder (e.g. a #326 deferred note `[[notes/Klotho.md|Klotho]]`).
-      const explicitMatch = /^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/.exec(name);
-      const rawExplicitTarget = explicitMatch ? explicitMatch[1].trim() : undefined;
-      const isExternalWikilink = rawExplicitTarget !== undefined
-        && isInCanonicalFolder(rawExplicitTarget, opts.canonicalFolders);
-      const explicitTarget = isExternalWikilink ? rawExplicitTarget : undefined;
-      const label = explicitTarget ? (explicitMatch![2]?.trim() || explicitTarget) : name;
-      const rel = explicitTarget ?? opts.resolve(name) ?? `${folder}/${slugify(name, opts.preserveCase)}`;
-      const isProjected = projectedKeys.size > 0
-        && projectedKeys.has(nameKey(rel.slice(rel.lastIndexOf('/') + 1)));
-      const refusedNow = isProjected
-        ? pageCeiling !== undefined && seen.size >= pageCeiling
-        : atNoteCeiling();
-      if (refusedNow) { refused.push(label); continue; }
-      // #676: a name that resolves to the page being written must not become a
-      // self-link. The shaper excludes the page's own name key before this, but
-      // an alias or a differently-spelled title gets past that and only the
-      // resolver knows where the name actually points.
-      if (opts.selfPath && isSelfReplacement(opts.selfPath, rel)) continue;
-      add(rel, label, folderOf(rel, folder));
+  if (opts.cap) {
+    const incomingPool: CandidateEntry[] = [];
+    for (const [names, folder] of [[relatedEntities, 'entities'], [relatedConcepts, 'concepts']] as const) {
+      for (const raw of names ?? []) {
+        const entry = parseIncomingEntry(raw, folder, opts, projectedKeys);
+        if (!entry || (opts.selfPath && isSelfReplacement(opts.selfPath, entry.rel))) continue;
+        incomingPool.push(entry);
+      }
     }
-    if (refused.length) opts.onRefused?.(folder, refused);
+    renderWithDualBucketCap(keptPool, incomingPool, add, opts.cap, opts.onRefused);
+  } else {
+    // #664, second half: the projection gets its own allowance above the note ceiling,
+    // sized by what it actually produced, so a page whose note side is full still gains
+    // its cross-source entries and no note-grounded name loses a slot to them.
+    const reserve = Math.min(opts.projectedBudget ?? 0, projectedKeys.size);
+    const noteCeiling = opts.ceiling;
+    const atNoteCeiling = () => noteCeiling !== undefined && seen.size >= noteCeiling;
+    const pageCeiling = noteCeiling === undefined ? undefined : noteCeiling + reserve;
+    for (const [names, folder] of [[relatedEntities, 'entities'], [relatedConcepts, 'concepts']] as const) {
+      const refused: string[] = [];
+      for (const raw of names ?? []) {
+        const entry = parseIncomingEntry(raw, folder, opts, projectedKeys);
+        if (!entry) continue;
+        const refusedNow = entry.isProjected
+          ? pageCeiling !== undefined && seen.size >= pageCeiling
+          : atNoteCeiling();
+        if (refusedNow) { refused.push(entry.name); continue; }
+        // #676: a name that resolves to the page being written must not become a
+        // self-link. The shaper excludes the page's own name key before this, but
+        // an alias or a differently-spelled title gets past that and only the
+        // resolver knows where the name actually points.
+        if (opts.selfPath && isSelfReplacement(opts.selfPath, entry.rel)) continue;
+        add(entry.rel, entry.name, folderOf(entry.rel, folder));
+      }
+      if (refused.length) opts.onRefused?.(folder, refused);
+    }
   }
 
   // Sections in the order the page's schema lists them: a missing second

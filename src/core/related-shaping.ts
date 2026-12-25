@@ -16,7 +16,7 @@
 // gap stays visible, but not removed.
 
 import { slugKeys } from './slug';
-import { RELATED_SIBLING_CAP, RELATED_BUDGET } from '../constants';
+import { RELATED_BUDGET } from '../constants';
 import type { EntityInfo, ConceptInfo, SourceAnalysis, ExtractionGranularity } from '../types';
 
 export type RelatedKind = 'entity' | 'concept';
@@ -122,13 +122,9 @@ export function shapeRelatedLists(
   const tags: RelatedShapingResult['tags'] = [];
   let siblings = 0;
   let crossSource = 0;
-  // The budget row this phase reads ONE column of. `siblings` stays unread: it is
-  // 2 for `coarse` and 1 for `minimal` where the sibling rule above still uses the
-  // flat RELATED_SIBLING_CAP, so consuming it belongs to Phase 2, where that change
-  // is intended and measured (constants.ts:302).
-  const crossSourceCap = deps.candidates
-    ? RELATED_BUDGET[deps.granularity ?? 'standard'].crossSource
-    : 0;
+  const budgetRow = RELATED_BUDGET[deps.granularity ?? 'standard'];
+  const siblingCap = budgetRow.siblings;
+  const crossSourceCap = deps.candidates ? budgetRow.crossSource : 0;
 
   const shape = (self: string, ents: string[] | undefined, cons: string[] | undefined) => {
     const outE: string[] = []; const outC: string[] = []; const seen = new Set<string>([nameKey(self)]);
@@ -189,11 +185,11 @@ export function shapeRelatedLists(
     // to 20 pages per note, 462 pages with no other live edge — a graph of
     // co-birth, not content, and redundant with the source page both
     // siblings already link. A page whose own related names reach nothing
-    // alive (a self-link is nothing) gets up to RELATED_SIBLING_CAP siblings.
+    // alive (a self-link is nothing) gets up to RELATED_BUDGET[tier].siblings.
     if (!hasLive) {
       const before = siblings;
       for (const s of survivors.values()) {
-        if (siblings - before >= RELATED_SIBLING_CAP) break;
+        if (siblings - before >= siblingCap) break;
         if (put(s.name, s.kind, s.kind)) siblings++;
       }
     }

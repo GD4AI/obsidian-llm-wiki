@@ -250,6 +250,7 @@ export class WikiEngine {
    * depend on the order pages happened to be written in.
    */
   private coCitationRun: { key: object; graph: CoCitationGraph; paths: Set<string> } | null = null;
+  private activeCoCitationGraph: CoCitationGraph | null = null;
   // v1.25.1 Phase C-PR1: extracted to engine-internals/index-generator.ts.
   private indexGenerator!: IndexGenerator;
   // v1.25.1 Phase C-PR1: extracted to engine-internals/log-writer.ts.
@@ -309,6 +310,7 @@ export class WikiEngine {
         buildSystemPrompt(this.settings, t => this.schemaManager.getSchemaContext(t as SchemaTask), task, activeVocabularyLists(this.app, this.settings)),
       getSectionLabels: () => getSectionLabels(this.settings),
       getExistingWikiPages: () => this.getExistingWikiPages(),
+      getCoCitationGraph: () => this.activeCoCitationGraph ?? undefined,
       getSchemaContext: t => this.schemaManager.getSchemaContext(t as SchemaTask),
       getAbortSignal: () => this.abortController?.signal,
       ...(this.subtle ? { subtle: this.subtle } : {}),
@@ -604,8 +606,13 @@ export class WikiEngine {
    * itself changed — the whole index goes.
    */
   private invalidatePageCaches(path?: string): void {
-    if (path === undefined) this.pageIndex.clear();
-    else this.pageIndex.invalidate(path);
+    if (path === undefined) {
+      this.pageIndex.clear();
+      this.coCitationRun = null;
+      this.activeCoCitationGraph = null;
+    } else {
+      this.pageIndex.invalidate(path);
+    }
     this.ingestedHashesCache = null;
     this.graphCache.invalidate();
   }
@@ -619,6 +626,8 @@ export class WikiEngine {
    */
   invalidateGraph(): void {
     this.graphCache.invalidate();
+    this.coCitationRun = null;
+    this.activeCoCitationGraph = null;
   }
 
   /**
@@ -681,9 +690,13 @@ export class WikiEngine {
    * the run is one note.
    */
   private async getCoCitationGraph(key: object | undefined, allPaths: Set<string>): Promise<CoCitationGraph> {
-    if (key !== undefined && this.coCitationRun?.key === key) return this.coCitationRun.graph;
+    if (key !== undefined && this.coCitationRun?.key === key) {
+      this.activeCoCitationGraph = this.coCitationRun.graph;
+      return this.coCitationRun.graph;
+    }
     const built = buildCoCitationGraph(await this.getOrBuildGraph(allPaths));
     if (key !== undefined) this.coCitationRun = { key, graph: built, paths: new Set(allPaths) };
+    this.activeCoCitationGraph = built;
     return built;
   }
 
