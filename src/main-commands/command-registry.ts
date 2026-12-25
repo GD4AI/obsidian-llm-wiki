@@ -177,6 +177,12 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
     id: 'queue-folder-off-peak',
     name: getText(plugin.settings.language, 'cmdQueueFolderOffPeak'),
     callback: () => {
+      if (!plugin.settings.scheduleEnabled) {
+        const title = getText(plugin.settings.language, 'offPeakEnableName');
+        const runNow = getText(plugin.settings.language, 'cmdRunDeferredOffPeakNow');
+        new Notice(`${title}: OFF (${runNow})`, 8000);
+        return;
+      }
       new FolderSuggestModal(plugin.app, plugin.settings.wikiFolder, (folder) => {
         const trimmed = folder.path.replace(/\/+$/, '');
         const isIgnored = makeUserIgnorePredicate(plugin.app.metadataCache);
@@ -190,16 +196,14 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
             isIgnored,
           ),
         );
-        const { added } = plugin.autoMaintainManager.queueFilesForOffPeak(files);
+        const { added, capped } = plugin.autoMaintainManager.queueFilesForOffPeak(files);
         const status = plugin.autoMaintainManager.getOffPeakStatus();
         const nextText = status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—';
-        new Notice(
-          getText(plugin.settings.language, 'offPeakQueuedNotice')
-            .replace('{count}', String(added))
-            .replace('{pending}', String(status.pendingCount))
-            .replace('{time}', nextText),
-          8000,
-        );
+        const baseMsg = getText(plugin.settings.language, 'offPeakQueuedNotice')
+          .replace('{count}', String(added))
+          .replace('{pending}', String(status.pendingCount))
+          .replace('{time}', nextText);
+        new Notice(capped > 0 ? `${baseMsg} (+${capped} capped)` : baseMsg, 8000);
       }).open();
     },
   });

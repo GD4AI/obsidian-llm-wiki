@@ -5,6 +5,11 @@ import { App, TAbstractFile, TFile, Notice, Plugin } from 'obsidian';
 import { LLMWikiSettings } from '../types';
 import { WikiEngine } from '../wiki/wiki-engine';
 import { TEXTS } from '../texts';
+
+function isTransientOrConnectionFailure(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|fetch failed|network|Failed to connect|\b(401|403|429|502|503|504)\b/i.test(msg);
+}
 import { normalizeSourcesInFolder } from '../core/sources-normalizer';
 import { findIncompletePages, cleanIncompletePages } from '../core/incomplete-page-cleaner';
 import { needsLogHeaderMigration, migrateLogHeader } from '../core/log-header';
@@ -325,8 +330,17 @@ export class AutoMaintainManager {
         8000
       );
     } else {
-      const texts = TEXTS[this.settings.language];
-      if (this.shouldDeferAutoIngest(sourceFiles, texts)) return;
+      if (this.settings.scheduleEnabled) {
+        const status = this.getOffPeakStatus();
+        if (status.errors.length === 0) {
+          if (!this.shouldDeferAutoIngest(sourceFiles, texts)) {
+            this.queueFilesForOffPeak(sourceFiles);
+            await this.drainDeferredBatch();
+          }
+          return;
+        }
+        new Notice(texts.offPeakInvalidWindowsNotice, 8000);
+      }
       new Notice(texts.autoIngestRunning.replace('{count}', String(sourceFiles.length)), NOTICE_SHORT);
 
       let successCount = 0;
@@ -963,13 +977,14 @@ export class AutoMaintainManager {
   }
 
   private async persistOffPeakState(nowMs = Date.now()): Promise<void> {
-    this.settings.scheduledDeferredPaths = [...this.deferredPaths].slice(0, OFF_PEAK_DEFERRED_CAP);
-    this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
-    this.settings.scheduledFilesRunToday = resolveDailyCount(
+    const resolvedCount = resolveDailyCount(
       this.settings.scheduledRunUtcDate,
       this.settings.scheduledFilesRunToday,
       nowMs,
     );
+    this.settings.scheduledDeferredPaths = [...this.deferredPaths].slice(0, OFF_PEAK_DEFERRED_CAP);
+    this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+    this.settings.scheduledFilesRunToday = resolvedCount;
     try {
       await this.plugin.saveData(persistedSettings(this.settings));
     } catch (error) {
@@ -1059,7 +1074,16 @@ export class AutoMaintainManager {
   async drainDeferredBatch(
     options: { ignoreWindow?: boolean; ignoreCap?: boolean } = {},
   ): Promise<{ success: number; fail: number; remaining: number }> {
-    if (this.deferredInFlight || this.deferredPaths.size === 0 || !this.plugin.llmClient) {
+    if (
+      this.deferredInFlight
+      || this.deferredPaths.size === 0
+      || !this.plugin.llmClient
+      || this.wikiEngine.isIngesting?.()
+    ) {
+      return { success: 0, fail: 0, remaining: this.deferredPaths.size };
+    }
+    if (!options.ignoreWindow && !this.settings.scheduleEnabled) {
+      this.emitOffPeakStatus();
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
     const { windows, errors } = this.getParsedOffPeakWindows();
@@ -1089,15 +1113,21 @@ export class AutoMaintainManager {
         try {
           this.markRecentWrite(target.path);
           await this.wikiEngine.ingestSource(target, { batchCtx, trigger: 'auto' });
+          if (this.wikiEngine.wasCancelled) {
+            break;
+          }
           success++;
+          this.deferredPaths.delete(path);
+          this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+          this.settings.scheduledFilesRunToday = spent + 1;
+          await this.persistOffPeakState(nowMs);
         } catch (error) {
           console.error(`Off-peak ingest failed for ${path}:`, error);
           fail++;
+          if (isTransientOrConnectionFailure(error)) {
+            break;
+          }
         }
-        this.deferredPaths.delete(path);
-        this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
-        this.settings.scheduledFilesRunToday = spent + 1;
-        await this.persistOffPeakState(nowMs);
       }
       await this.persistOffPeakState();
     } finally {

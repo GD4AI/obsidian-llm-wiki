@@ -196,4 +196,81 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     await (mgr as unknown as { periodicLintTick(p: number): Promise<void> }).periodicLintTick(24 * 60 * 60 * 1000);
     expect(lintCallback).toHaveBeenCalledTimes(1);
   });
+
+  it('routes watcher processBatch through cap, counting, and window-end checks inside an allowed window (#1203)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T04:05:00Z')); // allowed
+    const files: Record<string, TFile> = {};
+    for (let i = 0; i < 10; i++) files[`notes/f-${i}.md`] = makeFile(`notes/f-${i}.md`);
+    const h = makeHarness(files, {
+      autoWatchSources: true,
+      autoWatchMode: 'auto',
+      watchedFolders: ['notes'],
+      maxScheduledFilesPerDay: 3,
+    });
+    const pending = (h.mgr as unknown as { pendingFiles: Map<string, TFile> }).pendingFiles;
+    for (const f of Object.values(files)) pending.set(f.path, f);
+
+    await (h.mgr as unknown as { processBatch(): Promise<void> }).processBatch();
+    expect(h.ingested).toHaveLength(3);
+    expect(h.settings.scheduledFilesRunToday).toBe(3);
+    expect(h.mgr.getOffPeakStatus().pendingCount).toBe(7);
+  });
+
+  it('resets daily counter on UTC day rollover inside persistOffPeakState (#1203)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a.md');
+    const b = makeFile('notes/b.md');
+    const h = makeHarness({ 'notes/a.md': a, 'notes/b.md': b }, {
+      maxScheduledFilesPerDay: 1,
+      scheduledRunUtcDate: '2026-12-23',
+      scheduledFilesRunToday: 1,
+    });
+
+    // Next UTC day: queuing must reset yesterday's count rather than carrying it into today.
+    vi.setSystemTime(Date.parse('2026-12-24T05:00:00Z'));
+    h.mgr.queueFilesForOffPeak([a]);
+    await Promise.resolve();
+    expect(h.settings.scheduledRunUtcDate).toBe('2026-12-24');
+    expect(h.settings.scheduledFilesRunToday).toBe(0);
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 1, fail: 0, remaining: 0 });
+  });
+
+  it('keeps failed files queued and stops the drain after a connection error (#1203)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a.md');
+    const b = makeFile('notes/b.md');
+    const h = makeHarness({ 'notes/a.md': a, 'notes/b.md': b }, {}, async () => {
+      throw new Error('Failed to connect to API: ECONNREFUSED');
+    });
+    h.mgr.queueFilesForOffPeak([a, b]);
+
+    const res = await h.mgr.drainDeferredBatch();
+    expect(res).toEqual({ success: 0, fail: 1, remaining: 2 });
+    expect(h.settings.scheduledFilesRunToday).toBe(0);
+    expect(h.settings.scheduledDeferredPaths).toEqual(['notes/a.md', 'notes/b.md']);
+  });
+
+  it('stops the entire drain batch when wikiEngine.wasCancelled is set (#1203)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a.md');
+    const b = makeFile('notes/b.md');
+    const h = makeHarness({ 'notes/a.md': a, 'notes/b.md': b }, {}, async () => {
+      (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = true;
+    });
+    h.mgr.queueFilesForOffPeak([a, b]);
+
+    const res = await h.mgr.drainDeferredBatch();
+    expect(res).toEqual({ success: 0, fail: 0, remaining: 2 });
+    expect(h.settings.scheduledFilesRunToday).toBe(0);
+  });
+
+  it('skips draining while another ingest is running (#1203)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a.md');
+    const h = makeHarness({ 'notes/a.md': a });
+    (h.wikiEngine as { isIngesting?: () => boolean }).isIngesting = () => true;
+    h.mgr.queueFilesForOffPeak([a]);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 1 });
+  });
 });
