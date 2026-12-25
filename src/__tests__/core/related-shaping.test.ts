@@ -309,6 +309,17 @@ describe('#664 — the projection is recorded per page, so its slots can be rese
     expect(r2.projected.get('concepts:mercury')).toEqual({ entities: ['Pluto'], concepts: [] });
   });
 
+  it('caps orphan siblings using RELATED_BUDGET[granularity].siblings (#729 Phase 2)', () => {
+    const input = { entities: [ent('A1'), ent('A2'), ent('A3'), ent('A4'), ent('A5')], concepts: [] };
+    const fine = shapeRelatedLists(input, { ...deps, granularity: 'fine' });
+    const coarse = shapeRelatedLists(input, { ...deps, granularity: 'coarse' });
+    const minimal = shapeRelatedLists(input, { ...deps, granularity: 'minimal' });
+
+    expect(fine.entities[0].related_entities).toHaveLength(RELATED_BUDGET.fine.siblings); // 3
+    expect(coarse.entities[0].related_entities).toHaveLength(RELATED_BUDGET.coarse.siblings); // 2
+    expect(minimal.entities[0].related_entities).toHaveLength(RELATED_BUDGET.minimal.siblings); // 1
+  });
+
   it('names only what was actually written — a rejected candidate is not reserved for', () => {
     const r = shapeRelatedLists(
       { entities: [ent('A', { related_entities: ['Metformin'] })], concepts: [] },
