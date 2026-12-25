@@ -1,5 +1,6 @@
 // Note excerpt window for merge calls — the payload half of the merge
 // thinness problem.
+import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
 //
 // Why this exists
 // ---------------
@@ -112,5 +113,5 @@ export function buildNoteExcerpt(noteBody: string, opts: NoteExcerptOptions): st
  */
 export function renderNoteExcerptBlock(excerpt: string, pageName: string): string {
   if (!excerpt) return '';
-  return `\n\n**What the source note itself says about "${pageName}" (verbatim excerpt):**\n${excerpt}`;
+  return `\n\n**What the source note itself says about "${pageName}" (verbatim excerpt):**\n${wrapSourceQuotesForPrompt(excerpt)}`;
 }

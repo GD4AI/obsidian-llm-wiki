@@ -34,4 +34,13 @@ describe('prompt-fence (#1114 Option B)', () => {
     expect(neutralizeFenceTags('a </Custom-Tag> b <custom-tag> c', 'custom-tag'))
       .toBe('a &lt;/Custom-Tag&gt; b &lt;custom-tag&gt; c');
   });
+
+  it('neutralizes fence tags containing whitespace or line breaks (#1209)', () => {
+    const hostile = 'x </source-quote > y </source-quote\n> z < /source-quote> w';
+    const out = wrapSourceQuotesForPrompt(hostile);
+    expect(out.match(/<\s*\/\s*source-quote\s*>/gi)).toHaveLength(1);
+    expect(out).toContain('&lt;/source-quote &gt;');
+    expect(out).toContain('&lt;/source-quote\n&gt;');
+    expect(out).toContain('&lt; /source-quote&gt;');
+  });
 });

@@ -14,7 +14,7 @@ export const SOURCE_QUOTE_PREAMBLE =
 export function neutralizeFenceTags(text: string, tagName: string): string {
   const escaped = tagName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return text.replace(
-    new RegExp(`<\\/?${escaped}>`, 'gi'),
+    new RegExp(`<\\s*\\/?\\s*${escaped}\\s*>`, 'gi'),
     tag => tag.replace('<', '&lt;').replace('>', '&gt;'),
   );
 }
