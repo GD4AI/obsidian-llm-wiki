@@ -33,7 +33,9 @@ describe('buildNewInfoSummary (#216)', () => {
     const out = buildNewInfoSummary(info, { path: 'notes/article.md', basename: 'article.md' });
     expect(out).toContain('Source: article.md');
     expect(out).toContain('Summary: A short summary.');
-    expect(out).toContain('Key details: quote-A; quote-B');
+    expect(out).toContain('Key details:\n<source-quote>');
+    expect(out).toContain('quote-A; quote-B');
+    expect(out).toContain('</source-quote>');
   });
 
   it('includes related_entities and related_concepts when present', () => {

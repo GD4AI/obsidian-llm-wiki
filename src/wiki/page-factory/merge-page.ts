@@ -60,6 +60,7 @@ import { classifyMergeNeed, isSourceOwnPageLemma, type ComplementaryItem, type M
 import { assembleFinalContent } from './mentions-integration';
 import { applyComplementaryAppends } from './complementary-appends';
 import { firstQuotesForPrompt, isConversationSource, mergeError } from './contextualize';
+import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
 import { buildNoteExcerpt, renderNoteExcerptBlock } from './note-window';
 import { localDateStamp } from '../../core/format';
 import type { WikiPageRef } from '../../types';
@@ -208,7 +209,7 @@ function buildBodyPrompt(args: {
     concept_summary: info.summary,
     related_entities: info.related_entities?.join(', ') || '',
     related_concepts: info.related_concepts?.join(', ') || '',
-    key_details: firstQuotesForPrompt(info),
+    key_details: wrapSourceQuotesForPrompt(firstQuotesForPrompt(info)),
     source_excerpt: renderNoteExcerptBlock(noteExcerpt, pageBasename),
     // Generation-prompt arguments (rebuild path). `mergeFrontmatter` rewrites
     // `created` and `sources` afterwards, so `date` only keeps the reply's
@@ -632,7 +633,7 @@ export async function appendToReviewedPage(
       existing_body: existingBody,
       new_source: sourceFile.basename,
       entity_summary: info.summary,
-      key_details: firstQuotesForPrompt(info),
+      key_details: wrapSourceQuotesForPrompt(firstQuotesForPrompt(info)),
       source_excerpt: renderNoteExcerptBlock(reviewedExcerpt, reviewedPageBasename),
       constraints: UNIVERSAL_LINK_CONSTRAINTS,
     });

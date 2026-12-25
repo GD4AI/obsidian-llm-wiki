@@ -58,10 +58,12 @@ describe('buildNoteExcerpt', () => {
 });
 
 describe('renderNoteExcerptBlock', () => {
-  it('wraps the excerpt in a labeled prompt block', () => {
+  it('wraps the excerpt in a labeled prompt block with an untrusted-data fence (#1209)', () => {
     const block = renderNoteExcerptBlock('Fakt eins.', 'Statine');
     expect(block).toContain('"Statine"');
+    expect(block).toContain('<source-quote>');
     expect(block).toContain('Fakt eins.');
+    expect(block).toContain('</source-quote>');
     expect(block.startsWith('\n\n**')).toBe(true);
   });
 });
