@@ -462,6 +462,7 @@ function addResetAdvancedSettingsButton(
             tempSettings.legacyScorer = undefined;
             tempSettings.queryContextBudgetTokens = DEFAULT_SETTINGS.queryContextBudgetTokens;
             tempSettings.slugCase = 'lower';
+            tempSettings.canonicalEntityFolders = [];
             tempSettings.minAliasLength = undefined;
             tempSettings.createWelcomeNote = DEFAULT_SETTINGS.createWelcomeNote;
             tempSettings.skipMentionOnlyCandidates = false;

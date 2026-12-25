@@ -256,6 +256,7 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
       analyzeEmbeddedImages: true,
       saveEmbeddedImageEvidence: true,
       slugCase: 'preserve',
+      canonicalEntityFolders: ['notes/people'],
       lintDedupIncludeSources: false,
       skipMentionOnlyCandidates: true,
       minAliasLength: 5,
@@ -280,6 +281,7 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     expect(tab.tempSettings.analyzeEmbeddedImages).toBe(true);
     expect(tab.tempSettings.saveEmbeddedImageEvidence).toBe(true);
     expect(tab.tempSettings.slugCase).toBe('preserve');
+    expect(tab.tempSettings.canonicalEntityFolders).toEqual(['notes/people']);
     expect(tab.tempSettings.lintDedupIncludeSources).toBe(false);
     expect(tab.tempSettings.skipMentionOnlyCandidates).toBe(true);
     expect(tab.tempSettings.minAliasLength).toBe(5);
@@ -300,7 +302,7 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     state.confirmModalOptions?.onChoice(false);
     expect(tab.tempSettings.slugCase).toBe('preserve');
 
-    // Confirming resets all 16 panel fields to defaults.
+    // Confirming resets all 17 panel fields to defaults (including #1104 canonicalEntityFolders).
     state.confirmModalOptions?.onChoice(true);
     expect(tab.tempSettings.lintJaccardLinkThreshold).toBeUndefined();
     expect(tab.tempSettings.lintJaccardBodyGate).toBeUndefined();
@@ -309,6 +311,7 @@ describe('#1159 Slice 4 — settings accessibility & safety', () => {
     expect(tab.tempSettings.analyzeEmbeddedImages).toBe(false);
     expect(tab.tempSettings.saveEmbeddedImageEvidence).toBe(false);
     expect(tab.tempSettings.slugCase).toBe('lower');
+    expect(tab.tempSettings.canonicalEntityFolders).toEqual([]);
     expect(tab.tempSettings.lintDedupIncludeSources).toBeUndefined();
     expect(tab.tempSettings.skipMentionOnlyCandidates).toBe(false);
     expect(tab.tempSettings.minAliasLength).toBeUndefined();
