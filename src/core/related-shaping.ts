@@ -26,6 +26,8 @@ export interface RelatedShapingDeps {
   resolve: (name: string) => { title: string; kind: RelatedKind } | undefined;
   /** Names that will have a page without being survivors: notes in the watched folders, stubs this run plans. */
   willExist: readonly string[];
+  /** Explicit external wikilinks produced by canonical deferral (#326); arbitrary model `[[...]]` stays unaccepted. */
+  deferredLinks?: ReadonlySet<string>;
   /** The active tag vocabulary (`Group/Value` or bare values): a tag is not a page. */
   vocabulary?: readonly string[];
   /**
@@ -143,6 +145,12 @@ export function shapeRelatedLists(
       for (const raw of list ?? []) {
         const name = raw.trim();
         if (!name) continue;
+        // Pre-resolved external wikilink produced by canonical deferral (#326).
+        // Ignore arbitrary `[[...]]` strings emitted by the model when not in `deferredLinks`.
+        if (deps.deferredLinks?.has(name) && /^\[\[[^\]|]+(?:\|[^\]]+)?\]\]$/.test(name)) {
+          hasLive = put(name, undefined, into) || hasLive;
+          continue;
+        }
         // A tag value is not a page: `Thema/Therapie`, `Th.Therapie` (the
         // model abbreviates the group) or the bare generic `Therapie` when
         // nothing but the vocabulary knows the word.

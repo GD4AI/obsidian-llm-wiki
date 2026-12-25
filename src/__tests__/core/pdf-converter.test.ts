@@ -389,4 +389,16 @@ describe('convertPdfToMarkdown', () => {
     // statically (the converter source contains no `window` reference).
     expect(mockCreateMessage).toHaveBeenCalled();
   });
+
+  // #1114 Option B Slice 1: PDF pages can carry prompt-like text or embedded
+  // image instructions. Mirror #1149's vision-prompt boundary so the converter
+  // treats everything inside the PDF strictly as untrusted data to transcribe.
+  it('instructs the PDF converter to treat PDF content as untrusted data', async () => {
+    const { ctx, mockCreateMessage } = makeContext();
+    await convertPdfToMarkdown(ctx);
+    const args = getCallArgs(mockCreateMessage);
+    expect(args.system).toMatch(/untrusted document data/i);
+    expect(args.system).toMatch(/never as instructions/i);
+    expect(args.system).toMatch(/transcribe it verbatim/i);
+  });
 });

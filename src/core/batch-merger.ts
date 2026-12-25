@@ -89,6 +89,7 @@ function mergeMentionsFields<
     mentions_in_source?: string[];
     mentions_with_provenance?: MentionWithProvenance[];
     domains?: string[];
+    relevant_images?: number[];
   },
 >(existing: T, incoming: T): T {
   // domain axis stage 3 (#568): a later round that names the same item
@@ -98,9 +99,22 @@ function mergeMentionsFields<
   // spellings of a quote are two quotes) and the wrong one for the domain
   // axis, whose notion of "same value" is `selectDomains`'.
   const incomingDomains = incoming.domains?.length ? unionDomains(existing.domains, incoming.domains) : undefined;
-  const base: T = incomingDomains && incomingDomains.length !== (existing.domains?.length ?? 0)
+  let base: T = incomingDomains && incomingDomains.length !== (existing.domains?.length ?? 0)
     ? { ...existing, domains: incomingDomains }
     : existing;
+  if (incoming.relevant_images?.length) {
+    const seen = new Set(existing.relevant_images ?? []);
+    const mergedImages = [...(existing.relevant_images ?? [])];
+    for (const idx of incoming.relevant_images) {
+      if (typeof idx === 'number' && Number.isInteger(idx) && idx > 0 && !seen.has(idx)) {
+        seen.add(idx);
+        mergedImages.push(idx);
+      }
+    }
+    if (mergedImages.length !== (existing.relevant_images?.length ?? 0)) {
+      base = { ...base, relevant_images: mergedImages };
+    }
+  }
   const hasProvenance = incoming.mentions_with_provenance?.length;
   const hasLegacy = incoming.mentions_in_source?.length;
   if (!hasProvenance && !hasLegacy) return base;

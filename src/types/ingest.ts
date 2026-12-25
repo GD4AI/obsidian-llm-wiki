@@ -121,6 +121,11 @@ export interface EmbeddedImageEvidence {
   reason?: string;
 }
 
+export interface PageFigureEntry {
+  path: string;
+  caption: string;
+}
+
 export interface EntityInfo {
   name: string;
   type: 'person' | 'organization' | 'project' | 'product' | 'event' | 'place' | 'other';
@@ -141,6 +146,10 @@ export interface EntityInfo {
   coverage?: CandidateCoverage;
   /** domain axis stage 3 (#568): the subset of the source note's domain tags this item carries. */
   domains?: string[];
+  /** Optional integer indices from `[img:N]` emitted only when selectable captions exist (#1173). */
+  relevant_images?: number[];
+  /** Validated asset embeds resolved deterministically from `relevant_images` (#1173). */
+  figures?: PageFigureEntry[];
 }
 
 export interface ConceptInfo {
@@ -157,6 +166,10 @@ export interface ConceptInfo {
   coverage?: CandidateCoverage;
   /** domain axis stage 3 (#568): the subset of the source note's domain tags this item carries. */
   domains?: string[];
+  /** Optional integer indices from `[img:N]` emitted only when selectable captions exist (#1173). */
+  relevant_images?: number[];
+  /** Validated asset embeds resolved deterministically from `relevant_images` (#1173). */
+  figures?: PageFigureEntry[];
 }
 
 /**
@@ -354,6 +367,13 @@ export interface IngestOptions {
    * next run if there is nowhere to leak from.
    */
   reindex?: ReindexRunState;
+  /**
+   * Optional explicit source-page slug (without `sources/` prefix or `.md`).
+   * Used by drifted-note re-ingest (#1194) so a moved note or pre-#155 short
+   * source page is updated in place instead of writing a duplicate source page
+   * that leaves the old stale hash behind.
+   */
+  sourceSlugOverride?: string;
 }
 
 /**

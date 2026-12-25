@@ -124,6 +124,14 @@ export const NL_TEXTS = {
     contextWindowDesc: 'Hoeveel tokens het model tegelijk vasthoudt, invoer en uitvoer samen. Als dit is ingevuld, wordt de prompt eraf getrokken, zodat er nooit meer wordt gevraagd dan er overblijft. Auto laat de bovengrens onbegrensd.',
 
     // Issue #111: slug casing
+    canonicalFoldersName: 'Notities waaraan de wiki zich overgeeft',
+    canonicalFoldersDesc: 'Mappen met je eigen notities over onderwerpen die de wiki ook beschrijft. Noemt een extractie er een, dan linkt de wiki naar je notitie in plaats van een tweede pagina te schrijven. Zowel de bestandsnaam als de aliassen van de notitie worden vergeleken. Laat leeg om zoals voorheen voor elk onderwerp een pagina te schrijven.',
+    canonicalFoldersPlaceholder: 'notes/personen, notes/bedrijven',
+    canonicalFoldersAdd: 'Map toevoegen',
+    canonicalFoldersEmpty: 'Geen map toegevoegd. De wiki schrijft voor elk onderwerp een eigen pagina.',
+    canonicalFoldersRemove: 'Verwijderen',
+    canonicalFoldersInvalid: 'Geen map in deze kluis: {{path}}',
+    canonicalFoldersCollision: 'Twee notities claimen dezelfde naam: {{key}} — {{paths}}. Het eerste pad wint.',
     slugCaseName: 'Hoofdletters in bestandsnamen',
     slugCaseDesc: 'Bepaalt of gegenereerde wikibestandsnamen in kleine letters worden geschreven. "Behouden" is aan te raden voor talen waarin kleine letters de betekenis veranderen, zoals bij Duitse zelfstandige naamwoorden.',
     slugCaseLower: 'Kleine letters (standaard)',
@@ -957,6 +965,10 @@ export const NL_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Wiki opnieuw opbouwen uit alle bronnen',
+    cmdReingestDriftedNotes: 'Bijgewerkte notities scannen en opnieuw opnemen',
+    driftedIngestNone: 'Geen bijgewerkte (gewijzigde) notities gevonden.',
+    driftedIngestLabel: 'Bijgewerkte notities ({count})',
+    driftedIngestConfirmBody: '{count} bijgewerkte notitie(s) gevonden. Pagina’s met één bron worden opnieuw opgebouwd, gedeelde pagina’s samengevoegd en gecontroleerde pagina’s blijven ongewijzigd. Doorgaan?',
     reindexLabel: 'Wiki opnieuw opbouwen',
     reindexConfirmTitle: 'Wiki opnieuw opbouwen uit alle bronnen?',
     reindexConfirmBody: 'Elke bron wordt opnieuw gelezen met het huidige model en de huidige instellingen. Een pagina die één bron schreef wordt opnieuw opgebouwd uit de nieuwe extractie. Een pagina met meerdere bronnen wordt samengevoegd, en een pagina met reviewed blijft ongewijzigd.\n\n{sources} bronnen, ongeveer {tokens} tokens. Nu in de wiki: {single} pagina\'s met één bron, {shared} met meerdere, {reviewed} reviewed.\n\nEr wordt niets verwijderd: een pagina houdt de oude tekst tot de vervanging is geschreven.',

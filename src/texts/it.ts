@@ -130,6 +130,14 @@ export const IT_TEXTS = {
     thinkingEffortHigh: 'Alto',
 
     // Issue #111: maiuscole/minuscole slug
+    canonicalFoldersName: 'Note a cui il wiki rimanda',
+    canonicalFoldersDesc: "Cartelle con le tue note su argomenti di cui scrive anche il wiki. Quando un'estrazione ne nomina una, il wiki collega la tua nota invece di scrivere una seconda pagina. Vengono confrontati sia il nome del file sia gli alias della nota. Lascia vuoto per scrivere una pagina per ogni argomento, come prima.",
+    canonicalFoldersPlaceholder: 'notes/persone, notes/aziende',
+    canonicalFoldersAdd: 'Aggiungi cartella',
+    canonicalFoldersEmpty: 'Nessuna cartella. Il wiki scrive una propria pagina per ogni argomento.',
+    canonicalFoldersRemove: 'Rimuovi',
+    canonicalFoldersInvalid: 'Non è una cartella di questo vault: {{path}}',
+    canonicalFoldersCollision: 'Due note rivendicano lo stesso nome: {{key}} — {{paths}}. Vince il primo percorso.',
     slugCaseName: 'Maiuscole/minuscole nome file',
     slugCaseDesc: 'Controlla se i nomi dei file wiki generati vengono convertiti in minuscolo. "Preserva" è consigliato per le lingue in cui il minuscolo cambia il significato (es. i sostantivi tedeschi).',
     slugCaseLower: 'Minuscolo (predefinito)',
@@ -660,6 +668,10 @@ export const IT_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Ricostruisci wiki da tutte le fonti',
+    cmdReingestDriftedNotes: 'Scansiona e re-ingerisci le note aggiornate',
+    driftedIngestNone: 'Nessuna nota aggiornata (modificata) trovata.',
+    driftedIngestLabel: 'Note aggiornate ({count})',
+    driftedIngestConfirmBody: 'Trovate {count} nota/e aggiornata/e. Le pagine con una sola fonte verranno ricostruite, quelle condivise unite e quelle verificate lasciate intatte. Continuare?',
     reindexLabel: 'Ricostruzione wiki',
     reindexConfirmTitle: 'Ricostruire il wiki da tutte le fonti?',
     reindexConfirmBody: 'Ogni fonte viene riletta con il modello e le impostazioni attuali. Una pagina scritta da una sola fonte viene ricostruita con la nuova estrazione. Una pagina scritta da più fonti viene unita, e una pagina contrassegnata come reviewed resta intatta.\n\n{sources} fonti, circa {tokens} token. Nel wiki oggi: {single} pagine con una fonte, {shared} con più fonti, {reviewed} reviewed.\n\nNiente viene eliminato: una pagina mantiene il testo precedente finché non viene scritto il sostituto.',

@@ -56,6 +56,15 @@ import { buildVaultResolver } from '../core/related-link-corrector';
 import { gateCandidates, applyCoverageThreshold, applyOutcomeTable, type StubCandidate } from '../core/candidate-gate';
 import { buildStubIdentityResolver, createDissentStubs, stubPath } from './page-factory/stub-page';
 import { selectDomains } from '../core/domain-axis'; // domain axis stages 3-5 (#568)
+import { CanonicalIndex, type CanonicalNote } from '../core/canonical-index';
+import {
+  appendDeferredSourceSection,
+  filterValidCanonicalFolders,
+  formatCanonicalNoteLink,
+  planCanonicalDeferrals,
+  retargetDeferredRelatedLinks,
+  type DeferredCandidate,
+} from '../core/canonical-deferral';
 import { activeVocabulary, activeVocabularyLists, domainVocabulary as domainVocabularyOf } from '../core/vocabulary';
 import { getSourceLanguage, isCrossLanguage } from '../core/source-language';
 import { cleanMarkdownResponse } from '../core/markdown';
@@ -81,7 +90,7 @@ import { ContradictionManager } from './contradictions';
 // v1.25.1 Phase C-PR1: buildLogHeader moved into LogWriter.
 import { UNIVERSAL_LINK_CONSTRAINTS } from './prompts/constraints';
 import { SourceAnalyzer } from './source-analyzer';
-import { NOTICE_ABORT, NOTICE_RATE_LIMIT, NOTICE_NORMAL, NOTICE_SHORT, INGESTED_HASHES_TTL_MS, COMPATIBLE_SOURCE_EXTENSIONS, MINERU_API_TOKEN_SECRET_ID, MINERU_CONVERSION_EXTENSIONS, MINERU_MAX_PDF_MB, MINERU_MAX_PDF_PAGES, RELATED_BUDGET, CO_CITATION_SPECIFICITY } from '../constants';
+import { NOTICE_ABORT, NOTICE_RATE_LIMIT, NOTICE_NORMAL, NOTICE_SHORT, INGESTED_HASHES_TTL_MS, COMPATIBLE_SOURCE_EXTENSIONS, MINERU_API_TOKEN_SECRET_ID, MINERU_CONVERSION_EXTENSIONS, MINERU_MAX_PDF_MB, MINERU_MAX_PDF_PAGES, RELATED_BUDGET, CO_CITATION_SPECIFICITY, WIKI_SUBFOLDERS } from '../constants';
 import { PageFactory } from './page-factory';
 import { ConversationIngestor, ConversationOrchestration, formatConversation, ConversationHistory } from './conversation-ingest';
 import { edgesForPage, type Graph } from '../core/build-graph';
@@ -1307,6 +1316,7 @@ export class WikiEngine {
     // Path of the summary page written in Stage 2, tracked outside the try so
     // the cancellation path can remove it — see the AbortError branch below.
     let summaryPagePath: string | null = null;
+    let previousSummaryContent: string | null = null;
 
     try {
       await this.ensureWikiStructure();
@@ -1344,18 +1354,17 @@ export class WikiEngine {
         tableApplied,
         stubPlan,
       });
-      await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx });
-      const plan = await this.planPageSet({ analysis, file, stubPlan });
+      const deferred = this.applyCanonicalDeferral({ analysis, file, preserveCase: this.settings.slugCase === 'preserve', stubPlan });
+      await this.shapeRelatedListsForRun({ analysis, file, stubPlan, domainVocabulary, batchCtx: opts?.batchCtx, sourceSlugOverride: opts?.sourceSlugOverride, deferred });
+      const plan = await this.planPageSet({ analysis, file, stubPlan, sourceSlugOverride: opts?.sourceSlugOverride });
       const { totalSteps, plannedPaths, preserveCase, sourceSlug } = plan;
       let step = plan.step;
       await this.createDissentStubsPhase({ analysis, file, stubPlan, preserveCase, sourceSlug });
       // Stage 2: Summary Page Generation (contentOverride flows through opts)
-      const summaryStart = Date.now();
-      const summaryPage = await this.createSummaryPage(file, analysis, plannedPaths, sourceSlug, opts?.contentOverride);
-      const summaryTime = Date.now() - summaryStart;
-      console.debug(`[Time] Summary page generation: ${summaryTime}ms`);
-      analysis.created_pages.push(summaryPage);
-      summaryPagePath = summaryPage;
+      const summary = await this.writeSummaryPhase(file, analysis, plannedPaths, sourceSlug, opts, deferred);
+      summaryPagePath = summary.path;
+      previousSummaryContent = summary.previous;
+      const summaryTime = summary.elapsedMs;
 
       const pageGen = await this.generateItemPages({
         analysis,
@@ -1427,6 +1436,7 @@ export class WikiEngine {
         failedItems,
         triageContradictions,
         summaryPagePath,
+        previousSummaryContent,
         totalStartTime,
         error,
       });
@@ -1607,8 +1617,13 @@ export class WikiEngine {
     stubPlan: StubCandidate[];
     domainVocabulary: string[];
     batchCtx: object | undefined;
+    sourceSlugOverride?: string;
+    deferred: readonly DeferredCandidate[];
   }): Promise<void> {
-    const { analysis, file, stubPlan, domainVocabulary, batchCtx } = args;
+    const { analysis, file, stubPlan, domainVocabulary, batchCtx, sourceSlugOverride, deferred } = args;
+    const deferredLinks = deferred.length > 0
+      ? new Set(deferred.map(d => formatCanonicalNoteLink(d.notePath)))
+      : undefined;
     // Reset first: a note whose page set is written without a shaping pass must not
     // inherit the projection of the note before it (#664).
     this.pendingProjected = new Map();
@@ -1655,6 +1670,7 @@ export class WikiEngine {
           return { title: titleByRel.get(rel) ?? name, kind: kindOf(rel) };
         },
         willExist: [...noteTitles, ...stubPlan.map(s => s.item.name)],
+        ...(deferredLinks?.size ? { deferredLinks } : {}),
         vocabulary: domainVocabulary,
         granularity: this.ctx.granularity ?? this.settings.extractionGranularity,
         candidates: (self, exclude, placed) => {
@@ -1680,7 +1696,7 @@ export class WikiEngine {
           // it; its source rel is the one fact the caller knows that the graph
           // cannot. The shaper was about to offer same-note candidates on a
           // first-time page (re-ingest) — hand it the rel (#1017).
-          const sourceRel = `sources/${resolveSourceSlug(file.path, {
+          const sourceRel = `sources/${sourceSlugOverride || resolveSourceSlug(file.path, {
             preserveCase: this.settings.slugCase === 'preserve',
           })}`;
           return coCitationCandidates(selfRel ?? self, coCitation, {
@@ -2005,6 +2021,25 @@ export class WikiEngine {
     });
   }
 
+  private async writeSummaryPhase(
+    file: TFile,
+    analysis: SourceAnalysis,
+    plannedPaths: string[],
+    sourceSlug: string,
+    opts?: IngestOptions,
+    deferred: readonly DeferredCandidate[] = [],
+  ): Promise<{ path: string; previous: string | null; elapsedMs: number }> {
+    const previous = opts?.reindex
+      ? await this.tryReadFile(`${this.settings.wikiFolder}/sources/${sourceSlug}.md`)
+      : null;
+    const start = Date.now();
+    const path = await this.createSummaryPage(file, analysis, plannedPaths, sourceSlug, opts?.contentOverride, deferred);
+    const elapsedMs = Date.now() - start;
+    console.debug(`[Time] Summary page generation: ${elapsedMs}ms`);
+    analysis.created_pages.push(path);
+    return { path, previous, elapsedMs };
+  }
+
   /**
    * What a failed or cancelled run leaves behind.
    *
@@ -2019,10 +2054,11 @@ export class WikiEngine {
     failedItems: Array<{ type: 'entity' | 'concept'; name: string; reason: string }>;
     triageContradictions: ContradictionInfo[];
     summaryPagePath: string | null;
+    previousSummaryContent?: string | null;
     totalStartTime: number;
     error: unknown;
   }): Promise<void> {
-    const { file, opts, analysis, failedItems, triageContradictions, summaryPagePath, totalStartTime, error } = args;
+    const { file, opts, analysis, failedItems, triageContradictions, summaryPagePath, previousSummaryContent = null, totalStartTime, error } = args;
     // A move is a durable change to the vault. The success path writes the moves
     // into the ingest log; this failure path writes no log entry — enumerate the
     // moves here so a failed run cannot leave the user with a renamed page and a
@@ -2047,10 +2083,21 @@ export class WikiEngine {
       // merges them additively.
       if (summaryPagePath) {
         try {
-          await this.deleteFile(summaryPagePath);
-          console.debug('Cancelled ingest: removed summary page so the source re-ingests:', summaryPagePath);
+          if (previousSummaryContent !== null) {
+            const existing = this.app.vault.getAbstractFileByPath(summaryPagePath);
+            if (existing instanceof TFile) {
+              await this.app.vault.process(existing, () => previousSummaryContent);
+              this.invalidatePageCaches(summaryPagePath);
+            } else {
+              await this.app.vault.create(summaryPagePath, previousSummaryContent);
+            }
+            console.debug('Cancelled re-ingest: restored previous summary page:', summaryPagePath);
+          } else {
+            await this.deleteFile(summaryPagePath);
+            console.debug('Cancelled ingest: removed summary page so the source re-ingests:', summaryPagePath);
+          }
         } catch (cleanupError) {
-          console.warn('Cancelled ingest: could not remove summary page:', summaryPagePath, cleanupError);
+          console.warn('Cancelled ingest: could not restore/remove summary page:', summaryPagePath, cleanupError);
         }
       }
       const reportedCreated = createdPages.filter(p => p !== summaryPagePath);
@@ -2234,8 +2281,9 @@ export class WikiEngine {
     analysis: SourceAnalysis;
     file: TFile;
     stubPlan: StubCandidate[];
+    sourceSlugOverride?: string;
   }): Promise<{ totalSteps: number; step: number; plannedPaths: string[]; preserveCase: boolean; sourceSlug: string }> {
-    const { analysis, file, stubPlan } = args;
+    const { analysis, file, stubPlan, sourceSlugOverride } = args;
     const totalSteps = 1 + analysis.entities.length + analysis.concepts.length + analysis.related_pages.length + 2;
     const step = 1;
 
@@ -2263,7 +2311,9 @@ export class WikiEngine {
     // Issue #155: derive the source slug (<basename>-<path fingerprint>) ONCE,
     // before any page is written, so the summary page, entity/concept backlinks,
     // and related pages all reference the same canonical [[sources/<slug>]].
-    const sourceSlug = resolveSourceSlug(file.path, { preserveCase });
+    // Drifted-note re-ingest (#1194) overrides this with the scanned page's
+    // existing slug so moved notes and pre-#155 short pages update in place.
+    const sourceSlug = sourceSlugOverride || resolveSourceSlug(file.path, { preserveCase });
 
     return { totalSteps, step, plannedPaths, preserveCase, sourceSlug };
   }
@@ -2314,6 +2364,126 @@ export class WikiEngine {
    * writes, no model call, and a path that already exists is a slug collision
    * that is skipped rather than overwritten.
    */
+  /**
+   * #326 Track B — the notes the user nominated as canonical, as an index.
+   *
+   * Empty when `canonicalEntityFolders` is unset, which is every user who never opened the
+   * setting. The index is built per run rather than cached: a folder list changes on the order of
+   * days, but the *contents* change whenever the user edits a note, and a stale index would defer
+   * to a note that no longer exists. `getMarkdownFiles` is an in-memory enumeration and the
+   * frontmatter read is a metadata-cache lookup, so the cost is proportional to the nominated
+   * folders rather than to the vault.
+   */
+  private buildCanonicalIndex(): CanonicalIndex {
+    const rawFolders = this.settings.canonicalEntityFolders ?? [];
+    if (rawFolders.length === 0) return CanonicalIndex.build([]);
+    const { valid, rejected } = filterValidCanonicalFolders(rawFolders, this.settings.wikiFolder);
+    if (rejected.length > 0) {
+      console.warn(`[canonical] ignoring folder(s) overlapping wikiFolder "${this.settings.wikiFolder}": ${rejected.join(', ')}`);
+    }
+    const prefixes = valid.map((f) => `${f}/`);
+    if (prefixes.length === 0) return CanonicalIndex.build([]);
+    const notes: CanonicalNote[] = [];
+    for (const f of this.app.vault.getMarkdownFiles()) {
+      if (!prefixes.some((p) => f.path.startsWith(p))) continue;
+      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter as { aliases?: unknown } | undefined;
+      const aliases = Array.isArray(fm?.aliases)
+        ? fm.aliases.filter((a): a is string => typeof a === 'string' && a.trim().length > 0)
+        : undefined;
+      notes.push({
+        path: normalizePath(f.path),
+        name: f.basename,
+        ...(aliases === undefined ? {} : { aliases }),
+      });
+    }
+    return CanonicalIndex.build(notes);
+  }
+
+  /**
+   * #326 Track B — defer candidates claimed by a user-owned note without writing stubs or
+   * modifying either the user's note or any already-existing wiki page.
+   */
+  private applyCanonicalDeferral(args: {
+    analysis: SourceAnalysis;
+    file: TFile;
+    preserveCase: boolean;
+    stubPlan: StubCandidate[];
+  }): DeferredCandidate[] {
+    const { analysis, file, preserveCase, stubPlan } = args;
+    const index = this.buildCanonicalIndex();
+    if (index.isEmpty) return [];
+
+    const sourcePath = normalizePath(file.path);
+    const findExistingWikiPath = (name: string, kind: 'entity' | 'concept'): string | null => {
+      const folder = kind === 'entity' ? WIKI_SUBFOLDERS.entities : WIKI_SUBFOLDERS.concepts;
+      const candidatePath = normalizePath(`${this.settings.wikiFolder}/${folder}/${slugify(name, preserveCase)}.md`);
+      return this.app.vault.getAbstractFileByPath(candidatePath) ? candidatePath : null;
+    };
+
+    const plan = planCanonicalDeferrals(analysis, index, {
+      excludePaths: [sourcePath],
+      findExistingWikiPath,
+    });
+    const deferred: DeferredCandidate[] = [...plan.deferred];
+    const keptExisting: DeferredCandidate[] = [...plan.keptExisting];
+    const claimedKeys = new Set(deferred.map(d => index.lookup(d.name).matchedKey ?? d.name));
+
+    // Dissent stubs planned before deferral must obey the same canonical rule
+    // so no stub page is written beside a user-owned note (#1104 review finding 2).
+    if (stubPlan.length > 0) {
+      const remaining: StubCandidate[] = [];
+      for (const stub of stubPlan) {
+        const lookup = index.lookup(stub.item.name);
+        if (lookup.notePath === null || lookup.notePath === sourcePath) {
+          remaining.push(stub);
+          continue;
+        }
+        const key = lookup.matchedKey ?? stub.item.name;
+        if (!claimedKeys.has(key)) {
+          claimedKeys.add(key);
+          const existingWikiPath = findExistingWikiPath(stub.item.name, stub.kind) ?? undefined;
+          const entry: DeferredCandidate = {
+            name: stub.item.name,
+            kind: stub.kind,
+            notePath: lookup.notePath,
+            item: stub.item,
+            ...(existingWikiPath ? { existingWikiPath } : {}),
+          };
+          deferred.push(entry);
+          if (existingWikiPath) keptExisting.push(entry);
+        }
+      }
+      stubPlan.splice(0, stubPlan.length, ...remaining);
+    }
+
+    if (plan.collisions.size > 0) this.reportCanonicalCollisions(plan.collisions);
+    if (deferred.length === 0) return [];
+
+    analysis.entities = plan.entities;
+    analysis.concepts = plan.concepts;
+    retargetDeferredRelatedLinks(analysis, deferred);
+
+    if (keptExisting.length > 0) {
+      const kept = keptExisting.map((d) => `${d.existingWikiPath} (deferred to ${d.notePath})`).join('; ');
+      console.warn(`[canonical] ${file.path}: left existing wiki page(s) untouched — ${kept}`);
+      this.onProgress?.(`Left ${keptExisting.length} existing wiki page(s) untouched; deferred to your notes.`);
+    }
+
+    const list = deferred.map((d) => `${d.name} -> ${d.notePath}`).join('; ');
+    console.debug(`[canonical] ${file.path}: ${deferred.length} candidate(s) deferred to your own notes — ${list}`);
+    return deferred;
+  }
+
+  private reportCanonicalCollisions(collisions: ReadonlyMap<string, readonly string[]>): void {
+    if (collisions.size === 0) return;
+    for (const [key, paths] of collisions) {
+      console.warn(`[canonical] two nominated notes claim "${key}": ${paths.join(', ')} — the first path wins`);
+    }
+    this.onProgress?.(getText(this.settings.language, 'canonicalFoldersCollision')
+      .replace('{{key}}', [...collisions.keys()][0])
+      .replace('{{paths}}', [...collisions.values()][0].join(', ')));
+  }
+
   private async createDissentStubsPhase(args: {
     analysis: SourceAnalysis;
     file: TFile;
@@ -2432,7 +2602,14 @@ export class WikiEngine {
     return result;
   }
 
-  async createSummaryPage(file: TFile, analysis: SourceAnalysis, plannedPaths: string[] = [], sourceSlug?: string, contentOverride?: string): Promise<string> {
+  async createSummaryPage(
+    file: TFile,
+    analysis: SourceAnalysis,
+    plannedPaths: string[] = [],
+    sourceSlug?: string,
+    contentOverride?: string,
+    deferred: readonly DeferredCandidate[] = [],
+  ): Promise<string> {
     this.ingestStage = 'summary';
     const preserveCase = this.settings.slugCase === 'preserve';
     const slug = sourceSlug ?? slugify(file.basename, preserveCase);
@@ -2470,15 +2647,18 @@ export class WikiEngine {
       ? existingTags.join(', ')
       : [...(formTags.length > 0 ? formTags : [DEFAULT_SOURCE_TAG]), ...noteDomains].join(', ');
 
-    const createdPagesList = plannedPaths.length > 0
+    const wikiPagesList = plannedPaths.length > 0
       ? plannedPaths.map(p => {
           const relPath = p.replace(this.settings.wikiFolder + '/', '').replace('.md', '');
           const name = relPath.split('/').pop() || relPath;
           return `- [[${relPath}|${name}]]`;
-        }).join('\n')
-      : analysis.entities.map(e => `- [[entities/${slugify(e.name, preserveCase)}|${e.name}]]`).join('\n') +
-        '\n' +
-        analysis.concepts.map(c => `- [[concepts/${slugify(c.name, preserveCase)}|${c.name}]]`).join('\n');
+        })
+      : [
+          ...analysis.entities.map(e => `- [[entities/${slugify(e.name, preserveCase)}|${e.name}]]`),
+          ...analysis.concepts.map(c => `- [[concepts/${slugify(c.name, preserveCase)}|${c.name}]]`),
+        ];
+    const deferredLinks = deferred.map(d => `- ${formatCanonicalNoteLink(d.notePath)}`);
+    const createdPagesList = [...wikiPagesList, ...deferredLinks].join('\n');
 
     const ingestDate = localDateStamp();
     const prompt = renderTemplate(PROMPTS.generateSummaryPage, {
@@ -2625,6 +2805,9 @@ export class WikiEngine {
         { wikiFolder: this.settings.wikiFolder, pages: await this.getExistingWikiPages() },
       );
     }
+    // #326 Track B: preserve deferred subjects' links and extraction summaries on the source page
+    // after link prefix correction so user-note vault paths are never rewritten into wikiFolder.
+    finalContent = appendDeferredSourceSection(finalContent, deferred);
 
     await this.createOrUpdateFile(path, finalContent);
     return path;

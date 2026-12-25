@@ -126,6 +126,14 @@ export const ZH_HANT_TEXTS = {
     thinkingEffortMedium: '中',
     thinkingEffortHigh: '高',
 
+    canonicalFoldersName: 'wiki 應讓位的筆記',
+    canonicalFoldersDesc: '存放你自己所寫筆記的資料夾。當抽取結果提到其中之一時，wiki 連接到你的筆記，而不再寫第二個頁面。筆記的檔名與別名都會被比對。留空則與先前一樣，為每個主題寫頁面。',
+    canonicalFoldersPlaceholder: 'notes/人員, notes/公司',
+    canonicalFoldersAdd: '新增資料夾',
+    canonicalFoldersEmpty: '未新增資料夾。wiki 會為每個主題寫自己的頁面。',
+    canonicalFoldersRemove: '移除',
+    canonicalFoldersInvalid: '不是此儲存庫中的資料夾：{{path}}',
+    canonicalFoldersCollision: '兩則筆記宣告了同一名稱：{{key}} — {{paths}}。路徑字典序在前者生效。',
     slugCaseName: '檔名大小寫',
     slugCaseDesc: '控制生成的 Wiki 檔名是否轉為小寫。對於大小寫有語義的語言（如德語名詞），建議選擇“保留”。',
     slugCaseLower: '小寫（預設）',
@@ -892,6 +900,10 @@ export const ZH_HANT_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: '從全部來源重建 Wiki',
+    cmdReingestDriftedNotes: '掃描並重新攝入已更新筆記',
+    driftedIngestNone: '未發現已更新（drifted）的筆記。',
+    driftedIngestLabel: '已更新筆記（{count}）',
+    driftedIngestConfirmBody: '找到 {count} 篇已更新筆記。單一來源頁面將以目前模型重建，共享頁面將合併，已審閱頁面將保持不變。是否繼續？',
     reindexLabel: '重建 Wiki',
     reindexConfirmTitle: '要從全部來源重建 Wiki 嗎？',
     reindexConfirmBody: '每個來源都會用目前的模型與設定重新讀取一次。只有一個來源寫過的頁面會用新抽取重建；多個來源寫過的頁面改為合併；標記為已審閱的頁面保持不動。\n\n共 {sources} 個來源，約 {tokens} 個 token。知識庫目前：{single} 個單來源頁面，{shared} 個多來源頁面，{reviewed} 個已審閱頁面。\n\n不會刪除內容：在新版本寫入成功之前，頁面一直保留舊正文。',

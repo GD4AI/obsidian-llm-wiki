@@ -126,6 +126,14 @@ export const JA_TEXTS = {
     thinkingEffortMedium: '中',
     thinkingEffortHigh: '高',
 
+    canonicalFoldersName: 'wiki が譲るノート',
+    canonicalFoldersDesc: 'wiki と同じ主題について自分で書いたノートのフォルダーです。抽出結果がそのうちの一つを名指しした場合、wiki は二つ目のページを書かずにあなたのノートへリンクします。ノートのファイル名と別名の両方が照合されます。空のままにすると、以前と同様にすべての主題のページを書きます。',
+    canonicalFoldersPlaceholder: 'notes/人物, notes/企業',
+    canonicalFoldersAdd: 'フォルダーを追加',
+    canonicalFoldersEmpty: 'フォルダーがありません。wiki はすべての主題について自分のページを書きます。',
+    canonicalFoldersRemove: '削除',
+    canonicalFoldersInvalid: 'この保管庫のフォルダーではありません：{{path}}',
+    canonicalFoldersCollision: '二つのノートが同じ名前を主張しています：{{key}} — {{paths}}。パスの辞書順で先のものが優先されます。',
     slugCaseName: 'ファイル名の大文字小文字',
     slugCaseDesc: '生成される Wiki ファイル名を小文字化するかどうかを制御します。大文字小文字に意味のある言語（ドイツ語の名詞など）では「保持」を推奨。',
     slugCaseLower: '小文字（デフォルト）',
@@ -892,6 +900,10 @@ export const JA_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: '全ソースから Wiki を再構築',
+    cmdReingestDriftedNotes: '更新されたノートをスキャンして再取り込み',
+    driftedIngestNone: '更新（ドリフト）されたノートは見つかりませんでした。',
+    driftedIngestLabel: '更新されたノート（{count}）',
+    driftedIngestConfirmBody: '更新されたノートが {count} 件見つかりました。単一ソースのページは再構築され、共有ページはマージされ、レビュー済みページは変更されません。続行しますか？',
     reindexLabel: 'Wiki を再構築',
     reindexConfirmTitle: 'すべてのソースから Wiki を再構築しますか？',
     reindexConfirmBody: '各ソースを現在のモデルと設定でもう一度読み込みます。1つのソースだけが書いたページは新しい抽出で作り直します。複数のソースが書いたページは統合し、reviewed のページは変更しません。\n\n{sources} 件のソース、約 {tokens} トークン。現在のウィキ：単一ソースのページ {single} 件、複数ソース {shared} 件、reviewed {reviewed} 件。\n\n削除は行いません。置き換えの書き込みが成功するまで、ページは古い本文を保ちます。',

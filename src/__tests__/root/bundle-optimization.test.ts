@@ -53,10 +53,8 @@ describe('Bundle size optimization (#1128)', () => {
     expect(nonEnSourceFiles).toEqual([]);
   });
 
-  // Ceiling raised from 2.5 MB to 2.6 MB by #295 (2,504,931 B with 14-locale
-  // allowed-window scheduling UI; still ~700 KB below pre-#1128's 3.20 MB and
-  // 2.4 MB below Obsidian Sync's 5 MB cap). #891 will reclaim ~100 KB once
-  // duplicate @ai-sdk/provider* copies collapse.
+  // Temporarily raised from 2.5 MB to 2.6 MB while #1104/#1199/#1195/#1203 land
+  // ahead of #891 (AI SDK alignment reclaims ~100 KB).
   it.skipIf(isDevBuild)('shrinks production main.js below 2.6 MB', () => {
     expect(bundleBytes).toBeLessThan(2_600_000);
   });
