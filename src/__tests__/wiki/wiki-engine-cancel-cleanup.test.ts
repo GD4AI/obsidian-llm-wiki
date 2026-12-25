@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { TFile } from 'obsidian';
+import { resolveSourceSlug } from '../../core/source-slug';
 import { createWikiEngineHarness } from '../__support__/wiki-engine-harness';
 
 const SOURCE_NOTE_PATH = 'Notizen/act-note.md';
@@ -109,6 +110,33 @@ describe('WikiEngine — a cancel is honoured at the next page write', () => {
 
     expect([...h.files.keys()].filter(p => /\/(entities|concepts)\//.test(p))).toEqual([]);
     expect(summaryPageWritten(h.files)).toBeUndefined();
+    expect(h.reports[0]?.cancelled).toBe(true);
+  });
+
+  it('restores the previous summary page instead of trashing it when a re-ingest is cancelled (#1195)', async () => {
+    const slug = resolveSourceSlug(SOURCE_NOTE_PATH);
+    const oldSummaryPath = `wiki/sources/${slug}.md`;
+    const oldSummaryBody = '---\ntype: source\nsource_file: "[[Notizen/act-note.md]]"\ncontentHash: oldhash\n---\n\n# Old Summary\n';
+    let h: ReturnType<typeof createWikiEngineHarness> | null = null;
+    h = createWikiEngineHarness({
+      files: {
+        [SOURCE_NOTE_PATH]: '# ACT\n\nEdited body text.',
+        [oldSummaryPath]: oldSummaryBody,
+      },
+      llmResponses: [ANALYSIS_RESPONSE, SUMMARY_RESPONSE],
+      beforeLLMCall: () => {
+        if (h && h.files.get(oldSummaryPath) !== oldSummaryBody) {
+          h.engine.cancelIngestion();
+        }
+      },
+    });
+
+    await h.engine.ingestSource(sourceFile(), {
+      reindex: { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 },
+    });
+
+    expect(h.trashedPaths).toEqual([]);
+    expect(h.files.get(oldSummaryPath)).toBe(oldSummaryBody);
     expect(h.reports[0]?.cancelled).toBe(true);
   });
 });

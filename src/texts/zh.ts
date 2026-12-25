@@ -126,6 +126,14 @@ export const ZH_TEXTS = {
     thinkingEffortMedium: '中',
     thinkingEffortHigh: '高',
 
+    canonicalFoldersName: 'wiki 应让位的笔记',
+    canonicalFoldersDesc: '存放你自己所写笔记的文件夹。当抽取结果提到其中之一时，wiki 链接到你的笔记，而不再写第二个页面。笔记的文件名与别名都会被匹配。留空则与以前一样，为每个主题写页面。',
+    canonicalFoldersPlaceholder: 'notes/人员, notes/公司',
+    canonicalFoldersAdd: '添加文件夹',
+    canonicalFoldersEmpty: '未添加文件夹。wiki 会为每个主题写自己的页面。',
+    canonicalFoldersRemove: '移除',
+    canonicalFoldersInvalid: '不是此仓库中的文件夹：{{path}}',
+    canonicalFoldersCollision: '两条笔记声明了同一名称：{{key}} — {{paths}}。路径字典序在前者生效。',
     slugCaseName: '文件名大小写',
     slugCaseDesc: '控制生成的 Wiki 文件名是否转为小写。对于大小写有语义的语言（如德语名词），建议选择“保留”。',
     slugCaseLower: '小写（默认）',
@@ -870,6 +878,10 @@ export const ZH_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: '从全部来源重建 Wiki',
+    cmdReingestDriftedNotes: '扫描并重新摄入已更新笔记',
+    driftedIngestNone: '未发现已更新（drifted）的笔记。',
+    driftedIngestLabel: '已更新笔记（{count}）',
+    driftedIngestConfirmBody: '找到 {count} 篇已更新笔记。单一来源页面将以当前模型重建，共享页面将合并，已审阅页面将保持不变。是否继续？',
     reindexLabel: '重建 Wiki',
     reindexConfirmTitle: '要从全部来源重建 Wiki 吗？',
     reindexConfirmBody: '每个来源都会用当前的模型和设置重新读一遍。只有一个来源写过的页面会用新抽取重建；多个来源写过的页面改为合并；标记为已审阅的页面保持不动。\n\n共 {sources} 个来源，约 {tokens} 个 token。库中现在：{single} 个单来源页面，{shared} 个多来源页面，{reviewed} 个已审阅页面。\n\n不会删除内容：在新版本写入成功之前，页面一直保留旧正文。',

@@ -124,6 +124,16 @@ export const EN_TEXTS = {
     contextWindowDesc: 'How many tokens the model holds at once — input and output together. When this is set the prompt is subtracted, so the answer is never asked to exceed what is left. Auto leaves the ceiling unclamped.',
 
     // Issue #111: slug casing
+    // #326 Track B — folders whose notes the wiki defers to, instead of
+    // writing a second page about the same subject.
+    canonicalFoldersName: 'Notes the wiki should defer to',
+    canonicalFoldersDesc: 'Folders holding your own notes about subjects the wiki also writes about. When an extraction names one of them, the wiki links to your note instead of writing a second page. The note\'s file name and its aliases are both matched. Leave empty to write a page for every subject, as before.',
+    canonicalFoldersPlaceholder: 'notes/people, notes/companies',
+    canonicalFoldersAdd: 'Add folder',
+    canonicalFoldersEmpty: 'No folder added. The wiki writes its own page for every subject.',
+    canonicalFoldersRemove: 'Remove',
+    canonicalFoldersInvalid: 'Not a folder in this vault: {{path}}',
+    canonicalFoldersCollision: 'Two notes claim the same name: {{key}} — {{paths}}. The first path wins.',
     slugCaseName: 'File Name Casing',
     slugCaseDesc: 'Controls whether generated wiki filenames are lowercased. "Preserve" is recommended for languages where lowercase changes meaning (e.g. German nouns).',
     slugCaseLower: 'Lowercase (default)',
@@ -928,6 +938,10 @@ export const EN_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Rebuild wiki from all sources',
+    cmdReingestDriftedNotes: 'Scan and re-ingest updated notes',
+    driftedIngestNone: 'No updated (drifted) notes found.',
+    driftedIngestLabel: 'Updated notes ({count})',
+    driftedIngestConfirmBody: '{count} updated note(s) found. Single-source pages will be rebuilt with the current model, shared pages will be merged, and reviewed pages will be left untouched. Continue?',
     reindexLabel: 'Rebuild wiki',
     reindexConfirmTitle: 'Rebuild the wiki from all sources?',
     reindexConfirmBody: 'Each source is read again with the current model and settings. A page written by one source is rebuilt from the new extraction. A page several sources wrote is merged instead, and a page marked reviewed is left untouched.\n\n{sources} sources, about {tokens} tokens. In the wiki today: {single} pages with one source, {shared} with several, {reviewed} reviewed.\n\nNothing is deleted: a page keeps its old body until its replacement is written.',

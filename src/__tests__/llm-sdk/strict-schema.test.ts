@@ -212,7 +212,7 @@ describe('toStrictSchema — the Schema object Output.object() receives', () => 
 describe('every exported output schema reaches the wire in the strict dialect', () => {
   const exported = Object.entries(OutputSchemas).filter(([name]) => name.endsWith('Schema'));
 
-  it('covers the 18 schemas at the boundary', () => {
+  it('covers the 19 schemas at the boundary', () => {
     expect(exported.map(([name]) => name).sort()).toMatchInlineSnapshot(`
       [
         "AliasGenerationLLMSchema",
@@ -229,6 +229,7 @@ describe('every exported output schema reaches the wire in the strict dialect', 
         "SchemaSuggestionLLMSchema",
         "SeedSelectorSchema",
         "SourceAnalysisLLMSchema",
+        "SourceAnalysisWithImagesLLMSchema",
         "SourceStanceSchema",
         "TagFixLLMSchema",
         "TypeRepairLLMSchema",

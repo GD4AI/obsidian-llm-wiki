@@ -124,6 +124,14 @@ export const PL_TEXTS = {
     contextWindowDesc: 'Ile tokenów model trzyma naraz, wejście i wyjście razem. Gdy ta wartość jest ustawiona, odejmowany jest od niej prompt, więc odpowiedź nigdy nie przekracza tego, co zostało. Auto zostawia limit bez ograniczenia.',
 
     // Issue #111: slug casing
+    canonicalFoldersName: 'Notatki, którym wiki ustępuje',
+    canonicalFoldersDesc: 'Foldery z Twoimi notatkami o tematach, o których pisze też wiki. Gdy ekstrakcja wskaże jedną z nich, wiki linkuje do Twojej notatki zamiast pisać drugą stronę. Porównywana jest nazwa pliku i aliasy notatki. Pozostaw puste, aby jak wcześniej pisać stronę dla każdego tematu.',
+    canonicalFoldersPlaceholder: 'notes/osoby, notes/firmy',
+    canonicalFoldersAdd: 'Dodaj folder',
+    canonicalFoldersEmpty: 'Brak folderów. Wiki pisze własną stronę dla każdego tematu.',
+    canonicalFoldersRemove: 'Usuń',
+    canonicalFoldersInvalid: 'To nie jest folder w tym sejfie: {{path}}',
+    canonicalFoldersCollision: 'Dwie notatki roszczą sobie tę samą nazwę: {{key}} — {{paths}}. Wygrywa pierwsza ścieżka.',
     slugCaseName: 'Wielkość liter w nazwach plików',
     slugCaseDesc: 'Decyduje, czy nazwy generowanych plików wiki są zapisywane małymi literami. "Zachowaj" jest zalecane w językach, w których małe litery zmieniają znaczenie, na przykład w rzeczownikach niemieckich.',
     slugCaseLower: 'Małe litery (domyślnie)',
@@ -928,6 +936,10 @@ export const PL_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: 'Odbuduj wiki ze wszystkich źródeł',
+    cmdReingestDriftedNotes: 'Skanuj i ponownie wczytaj zaktualizowane notatki',
+    driftedIngestNone: 'Nie znaleziono zaktualizowanych (zmienionych) notatek.',
+    driftedIngestLabel: 'Zaktualizowane notatki ({count})',
+    driftedIngestConfirmBody: 'Znaleziono {count} zaktualizowanych notatek. Strony z jednym źródłem zostaną przebudowane, współdzielone scalone, a zweryfikowane pozostaną bez zmian. Kontynuować?',
     reindexLabel: 'Odbudowa wiki',
     reindexConfirmTitle: 'Odbudować wiki ze wszystkich źródeł?',
     reindexConfirmBody: 'Każde źródło jest czytane ponownie bieżącym modelem i ustawieniami. Strona napisana przez jedno źródło jest budowana od nowa z nowego wydobycia. Strona z kilkoma źródłami jest scalana, a strona oznaczona reviewed pozostaje nietknięta.\n\n{sources} źródeł, około {tokens} tokenów. Teraz w wiki: {single} stron z jednym źródłem, {shared} z kilkoma, {reviewed} reviewed.\n\nNic nie jest usuwane: strona zachowuje stary tekst, dopóki nie zostanie zapisany zamiennik.',

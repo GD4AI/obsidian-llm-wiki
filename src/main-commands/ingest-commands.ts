@@ -43,7 +43,13 @@ export interface IngestHost {
   dismissProgress(): void;
   preparePdfCacheForBatchIngest(): Promise<void>;
   /** Self-references: co-members of this mixin. */
-  runBatchIngest?(files: TFile[], jobIds: string[], sourceLabel: string): Promise<void>;
+  runBatchIngest?(
+    files: TFile[],
+    jobIds: string[],
+    sourceLabel: string,
+    run?: ReindexRunState,
+    options?: { skipExisting?: boolean },
+  ): Promise<void>;
   isAlreadyIngested?(sourceFile: TFile): Promise<boolean>;
 }
 
@@ -96,13 +102,14 @@ async function partitionUnseen(
   files: TFile[],
   jobIds: string[],
   run: ReindexRunState | undefined,
+  skipExisting = true,
 ): Promise<{ newFiles: TFile[]; alignedJobIds: string[]; skippedCount: number }> {
   const newFiles: TFile[] = [];
   const alignedJobIds: string[] = [];
   let skippedCount = 0;
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
-    if (shouldSkipAlreadyIngested(run, await host.isAlreadyIngested!(file))) {
+    if (skipExisting && shouldSkipAlreadyIngested(run, await host.isAlreadyIngested!(file))) {
       skippedCount++;
       continue;
     }
@@ -117,6 +124,13 @@ export interface IngestMethods {
   ingestActiveFile(): void;
   selectFolderToIngest(): void;
   selectMultipleFilesToIngest(): void;
+  runBatchIngest(
+    files: TFile[],
+    jobIds: string[],
+    sourceLabel: string,
+    run?: ReindexRunState,
+    options?: { skipExisting?: boolean; sourceSlugByPath?: Map<string, string> },
+  ): Promise<void>;
 }
 
 export const ingestCommands = {
@@ -261,12 +275,19 @@ export const ingestCommands = {
     jobIds: string[],
     sourceLabel: string,
     run?: ReindexRunState,
+    options?: { skipExisting?: boolean; sourceSlugByPath?: Map<string, string> },
   ): Promise<void> {
     void this.preparePdfCacheForBatchIngest();
 
     this.showProgressFor(ProgressScope.IngestManual,
       getText(this.settings.language, 'ingestCheckingExisting'));
-    const { newFiles, alignedJobIds, skippedCount } = await partitionUnseen(this, files, jobIds, run);
+    const { newFiles, alignedJobIds, skippedCount } = await partitionUnseen(
+      this,
+      files,
+      jobIds,
+      run,
+      options?.skipExisting ?? true,
+    );
 
     const totalFiles = files.length;
     const ingestCount = newFiles.length;
@@ -328,23 +349,22 @@ export const ingestCommands = {
         }
         this.batchProgress = { current: i + 1, total: ingestCount };
         this.showProgressFor(ProgressScope.IngestManual, `[${i + 1}/${ingestCount}] ${file.basename}`);
-        await this.wikiEngine.ingestSource(file, run ? { batchCtx, reindex: run } : { batchCtx });
+        const sourceSlugOverride = options?.sourceSlugByPath?.get(file.path);
+        await this.wikiEngine.ingestSource(file, {
+          batchCtx,
+          ...(run ? { reindex: run } : {}),
+          ...(sourceSlugOverride ? { sourceSlugOverride } : {}),
+        });
         const removedByQueue = job?.abortController.signal.aborted === true;
         if (this.wikiEngine.wasCancelled && !removedByQueue) {
-          if (jobId) {
-            this.ingestQueue.complete(jobId, false, 'Cancelled by user');
-          }
+          if (jobId) this.ingestQueue.complete(jobId, false, 'Cancelled by user');
           for (const remainingId of resolvedJobIds.slice(i + 1)) {
             if (remainingId) this.ingestQueue.remove(remainingId);
           }
           break;
         }
-        if (removedByQueue) {
-          continue;
-        }
-        if (jobId) {
-          this.ingestQueue.complete(jobId, true);
-        }
+        if (removedByQueue) continue;
+        if (jobId) this.ingestQueue.complete(jobId, true);
       } catch (error) {
         console.error(`(${i + 1}/${ingestCount}) ingestion failed: ${file.path}`, error);
         const errMsg = error instanceof Error ? error.message : String(error);

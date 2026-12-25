@@ -37,7 +37,8 @@ import { detectConvergence, checkCumulativeLimits, checkEmptyBatch, formatConver
 import { createEmptyAccumulation, mergeBatchResults, buildSourceAnalysis, calculateBatchStats } from '../core/batch-merger';
 import { decideSourceLemma, isSourceLemmaOptOut } from '../core/source-lemma';
 import { foldToVocabulary } from '../core/tag-vocab';
-import { SourceAnalysisLLMSchema, LemmaClassifyLLMSchema, TypeRepairLLMSchema } from '../llm-sdk/output-schemas';
+import { SourceAnalysisLLMSchema, SourceAnalysisWithImagesLLMSchema, LemmaClassifyLLMSchema, TypeRepairLLMSchema } from '../llm-sdk/output-schemas';
+import { formatSelectableImageEvidence, resolveRelevantImages } from '../core/page-figures';
 import { callLlm } from '../core/llm-dispatch';
 import { findRepetitionLoop, isSourceBorneLoop, REPETITION_LOOP_MIN_REPEATS } from '../core/repetition-loop';
 import { analyzeEmbeddedImages } from './source-image-analyzer';
@@ -254,6 +255,8 @@ interface AnalysisRunState {
   ceilingProbes: number;
   firstBatchData: NormalizedBatch | null;
   finalBatchNum: number;
+  /** True only when this source carries analyzed image captions to select from (#1173). */
+  hasSelectableImages: boolean;
 }
 
 export class SourceAnalyzer {
@@ -339,6 +342,7 @@ export class SourceAnalyzer {
       ceilingProbes: 0,
       firstBatchData: null,
       finalBatchNum: 0,
+      hasSelectableImages: false,
     };
   }
 
@@ -454,6 +458,7 @@ export class SourceAnalyzer {
         batchMaxTokens,
         repairCap,
         staticPrefixLength: state.staticPrefix.length,
+        hasSelectableImages: state.hasSelectableImages,
       });
       const finish = batchCall.finish;
       // Typed-output dispatch via the centralized helper in core/llm-dispatch:
@@ -518,6 +523,7 @@ export class SourceAnalyzer {
         client,
         skipRepair: finish.reason === 'length' && this.canHalveBatch(state),
         repairCap,
+        hasSelectableImages: state.hasSelectableImages,
       });
 
       // v1.26.x PATCH follow-up (#443 LMStudio + Qwen3.5): use
@@ -686,9 +692,13 @@ export class SourceAnalyzer {
     const imageAnalysis = this.ctx.settings.analyzeEmbeddedImages === true
       ? await analyzeEmbeddedImages(this.ctx, content, file.path, client)
       : undefined;
-    const extractionContent = imageAnalysis?.evidence
-      ? wrapEvidenceForPrompt(content, `## Embedded Image Visual Evidence\n${imageAnalysis.evidence}`)
-      : content;
+    const selectableImages = formatSelectableImageEvidence(imageAnalysis?.report, imageAnalysis?.evidence);
+    state.hasSelectableImages = selectableImages.validIndices.length > 0;
+    const extractionContent = selectableImages.evidence
+      ? wrapEvidenceForPrompt(content, `## Embedded Image Visual Evidence\n${selectableImages.evidence}`)
+      : imageAnalysis?.evidence
+        ? wrapEvidenceForPrompt(content, `## Embedded Image Visual Evidence\n${imageAnalysis.evidence}`)
+        : content;
 
     this.preparePromptShell(state, extractionContent);
 
@@ -916,7 +926,17 @@ export class SourceAnalyzer {
       // generated sources/<slug> page can carry them.
       sourceNoteAliases
     );
-    if (imageAnalysis) analysis.embedded_image_analysis = imageAnalysis.report;
+    if (imageAnalysis) {
+      analysis.embedded_image_analysis = imageAnalysis.report;
+      for (const entity of analysis.entities) {
+        const figures = resolveRelevantImages(entity.relevant_images, imageAnalysis.report);
+        if (figures.length > 0) entity.figures = figures;
+      }
+      for (const concept of analysis.concepts) {
+        const figures = resolveRelevantImages(concept.relevant_images, imageAnalysis.report);
+        if (figures.length > 0) concept.figures = figures;
+      }
+    }
     return analysis;
   }
 
@@ -1070,8 +1090,9 @@ export class SourceAnalyzer {
     batchMaxTokens: number;
     repairCap: number;
     staticPrefixLength: number;
+    hasSelectableImages?: boolean;
   }): { args: Parameters<typeof callLlm>[1]; finish: { reason: LLMFinishReason; usage?: LLMUsage } } {
-    const { systemPrompt, finalPrompt, resolvedModel, batchMaxTokens, repairCap, staticPrefixLength } = args;
+    const { systemPrompt, finalPrompt, resolvedModel, batchMaxTokens, repairCap, staticPrefixLength, hasSelectableImages } = args;
     const finish: { reason: LLMFinishReason; usage?: LLMUsage } = { reason: 'unknown' };
     const callArgs = {
       task: 'extract' as const,
@@ -1079,7 +1100,10 @@ export class SourceAnalyzer {
       max_tokens: batchMaxTokens,
       system: systemPrompt,
       messages: [{ role: 'user' as const, content: finalPrompt }],
-      response_format: { type: 'json_object' as const, schema: SourceAnalysisLLMSchema },
+      response_format: {
+        type: 'json_object' as const,
+        schema: hasSelectableImages ? SourceAnalysisWithImagesLLMSchema : SourceAnalysisLLMSchema,
+      },
       cacheBreakpoint: staticPrefixLength,
       maxTokensPerCall: repairCap,
       ...(this.ctx.settings.disableThinking === true ? { enableThinking: false } : {}),
@@ -1291,8 +1315,9 @@ export class SourceAnalyzer {
     client: LLMClient;
     skipRepair: boolean;
     repairCap: number;
+    hasSelectableImages?: boolean;
   }): ((malformedJson: string) => Promise<string>) | undefined {
-    const { client, skipRepair, repairCap } = args;
+    const { client, skipRepair, repairCap, hasSelectableImages } = args;
     if (skipRepair) return undefined;
     return async (malformedJson: string) => {
       const repairPrompt = `Fix the following malformed JSON. Only fix JSON syntax errors (unescaped quotes, trailing commas, missing brackets). Do NOT change any values or content. Output ONLY the fixed JSON, no other text.\n\n${malformedJson}`;
@@ -1302,7 +1327,10 @@ export class SourceAnalyzer {
         max_tokens: repairCap, // Repair may need full output if original was truncated at the ceiling
         system: await this.ctx.buildSystemPrompt('analyze'),
         messages: [{ role: 'user' as const, content: repairPrompt }],
-        response_format: { type: 'json_object' as const, schema: SourceAnalysisLLMSchema },
+        response_format: {
+          type: 'json_object' as const,
+          schema: hasSelectableImages ? SourceAnalysisWithImagesLLMSchema : SourceAnalysisLLMSchema,
+        },
         maxTokensPerCall: repairCap,
         // v1.26.0 Batch 7 follow-up (DocTpoint measurement, PR #411
         // review 2026-08-05 05:38 UTC): eucher's finding that the

@@ -1,6 +1,6 @@
 # 📄 PDF Ingest & OCR Guide
 
-**Last updated:** 2026-09-12
+**Last updated:** 2026-12-24
 
 The Karpathy LLM Wiki plugin ingests documents through four paths that share the same Markdown output cache — what differs is **what runs the model**. The plugin can (a) send a PDF straight to a cloud provider's `/v1/chat/completions` or `/v1/messages` (Anthropic) endpoint as a file part, (b) route PDF / images / Office documents through the **built-in MinerU backend** (v1.27.0+, no extra setup), (c) run a fully local pipeline on Apple Silicon via [oMLX](https://github.com/jundot/omlx) + Markitdown, or (d) accept Markdown converted elsewhere (MinerU's online extractor for users who prefer a UI over an API token) as a regular text source. This page covers all four paths in the order: simplest → most flexible.
 
@@ -211,6 +211,24 @@ See [Self-host MinerU](#privacy-sensitive-users-self-host-mineru) in the **Built
 
 ---
 
+## 📚 EPUB / e-books (convert outside the plugin)
+
+The plugin does **not** ingest `.epub` directly. The native PDF path forwards bytes unchanged as `mediaType: 'application/pdf'` (`src/wiki/pdf-converter.ts`), provider APIs do not accept `application/epub+zip`, and Obsidian itself does not render EPUB. Rather than shipping a full EPUB reader inside the plugin, convert the book to Markdown offline and ingest the `.md` file as a regular source:
+
+- **Pandoc (recommended — preserves chapters, footnotes, and images):**
+  ```bash
+  pandoc book.epub -t gfm --extract-media=./media -o book.md
+  ```
+- **Calibre (plain-text fallback):**
+  ```bash
+  ebook-convert book.epub book.txt
+  ```
+  If you need headings and formatting preserved, convert the `.epub` with Pandoc above.
+
+Place `book.md` (and the extracted `media/` folder, if any) anywhere in your vault **outside the wiki folder**, then run `Cmd+P/Ctrl+P` → "Ingest single source".
+
+---
+
 ## ⚙️ How the plugin's PDF cache works
 
 The plugin's PDF cache lives in `.obsidian/plugins/karpathywiki/pdf-cache/` and is keyed by **content hash + model + converter version**. Re-ingesting the same PDF with the same setup returns the cached Markdown with no LLM call. Three-defense-layer housekeeping keeps the cache bounded:
@@ -236,7 +254,8 @@ Turn on **Write PDF Markdown to Vault** in Settings → Wiki Configuration → W
 | Scanned PDFs (image-based) | Local oMLX with an OCR engine selected OR built-in MinerU |
 | Large batch (100+ PDFs) | Cloud (cheaper at scale) OR built-in MinerU pre-process then cloud ingest |
 | Offline / flight mode | Local oMLX on Apple Silicon |
+| EPUB / e-books | Convert offline with Pandoc (`-t gfm`) or Calibre (`ebook-convert`), then ingest `.md` / `.txt` |
 | Linux/Windows with consumer GPU | Local llama.cpp multimodal + Force PDF Support |
 
 The plugin handles all paths identically. The local-vs-cloud-vs-MinerU-vs-third-party decision is just which `Base URL` you point at, which backend setting you flip, or which `.md` files you ingest from your vault.
-**Last updated:** 2026-09-12 — added *Where your document is processed* (per-path residency: the provider's **region** on the native path — US by default for Anthropic, OpenAI and Google, the region you configured for Bedrock, and EU residency available from OpenAI; `mineru.net` on the MinerU path and its missing retention statement; and the one fully local path); corrected the self-host MinerU note, which pointed at a `karpathywiki-mineru-base-url` SecretStorage key that does not exist in the source. (2026-08-27: Built-in MinerU backend added with #404; path-decision table updated; four ingest paths reordered simplest-first.)
+**Last updated:** 2026-12-24 — added *EPUB / e-books* offline conversion recipe using Pandoc and Calibre (#822). (2026-09-12: added *Where your document is processed*; 2026-08-27: Built-in MinerU backend added with #404.)
