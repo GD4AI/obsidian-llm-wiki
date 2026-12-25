@@ -151,3 +151,44 @@ export function setSettingsVisible(
     if (s) s.settingEl.classList.toggle('llm-wiki-setting-hidden', !visible);
   }
 }
+
+/**
+ * Append an accessible show/hide toggle button to a secret password Setting row.
+ * Keeps `inputEl.type` masked by default and syncs icon, tooltip, aria-label,
+ * and aria-pressed on each click.
+ */
+export function addSecretVisibilityToggle(
+  setting: Setting,
+  inputEl: HTMLInputElement,
+  labels: { show: string; hide: string },
+): void {
+  setting.addExtraButton((button) => {
+    const el = button.extraSettingsEl;
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    // Keep a fixed accessible name paired with aria-pressed so screen readers
+    // announce "Show secret, toggle button, pressed" instead of inverting it.
+    el.setAttribute('aria-label', labels.show);
+    const applyState = (revealed: boolean): void => {
+      inputEl.type = revealed ? 'text' : 'password';
+      button.setIcon(revealed ? 'eye-off' : 'eye');
+      button.setTooltip(revealed ? labels.hide : labels.show);
+      // Obsidian's setTooltip also writes aria-label; restore the fixed toggle name.
+      el.setAttribute('aria-label', labels.show);
+      el.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+    };
+    const toggle = (): void => {
+      applyState(inputEl.type === 'password');
+    };
+    applyState(false);
+    button.onClick(toggle);
+    el.addEventListener('keydown', (evt: KeyboardEvent) => {
+      // Obsidian 1.16.1+ already handles Enter/Space on addExtraButton and calls preventDefault().
+      if (evt.defaultPrevented) return;
+      if (evt.key === 'Enter' || evt.key === ' ') {
+        evt.preventDefault();
+        toggle();
+      }
+    });
+  });
+}

@@ -350,4 +350,45 @@ describe('#668 — three tabs over the nine sections', () => {
 			expect(panels(tab)[index].getAttribute('aria-labelledby')).toBe(button.id);
 		}
 	});
+
+	it('uses WAI-ARIA roving tabindex and Arrow/Home/End keys on the tab bar (#1159)', () => {
+		const tab = createTab();
+		tab.containerEl.ownerDocument.body.appendChild(tab.containerEl);
+		try {
+			tab.display();
+
+			const buttons = tabs(tab);
+			expect(buttons.map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+
+			const fireKey = (el: HTMLElement, key: string): void => {
+				const win = el.ownerDocument.defaultView!;
+				el.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+			};
+
+			buttons[0].focus();
+			fireKey(buttons[0], 'ArrowRight');
+			expect(visibleTabs(tab)).toEqual(['wiki']);
+			expect(tabs(tab).map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+			expect(tabs(tab)[1].ownerDocument.activeElement).toBe(tabs(tab)[1]);
+
+			fireKey(buttons[1], 'End');
+			expect(visibleTabs(tab)).toEqual(['advanced']);
+			expect(tabs(tab).map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+			expect(tabs(tab)[2].ownerDocument.activeElement).toBe(tabs(tab)[2]);
+
+			fireKey(buttons[2], 'ArrowRight');
+			expect(visibleTabs(tab)).toEqual(['llm']);
+			expect(tabs(tab).map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+
+			fireKey(buttons[0], 'ArrowLeft');
+			expect(visibleTabs(tab)).toEqual(['advanced']);
+			expect(tabs(tab).map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+
+			fireKey(buttons[2], 'Home');
+			expect(visibleTabs(tab)).toEqual(['llm']);
+			expect(tabs(tab).map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+		} finally {
+			tab.containerEl.remove();
+		}
+	});
 });

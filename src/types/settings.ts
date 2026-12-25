@@ -161,9 +161,8 @@ export interface LLMWikiSettings {
    *
    * Independent of `advancedSettingsMode` in the Advanced section — that
    * gates LLM sampling parameters (temperature / penalty / thinking);
-   * this gates generic non-LLM advanced knobs. Closing the toggle clears
-   * the threshold overrides so a hidden setting never keeps a
-   * no-UI-affordance value.
+   * this gates generic non-LLM advanced knobs. Closing the toggle hides
+   * the panel without clearing saved values (#1159).
    */
   showAdvancedSettings?: boolean;
 
@@ -625,8 +624,8 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   // v1.26.0 (#382 item 2): dedup threshold overrides — undefined = use the
   // LINT_DEDUP_* constants in src/constants.ts. The UI renders them only
   // when showAdvancedSettings is on (Advanced Settings panel, bottom of the
-  // Settings tab) and clears them when that toggle flips back off; at
-  // consumption the dedup-phase reads them unconditionally (like
+  // Settings tab); closing the toggle preserves them, and the explicit Reset
+  // button restores defaults (#1159). At consumption the dedup-phase reads them unconditionally (like
   // extractionTemperature/chatTemperature — the codebase does not gate
   // advanced fields at use sites). JSON.stringify drops undefined keys,
   // so first-install data.json does not contain these keys.

@@ -93,8 +93,34 @@ export function applyActiveSettingsTab(
 		const selected = entry.key === active;
 		entry.panel.classList.toggle(SETTINGS_PANEL_HIDDEN_CLASS, !selected);
 		entry.button.setAttribute('aria-selected', selected ? 'true' : 'false');
+		entry.button.setAttribute('tabindex', selected ? '0' : '-1');
 		// Obsidian styles the active item through `.is-active` on several built-in
 		// controls; mirroring it keeps the bar consistent with the platform.
 		entry.button.classList.toggle('is-active', selected);
 	}
+}
+
+/**
+ * WAI-ARIA tablist keyboard support: ArrowRight/ArrowLeft wrap around, and
+ * Home/End jump to the first/last tab, moving both selection and focus.
+ */
+export function wireSettingsTabKeyboard(
+	entries: readonly SettingsTabEntry[],
+	onSelect: (key: SettingsTabKey) => void,
+): void {
+	const last = entries.length - 1;
+	entries.forEach((entry, index) => {
+		entry.button.addEventListener('keydown', (evt: KeyboardEvent) => {
+			let nextIndex = -1;
+			if (evt.key === 'ArrowRight') nextIndex = index === last ? 0 : index + 1;
+			else if (evt.key === 'ArrowLeft') nextIndex = index === 0 ? last : index - 1;
+			else if (evt.key === 'Home') nextIndex = 0;
+			else if (evt.key === 'End') nextIndex = last;
+			if (nextIndex < 0) return;
+			evt.preventDefault();
+			const target = entries[nextIndex];
+			onSelect(target.key);
+			target.button.focus();
+		});
+	});
 }

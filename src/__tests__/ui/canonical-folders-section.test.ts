@@ -30,6 +30,7 @@ vi.mock('obsidian', () => {
     }
   }
   return {
+    Modal: class {},
     Setting: SettingMock,
     Notice: class { constructor(message: string) { notices.push(message); } },
   };

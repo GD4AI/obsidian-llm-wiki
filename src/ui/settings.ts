@@ -27,6 +27,7 @@ import { UsageGuideModal } from './modals/UsageGuideModal-class';
 import {
   applyActiveSettingsTab,
   createSettingsTabs,
+  wireSettingsTabKeyboard,
   type SettingsTabEntry,
   type SettingsTabKey,
 } from './settings-sections/settings-tabs';
@@ -745,6 +746,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
         this.selectSettingsTab(tabs, tab.key);
       });
     }
+    wireSettingsTabKeyboard(tabs, (key) => {
+      this.selectSettingsTab(tabs, key);
+    });
 
     renderStatusSection(this, panels.llm);
     renderProviderSection(this, panels.llm);

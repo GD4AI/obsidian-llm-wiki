@@ -207,6 +207,12 @@
   font-weight: var(--font-medium, 500);
 }
 
+.llm-wiki-settings-tab:focus-visible,
+.llm-wiki-settings-tabbar-save:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
 /* Issue #668 — the Save action shares the tab row. `margin-inline-start: auto`
    pushes it to the trailing edge without a spacer element, and works in RTL. */
 .llm-wiki-settings-tabbar-save {
