@@ -320,4 +320,63 @@ describe('applyRelatedLinks dual-bucket cap wiring (#729 Phase 2 + #664)', () =>
     expect(readSrc('wiki/page-factory/merge-page.ts')).toContain('selfPath: path');
     expect(readSrc('wiki/page-factory/related-page.ts')).toContain('selfPath: page.path');
   });
+
+  it('clears activeCoCitationGraph and coCitationRun on full cache/graph invalidation (#1210)', () => {
+    const engineSrc = readSrc('wiki/wiki-engine.ts');
+    expect(engineSrc).toMatch(/invalidateGraph\(\): void \{[\s\S]{0,160}this\.activeCoCitationGraph = null;/);
+    expect(engineSrc).toMatch(/invalidatePageCaches\(path\?: string\): void \{[\s\S]{0,200}this\.activeCoCitationGraph = null;/);
+  });
+});
+
+describe('renderRelatedSections dual-bucket edge cases (#1210)', () => {
+  it('promotes a kept entry to cross-source when projected incoming matches it and strips .md before graph lookup', () => {
+    const keepFrom = [
+      '# Self',
+      '',
+      '## Related Entities',
+      '',
+      '- [[entities/kept-proj.md|Kept Proj]]',
+      '- [[entities/same-1.md|Same 1]]',
+      '- [[entities/same-2.md|Same 2]]',
+      '',
+      '## Related Concepts',
+      '',
+    ].join('\n');
+    const seenKeys: string[] = [];
+    const out = renderRelatedSections(
+      '# Self\n\n## Related Entities\n\n## Related Concepts\n',
+      ['Kept Proj'],
+      [],
+      'Related Entities',
+      'Related Concepts',
+      {
+        preserveCase: false,
+        resolve: name => name === 'Kept Proj' ? 'entities/kept-proj' : undefined,
+        keepFrom,
+        paths: new Set(['entities/kept-proj', 'entities/same-1.md', 'entities/same-2.md']),
+        projected: { entities: ['Kept Proj'], concepts: [] },
+        cap: {
+          total: 1,
+          crossSource: 1,
+          isCrossSource: rel => {
+            seenKeys.push(rel);
+            return false;
+          },
+          score: rel => {
+            seenKeys.push(rel);
+            return rel === 'entities/same-2'
+              ? { count: 4, weight: 2, rarest: 2, degree: 1 }
+              : { count: 0, weight: 0, rarest: Number.POSITIVE_INFINITY, degree: 9 };
+          },
+        },
+      },
+    );
+
+    expect(out.match(/^- \[\[.*\]\]$/gm)).toEqual([
+      '- [[entities/kept-proj|Kept Proj]]',
+      '- [[entities/same-2.md|Same 2]]',
+    ]);
+    expect(seenKeys.some(k => k.endsWith('.md'))).toBe(false);
+    expect(seenKeys).toContain('entities/same-2');
+  });
 });

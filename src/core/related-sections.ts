@@ -240,17 +240,20 @@ function applyDualBucketCap(
   cap: RelatedDualBucketCap,
   onRefused?: RelatedRenderOpts['onRefused'],
 ): CandidateEntry[] {
+  const norm = (rel: string) => rel.replace(/\.md$/i, '');
   const rankable = entries.filter(e => !e.isExternal && /^(entities|concepts)\//.test(e.rel));
-  const sameBucket = rankable.filter(e => !e.isProjected && !cap.isCrossSource(e.rel));
-  const crossBucket = rankable.filter(e => e.isProjected || cap.isCrossSource(e.rel));
+  const sameBucket = rankable.filter(e => !e.isProjected && !cap.isCrossSource(norm(e.rel)));
+  const crossBucket = rankable.filter(e => e.isProjected || cap.isCrossSource(norm(e.rel)));
   const dropped = new Set<CandidateEntry>();
 
   const pruneBucket = (bucket: CandidateEntry[], limit: number) => {
     const bound = Math.max(0, limit);
     if (bucket.length <= bound) return;
-    const ordered = [...bucket].sort((a, b) =>
-      compareCoCitationScores(a.rel, cap.score(a.rel), b.rel, cap.score(b.rel)),
-    );
+    const ordered = [...bucket].sort((a, b) => {
+      const aKey = norm(a.rel);
+      const bKey = norm(b.rel);
+      return compareCoCitationScores(aKey, cap.score(aKey), bKey, cap.score(bKey));
+    });
     for (const item of ordered.slice(bound)) dropped.add(item);
   };
 
@@ -299,12 +302,17 @@ function renderWithDualBucketCap(
   onRefused?: RelatedRenderOpts['onRefused'],
 ): void {
   const pool: CandidateEntry[] = [];
-  const poolKeys = new Set<string>();
+  const poolByKey = new Map<string, CandidateEntry>();
   const pushUnique = (item: CandidateEntry) => {
     const base = item.rel.slice(item.rel.lastIndexOf('/') + 1).replace(/\.md$/i, '');
     const k = nameKey(base);
-    if (!k || poolKeys.has(k)) return;
-    poolKeys.add(k);
+    if (!k) return;
+    const existing = poolByKey.get(k);
+    if (existing) {
+      if (item.isProjected) existing.isProjected = true;
+      return;
+    }
+    poolByKey.set(k, item);
     pool.push(item);
   };
   for (const item of kept) pushUnique(item);

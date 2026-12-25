@@ -606,8 +606,13 @@ export class WikiEngine {
    * itself changed — the whole index goes.
    */
   private invalidatePageCaches(path?: string): void {
-    if (path === undefined) this.pageIndex.clear();
-    else this.pageIndex.invalidate(path);
+    if (path === undefined) {
+      this.pageIndex.clear();
+      this.coCitationRun = null;
+      this.activeCoCitationGraph = null;
+    } else {
+      this.pageIndex.invalidate(path);
+    }
     this.ingestedHashesCache = null;
     this.graphCache.invalidate();
   }
@@ -621,6 +626,8 @@ export class WikiEngine {
    */
   invalidateGraph(): void {
     this.graphCache.invalidate();
+    this.coCitationRun = null;
+    this.activeCoCitationGraph = null;
   }
 
   /**
