@@ -597,6 +597,7 @@ export class MultiFileSuggestModal extends Modal {
     if (on) this.selected.add(path);
     else this.selected.delete(path);
     this.updateCounter();
+    this.syncFolderBulkButtons();
   }
 
   /**

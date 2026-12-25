@@ -134,4 +134,44 @@ describe('MultiFileSuggestModal selection & button disabled UX (#1159)', () => {
       ['b.md', false],
     ]);
   });
+
+  it('syncs folder bulk button aria-pressed and class when setSelected changes one row (#1159)', () => {
+    const queue = new IngestQueue();
+    const { internal } = makeModal(queue);
+    const attrs = new Map<string, string>();
+    const classes = new Set<string>();
+    const cbA = { checked: true, disabled: false, dataset: { filePath: 'notes/a.md' } } as unknown as HTMLInputElement;
+    const cbB = { checked: false, disabled: false, dataset: { filePath: 'notes/b.md' } } as unknown as HTMLInputElement;
+    const details = {
+      querySelectorAll: () => [cbA, cbB],
+    };
+    const bulkBtn = {
+      disabled: false,
+      parentElement: { parentElement: details },
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+      classList: {
+        toggle: (cls: string, force: boolean) => {
+          if (force) classes.add(cls);
+          else classes.delete(cls);
+        },
+      },
+    } as unknown as HTMLButtonElement;
+    internal.leftEl = {
+      querySelectorAll: () => [bulkBtn],
+    } as unknown as { querySelectorAll: () => HTMLInputElement[] };
+
+    internal.setSelected('notes/a.md', true);
+    expect(attrs.get('aria-pressed')).toBe('false');
+    expect(classes.has('is-all-selected')).toBe(false);
+
+    cbB.checked = true;
+    internal.setSelected('notes/b.md', true);
+    expect(attrs.get('aria-pressed')).toBe('true');
+    expect(classes.has('is-all-selected')).toBe(true);
+
+    cbA.checked = false;
+    internal.setSelected('notes/a.md', false);
+    expect(attrs.get('aria-pressed')).toBe('false');
+    expect(classes.has('is-all-selected')).toBe(false);
+  });
 });
