@@ -93,8 +93,9 @@ async function assembleRewrittenBody(args: {
   sourceFile: TFile | { path: string; basename: string };
   projected?: RelatedProjection;
   restore: boolean;
+  selfPath: string;
 }): Promise<string> {
-  const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore } = args;
+  const { ctx, cleanedBody, existingBody, info, labels, pageType, sourceFile, projected, restore, selfPath } = args;
   // A rebuild replaces the old body, so the sections it carried do not count.
   const sectionSchema = getMergeSectionSchema(ctx.settings, pageType, restore ? existingBody : '');
   const canonicalizedBody = canonicalizeSectionHeaders(
@@ -112,7 +113,7 @@ async function assembleRewrittenBody(args: {
     prunedBody,
     info,
     labels,
-    relatedWriteOpts(pageType, restore ? { keepFrom: existingBody } : {}, projected),
+    relatedWriteOpts(pageType, restore ? { keepFrom: existingBody, selfPath } : { selfPath }, projected),
   );
   if (!restore) return correctedBody;
   // Completeness is the schema's call, not the model's: sections the rewrite
@@ -439,7 +440,7 @@ export async function mergePage(
         // what the append wrote, not to add the new source's related names.
         // Passing them would make every complementary merge grow the list,
         // which is a different change with a different argument.
-        bodyToWrite = await applyRelatedLinks(ctx, bodyToWrite, {}, labels, { pageType: bodyType, keepFrom: bodyToWrite });
+        bodyToWrite = await applyRelatedLinks(ctx, bodyToWrite, {}, labels, { pageType: bodyType, keepFrom: bodyToWrite, selfPath: path });
       }
       // Item-level contradictions reach this path (complementary write):
       // stamp the same frontmatter marker the rewrite path stamps below.
@@ -490,7 +491,7 @@ export async function mergePage(
 
     // 3. Assemble final content (re-assert related-link types deterministically).
     const titledBody = await assembleRewrittenBody({
-      ctx, cleanedBody, existingBody, info, labels, pageType: bodyType, sourceFile, projected, restore: !replacing,
+      ctx, cleanedBody, existingBody, info, labels, pageType: bodyType, sourceFile, projected, restore: !replacing, selfPath: path,
     });
     await ctx.createOrUpdateFile(
       path,

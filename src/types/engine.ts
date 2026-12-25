@@ -46,6 +46,8 @@ export interface EngineContext {
   buildSystemPrompt: (task: string) => Promise<string | undefined>;
   getSectionLabels: () => Record<string, string>;
   getExistingWikiPages: () => Promise<WikiPageRef[]>;
+  /** Optional co-citation graph for dual-bucket Related capping (#729 Phase 2 + #664). */
+  getCoCitationGraph?: () => { outgoing: ReadonlyMap<string, readonly string[]>; incoming: Map<string, string[]> } | undefined;
   getSchemaContext: (task: string) => Promise<string | undefined>;
   getAbortSignal?: () => AbortSignal | undefined;
   /**

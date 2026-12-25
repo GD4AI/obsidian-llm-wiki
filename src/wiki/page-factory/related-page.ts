@@ -195,7 +195,7 @@ export async function updateRelatedPage(
   const prunedBody = stripUnknownSections(canonicalizedBody, sectionSchema.labels);
   // Related links resolved against every page, sections written from the
   // lists with the page's earlier entries in front — see page-factory/related-links.ts.
-  const correctedBody = await applyRelatedLinks(ctx, prunedBody, newInfo, labels, { pageType, keepFrom: existingBody });
+  const correctedBody = await applyRelatedLinks(ctx, prunedBody, newInfo, labels, { pageType, keepFrom: existingBody, selfPath: page.path });
 
   // Completeness is the schema's call, not the model's: sections the rewrite
   // dropped or collapsed come back (#618), footnoted paragraphs another source

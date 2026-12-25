@@ -122,6 +122,34 @@ function isSourcePage(path: string): boolean {
   return path.startsWith(`${WIKI_SUBFOLDERS.sources}/`);
 }
 
+/** Co-citation evidence score for ranking candidates or existing Related entries. */
+export interface CoCitationScore {
+  count: number;
+  weight: number;
+  rarest: number;
+  degree: number;
+}
+
+/**
+ * Shared 5-key deterministic order used by both `coCitationCandidates` and the
+ * dual-bucket Related cap (#729 Phase 2 + #664):
+ * count desc -> weight desc -> rarest asc -> degree asc -> path asc.
+ */
+export function compareCoCitationScores(
+  aPath: string,
+  a: CoCitationScore,
+  bPath: string,
+  b: CoCitationScore,
+): number {
+  return (
+    b.count - a.count ||
+    b.weight - a.weight ||
+    a.rarest - b.rarest ||
+    a.degree - b.degree ||
+    (aPath < bPath ? -1 : aPath > bPath ? 1 : 0)
+  );
+}
+
 /** The source pages a page links — usually one, and that is the note it came from. */
 function sourcesOf(page: string, graph: CoCitationGraph): ReadonlySet<string> {
   const targets = graph.outgoing.get(page) ?? [];
@@ -138,6 +166,68 @@ function sharesSourcePage(
     if (selfSources.has(source)) return true;
   }
   return false;
+}
+
+/**
+ * True only when both `subject` and `candidate` have recorded `sources/` edges
+ * and share none of them. Missing source metadata returns `false` so unlinked
+ * or newly planned pages do not occupy reserved cross-source slots.
+ */
+export function isCrossSourceCandidate(
+  subject: string,
+  candidate: string,
+  graph: CoCitationGraph,
+  selfSources?: ReadonlySet<string>,
+): boolean {
+  const ownSources = selfSources
+    ? new Set([...sourcesOf(subject, graph), ...selfSources])
+    : sourcesOf(subject, graph);
+  if (ownSources.size === 0) return false;
+  const candidateSources = sourcesOf(candidate, graph);
+  if (candidateSources.size === 0) return false;
+  for (const source of candidateSources) {
+    if (ownSources.has(source)) return false;
+  }
+  return true;
+}
+
+/**
+ * Score an explicit list of Related entries (including entries `subject` already
+ * links to) using the exact same non-source target loop and specificity gate as
+ * `coCitationCandidates`.
+ */
+export function scoreCoCitationEntries(
+  subject: string,
+  entries: readonly string[],
+  graph: CoCitationGraph,
+  opts: { selfTargets?: readonly string[]; specificity?: number } = {},
+): Map<string, CoCitationScore> {
+  const scores = new Map<string, CoCitationScore>();
+  for (const entry of entries) {
+    if (scores.has(entry)) continue;
+    scores.set(entry, {
+      count: 0,
+      weight: 0,
+      rarest: Number.POSITIVE_INFINITY,
+      degree: (graph.outgoing.get(entry) ?? []).filter(t => !isSourcePage(t)).length,
+    });
+  }
+  const targets = [...new Set([...(opts.selfTargets ?? []), ...(graph.outgoing.get(subject) ?? [])])];
+  for (const target of targets) {
+    if (isSourcePage(target)) continue;
+    const citing = graph.incoming.get(target) ?? [];
+    if (opts.specificity !== undefined && citing.length >= opts.specificity) continue;
+    const weight = targetWeight(citing.length);
+    for (const source of citing) {
+      if (source === subject || isSourcePage(source)) continue;
+      const entry = scores.get(source);
+      if (!entry) continue;
+      entry.count += 1;
+      entry.weight += weight;
+      if (citing.length < entry.rarest) entry.rarest = citing.length;
+    }
+  }
+  return scores;
 }
 
 /**
@@ -313,14 +403,7 @@ export function coCitationCandidates(
   // 22.4 % and the "A" title share from 11.2 % to 9.1 % against a 7.5 % base.
   const ranked = [...shared.entries()]
     .filter(([, entry]) => entry.count >= minShared)
-    .sort(
-      (a, b) =>
-        b[1].count - a[1].count ||
-        b[1].weight - a[1].weight ||
-        a[1].rarest - b[1].rarest ||
-        a[1].degree - b[1].degree ||
-        (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
-    )
+    .sort((a, b) => compareCoCitationScores(a[0], a[1], b[0], b[1]))
     .map(([path]) => path);
 
   return opts.limit === undefined ? ranked : ranked.slice(0, Math.max(0, opts.limit));
