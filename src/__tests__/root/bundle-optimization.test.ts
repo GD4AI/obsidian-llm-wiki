@@ -53,7 +53,7 @@ describe('Bundle size optimization (#1128)', () => {
     expect(nonEnSourceFiles).toEqual([]);
   });
 
-  // Temporarily raised from 2.5 MB to 2.6 MB while #1104/#1199/#1197/#1203 land
+  // Temporarily raised from 2.5 MB to 2.6 MB while #1104/#1199/#1195/#1203 land
   // ahead of #891 (AI SDK alignment reclaims ~100 KB).
   it.skipIf(isDevBuild)('shrinks production main.js below 2.6 MB', () => {
     expect(bundleBytes).toBeLessThan(2_600_000);

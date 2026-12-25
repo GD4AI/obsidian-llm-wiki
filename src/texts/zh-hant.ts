@@ -877,6 +877,10 @@ export const ZH_HANT_TEXTS = {
     // leave reviewed pages alone. {sources}/{tokens} are quoted before the
     // run; {replaced}/{merged}/{skipped} come from the run itself.
     cmdReindexSources: '從全部來源重建 Wiki',
+    cmdReingestDriftedNotes: '掃描並重新攝入已更新筆記',
+    driftedIngestNone: '未發現已更新（drifted）的筆記。',
+    driftedIngestLabel: '已更新筆記（{count}）',
+    driftedIngestConfirmBody: '找到 {count} 篇已更新筆記。單一來源頁面將以目前模型重建，共享頁面將合併，已審閱頁面將保持不變。是否繼續？',
     reindexLabel: '重建 Wiki',
     reindexConfirmTitle: '要從全部來源重建 Wiki 嗎？',
     reindexConfirmBody: '每個來源都會用目前的模型與設定重新讀取一次。只有一個來源寫過的頁面會用新抽取重建；多個來源寫過的頁面改為合併；標記為已審閱的頁面保持不動。\n\n共 {sources} 個來源，約 {tokens} 個 token。知識庫目前：{single} 個單來源頁面，{shared} 個多來源頁面，{reviewed} 個已審閱頁面。\n\n不會刪除內容：在新版本寫入成功之前，頁面一直保留舊正文。',

@@ -367,6 +367,13 @@ export interface IngestOptions {
    * next run if there is nowhere to leak from.
    */
   reindex?: ReindexRunState;
+  /**
+   * Optional explicit source-page slug (without `sources/` prefix or `.md`).
+   * Used by drifted-note re-ingest (#1194) so a moved note or pre-#155 short
+   * source page is updated in place instead of writing a duplicate source page
+   * that leaves the old stale hash behind.
+   */
+  sourceSlugOverride?: string;
 }
 
 /**
