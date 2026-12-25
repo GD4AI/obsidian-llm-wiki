@@ -26,11 +26,8 @@ interface ImagePartEntry {
   part: MessageContentPart;
 }
 
-export function isVisionInputRejected(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return /(?:image|vision|multimodal|content[_ -]?type).{0,80}(?:unsupported|not supported|invalid|reject)/i.test(message)
-    || /(?:unsupported|not supported|invalid|reject).{0,80}(?:image|vision|multimodal|content[_ -]?type)/i.test(message);
-}
+export { isVisionInputRejected } from '../core/query-images';
+import { isVisionInputRejected } from '../core/query-images';
 
 /**
  * Discover, package, and vision-analyze local embedded images in a Markdown source.

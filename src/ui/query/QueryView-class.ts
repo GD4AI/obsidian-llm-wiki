@@ -26,8 +26,23 @@ import { formatPageRefSummary } from '../../core/ppr-cascade';
 import { buildTurnIndicator, observeVisibleTurn, updateActiveDot } from '../../wiki/turn-indicator';
 import { TOKENS_QUERY_ANSWER, TOKENS_QUERY_SAVE_DEDUP, NOTICE_BRIEF, NOTICE_SHORT, NOTICE_NORMAL, NOTICE_ERROR, CUSTOM_QUERY_INSTRUCTIONS_MAX_CHARS, RETRIEVAL_HISTORY_ROUNDS } from '../../constants';
 import { capMaxTokens } from '../../core/token-cap';
-import { fitPagesToBudget, estimateTokens, DEFAULT_CONTEXT_BUDGET_TOKENS } from '../../core/context-budget';
-import { attachSpilloverEvidenceToBudget } from '../../core/embedded-image-evidence';
+import { fitPagesToBudget, estimateTokens, resolveQueryContextBudget } from '../../core/context-budget';
+import { attachSpilloverEvidenceToBudget, extractRequestedImageNumbers } from '../../core/embedded-image-evidence';
+import {
+  QUERY_IMAGE_IMPLICIT_BUDGET_SHARE,
+  buildOutboundMultimodalMessages,
+  collectQueryImageCandidates,
+  createImageDimensionCache,
+  createImageTokenCalibrator,
+  createVisionCapabilityCache,
+  parseImageDimensions,
+  selectQueryImagesWithinBudget,
+  type AttachedQueryImage,
+  type QueryImageCandidate,
+} from '../../core/query-images';
+import { gifFirstFrameToPng, readEmbeddedImagePart } from '../../core/embedded-image-resolver';
+import { isVisionInputRejected } from '../../wiki/source-image-analyzer';
+import type { LLMMessage } from '../../types';
 import { getSectionLabels } from '../../wiki/system-prompts';
 
 import { extractThinkingPanel } from '../../wiki/query-engine/renderers/thinking-extract';
@@ -124,6 +139,10 @@ export class QueryView extends ItemView {
    */
   private readonly termIndexCache = new TermIndexCache();
   private readonly expansionCache = new ExpansionTermsCache();
+  private readonly visionCapabilityCache = createVisionCapabilityCache();
+  private readonly imageTokenCalibrator = createImageTokenCalibrator();
+  private readonly imageDimensionCache = createImageDimensionCache();
+  private _pendingTurnImages: AttachedQueryImage[] = [];
   private _turnIndicator: HTMLElement | null = null;
   /** Issue #850: set when the stream ran out of output budget. Rendered at the
    *  end of the answer so the user sees why it stopped, next to the thinking
@@ -620,53 +639,54 @@ export class QueryView extends ItemView {
         let fullResponse = '';
         // v1.24.0 #208: log resolved query model for e2e verification.
         const queryModel = resolveModelForTask(this.plugin.settings, 'query');
+        const attachedImages = this._pendingTurnImages ?? [];
+        this._pendingTurnImages = [];
         console.debug('[QueryView] streaming chat model:', queryModel);
         logCustomInstructionsInjectionContext('streaming', userMessage, this.plugin.settings.customQueryInstructions);
+        const streamSystem = appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions);
+        const estimatedTextTokens = estimateTokens(streamSystem)
+          + conversationMessages.reduce((sum, m) => sum + estimateTokens(typeof m.content === 'string' ? m.content : ''), 0);
+        const estimatedImageTokens = attachedImages.reduce((sum, img) => sum + img.estimatedTokens, 0);
+        const uncalibratedImageTokens = attachedImages.reduce((sum, img) => sum + (img.uncalibratedTokens ?? img.estimatedTokens), 0);
+        const provider = this.plugin.settings.provider;
+        const streamParams = {
+          model: queryModel,
+          abortSignal: abortController.signal,
+          task: 'query-wiki' as const,
+          max_tokens: capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings),
+          onFinish: (meta: { finishReason: string; usage?: { inputTokens?: number } }) => {
+            if (meta.usage?.inputTokens !== undefined && attachedImages.length > 0 && !this.visionCapabilityCache?.isUnsupported(provider, queryModel)) {
+              this.imageTokenCalibrator?.record(provider, queryModel, {
+                actualInputTokens: meta.usage.inputTokens,
+                estimatedTextTokens,
+                estimatedImageTokens,
+                uncalibratedImageTokens,
+                attachedImageCount: attachedImages.length,
+              });
+            }
+            if (meta.finishReason === 'length') {
+              console.warn('[QueryView] streaming answer truncated (finish_reason=length) at max_tokens=', capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings));
+              const budget = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
+              const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(budget));
+              new Notice(hint, NOTICE_ERROR);
+              this.truncationHint = hint;
+            }
+          },
+          system: streamSystem,
+          onChunk: (chunk: string) => {
+            if (this.aborted) return;
+            this.accumulatedResponse += chunk;
+            this.scheduleStreamRender(streamTextDiv);
+          },
+          ...(this.plugin.settings.disableThinking ? { enableThinking: false } : {}),
+          ...(this.plugin.settings.chatTemperature !== undefined ? { temperature: this.plugin.settings.chatTemperature } : {}),
+        };
         try {
-          fullResponse = await this.plugin.llmClient.createMessageStream({
-            model: queryModel,
-            abortSignal: abortController.signal,
-            // Issue #469: the streamed chat answer is a known step — label it
-            // for per-task accounting (distinct from query-view-evaluate, the
-            // separate save-to-wiki judgement call at the top of this method).
-            task: 'query-wiki' as const,
-            // Issue #75 cap applied here rather than inherited: QueryView pre-caps
-            // so the value is explicit and the `maxTokensPerCall=0` case
-            // (no wrapper cap) is still covered. Post-#451 the wrapper
-            // also caps `createMessageStream`; manual forwarding remains
-            // for `enableThinking` and `chatTemperature` which the wrapper
-            // does not inject.
-            max_tokens: capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings),
-            onFinish: (meta) => {
-              if (meta.finishReason === 'length') {
-                console.warn('[QueryView] streaming answer truncated (finish_reason=length) at max_tokens=', capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings));
-                // Issue #850: a reasoning model bills its chain of thought
-                // against the same budget as the answer, so a long thought can
-                // leave the answer pane empty while the trace looks complete.
-                // Say so instead of leaving the user to guess. The thinking
-                // trace stays where it is — hiding it would lose the only
-                // evidence of what happened.
-                const budget = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
-                const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(budget));
-                new Notice(hint, NOTICE_ERROR);
-                this.truncationHint = hint;
-              }
-            },
-            system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
-            messages: conversationMessages,
-            onChunk: (chunk) => {
-              if (this.aborted) return;
-              this.accumulatedResponse += chunk;
-              // v1.23.0 P2: Streaming-aware — coalesce DOM updates into
-              // a single rAF frame so the browser can paint each batch
-              // as a separate visible step. Direct textContent writes
-              // in tight succession cause 70+ layout cycles that the
-              // browser can coalesce into a single visible render.
-              this.scheduleStreamRender(streamTextDiv);
-            },
-            ...(this.plugin.settings.disableThinking ? { enableThinking: false } : {}),
-            ...(this.plugin.settings.chatTemperature !== undefined ? { temperature: this.plugin.settings.chatTemperature } : {}),
-          });
+          fullResponse = await this.streamTurnWithVisionFallback(
+            streamParams,
+            conversationMessages,
+            attachedImages,
+          );
           cleanupTimer();
         } catch (streamErr) {
           if (this.aborted || abortController.signal.aborted) {
@@ -1342,6 +1362,7 @@ export class QueryView extends ItemView {
    * `_lastRetrieval` writes remain on the class.
    */
   async buildWikiContext(userMessage: string, onProgress?: (phase: string) => void): Promise<string> {
+    this._pendingTurnImages = [];
     console.debug('=== buildWikiContext started ===');
     console.debug('User question:', userMessage);
 
@@ -1533,17 +1554,41 @@ export class QueryView extends ItemView {
       // The budget covers the WHOLE wiki context, so the reserve is subtracted
       // before any page is admitted. The first version spent the whole budget
       // on bodies and left 20 of 30 answers over the very limit it reported.
-      const contextBudgetTokens = this.plugin.settings.queryContextBudgetTokens ?? DEFAULT_CONTEXT_BUDGET_TOKENS;
+      const contextBudgetTokens = resolveQueryContextBudget(
+        {
+          provider: this.plugin.settings.provider,
+          baseURL: this.plugin.settings.baseUrl,
+          queryContextBudgetTokens: this.plugin.settings.queryContextBudgetTokens,
+          contextWindow: this.plugin.settings.contextWindow,
+        },
+        capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings),
+      );
+      // #1172: reserve budget for explicitly requested figures (e.g. "Fig 2", "图2")
+      // ahead of tail text pages so prose cannot starve a figure the user named.
+      const hasExplicitFigureRequest = extractRequestedImageNumbers(userMessage).size > 0;
+      const explicitTurnImages = hasExplicitFigureRequest
+        ? await this.loadTurnImages(
+            loadedPagesForQuery,
+            loadedPagesForQuery.map((_, i) => i),
+            userMessage,
+            wikiFolder,
+            contextBudgetTokens > 0 ? Math.max(0, contextBudgetTokens - reserveTokens) : Infinity,
+            true,
+          )
+        : { attached: [] as AttachedQueryImage[], estimatedTokens: 0 };
+      const textBudgetTokens = contextBudgetTokens > 0
+        ? Math.max(0, contextBudgetTokens - explicitTurnImages.estimatedTokens)
+        : contextBudgetTokens;
       const budget = fitPagesToBudget(
         rawLoadedPages,
-        contextBudgetTokens,
+        textBudgetTokens,
         reserveTokens,
       );
       const withSpillover = attachSpilloverEvidenceToBudget(
         budget.kept,
         budget.keptIndexes,
         loadedPagesForQuery,
-        contextBudgetTokens,
+        textBudgetTokens,
         budget.estimatedTokens,
       );
       // Issue #880 review follow-up (DocTpoint, 2026-10-27): the retrieval
@@ -1583,12 +1628,146 @@ export class QueryView extends ItemView {
         // and the cut cannot take it to 0 on its own.
         matchesCount: relevantPages.length,
       });
+      if (hasExplicitFigureRequest) {
+        this._pendingTurnImages = explicitTurnImages.attached;
+      } else {
+        const remainingTokens = contextBudgetTokens > 0
+          ? Math.max(0, contextBudgetTokens - withSpillover.estimatedTokens)
+          : Infinity;
+        const implicitCap = contextBudgetTokens > 0
+          ? Math.min(remainingTokens, Math.floor(contextBudgetTokens * QUERY_IMAGE_IMPLICIT_BUDGET_SHARE))
+          : Infinity;
+        const implicit = await this.loadTurnImages(
+          loadedPagesForQuery,
+          budget.keptIndexes,
+          userMessage,
+          wikiFolder,
+          implicitCap,
+          false,
+        );
+        this._pendingTurnImages = implicit.attached;
+      }
+
       console.debug('[Step 4] Context length:', wikiContext.length);
       return wikiContext;
     } catch (error) {
       console.error('[Error] buildWikiContext failed:', error);
       return wikiContextErrorHint(this.plugin.settings.wikiLanguage);
     }
+  }
+
+  private async loadTurnImages(
+    loadedPages: ReadonlyArray<{ path: string; imageSourceMarkdown?: string }>,
+    candidateIndexes: readonly number[],
+    userMessage: string,
+    wikiFolder: string,
+    tokenBudget: number,
+    explicitOnly: boolean,
+  ): Promise<{ attached: AttachedQueryImage[]; estimatedTokens: number }> {
+    const queryModel = resolveModelForTask(this.plugin.settings, 'query');
+    const provider = this.plugin.settings.provider;
+    if (this.visionCapabilityCache?.isUnsupported(provider, queryModel)) {
+      return { attached: [], estimatedTokens: 0 };
+    }
+
+    const admittedPages = candidateIndexes
+      .map((pageIdx, rank) => {
+        const page = loadedPages[pageIdx];
+        if (!page?.imageSourceMarkdown) return null;
+        return { path: `${wikiFolder}/${page.path}`, rawContent: page.imageSourceMarkdown, rank };
+      })
+      .filter((item): item is { path: string; rawContent: string; rank: number } => item !== null);
+    if (admittedPages.length === 0) return { attached: [], estimatedTokens: 0 };
+
+    const candidates = collectQueryImageCandidates(admittedPages, {
+      userQuery: userMessage,
+      queryTerms: this._lastRetrievalTerms,
+      resolveLink: (target, sourcePath) => this.app.metadataCache.getFirstLinkpathDest(target, sourcePath)?.path ?? null,
+    }).filter((c: QueryImageCandidate) => (explicitOnly ? c.isExplicitRequest : !c.isExplicitRequest));
+    if (candidates.length === 0) return { attached: [], estimatedTokens: 0 };
+
+    // Phase 1: check the bounded session dimension cache (keyed by path, size, mtime)
+    // before reading binary bytes, and never retain raw buffers across all candidates.
+    // Phase 2 reads bytes strictly for the selected images (at most 8).
+    const uncalibratedByPath = new Map<string, number>();
+    const readAndEstimate = async (
+      candidate: QueryImageCandidate,
+      info: { size: number; mtime?: number },
+    ): Promise<number | null> => {
+      try {
+        let dims = this.imageDimensionCache.get(candidate.path, info.size, info.mtime);
+        if (dims === undefined) {
+          const raw = await this.app.vault.adapter.readBinary(candidate.path);
+          const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+          dims = parseImageDimensions(bytes, candidate.mediaType);
+          this.imageDimensionCache.set(candidate.path, info, dims);
+        }
+        const uncalibratedTokens = this.imageTokenCalibrator.estimateBase(dims);
+        const estimated = this.imageTokenCalibrator.estimate(provider, queryModel, dims);
+        uncalibratedByPath.set(candidate.path, uncalibratedTokens);
+        return estimated;
+      } catch (err) {
+        console.warn('[QueryView] skipped unreadable query image:', candidate.path, err);
+        return null;
+      }
+    };
+
+    const { selected, totalEstimatedTokens } = await selectQueryImagesWithinBudget(
+      candidates,
+      (path) => this.app.vault.adapter.stat(path),
+      { tokenBudget, estimateTokensForCandidate: readAndEstimate },
+    );
+    const attached: AttachedQueryImage[] = [];
+    for (const img of selected) {
+      try {
+        const part = await readEmbeddedImagePart(
+          {
+            index: img.imageIndex,
+            path: img.path,
+            mediaType: img.mediaType,
+            byteLength: img.byteLength,
+            sourceOffset: 0,
+            contextBefore: '',
+            contextAfter: '',
+          },
+          {
+            readBinary: (path) => this.app.vault.adapter.readBinary(path),
+            gifFirstFrame: gifFirstFrameToPng,
+          },
+        );
+        attached.push({
+          pagePath: img.pagePath,
+          imageIndex: img.imageIndex,
+          part,
+          estimatedTokens: img.estimatedTokens,
+          uncalibratedTokens: uncalibratedByPath.get(img.path),
+        });
+      } catch (err) {
+        console.warn('[QueryView] skipped unreadable query image:', img.path, err);
+      }
+    }
+    return { attached, estimatedTokens: totalEstimatedTokens };
+  }
+
+  private streamTurnWithVisionFallback(
+    params: Omit<Parameters<NonNullable<NonNullable<QueryPluginHost['llmClient']>['createMessageStream']>>[0], 'messages'>,
+    conversationMessages: LLMMessage[],
+    attachedImages: AttachedQueryImage[],
+  ): Promise<string> {
+    const client = this.plugin.llmClient;
+    if (!client?.createMessageStream) return Promise.reject(new Error('Streaming client unavailable'));
+    const stream = client.createMessageStream.bind(client);
+    const outboundMessages = attachedImages.length > 0
+      ? buildOutboundMultimodalMessages(conversationMessages, attachedImages)
+      : conversationMessages;
+    return stream({ ...params, messages: outboundMessages }).catch((streamErr: unknown) => {
+      if (attachedImages.length > 0 && isVisionInputRejected(streamErr)) {
+        this.visionCapabilityCache?.markUnsupported(this.plugin.settings.provider, params.model);
+        console.warn('[QueryView] model rejected image input; retrying stream as text-only:', streamErr);
+        return stream({ ...params, messages: conversationMessages });
+      }
+      throw streamErr;
+    });
   }
 
   async loadRelevantPages(pageTitles: string[]): Promise<string[]> {

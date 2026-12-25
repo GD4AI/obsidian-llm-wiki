@@ -647,7 +647,8 @@ export const DE_TEXTS = {
     legacyScorerDesc: 'Standardmäßig deaktiviert. Wenn aktiv, nutzt die Suchreihenfolge den älteren, handabgestimmten Scorer statt des neueren BM25F. Aktivieren, wenn die Suchergebnisse nach einem Update schlechter wurden.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: 'Token-Budget für den Kontext',
-    queryContextBudgetDesc: 'Begrenzt die mit einer Antwort gesendeten Wiki-Seiten in Token. Aus = 0. 8K passt für die meisten lokalen Laufzeiten; für ein großes Cloud-Modell höher setzen. Seiten werden ab dem niedrigsten Rang verworfen.',
+    queryContextBudgetDesc: "Begrenzt die mit einer Antwort gesendeten Wiki-Seiten in Token. Auto nutzt 64K für Cloud- und 8K für lokale Laufzeiten (begrenzt durch contextWindow minus Ausgabereserve). Aus = 0. Seiten werden ab dem niedrigsten Rang verworfen.",
+    queryContextBudgetAuto: "Auto (64K Cloud / 8K lokal)",
     // Issue #514: opt-in candidate gate (bottom Advanced settings panel).
     skipMentionOnlyCandidatesName: 'Nur erwähnte Kandidaten überspringen',
     skipMentionOnlyCandidatesDesc: 'Standardmäßig aus. Wenn aktiv, bekommt eine extrahierte Entität oder ein Konzept, dessen Name im Fließtext der Notiz nicht vorkommt — gar nicht, oder nur in Klammern, Aufzählungen oder kurzen Listenpunkten — keine Seite und keinen weiteren Modellaufruf und wird aus den Verwandt-Listen der anderen Kandidaten entfernt. Gilt für Wiki-Sprachen mit Wortgrenzen-Profil (Deutsch gemessen; Englisch, Französisch, Spanisch, Portugiesisch, Niederländisch geschätzt); bei anderen Sprachen meldet der Ingest einmal, dass er nicht greifen kann. Aus lassen bei Glossar-Vaults oder Stichpunkt-Notizen, in denen jeder genannte Begriff eine Seite werden soll.',

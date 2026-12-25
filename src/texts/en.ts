@@ -958,7 +958,8 @@ export const EN_TEXTS = {
     legacyScorerDesc: 'Off by default. When on, query ranking uses the older hand-tuned scorer instead of the newer BM25F one. Turn on if search results got worse after an update.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: 'Context token budget',
-    queryContextBudgetDesc: 'Caps the wiki pages sent with one answer, in tokens. Off = 0. 8K suits most local runtimes; raise it for a large cloud model. Pages are dropped from the lowest-ranked end.',
+    queryContextBudgetDesc: "Caps the wiki pages sent with one answer, in tokens. Auto uses 64K for cloud deployments and 8K for local runtimes (clamped to contextWindow minus output reserve). Off = 0. Pages are dropped from the lowest-ranked end.",
+    queryContextBudgetAuto: "Auto (64K cloud / 8K local)",
     // Issue #514: opt-in candidate gate (bottom Advanced settings panel).
     skipMentionOnlyCandidatesName: 'Skip candidates the source only mentions',
     skipMentionOnlyCandidatesDesc: 'Off by default. When on, an extracted entity or concept whose name does not appear in the note’s running text — absent, or only inside parentheses, enumerations or short list items — gets no page and no further model call, and is removed from the other candidates’ related lists. Works for wiki languages with a word-boundary profile (German measured; English, French, Spanish, Portuguese, Dutch estimated); for other languages the ingest reports once that it cannot apply. Leave off for glossary-style vaults or bullet-point notes where every named term should become a page.',

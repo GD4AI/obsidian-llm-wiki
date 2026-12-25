@@ -956,7 +956,8 @@ export const PL_TEXTS = {
     legacyScorerDesc: 'Domyślnie wyłączone. Po włączeniu szeregowanie wyników pytań korzysta ze starszej, ręcznie dostrajanej metody zamiast nowszej BM25F. Włącz, jeśli wyniki wyszukiwania pogorszyły się po aktualizacji.',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: 'Budżet tokenów kontekstu',
-    queryContextBudgetDesc: 'Ogranicza liczbę tokenów stron wiki wysyłanych z jedną odpowiedzią. Wyłączone = 0. 8K pasuje do większości środowisk lokalnych; zwiększ dla dużego modelu w chmurze. Strony najniżej w rankingu odpadają pierwsze.',
+    queryContextBudgetDesc: "Ogranicza liczbę tokenów stron wiki wysyłanych z odpowiedzią. Auto używa 64K w chmurze i 8K lokalnie (do contextWindow minus rezerwa wyjścia). Wył. = 0. Strony najniżej w rankingu odpadają pierwsze.",
+    queryContextBudgetAuto: "Auto (64K chmura / 8K lokalnie)",
     // Issue #514: opt-in candidate gate (bottom Advanced settings panel).
     skipMentionOnlyCandidatesName: 'Pomijaj kandydatów tylko wspomnianych',
     skipMentionOnlyCandidatesDesc: 'Domyślnie wyłączone. Po włączeniu wyodrębniona encja lub pojęcie, którego nazwa nie występuje w bieżącym tekście notatki — nie ma jej wcale albo jest tylko w nawiasach, w wyliczeniach lub w krótkich punktach listy — nie dostaje strony ani kolejnego wywołania modelu, a nazwa znika z list powiązanych innych kandydatów. Działa dla języków z profilem granic słów (niemiecki zmierzony; angielski, francuski, hiszpański, portugalski i niderlandzki oszacowane); dla pozostałych języków wczytywanie raz zgłasza, że nie da się tego zastosować. Zostaw wyłączone dla skarbców ze słownikami pojęć lub notatek w punktach, gdzie każdy nazwany termin ma dostać stronę.',

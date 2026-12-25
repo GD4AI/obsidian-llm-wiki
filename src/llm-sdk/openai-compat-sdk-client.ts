@@ -42,6 +42,15 @@ import { TokenKeyProber } from './token-key-probe';
 import { ReasoningStripProber } from './reasoning-strip-probe';
 import { OutputModeProber, type OutputMode } from './output-mode-prober';
 import { assertNotReasoningOnly, extractResultReasoning, isReasoningOnly, normalizeUsage, reportFinish } from './finish-reason';
+import { isVisionInputRejected } from '../core/query-images';
+
+function hasImagePart(messages: ReadonlyArray<{ content: unknown }>): boolean {
+  return messages.some(
+    (m) => Array.isArray(m.content) && m.content.some(
+      (p) => typeof p === 'object' && p !== null && (p as { type?: unknown }).type === 'image',
+    ),
+  );
+}
 import { buildSamplingArgs } from './sampling-args';
 import { buildOutputArgs } from './output-args';
 import { withExplicitStreamFalse } from './explicit-stream-flag';
@@ -835,7 +844,12 @@ export class OpenAICompatSdkClient implements LLMClient {
       // error message clearly names a reasoning-related field, or
       // `json_object` / `response_format`). Token-key is the broader
       // catch-all for any other 400.
-      if (APICallError.isInstance(err) && err.statusCode === 400 && !this.tokenKeyProber.getCachedKey(this.baseURL, model)) {
+      if (
+        APICallError.isInstance(err) &&
+        err.statusCode === 400 &&
+        !(hasImagePart(messages) && isVisionInputRejected(err)) &&
+        !this.tokenKeyProber.getCachedKey(this.baseURL, model)
+      ) {
         // The default wire format is `max_tokens`. If the gateway
         // rejected it, try `max_completion_tokens`.
         this.tokenKeyProber.setCachedKey(this.baseURL, model, 'max_completion_tokens');
@@ -1272,7 +1286,12 @@ export class OpenAICompatSdkClient implements LLMClient {
       }
 
       // Token-key probe (coarse any-400 fallback).
-      if (APICallError.isInstance(err) && err.statusCode === 400 && !this.tokenKeyProber.getCachedKey(this.baseURL, model)) {
+      if (
+        APICallError.isInstance(err) &&
+        err.statusCode === 400 &&
+        !(hasImagePart(messages) && isVisionInputRejected(err)) &&
+        !this.tokenKeyProber.getCachedKey(this.baseURL, model)
+      ) {
         this.tokenKeyProber.setCachedKey(this.baseURL, model, 'max_completion_tokens');
         const retryLanguageModel = this.getProvider(model, this.fetchImpl);
           const result = await generateBuffered({
@@ -1355,7 +1374,7 @@ export class OpenAICompatSdkClient implements LLMClient {
     max_tokens: number;
     abortSignal?: AbortSignal;
     system?: string;
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: LLMMessage[];
     onChunk: (chunk: string) => void;
     enableThinking?: boolean;
     temperature?: number;
@@ -1390,10 +1409,11 @@ export class OpenAICompatSdkClient implements LLMClient {
       // doesn't emit reasoning; OpenAI o1-series does), read from
       // `result.finalStep` after stream completes —
       // this is the AI-SDK v7 recommended pattern.
+      let streamError: unknown;
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
-        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
         maxOutputTokens: max_tokens,
         // No effort here: the stream path carries no `task` label (#469), so
         // no per-step policy can be resolved for it.
@@ -1403,6 +1423,7 @@ export class OpenAICompatSdkClient implements LLMClient {
           repetitionPenalty: repetition_penalty,
         }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
+        onError: ({ error }) => { streamError = error; },
       });
 
       let fullText = '';
@@ -1425,6 +1446,7 @@ export class OpenAICompatSdkClient implements LLMClient {
         onChunk(chunk);
         await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
+      if (streamError !== undefined) throw streamError instanceof Error ? streamError : new Error(typeof streamError === 'string' ? streamError : 'Stream failed');
       console.debug(`[STREAM-CHUNK] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);
 
       // Surface why generation stopped. Without this a `length` finish is
@@ -1467,10 +1489,11 @@ export class OpenAICompatSdkClient implements LLMClient {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
         const { streamText } = await import('ai');
 
+        let urlRetryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           providerOptions: this.buildProviderOptions({
             model,
@@ -1478,6 +1501,7 @@ export class OpenAICompatSdkClient implements LLMClient {
             repetitionPenalty: repetition_penalty,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
+          onError: ({ error }) => { urlRetryError = error; },
         });
 
         let fullText = '';
@@ -1485,6 +1509,7 @@ export class OpenAICompatSdkClient implements LLMClient {
           fullText += chunk;
           onChunk(chunk);
         }
+        if (urlRetryError !== undefined) throw urlRetryError instanceof Error ? urlRetryError : new Error(typeof urlRetryError === 'string' ? urlRetryError : 'Stream failed');
         let reasoningContent = '';
         try {
           reasoningContent = await extractResultReasoning(result);
@@ -1519,10 +1544,11 @@ export class OpenAICompatSdkClient implements LLMClient {
       ) {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl);
         const { streamText } = await import('ai');
+        let reasoningRetryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           providerOptions: this.buildProviderOptions({
             model,
@@ -1530,12 +1556,14 @@ export class OpenAICompatSdkClient implements LLMClient {
             repetitionPenalty: repetition_penalty,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
+          onError: ({ error }) => { reasoningRetryError = error; },
         });
         let fullText = '';
         for await (const chunk of result.textStream) {
           fullText += chunk;
           onChunk(chunk);
         }
+        if (reasoningRetryError !== undefined) throw reasoningRetryError instanceof Error ? reasoningRetryError : new Error(typeof reasoningRetryError === 'string' ? reasoningRetryError : 'Stream failed');
         let reasoningContent = '';
         try {
           reasoningContent = await extractResultReasoning(result);
@@ -1554,14 +1582,20 @@ export class OpenAICompatSdkClient implements LLMClient {
       // v1.23.0 P1.5 follow-up: token-key probe-then-retry for streaming.
       // Same logic as createMessage — cache the alt key for this
       // (baseURL, model) and retry. No error-body inspection.
-      if (APICallError.isInstance(err) && err.statusCode === 400 && !this.tokenKeyProber.getCachedKey(this.baseURL, model)) {
+      if (
+        APICallError.isInstance(err) &&
+        err.statusCode === 400 &&
+        !(hasImagePart(messages) && isVisionInputRejected(err)) &&
+        !this.tokenKeyProber.getCachedKey(this.baseURL, model)
+      ) {
         this.tokenKeyProber.setCachedKey(this.baseURL, model, 'max_completion_tokens');
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl);
         const { streamText } = await import('ai');
+        let tokenRetryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
-          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          messages: messages.map((m) => m.role === 'user' ? { role: 'user' as const, content: m.content } : { role: 'assistant' as const, content: m.content }),
           maxOutputTokens: max_tokens,
           providerOptions: this.buildProviderOptions({
             model,
@@ -1569,12 +1603,14 @@ export class OpenAICompatSdkClient implements LLMClient {
             repetitionPenalty: repetition_penalty,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
+          onError: ({ error }) => { tokenRetryError = error; },
         });
         let fullText = '';
         for await (const chunk of result.textStream) {
           fullText += chunk;
           onChunk(chunk);
         }
+        if (tokenRetryError !== undefined) throw tokenRetryError instanceof Error ? tokenRetryError : new Error(typeof tokenRetryError === 'string' ? tokenRetryError : 'Stream failed');
         let reasoningContent = '';
         try {
           reasoningContent = await extractResultReasoning(result);

@@ -20,7 +20,7 @@
 
 import { type LanguageModel } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
-import { LLMClient } from '../types';
+import { LLMClient, type LLMMessage } from '../types';
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { generateBuffered } from './buffered-generation';
 import { mapAiSdkError } from './openai-sdk-client';
@@ -284,7 +284,7 @@ export class AnthropicSdkClient implements LLMClient {
     max_tokens: number;
     abortSignal?: AbortSignal;
     system?: string;
-    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    messages: LLMMessage[];
     onChunk: (chunk: string) => void;
     enableThinking?: boolean;
     /** Issue #904: named thinking level, translated by the SDK. */
@@ -299,8 +299,9 @@ export class AnthropicSdkClient implements LLMClient {
     cacheBreakpoint?: number;
     /** Step label for per-task accounting (Issue #469). Not consumed here — forwarded for interface conformance. */
     task?: string;
+    onFinish?: (meta: import('../types').LLMFinishMeta) => void;
   }): Promise<string> {
-    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, abortSignal } = params;
+    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, abortSignal, onFinish } = params;
     const reasoningLevel = resolveSdkReasoning({ enableThinking, reasoningEffort });
     const messagesWithCacheControl = buildMessagesWithCacheControl(messages, cacheBreakpoint);
 
@@ -312,6 +313,7 @@ export class AnthropicSdkClient implements LLMClient {
       const languageModel = this.getProvider(model, this.streamFetchImpl);
       const { streamText } = await import('ai');
 
+      let streamError: unknown;
       const result = streamText({
         model: languageModel,
         ...(system ? { system } : {}),
@@ -319,6 +321,7 @@ export class AnthropicSdkClient implements LLMClient {
         maxOutputTokens: max_tokens,
         ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
         ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
+        onError: ({ error }) => { streamError = error; },
       });
 
       let fullText = '';
@@ -332,7 +335,11 @@ export class AnthropicSdkClient implements LLMClient {
         // openai-compat-sdk-client.ts for rationale).
         await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
+      if (streamError !== undefined) throw streamError instanceof Error ? streamError : new Error(typeof streamError === 'string' ? streamError : 'Stream failed');
       console.debug(`[STREAM-CHUNK] [anthropic] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);
+      try {
+        reportFinish(onFinish, await result.finishReason, await result.usage);
+      } catch { /* finishReason/usage unavailable on this provider */ }
 
       // v1.23.0 P2: Collect Anthropic extended thinking content (Opus 4.6+)
       // from the post-stream Promise. Mirrors the OpenAI SDK pattern.
@@ -361,6 +368,7 @@ export class AnthropicSdkClient implements LLMClient {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
         const { streamText } = await import('ai');
 
+        let retryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
@@ -368,6 +376,7 @@ export class AnthropicSdkClient implements LLMClient {
           maxOutputTokens: max_tokens,
           ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
           ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
+          onError: ({ error }) => { retryError = error; },
         });
 
         let fullText = '';
@@ -375,6 +384,7 @@ export class AnthropicSdkClient implements LLMClient {
           fullText += chunk;
           onChunk(chunk);
         }
+        if (retryError !== undefined) throw retryError instanceof Error ? retryError : new Error(typeof retryError === 'string' ? retryError : 'Stream failed');
         let reasoningContent = '';
         try {
           reasoningContent = await extractResultReasoning(result);

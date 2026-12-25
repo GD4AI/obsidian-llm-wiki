@@ -1,3 +1,5 @@
+import { isLocalNoKeyProvider } from './local-no-key-provider';
+
 // The answer context's token budget (#880).
 //
 // `RETRIEVAL_BUDGET = 20` is a PAGE count. Each page carries its own character
@@ -80,6 +82,57 @@ export const CHARS_PER_TOKEN_OTHER = 2.6;
  * a 4k model can lower it. `0` disables the budget entirely.
  */
 export const DEFAULT_CONTEXT_BUDGET_TOKENS = 8192;
+export const LOCAL_CONTEXT_BUDGET_TOKENS = 8192;
+/** Default RAG working budget for cloud providers (sweet spot for quality/TTFT/price cliffs on 1M-class models). */
+export const CLOUD_CONTEXT_BUDGET_TOKENS = 65536;
+
+const LOCAL_HOST_RE = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|::1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|[^/]+\.local)$/i;
+
+/** True for local runtimes (`ollama`, `lmstudio`) or loopback/LAN endpoints. */
+export function isLocalDeployment(provider: string | undefined, baseURL?: string): boolean {
+  if (provider && isLocalNoKeyProvider(provider)) return true;
+  if (!baseURL?.trim()) return false;
+  try {
+    const parsed = new URL(baseURL.trim());
+    return LOCAL_HOST_RE.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve the effective Query Wiki RAG working budget (#880 / #1172):
+ * - Explicit `queryContextBudgetTokens === 0`: unlimited (disabled).
+ * - Explicit `queryContextBudgetTokens > 0`: respects user choice (clamped to `contextWindow - outputReserve` when set).
+ * - Unset (`undefined` / Auto): 64K for cloud deployments, 8K for local runtimes, clamped to `contextWindow - outputReserve` when set.
+ */
+export function resolveQueryContextBudget(
+  settings: {
+    provider?: string;
+    baseURL?: string;
+    queryContextBudgetTokens?: number;
+    contextWindow?: number;
+  },
+  outputReserveTokens = 0,
+): number {
+  const explicit = settings.queryContextBudgetTokens;
+  if (explicit === 0) return 0;
+
+  const baseBudget = explicit !== undefined && explicit > 0
+    ? explicit
+    : (isLocalDeployment(settings.provider, settings.baseURL)
+        ? LOCAL_CONTEXT_BUDGET_TOKENS
+        : CLOUD_CONTEXT_BUDGET_TOKENS);
+
+  const windowCap = settings.contextWindow;
+  if (windowCap && windowCap > 0) {
+    // Cap the output reserve at half the window so small 4K/8K runtimes never
+    // collapse the computed budget to 0 (which fitPagesToBudget reads as "unlimited").
+    const effectiveReserve = Math.min(Math.max(0, outputReserveTokens), Math.floor(windowCap * 0.5));
+    return Math.max(1, Math.min(baseBudget, windowCap - effectiveReserve));
+  }
+  return baseBudget;
+}
 
 /** One CJK code point: Han, kana, Hangul, and the punctuation shipped with them. */
 function isCjk(cp: number): boolean {

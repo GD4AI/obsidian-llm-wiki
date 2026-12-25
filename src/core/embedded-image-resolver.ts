@@ -95,7 +95,7 @@ function decodeTarget(target: string): string {
   try { return decodeURIComponent(target); } catch { return target; }
 }
 
-function mediaTypeForPath(path: string): ImageContentPart['mediaType'] | null {
+export function mediaTypeForPath(path: string): ImageContentPart['mediaType'] | null {
   const extension = path.split('.').pop()?.toLowerCase();
   return extension && extension in IMAGE_MEDIA_TYPES ? IMAGE_MEDIA_TYPES[extension as keyof typeof IMAGE_MEDIA_TYPES] : null;
 }

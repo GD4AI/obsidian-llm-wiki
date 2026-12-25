@@ -895,7 +895,8 @@ export const ZH_TEXTS = {
     legacyScorerDesc: '默认关闭。开启后，查询排序使用旧的手调打分器，而非新版 BM25F。若更新后搜索结果变差，可开启此项。',
     // Issue #880: the answer context's token ceiling (bottom Advanced settings panel).
     queryContextBudgetName: '上下文 token 预算',
-    queryContextBudgetDesc: '限制单次回答随附的 wiki 页面上限，单位为 token。关闭 = 0。8K 适合多数本地运行时；云端大模型可调高。超出时从排名最低的页面开始丢弃。',
+    queryContextBudgetDesc: "限制单次回答随附的 wiki 页面上限（token）。自动模式在云端使用 64K、本地使用 8K（并受 contextWindow 减去输出预留限制）。关闭 = 0。超出时从排名最低的页面开始丢弃。",
+    queryContextBudgetAuto: "自动（云端 64K / 本地 8K）",
     // Issue #514: opt-in candidate gate (bottom Advanced settings panel).
     skipMentionOnlyCandidatesName: '跳过来源仅提及的候选',
     skipMentionOnlyCandidatesDesc: '默认关闭。开启后，提取出的实体或概念若其名称未出现在笔记正文中（完全未出现，或仅出现在括号、枚举或简短列表项中），将不生成页面、不再调用模型，并从其他候选的相关列表中移除。适用于具有词边界配置的 Wiki 语言（德语已测量；英语、法语、西班牙语、葡萄牙语、荷兰语为估计）；其他语言在摄入时会提示一次无法应用。若你的库是术语表风格或笔记以要点为主、希望每个被点名的术语都成为页面，请保持关闭。',
