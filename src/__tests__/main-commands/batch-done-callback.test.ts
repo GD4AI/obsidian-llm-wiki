@@ -171,6 +171,49 @@ describe('runBatchIngest per-row cancel wiring (#1159)', () => {
 
     await ingestCommands.runBatchIngest.call(h, [fileA, fileB], ids, '2 files');
     expect(ingested).toEqual(['Notes/A.md']);
+    expect(queue.getSnapshot().filter(j => j.status === 'pending')).toEqual([]);
+  });
+
+  it('aligns job ids by path when enqueue skips an already-pending file (#1206)', async () => {
+    const queue = new IngestQueue();
+    const fileB = Object.assign(new TFile(), { path: 'Notes/B.md', basename: 'B', extension: 'md' });
+    const fileD = Object.assign(new TFile(), { path: 'Notes/D.md', basename: 'D', extension: 'md' });
+    const fileE = Object.assign(new TFile(), { path: 'Notes/E.md', basename: 'E', extension: 'md' });
+    // Pre-existing pending job for B (simulates a prior run before cleanup).
+    queue.enqueue([fileB]);
+    const ingested: string[] = [];
+
+    const engine = {
+      done: null as ((r: IngestReport) => void) | null,
+      wasCancelled: false,
+      setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
+      getDoneCallback() { return this.done; },
+      createBatchContext: () => ({}),
+      cancelIngestion: vi.fn(),
+      ingestSource: async (f: TFile) => {
+        ingested.push(f.path);
+        if (f === fileB) {
+          const jobE = queue.getSnapshot().find(j => j.file.path === 'Notes/E.md');
+          if (jobE) queue.remove(jobE.id);
+        }
+        engine.done?.({ ...REPORT, sourceFile: f.path });
+      },
+    };
+    const h = {
+      app: {},
+      settings: { language: 'en' },
+      wikiEngine: engine,
+      ingestQueue: queue,
+      batchProgress: null,
+      showProgressFor: vi.fn(),
+      dismissProgress: vi.fn(),
+      preparePdfCacheForBatchIngest: async () => {},
+      isAlreadyIngested: async () => false,
+    } as unknown as IngestHost;
+
+    await ingestCommands.runBatchIngest.call(h, [fileB, fileD, fileE], [], '3 files');
+    // Cancelling E must skip E, not D.
+    expect(ingested).toEqual(['Notes/B.md', 'Notes/D.md']);
   });
 });
 

@@ -950,6 +950,9 @@ export class SourceAnalyzer {
   } {
     const { error, batchLabel, isFirstBatch, halveAndRetry } = args;
     let { effectiveCeiling, ceilingProbes } = args;
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return { action: { kind: 'throw', error }, effectiveCeiling, ceilingProbes };
+    }
     const errMsg = error instanceof Error ? error.message : String(error);
 
     // Issue #904 learned the real output limit instead of assuming it.

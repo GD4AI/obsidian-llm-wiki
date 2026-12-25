@@ -48,6 +48,28 @@ export interface IngestHost {
 }
 
 /**
+ * Resolve queued job ids aligned positionally with `newFiles`.
+ * When `enqueue()` skips files already pending from an earlier run, match
+ * active queue jobs by path instead of relying on positional indices (#1206).
+ */
+function resolveBatchJobIds(
+  ingestQueue: IngestQueue,
+  newFiles: TFile[],
+  jobIds: string[],
+  alignedJobIds: string[],
+): string[] {
+  if (jobIds.length > 0) return alignedJobIds;
+  const enqueuedIds = ingestQueue.enqueue(newFiles);
+  if (typeof ingestQueue.getSnapshot !== 'function') return enqueuedIds;
+  const activeIdByPath = new Map(
+    ingestQueue.getSnapshot()
+      .filter(j => j.status === 'pending' || j.status === 'running')
+      .map(j => [j.file.path, j.id]),
+  );
+  return newFiles.map(f => activeIdByPath.get(f.path) ?? '');
+}
+
+/**
  * #785 — should this batch leave a note alone because the wiki already records it?
  *
  * `isAlreadyIngested` answers "does a page already name this note". During a
@@ -284,12 +306,7 @@ export const ingestCommands = {
 
     const batchCtx = this.wikiEngine.createBatchContext();
 
-    let resolvedJobIds: string[];
-    if (jobIds.length > 0) {
-      resolvedJobIds = alignedJobIds;
-    } else {
-      resolvedJobIds = this.ingestQueue.enqueue(newFiles);
-    }
+    const resolvedJobIds = resolveBatchJobIds(this.ingestQueue, newFiles, jobIds, alignedJobIds);
 
     for (let i = 0; i < newFiles.length; i++) {
       const file = newFiles[i];
@@ -316,6 +333,9 @@ export const ingestCommands = {
         if (this.wikiEngine.wasCancelled && !removedByQueue) {
           if (jobId) {
             this.ingestQueue.complete(jobId, false, 'Cancelled by user');
+          }
+          for (const remainingId of resolvedJobIds.slice(i + 1)) {
+            if (remainingId) this.ingestQueue.remove(remainingId);
           }
           break;
         }
