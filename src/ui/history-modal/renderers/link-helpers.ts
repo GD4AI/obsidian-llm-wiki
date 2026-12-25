@@ -26,14 +26,9 @@ export interface WikiLinkOptions {
   path: string;
   /** Visible text. Defaults to `path` if not provided. */
   text?: string;
-  /** Extra inline styles applied to the `<a>` element. */
-  extraStyle?: string;
-  /** Base style to start from (default: standard link color). */
-  baseStyle?: string;
+  /** Extra CSS modifier class(es) applied to the `<a>` element. */
+  extraCls?: string;
 }
-
-const DEFAULT_LINK_STYLE =
-  'color: var(--text-accent); cursor: pointer; text-decoration: none;';
 
 /**
  * Build a clickable wiki link `<a>` element with the standard Obsidian
@@ -50,12 +45,12 @@ export function createWikiLink(
   ctx: RendererContext,
 ): HTMLAnchorElement {
   const text = opts.text ?? opts.path;
-  const style = (opts.baseStyle ?? DEFAULT_LINK_STYLE) + (opts.extraStyle ? ` ${opts.extraStyle}` : '');
+  const cls = opts.extraCls ? `llm-wiki-history-link ${opts.extraCls}` : 'llm-wiki-history-link';
   const linkPath = opts.path;
   const link = parent.createEl('a', {
     text,
     href: '#',
-    attr: { style: style },
+    cls,
   });
   link.addEventListener('click', (ev) => {
     ev.preventDefault();
@@ -89,11 +84,7 @@ export function renderOpenInLogLink(
   ctx: RendererContext,
 ): void {
   const footer = body.createDiv({
-    attr: {
-      style:
-        'margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--background-modifier-border); ' +
-        'display: flex; justify-content: flex-end;',
-    },
+    cls: 'llm-wiki-history-log-footer',
   });
   // sourcePath intentionally empty — matches the original behavior where
   // the modal's "Open in log.md" link opened the file with no originating
@@ -103,7 +94,7 @@ export function renderOpenInLogLink(
     {
       path: ctx.logPath,
       text: t.historyOpenInLog,
-      extraStyle: 'font-size: 0.8em;',
+      extraCls: 'is-small',
     },
     { app: ctx.app, logPath: '' },
   );

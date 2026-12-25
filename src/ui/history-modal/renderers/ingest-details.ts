@@ -27,18 +27,18 @@ export function renderIngestDetails(
   if (entry.time) {
     body.createDiv({
       text: `${t.historyIngestLatestTime}: ${entry.date} ${entry.time}`,
-      attr: { style: 'color: var(--text-muted); font-size: 0.8em; margin: 6px 0 4px 0;' },
+      cls: 'llm-wiki-history-ingest-time',
     });
   } else {
     body.createDiv({
       text: `${t.historyIngestLatestTime}: ${entry.date} · ${t.historyIngestNoTimestamp}`,
-      attr: { style: 'color: var(--text-faint); font-size: 0.8em; margin: 6px 0 4px 0;' },
+      cls: 'llm-wiki-history-ingest-time is-faint',
     });
   }
   if (entry.sourceTitle) {
     body.createDiv({
       text: `${t.historyIngestSource}: ${entry.sourceTitle}`,
-      attr: { style: 'color: var(--text-muted); font-size: 0.85em; margin-bottom: 6px;' },
+      cls: 'llm-wiki-history-ingest-source',
     });
   }
   // 3) Page-type grouped chips
@@ -51,7 +51,7 @@ export function renderIngestDetails(
   if (entry.createdPages.length === 0 && entry.updatedPages.length === 0) {
     body.createDiv({
       text: t.historyEntryNoChanges,
-      attr: { style: 'color: var(--text-faint); margin-left: 8px;' },
+      cls: 'llm-wiki-history-ingest-empty',
     });
   }
 }
@@ -63,11 +63,7 @@ export function renderIngestMetricCards(
   t: HistoryTexts,
 ): void {
   const grid = body.createDiv({
-    attr: {
-      style:
-        'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); ' +
-        'gap: 6px; margin: 4px 0 8px 0;',
-    },
+    cls: 'llm-wiki-history-metric-grid',
   });
   const cards: Array<{ label: string; value: string }> = [];
   const total = entry.createdPages.length + entry.updatedPages.length;
@@ -83,22 +79,15 @@ export function renderIngestMetricCards(
   }
   for (const c of cards) {
     const card = grid.createDiv({
-      attr: {
-        style:
-          'padding: 6px 8px; border-radius: 4px; ' +
-          'background: var(--background-primary); ' +
-          'border: 1px solid var(--background-modifier-border);',
-      },
+      cls: 'llm-wiki-history-metric-card',
     });
     card.createDiv({
       text: c.value,
-      attr: {
-        style: 'font-size: 1em; font-weight: 600; line-height: 1.2; color: var(--text-normal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;',
-      },
+      cls: 'llm-wiki-history-metric-value',
     });
     card.createDiv({
       text: c.label,
-      attr: { style: 'font-size: 0.7em; color: var(--text-muted); margin-top: 2px;' },
+      cls: 'llm-wiki-history-metric-label',
     });
   }
 }
@@ -112,9 +101,7 @@ export function renderPageTypeGroup(
 ): void {
   body.createDiv({
     text: `${sectionLabel} (${pages.length})`,
-    attr: {
-      style: 'font-weight: 600; margin-top: 8px; margin-bottom: 4px; font-size: 0.9em;',
-    },
+    cls: 'llm-wiki-history-subsection-title is-ingest',
   });
   // Group by type.
   const byType = new Map<string, string[]>();
@@ -136,23 +123,18 @@ export function renderPageTypeGroup(
       : type === 'source' ? t.historyPageTypeSource
       : 'other';
     const row = body.createDiv({
-      attr: { style: 'margin: 4px 0; display: flex; gap: 6px; align-items: flex-start;' },
+      cls: 'llm-wiki-history-type-row',
     });
     row.createSpan({
       text: `${labelText} ×${list.length}`,
-      attr: {
-        style:
-          'flex-shrink: 0; padding: 2px 8px; border-radius: 10px; ' +
-          'background: var(--background-modifier-border); ' +
-          'font-size: 0.7em; font-weight: 600; color: var(--text-muted);',
-      },
+      cls: 'llm-wiki-history-type-chip',
     });
     const linksContainer = row.createDiv({
-      attr: { style: 'display: flex; flex-wrap: wrap; gap: 4px 10px;' },
+      cls: 'llm-wiki-history-type-links',
     });
     for (const page of list) {
       const displayPath = page.replace(/^(entities|concepts|sources)\//, '');
-      createWikiLink(linksContainer, { path: page, text: displayPath, extraStyle: 'font-size: 0.85em;' }, ctx);
+      createWikiLink(linksContainer, { path: page, text: displayPath, extraCls: 'is-body' }, ctx);
     }
   }
 }

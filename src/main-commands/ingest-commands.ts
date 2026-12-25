@@ -54,6 +54,28 @@ export interface IngestHost {
 }
 
 /**
+ * Resolve queued job ids aligned positionally with `newFiles`.
+ * When `enqueue()` skips files already pending from an earlier run, match
+ * active queue jobs by path instead of relying on positional indices (#1206).
+ */
+function resolveBatchJobIds(
+  ingestQueue: IngestQueue,
+  newFiles: TFile[],
+  jobIds: string[],
+  alignedJobIds: string[],
+): string[] {
+  if (jobIds.length > 0) return alignedJobIds;
+  const enqueuedIds = ingestQueue.enqueue(newFiles);
+  if (typeof ingestQueue.getSnapshot !== 'function') return enqueuedIds;
+  const activeIdByPath = new Map(
+    ingestQueue.getSnapshot()
+      .filter(j => j.status === 'pending' || j.status === 'running')
+      .map(j => [j.file.path, j.id]),
+  );
+  return newFiles.map(f => activeIdByPath.get(f.path) ?? '');
+}
+
+/**
  * #785 — should this batch leave a note alone because the wiki already records it?
  *
  * `isAlreadyIngested` answers "does a page already name this note". During a
@@ -305,39 +327,44 @@ export const ingestCommands = {
 
     const batchCtx = this.wikiEngine.createBatchContext();
 
-    let resolvedJobIds: string[];
-    if (jobIds.length > 0) {
-      resolvedJobIds = alignedJobIds;
-    } else {
-      resolvedJobIds = this.ingestQueue.enqueue(newFiles);
-    }
+    const resolvedJobIds = resolveBatchJobIds(this.ingestQueue, newFiles, jobIds, alignedJobIds);
 
     for (let i = 0; i < newFiles.length; i++) {
       const file = newFiles[i];
       const jobId = resolvedJobIds[i];
+      const job = jobId && typeof this.ingestQueue.getSnapshot === 'function'
+        ? this.ingestQueue.getSnapshot().find(j => j.id === jobId)
+        : undefined;
+      if (jobId && typeof this.ingestQueue.getSnapshot === 'function' && !job) {
+        continue;
+      }
+      const onAbort = job ? () => { this.wikiEngine.cancelIngestion(); } : null;
 
       try {
         if (jobId) {
           this.ingestQueue.start(jobId);
         }
+        if (job && onAbort) {
+          job.abortController.signal.addEventListener('abort', onAbort, { once: true });
+        }
         this.batchProgress = { current: i + 1, total: ingestCount };
         this.showProgressFor(ProgressScope.IngestManual, `[${i + 1}/${ingestCount}] ${file.basename}`);
         const sourceSlugOverride = options?.sourceSlugByPath?.get(file.path);
-        const ingestOpts = {
+        await this.wikiEngine.ingestSource(file, {
           batchCtx,
           ...(run ? { reindex: run } : {}),
           ...(sourceSlugOverride ? { sourceSlugOverride } : {}),
-        };
-        await this.wikiEngine.ingestSource(file, ingestOpts);
-        if (this.wikiEngine.wasCancelled) {
-          if (jobId) {
-            this.ingestQueue.complete(jobId, false, 'Cancelled by user');
+        });
+        const removedByQueue = job?.abortController.signal.aborted === true;
+        if (this.wikiEngine.wasCancelled && !removedByQueue) {
+          if (jobId) this.ingestQueue.complete(jobId, false, 'Cancelled by user');
+          for (const remainingId of resolvedJobIds.slice(i + 1)) {
+            if (remainingId) this.ingestQueue.remove(remainingId);
           }
           break;
         }
-        if (jobId) {
-          this.ingestQueue.complete(jobId, true);
-        }
+        if (removedByQueue) continue;
+        if (jobId) this.ingestQueue.complete(jobId, true);
       } catch (error) {
         console.error(`(${i + 1}/${ingestCount}) ingestion failed: ${file.path}`, error);
         const errMsg = error instanceof Error ? error.message : String(error);
@@ -355,6 +382,10 @@ export const ingestCommands = {
             success: false,
             errorMessage: errMsg,
           });
+        }
+      } finally {
+        if (job && onAbort) {
+          job.abortController.signal.removeEventListener('abort', onAbort);
         }
       }
     }

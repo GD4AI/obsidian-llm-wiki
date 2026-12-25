@@ -189,6 +189,7 @@ function installObsidianDomHelpers(win: { HTMLElement: { prototype: unknown } },
 
   function createSpan(this: ObsidianElement, opts: ObsidianCreateOptions = {}): HTMLSpanElement {
     const span = doc.createElement('span');
+    if (opts.cls) span.className = opts.cls;
     if (opts.text) span.textContent = opts.text;
     if (opts.attr?.style) span.setAttribute('style', opts.attr.style);
     this.appendChild(span);

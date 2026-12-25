@@ -16,20 +16,20 @@ export function renderFixDetails(
 ): void {
   body.createDiv({
     text: `${t.historyEntrySectionDetails} (${entry.details.length})`,
-    attr: { style: 'font-weight: 600; margin-bottom: 4px; font-size: 0.9em;' },
+    cls: 'llm-wiki-history-subsection-title',
   });
   if (entry.details.length === 0 && entry.rawDetails) {
     body.createDiv({
       text: entry.rawDetails,
-      attr: { style: 'white-space: pre-wrap; color: var(--text-muted); margin-left: 8px;' },
+      cls: 'llm-wiki-history-raw-details',
     });
     return;
   }
   const list = body.createEl('ul', {
-    attr: { style: 'margin: 0; padding-left: 20px; list-style: disc;' },
+    cls: 'llm-wiki-history-list is-disc',
   });
   for (const row of entry.details) {
-    const li = list.createEl('li', { attr: { style: 'margin: 2px 0; color: var(--text-muted);' } });
+    const li = list.createEl('li', { cls: 'llm-wiki-history-list-item is-muted' });
     renderLineWithLinks(li, row.raw, ctx);
   }
 }

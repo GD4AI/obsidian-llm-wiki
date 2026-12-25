@@ -245,23 +245,40 @@ function buildWhyFailed(report: IngestReport, t: ReportTranslator): ReportSectio
     // The reason is the one thing a user takes away from a failed run — to a
     // bug report, to the provider's console, to a search. A selection handle is
     // not the same thing: the message is inside a non-selectable band.
-    action: { label: t('ingestReportCopyError'), onActivate: () => { void copyText(reason); } },
+    action: {
+      label: t('ingestReportCopyError'),
+      onActivate: (button) => {
+        void copyTextWithFeedback(reason, button, t('ingestReportCopyError'), t('copyButtonCopied'), t('copyButtonFailed'));
+      },
+    },
   };
 }
 
 /**
- * Copy to the clipboard, ignoring failure.
+ * Copy text to the clipboard and briefly reflect success/failure on the button (#1159).
  *
- * Obsidian desktop grants `clipboard-write` to the app window, so the only
- * realistic failure is a hardened environment. Reporting that failure needs a
- * sentence in fourteen languages; not reporting it costs a click that did
- * nothing, which the user can see for themselves.
+ * Reuses the existing `copyButtonCopied` / `copyButtonFailed` keys across all
+ * 14 locales so the user gets immediate feedback with zero new i18n keys.
  */
-async function copyText(text: string): Promise<void> {
+async function copyTextWithFeedback(
+  text: string,
+  button: HTMLButtonElement | undefined,
+  idleLabel: string,
+  copiedLabel: string,
+  failedLabel: string,
+): Promise<void> {
+  const showFeedback = (label: string) => {
+    if (!button) return;
+    button.textContent = label;
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => { button.textContent = idleLabel; }, 1500);
+    }
+  };
   try {
     await navigator.clipboard.writeText(text);
+    showFeedback(copiedLabel);
   } catch {
-    // Deliberately silent — see above.
+    showFeedback(failedLabel);
   }
 }
 

@@ -9,7 +9,7 @@
 //
 // The rendering itself is covered by `report-view.test.ts`.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { IngestReport } from '../../types';
 import {
   buildIngestReportView,
@@ -42,6 +42,8 @@ const EN: Record<string, string> = {
   ingestReportEmbeddedImageSkipped: 'Embedded images skipped',
   ingestReportWhyFailed: 'Why it failed',
   ingestReportCopyError: 'Copy the reason',
+  copyButtonCopied: 'Copied!',
+  copyButtonFailed: 'Copy failed',
   ingestReportEntityType: 'Entity',
   ingestReportConceptType: 'Concept',
   ingestReportFailedGuidance: 'These items could not be automatically created.',
@@ -405,5 +407,48 @@ describe('ingest report — small conversions', () => {
     const keys = (['incompatible-type', 'duplicate', 'unsupported-pdf', 'mineru-page-limit', 'mineru-size-limit', 'empty'] as const)
       .map(rejectionReasonLabelKey);
     expect(new Set(keys).size).toBe(6);
+  });
+});
+
+describe('ingest report — copy error button feedback (#1159)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('swaps the button label to copied on success and restores it after 1.5s', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const btn = { textContent: 'Copy the reason' } as HTMLButtonElement;
+    const view = buildIngestReportView(report({ success: false, errorMessage: 'HTTP 429' }), t);
+    const why = view.sections.find(s => s.title === 'Why it failed');
+    why?.action?.onActivate(btn);
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith('HTTP 429');
+    expect(btn.textContent).toBe('Copied!');
+    vi.advanceTimersByTime(1500);
+    expect(btn.textContent).toBe('Copy the reason');
+  });
+
+  it('swaps the button label to failed when clipboard write rejects and restores it after 1.5s', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const btn = { textContent: 'Copy the reason' } as HTMLButtonElement;
+    const view = buildIngestReportView(report({ success: false, errorMessage: 'HTTP 429' }), t);
+    const why = view.sections.find(s => s.title === 'Why it failed');
+    why?.action?.onActivate(btn);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(btn.textContent).toBe('Copy failed');
+    vi.advanceTimersByTime(1500);
+    expect(btn.textContent).toBe('Copy the reason');
   });
 });

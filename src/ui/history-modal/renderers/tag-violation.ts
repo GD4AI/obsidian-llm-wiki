@@ -17,11 +17,11 @@ export function renderTagViolationSection(
   const label = t.historySectionTagViolations.replace('{count}', String(section.items.length));
   renderSectionTitle(body, label, 'medium');
   const list = body.createEl('ul', {
-    attr: { style: 'margin: 0; padding-left: 20px; list-style: none;' },
+    cls: 'llm-wiki-history-list',
   });
   for (const item of section.items) {
     const li = list.createEl('li', {
-      attr: { style: 'margin: 2px 0; color: var(--text-warning);' },
+      cls: 'llm-wiki-history-list-item is-warning',
     });
     const firstLink = item.links[0];
     if (firstLink) {

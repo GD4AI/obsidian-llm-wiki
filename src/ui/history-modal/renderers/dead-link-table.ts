@@ -21,18 +21,18 @@ export function renderDeadLinkSection(
   if (section.items.length === 0) {
     body.createDiv({
       text: '✓',
-      attr: { style: 'color: var(--text-success); margin-left: 12px;' },
+      cls: 'llm-wiki-history-ok-mark',
     });
     return;
   }
   const collapsed = section.items.length > 10;
   if (collapsed) {
-    const details = body.createEl('details', { attr: { style: 'margin-left: 4px;' } });
+    const details = body.createEl('details', { cls: 'llm-wiki-history-collapse-details' });
     details.createEl('summary', {
       text: t.historyShowMoreItems.replace('{count}', String(section.items.length)),
-      attr: { style: 'cursor: pointer; color: var(--text-accent); user-select: none;' },
+      cls: 'llm-wiki-history-details-summary',
     });
-    const inner = details.createDiv({ attr: { style: 'margin-top: 4px;' } });
+    const inner = details.createDiv({ cls: 'llm-wiki-history-details-inner' });
     renderDeadLinkTable(inner, section.items, t, ctx);
   } else {
     renderDeadLinkTable(body, section.items, t, ctx);
@@ -46,31 +46,27 @@ export function renderDeadLinkTable(
   ctx: RendererContext,
 ): void {
   const table = body.createEl('table', {
-    attr: {
-      style:
-        'width: 100%; border-collapse: collapse; margin-top: 4px; ' +
-        'font-size: 0.85em;',
-    },
+    cls: 'llm-wiki-history-deadlink-table',
   });
   const thead = table.createEl('thead');
   const headRow = thead.createEl('tr');
   headRow.createEl('th', {
     text: t.historyDeadLinkSource,
-    attr: { style: 'text-align: left; padding: 4px 8px; color: var(--text-muted); font-weight: 500; font-size: 0.85em; border-bottom: 1px solid var(--background-modifier-border);' },
+    cls: 'llm-wiki-history-deadlink-th',
   });
   headRow.createEl('th', {
     text: '→',
-    attr: { style: 'width: 24px; border-bottom: 1px solid var(--background-modifier-border);' },
+    cls: 'llm-wiki-history-deadlink-th-arrow',
   });
   headRow.createEl('th', {
     text: t.historyDeadLinkTarget,
-    attr: { style: 'text-align: left; padding: 4px 8px; color: var(--text-muted); font-weight: 500; font-size: 0.85em; border-bottom: 1px solid var(--background-modifier-border);' },
+    cls: 'llm-wiki-history-deadlink-th',
   });
   const tbody = table.createEl('tbody');
   for (const item of items) {
     const row = tbody.createEl('tr');
     row.createEl('td', {
-      attr: { style: 'padding: 3px 8px; border-bottom: 1px solid var(--background-modifier-border);' },
+      cls: 'llm-wiki-history-deadlink-td',
     });
     // First link is the source page; make it clickable.
     const sourceCell = row.cells[0];
@@ -82,15 +78,11 @@ export function renderDeadLinkTable(
     }
     row.createEl('td', {
       text: '→',
-      attr: { style: 'padding: 3px 8px; color: var(--text-muted); text-align: center; border-bottom: 1px solid var(--background-modifier-border);' },
+      cls: 'llm-wiki-history-deadlink-td-arrow',
     });
     row.createEl('td', {
       text: item.targetPage ?? item.raw,
-      attr: {
-        style:
-          'padding: 3px 8px; color: var(--text-error); ' +
-          'border-bottom: 1px solid var(--background-modifier-border);',
-      },
+      cls: 'llm-wiki-history-deadlink-td-target',
     });
   }
 }
