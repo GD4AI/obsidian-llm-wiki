@@ -27,6 +27,27 @@ import { slugify } from '../../core/slug';
 import { pageBelongsToNote, noteDriftState, type IngestDiskState } from '../../core/ingest-state';
 import { resolveRowState, type RowState } from './multi-file-row-state';
 
+/**
+ * Toggle a folder's enabled direct-child checkboxes between select-all and
+ * deselect-all (#1159). Returns `true` when all enabled rows end up checked.
+ */
+export function toggleFolderCheckboxes(
+  checkboxes: Iterable<HTMLInputElement>,
+  setSelected: (path: string, on: boolean) => void,
+): boolean {
+  const enabled: HTMLInputElement[] = [];
+  for (const cb of checkboxes) {
+    if (!cb.disabled) enabled.push(cb);
+  }
+  if (enabled.length === 0) return false;
+  const nextChecked = !enabled.every(cb => cb.checked);
+  for (const cb of enabled) {
+    cb.checked = nextChecked;
+    if (cb.dataset.filePath) setSelected(cb.dataset.filePath, nextChecked);
+  }
+  return nextChecked;
+}
+
 export class MultiFileSuggestModal extends Modal {
   /** The shared ingest queue. Modal reads + subscribes; never owns
    * the data. */
@@ -349,26 +370,21 @@ export class MultiFileSuggestModal extends Modal {
       text: getText(this.settings.language, 'multiFileSelectAll'),
       cls: 'llm-wiki-multi-file-folder-bulk',
     });
+    selectAllBtn.setAttribute('aria-pressed', 'false');
     selectAllBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      // Tick every checkbox in THIS folder's direct file list.
-      // The `:scope >` selector restricts to direct children of
-      // the current <details> node so nested subfolders are NOT
-      // affected — each subfolder has its own "Select all".
+      // Toggle every enabled checkbox in THIS folder's direct file list.
+      // The `:scope >` selector restricts to direct children of the current
+      // <details> node so nested subfolders keep their own bulk toggle.
       const parent = summary.parentElement;
       if (!parent) return;
       const checkboxes = parent.querySelectorAll<HTMLInputElement>(
         ':scope > .llm-wiki-multi-file-folder-list input[type="checkbox"][data-file-path]'
       );
-      checkboxes.forEach(cb => {
-        // Skip rows locked by a completed job — assigning `.checked`
-        // bypasses `disabled`, so without this the bulk button could
-        // mark a row the user cannot unmark.
-        if (cb.disabled) return;
-        cb.checked = true;
-        if (cb.dataset.filePath) this.setSelected(cb.dataset.filePath, true);
-      });
+      const allSelected = toggleFolderCheckboxes(checkboxes, (path, on) => this.setSelected(path, on));
+      selectAllBtn.setAttribute('aria-pressed', allSelected ? 'true' : 'false');
+      selectAllBtn.classList.toggle('is-all-selected', allSelected);
     });
 
     // Direct-child files
@@ -477,6 +493,23 @@ export class MultiFileSuggestModal extends Modal {
       }
       this.renderDiskLabel(row, state.labelKey);
     });
+    this.syncFolderBulkButtons();
+  }
+
+  private syncFolderBulkButtons(): void {
+    const buttons = this.leftEl.querySelectorAll<HTMLButtonElement>('.llm-wiki-multi-file-folder-bulk');
+    buttons.forEach(btn => {
+      const details = btn.parentElement?.parentElement;
+      if (!details) return;
+      const enabled: HTMLInputElement[] = [];
+      details
+        .querySelectorAll<HTMLInputElement>(':scope > .llm-wiki-multi-file-folder-list input[type="checkbox"][data-file-path]')
+        .forEach(cb => { if (!cb.disabled) enabled.push(cb); });
+      const allSelected = enabled.length > 0 && enabled.every(cb => cb.checked);
+      btn.disabled = enabled.length === 0;
+      btn.setAttribute('aria-pressed', allSelected ? 'true' : 'false');
+      btn.classList.toggle('is-all-selected', allSelected);
+    });
   }
 
   /**
@@ -564,6 +597,7 @@ export class MultiFileSuggestModal extends Modal {
     if (on) this.selected.add(path);
     else this.selected.delete(path);
     this.updateCounter();
+    this.syncFolderBulkButtons();
   }
 
   /**

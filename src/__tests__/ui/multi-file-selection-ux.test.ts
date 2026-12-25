@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { IngestQueue } from '../../core/ingest-queue';
-import { MultiFileSuggestModal } from '../../ui/modals/MultiFileSuggestModal-class';
+import { MultiFileSuggestModal, toggleFolderCheckboxes } from '../../ui/modals/MultiFileSuggestModal-class';
 import type { App, TFile } from 'obsidian';
 import type { LLMWikiSettings } from '../../types';
 
@@ -102,5 +102,76 @@ describe('MultiFileSuggestModal selection & button disabled UX (#1159)', () => {
     internal.setSelected('notes/b.md', true);
 
     expect(getCounterText()).toBe('1 ausgewählt · 1 ausstehend · 0 abgeschlossen · 0 fehlgeschlagen');
+  });
+
+  it('toggles enabled direct-child checkboxes between select-all and deselect-all (#1159)', () => {
+    const makeCb = (path: string, checked: boolean, disabled = false) => ({
+      checked,
+      disabled,
+      dataset: { filePath: path },
+    }) as unknown as HTMLInputElement;
+    const cbs = [makeCb('a.md', false), makeCb('b.md', true), makeCb('c.md', true, true)];
+    const calls: Array<[string, boolean]> = [];
+    const setSelected = (path: string, on: boolean) => calls.push([path, on]);
+
+    // Not all enabled rows are checked -> selects remaining enabled rows.
+    const allSelectedAfterFirst = toggleFolderCheckboxes(cbs, setSelected);
+    expect(allSelectedAfterFirst).toBe(true);
+    expect(cbs[0].checked).toBe(true);
+    expect(cbs[1].checked).toBe(true);
+    expect(cbs[2].checked).toBe(true);
+
+    // All enabled rows are checked -> deselects all enabled rows, skips disabled.
+    const allSelectedAfterSecond = toggleFolderCheckboxes(cbs, setSelected);
+    expect(allSelectedAfterSecond).toBe(false);
+    expect(cbs[0].checked).toBe(false);
+    expect(cbs[1].checked).toBe(false);
+    expect(cbs[2].checked).toBe(true);
+    expect(calls).toEqual([
+      ['a.md', true],
+      ['b.md', true],
+      ['a.md', false],
+      ['b.md', false],
+    ]);
+  });
+
+  it('syncs folder bulk button aria-pressed and class when setSelected changes one row (#1159)', () => {
+    const queue = new IngestQueue();
+    const { internal } = makeModal(queue);
+    const attrs = new Map<string, string>();
+    const classes = new Set<string>();
+    const cbA = { checked: true, disabled: false, dataset: { filePath: 'notes/a.md' } } as unknown as HTMLInputElement;
+    const cbB = { checked: false, disabled: false, dataset: { filePath: 'notes/b.md' } } as unknown as HTMLInputElement;
+    const details = {
+      querySelectorAll: () => [cbA, cbB],
+    };
+    const bulkBtn = {
+      disabled: false,
+      parentElement: { parentElement: details },
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+      classList: {
+        toggle: (cls: string, force: boolean) => {
+          if (force) classes.add(cls);
+          else classes.delete(cls);
+        },
+      },
+    } as unknown as HTMLButtonElement;
+    internal.leftEl = {
+      querySelectorAll: () => [bulkBtn],
+    } as unknown as { querySelectorAll: () => HTMLInputElement[] };
+
+    internal.setSelected('notes/a.md', true);
+    expect(attrs.get('aria-pressed')).toBe('false');
+    expect(classes.has('is-all-selected')).toBe(false);
+
+    cbB.checked = true;
+    internal.setSelected('notes/b.md', true);
+    expect(attrs.get('aria-pressed')).toBe('true');
+    expect(classes.has('is-all-selected')).toBe(true);
+
+    cbA.checked = false;
+    internal.setSelected('notes/a.md', false);
+    expect(attrs.get('aria-pressed')).toBe('false');
+    expect(classes.has('is-all-selected')).toBe(false);
   });
 });
