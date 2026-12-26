@@ -391,9 +391,7 @@ export const ingestCommands = {
       }
     }
 
-    if (reports.some(r => r.success)) {
-      await this.wikiEngine.generateIndexFromEngine();
-    }
+    if (reports.some(r => r.success)) await this.wikiEngine.generateIndexFromEngine();
 
     this.wikiEngine.setDoneCallback(previousDone);
     this.batchProgress = null;

@@ -137,12 +137,3 @@ export function detectHubs(graph: Graph, options: HubDetectionOptions = {}): Hub
   // Drop the internal `composite` field from the public Hub shape.
   return result.map(({ composite: _composite, ...rest }) => rest);
 }
-
-function countTotalDegree(graph: Graph, node: string): number {
-  const out = graph.edges.get(node)?.length ?? 0;
-  let inCount = 0;
-  for (const targets of graph.edges.values()) {
-    if (targets.includes(node)) inCount++;
-  }
-  return out + inCount;
-}

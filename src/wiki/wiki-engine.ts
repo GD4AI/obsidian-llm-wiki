@@ -1439,9 +1439,7 @@ export class WikiEngine {
           .replace('{step}', String(step))
           .replace('{totalSteps}', String(totalSteps))
       );
-      if (!opts?.deferIndex) {
-        await this.generateIndexFromEngine();
-      }
+      if (!opts?.deferIndex) await this.generateIndexFromEngine();
       // Compute total elapsed wall time + source bytes BEFORE updateLog so the
       // log entry can record both (issue #122 v3.1: ingest history needs timing).
       const totalTime = Date.now() - totalStartTime;

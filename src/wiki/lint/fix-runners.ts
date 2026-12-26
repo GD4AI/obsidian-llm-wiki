@@ -514,7 +514,11 @@ export async function runDuplicateMerges(
           } else {
             const sourceRel = item.d.source.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
             const targetRel = item.d.target.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
-            const errMsg = item.error instanceof Error ? item.error.message : String(item.error);
+            const errMsg = item.error instanceof Error
+              ? item.error.message
+              : typeof item.error === 'string'
+                ? item.error
+                : JSON.stringify(item.error);
             console.error(`Failed to merge duplicates: ${item.d.source} → ${item.d.target}`, item.error);
             new Notice(t.lintMergeItemFailed.replace('{source}', sourceRel).replace('{target}', targetRel).replace('{error}', errMsg), NOTICE_ERROR);
           }
