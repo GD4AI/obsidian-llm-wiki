@@ -43,6 +43,7 @@ type ViewInternals = {
     settings: Record<string, unknown>;
     llmClient: Record<string, unknown>;
     saveSettings: () => Promise<void>;
+    savePersistedState: () => Promise<void>;
   };
   history: { messages: Array<{ role: string; content: string; timestamp: number }> };
   isStreaming: boolean;
@@ -88,6 +89,7 @@ function makeView(llmClient: Record<string, unknown>): ViewInternals {
     },
     llmClient,
     saveSettings: vi.fn().mockResolvedValue(undefined),
+    savePersistedState: vi.fn().mockResolvedValue(undefined),
   };
   view.history = { messages: [] };
   view.isStreaming = false;

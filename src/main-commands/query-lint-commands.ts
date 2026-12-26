@@ -69,6 +69,7 @@ export const queryLintCommands = {
 
   async lintWiki(this: QueryLintHost, trigger: 'auto' | 'manual' = 'manual'): Promise<void> {
     if (!this.requireLLMReady()) return;
+    if (this.wikiEngine.isLintRunning()) return;
     const signal = this.wikiEngine.startLintOperation();
     try {
       await runLintWiki({

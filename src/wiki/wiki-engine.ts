@@ -213,6 +213,7 @@ export class WikiEngine {
   private sourceAnalyzer: SourceAnalyzer;
   private pageFactory: PageFactory;
   private conversationIngestor: ConversationIngestor;
+  private ingestInFlight = false;
   private abortController: AbortController | null = null;
   private lintAbortController: AbortController | null = null;
   wasCancelled = false;
@@ -786,6 +787,7 @@ export class WikiEngine {
    * no start hook, and `wasCancelled` never reset.
    */
   private endIngestion(): void {
+    if (this.abortController === null) return;
     this.abortController = null;
     this.onIngestionEnd?.();
   }
@@ -1077,7 +1079,7 @@ export class WikiEngine {
     // virtual source body. The pipeline (analyzeSource → summary → entities
     // → concepts → related → index) runs unchanged — contentOverride flows
     // through IngestOptions into analyzeSource/createSummaryPage.
-    return this.ingestSource(file, { ...opts, contentOverride: convertedMarkdown, conversionAssets });
+    return this.runIngestSource(file, { ...opts, contentOverride: convertedMarkdown, conversionAssets });
   }
 
   /**
@@ -1279,6 +1281,22 @@ export class WikiEngine {
   }
 
   async ingestSource(file: TFile, opts?: IngestOptions) {
+    // #1221: serialize top-level ingest calls so concurrent callers cannot
+    // overwrite singleton per-run fields or null out abortController mid-flight.
+    if (this.ingestInFlight) {
+      console.warn(`[WikiEngine] Skipping concurrent ingestSource(${file.path}) while another ingest is running`);
+      return;
+    }
+    this.ingestInFlight = true;
+    try {
+      return await this.runIngestSource(file, opts);
+    } finally {
+      this.ingestInFlight = false;
+      this.endIngestion();
+    }
+  }
+
+  private async runIngestSource(file: TFile, opts?: IngestOptions): Promise<void> {
     console.debug('=== Ingestion started ===');
     console.debug('Source file:', file.path);
     if (opts?.contentOverride !== undefined) {

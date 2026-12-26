@@ -450,7 +450,7 @@ export class QueryView extends ItemView {
     // 5 seconds (i.e. the user almost certainly intended the cleared state).
     if (Date.now() - this._lastClearTimestamp > 5000) {
       this.plugin.settings.queryHistory = this.history.messages;
-      await this.plugin.saveSettings();
+      await this.plugin.savePersistedState();
     }
 
     contentEl.empty();
@@ -518,7 +518,7 @@ export class QueryView extends ItemView {
 
       if (parsed?.valuable) {
         this.plugin.settings.lastOfferedQueryHash = this.computeConversationHash();
-        void this.plugin.saveSettings();
+        void this.plugin.savePersistedState();
         new SuggestSaveModal(this.app, this.plugin, this.history, parsed.reason || '').open();
       }
     } catch {
@@ -863,7 +863,7 @@ export class QueryView extends ItemView {
     });
     this.plugin.settings.queryHistory = this.history.messages;
     this.syncHistoryActionState();
-    void this.plugin.saveSettings();
+    void this.plugin.savePersistedState();
     console.debug(
       `[QueryView.sendMessage:${mode}] persisted queryHistory, length =`,
       this.plugin.settings.queryHistory.length,
@@ -1252,7 +1252,7 @@ export class QueryView extends ItemView {
     try {
       const report = await this.plugin.wikiEngine.ingestConversation(this.history);
       this.plugin.settings.lastOfferedQueryHash = this.computeConversationHash();
-      void this.plugin.saveSettings();
+      void this.plugin.savePersistedState();
       const summary = texts.saveSummary
         .replace('{entities}', String(report.entitiesCreated))
         .replace('{concepts}', String(report.conceptsCreated))
@@ -1303,7 +1303,7 @@ export class QueryView extends ItemView {
     // disk before this method returns. The previous `void this.plugin.saveSettings()`
     // was fire-and-forget — if the user closed Obsidian immediately after
     // clicking Clear, the write could be lost. Awaiting closes that window.
-    await this.plugin.saveSettings();
+    await this.plugin.savePersistedState();
     this._lastClearTimestamp = Date.now();
 
     // v1.23.0 P2: Diagnostic — log the clear so user can verify in
@@ -1334,7 +1334,7 @@ export class QueryView extends ItemView {
       ? value.slice(0, CUSTOM_QUERY_INSTRUCTIONS_MAX_CHARS)
       : value;
     this.plugin.settings.customQueryInstructions = capped;
-    await this.plugin.saveSettings();
+    await this.plugin.savePersistedState();
     console.debug(
       `[QueryView.applyCustomInstructions] saved length=${capped.length} chars`,
     );
@@ -1345,7 +1345,7 @@ export class QueryView extends ItemView {
   // v1.24.0 #251: clear user-supplied custom instructions and notify.
   async clearCustomInstructions(): Promise<void> {
     this.plugin.settings.customQueryInstructions = '';
-    await this.plugin.saveSettings();
+    await this.plugin.savePersistedState();
     console.debug('[QueryView.clearCustomInstructions] cleared');
     const texts = TEXTS[this.plugin.settings.language];
     new Notice(texts.instructionsCleared, NOTICE_SHORT);

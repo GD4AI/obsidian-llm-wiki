@@ -238,6 +238,7 @@ export class LLMWikiPlugin extends Plugin {
   onunload() {
     this.wikiEngine?.cancelIngestion();
     this.wikiEngine?.cancelLint();
+    this.autoMaintainManager?.stop();
     this.dismissProgress();
     this.codexAuthManager?.dispose();
     // #425: drop in-memory temp credentials ONLY — the persisted SSO
@@ -395,6 +396,14 @@ export class LLMWikiPlugin extends Plugin {
     if (changed) void this.saveSettings();
   }
 
+  /**
+   * Persist state-only fields (query history, custom instructions, saved hashes)
+   * without rebuilding the LLM client or restarting the auto-maintain watcher (#1221).
+   */
+  async savePersistedState(): Promise<void> {
+    await this.saveData(persistedSettings(this.settings));
+  }
+
   async saveSettings() {
     // #1016: a field the plugin derives at runtime is not written. `llmReady` is
     // measured on every load (`loadSettings`), so a copy on disk can only ever be
@@ -412,11 +421,16 @@ export class LLMWikiPlugin extends Plugin {
     }
     if (this.autoMaintainManager) {
       this.autoMaintainManager.settings = this.settings;
-      this.autoMaintainManager.stop();
       if (this.settings.autoWatchSources) {
-        this.autoMaintainManager.startWatching();
+        if (!this.autoMaintainManager.isWatching()) {
+          this.autoMaintainManager.startWatching();
+        }
+      } else {
+        this.autoMaintainManager.stopWatching();
       }
+      this.autoMaintainManager.clearPeriodicLint();
       this.autoMaintainManager.schedulePeriodicLint();
+      this.autoMaintainManager.clearOffPeakScheduler();
       this.autoMaintainManager.scheduleOffPeakDrain();
     }
   }

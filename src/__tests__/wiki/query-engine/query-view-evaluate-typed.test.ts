@@ -39,6 +39,7 @@ function makeView(client: unknown): {
     llmClient: unknown;
     settings: Record<string, unknown>;
     saveSettings: ReturnType<typeof vi.fn>;
+    savePersistedState: ReturnType<typeof vi.fn>;
   };
   evaluateWithLLM: () => Promise<void>;
 } {
@@ -51,6 +52,7 @@ function makeView(client: unknown): {
       lastOfferedQueryHash: undefined,
     },
     saveSettings: vi.fn(async () => {}),
+    savePersistedState: vi.fn(async () => {}),
     wikiEngine: {
       formatConversation: vi.fn(() => JSON.stringify({ messages: [] })),
     },
@@ -90,7 +92,7 @@ describe('QueryView evaluateWithLLM — typed-output path (createMessageWithOutp
       createMessageWithOutput,
     };
     const view = makeView(client);
-    const saveSettingsSpy = view.plugin.saveSettings;
+    const saveSettingsSpy = view.plugin.savePersistedState;
 
     await view.evaluateWithLLM();
 
@@ -124,7 +126,7 @@ describe('QueryView evaluateWithLLM — typed-output path (createMessageWithOutp
 
     await view.evaluateWithLLM();
 
-    expect(view.plugin.saveSettings).toHaveBeenCalled();
+    expect(view.plugin.savePersistedState).toHaveBeenCalled();
     expect(MockSuggestSaveModal).toHaveBeenCalledTimes(1);
   });
 
@@ -136,7 +138,7 @@ describe('QueryView evaluateWithLLM — typed-output path (createMessageWithOutp
     await view.evaluateWithLLM();
 
     expect(createMessage).toHaveBeenCalledTimes(1);
-    expect(view.plugin.saveSettings).toHaveBeenCalled();
+    expect(view.plugin.savePersistedState).toHaveBeenCalled();
   });
 
   it('does not throw when the LLM call fails (best-effort — skip suggestion)', async () => {

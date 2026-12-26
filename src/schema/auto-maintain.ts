@@ -1,7 +1,7 @@
 import { NOTICE_SHORT, NOTICE_WATCHER } from '../constants';
 // Auto Maintain Manager - File watcher, periodic lint, startup quick fixes
 
-import { App, TAbstractFile, TFile, Notice, Plugin } from 'obsidian';
+import { App, EventRef, TAbstractFile, TFile, Notice, Plugin } from 'obsidian';
 import { LLMWikiSettings } from '../types';
 import { WikiEngine } from '../wiki/wiki-engine';
 import { TEXTS } from '../texts';
@@ -110,6 +110,12 @@ export class AutoMaintainManager {
 
   // Whether watchers are currently active
   private watching = false;
+  private watchSetupPending = false;
+  private watchEventRefs: Array<{ source: 'vault' | 'metadataCache'; ref: EventRef }> = [];
+  private batchInFlight = false;
+  private activeTimers: Set<number> = new Set();
+  private startupTimer: number | null = null;
+  private startupResolve: ((cancelled: boolean) => void) | null = null;
   private lintScheduled = false;
 
   // Off-peak scheduling state (#295)
@@ -149,33 +155,60 @@ export class AutoMaintainManager {
   // - vault.on('modify')  → content changes in watched files
   // - metadataCache.on('resolved') → external drag-drop, copy-paste from OS
   // workspace.onLayoutReady prevents startup noise from existing files.
+  isWatching(): boolean {
+    return this.watching || this.watchSetupPending;
+  }
+
+  private scheduleTrackedTimer(fn: () => void, ms: number): void {
+    const id = window.setTimeout(() => {
+      this.activeTimers.delete(id);
+      fn();
+    }, ms);
+    this.activeTimers.add(id);
+  }
+
+  private clearTrackedTimers(): void {
+    for (const id of this.activeTimers) {
+      window.clearTimeout(id);
+    }
+    this.activeTimers.clear();
+    if (this.startupTimer !== null) {
+      window.clearTimeout(this.startupTimer);
+      this.startupTimer = null;
+    }
+  }
+
   startWatching(): void {
-    if (this.watching) return;
+    if (this.watching || this.watchSetupPending) return;
+    this.watchSetupPending = true;
 
     this.app.workspace.onLayoutReady(() => {
-      if (this.watching) return;
+      if (!this.watchSetupPending || this.watching) return;
 
-      this.plugin.registerEvent(
-        this.app.vault.on('create', (file: TAbstractFile) => {
-          this.onFileChanged(file);
-        })
-      );
-      this.plugin.registerEvent(
-        this.app.vault.on('rename', (file: TAbstractFile, _oldPath: string) => {
-          this.onFileChanged(file);
-        })
-      );
-      this.plugin.registerEvent(
-        this.app.vault.on('modify', (file: TAbstractFile) => {
-          this.onFileChanged(file);
-        })
-      );
-      this.plugin.registerEvent(
-        this.app.metadataCache.on('resolved', ((file: TFile) => {
-          this.onFileChanged(file);
-        }) as unknown as () => void)
-      );
+      const createRef = this.app.vault.on('create', (file: TAbstractFile) => {
+        this.onFileChanged(file);
+      });
+      const renameRef = this.app.vault.on('rename', (file: TAbstractFile, _oldPath: string) => {
+        this.onFileChanged(file);
+      });
+      const modifyRef = this.app.vault.on('modify', (file: TAbstractFile) => {
+        this.onFileChanged(file);
+      });
+      const resolvedRef = this.app.metadataCache.on('resolved', ((file: TFile) => {
+        this.onFileChanged(file);
+      }) as unknown as () => void);
 
+      this.watchEventRefs = [
+        { source: 'vault', ref: createRef },
+        { source: 'vault', ref: renameRef },
+        { source: 'vault', ref: modifyRef },
+        { source: 'metadataCache', ref: resolvedRef },
+      ];
+      for (const entry of this.watchEventRefs) {
+        this.plugin.registerEvent(entry.ref);
+      }
+
+      this.watchSetupPending = false;
       this.watching = true;
       console.debug('AutoMaintain: File watcher started (create+rename+modify+resolved)');
       const texts = TEXTS[this.settings.language];
@@ -184,11 +217,19 @@ export class AutoMaintainManager {
   }
 
   stopWatching(): void {
-    // registerEvent handles cleanup via plugin lifecycle;
-    // we just clear our own state
+    // Actively unregister all 4 listeners so toggling or restarting never leaks (#1221).
+    for (const entry of this.watchEventRefs) {
+      if (entry.source === 'vault') {
+        this.app.vault.offref?.(entry.ref);
+      } else {
+        this.app.metadataCache.offref?.(entry.ref);
+      }
+    }
+    this.watchEventRefs = [];
     this.clearDebounce();
     this.pendingFiles.clear();
     this.watching = false;
+    this.watchSetupPending = false;
     console.debug('AutoMaintain: File watcher stopped');
   }
 
@@ -229,6 +270,7 @@ export class AutoMaintainManager {
   private onFileChanged(file: TAbstractFile): void {
     // metadataCache may fire with undefined during plugin load/unload lifecycle
     if (!file) return;
+    if (!this.watching) return;
 
     console.debug(`[AutoMaintain] event: ${file.path}, TFile: ${file instanceof TFile}`);
 
@@ -253,7 +295,7 @@ export class AutoMaintainManager {
       return;
     }
     this.lastSeenPaths.add(fileKey);
-    window.setTimeout(() => { this.lastSeenPaths.delete(fileKey); }, 600000);
+    this.scheduleTrackedTimer(() => { this.lastSeenPaths.delete(fileKey); }, 600000);
 
     console.debug(`[AutoMaintain] DETECTED: ${file.path}, pending: ${this.pendingFiles.size + 1}`);
 
@@ -291,7 +333,7 @@ export class AutoMaintainManager {
   markRecentWrite(path: string): void {
     this.recentWrites.add(path);
     // Auto-expire after 120 seconds (covers slow LLM responses)
-    window.setTimeout(() => {
+    this.scheduleTrackedTimer(() => {
       this.recentWrites.delete(path);
     }, 120000);
   }
@@ -315,6 +357,18 @@ export class AutoMaintainManager {
 
     const sourceFiles = files.filter(f => this.isWatched(f.path));
     if (sourceFiles.length === 0) return;
+
+    // #1221: serialize auto-watch batches against manual/batch/auto ingests.
+    if (this.batchInFlight || this.wikiEngine.isIngesting?.()) {
+      for (const file of sourceFiles) {
+        this.pendingFiles.set(file.path, file);
+      }
+      if (this.watching && this.debounceTimer === null) {
+        const retryDelay = Math.max(200, Math.min(this.settings.autoWatchDebounceMs, 2000));
+        this.debounceTimer = window.setTimeout(() => { void this.processBatch(); }, retryDelay);
+      }
+      return;
+    }
 
     const texts = TEXTS[this.settings.language];
 
@@ -346,20 +400,25 @@ export class AutoMaintainManager {
       let successCount = 0;
       let failCount = 0;
 
-      // #164: shared dedup context for this watcher batch — mirrors the folder
-      // ingest in main.ts. Catches identical content across files in one run and
-      // builds the ingested-hash snapshot once instead of per file.
-      const batchCtx = this.wikiEngine.createBatchContext();
+      this.batchInFlight = true;
+      try {
+        // #164: shared dedup context for this watcher batch — mirrors the folder
+        // ingest in main.ts. Catches identical content across files in one run and
+        // builds the ingested-hash snapshot once instead of per file.
+        const batchCtx = this.wikiEngine.createBatchContext();
 
-      for (const file of sourceFiles) {
-        try {
-          this.markRecentWrite(file.path);
-          await this.wikiEngine.ingestSource(file, { batchCtx, trigger: 'auto' });
-          successCount++;
-        } catch (error) {
-          console.error(`Auto-ingest failed for ${file.path}:`, error);
-          failCount++;
+        for (const file of sourceFiles) {
+          try {
+            this.markRecentWrite(file.path);
+            await this.wikiEngine.ingestSource(file, { batchCtx, trigger: 'auto' });
+            successCount++;
+          } catch (error) {
+            console.error(`Auto-ingest failed for ${file.path}:`, error);
+            failCount++;
+          }
         }
+      } finally {
+        this.batchInFlight = false;
       }
 
       new Notice(
@@ -521,8 +580,16 @@ export class AutoMaintainManager {
   // All operations are read-only unless a file actually needs fixing.
 
   async runStartupCheck(): Promise<void> {
-    // Wait for vault to settle after startup
-    await new Promise(resolve => window.setTimeout(resolve, 3000));
+    // Wait for vault to settle after startup (cancellable via stop()).
+    const cancelled = await new Promise<boolean>(resolve => {
+      this.startupTimer = window.setTimeout(() => {
+        this.startupTimer = null;
+        resolve(false);
+      }, 3000);
+      // Track cancellation so stop() can abort cleanly without dangling timers.
+      this.startupResolve = resolve;
+    });
+    if (cancelled) return;
 
     const texts = TEXTS[this.settings.language];
     console.debug('[QuickFixes] ===== Startup quick fixes START =====');
@@ -1153,6 +1220,12 @@ export class AutoMaintainManager {
     this.clearPeriodicLint();
     this.clearOffPeakScheduler();
     this.clearDebounce();
+    this.clearTrackedTimers();
+    if (this.startupResolve) {
+      const resolve = this.startupResolve;
+      this.startupResolve = null;
+      resolve(true);
+    }
     this.pendingFiles.clear();
   }
 }
