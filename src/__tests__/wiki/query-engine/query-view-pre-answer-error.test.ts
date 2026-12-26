@@ -114,7 +114,10 @@ function makeView(options: TestOptions): QueryView {
         createMessageStream: vi.fn().mockRejectedValue(options.answerError),
         createMessage: vi.fn().mockRejectedValue(options.answerError),
       }
-    : undefined;
+    : {
+        createMessageStream: vi.fn(),
+        createMessage: vi.fn(),
+      };
 
   view.plugin = {
     settings,
