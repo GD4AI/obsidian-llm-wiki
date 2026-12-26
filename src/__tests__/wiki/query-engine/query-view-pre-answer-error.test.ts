@@ -103,6 +103,7 @@ function makeView(options: TestOptions): QueryView {
     wikiFolder: 'wiki',
     wikiLanguage: 'en',
     model: 'test-model',
+    llmReady: true,
     queryHistory: [],
     maxConversationHistory: 10,
     disableThinking: false,

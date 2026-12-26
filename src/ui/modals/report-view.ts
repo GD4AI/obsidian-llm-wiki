@@ -417,7 +417,6 @@ export function renderSection(
       attr: { type: 'button', 'aria-expanded': 'false' },
     });
     toggle.addEventListener('click', () => {
-      toggle.setAttribute('aria-expanded', 'true');
       for (const row of Array.from(list.children)) row.removeClass('is-collapsed');
       toggle.remove();
     });

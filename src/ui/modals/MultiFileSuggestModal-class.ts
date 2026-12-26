@@ -510,7 +510,7 @@ export class MultiFileSuggestModal extends Modal {
       btn.disabled = enabled.length === 0;
       btn.setAttribute('aria-pressed', allSelected ? 'true' : 'false');
       btn.classList.toggle('is-all-selected', allSelected);
-      btn.setText?.(getText(this.settings.language, allSelected ? 'multiFileDeselectAll' : 'multiFileSelectAll'));
+      btn.setText(getText(this.settings.language, allSelected ? 'multiFileDeselectAll' : 'multiFileSelectAll'));
     });
   }
 
