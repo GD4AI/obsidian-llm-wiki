@@ -75,16 +75,9 @@ export class IndexGenerator {
     const langKey: LangKey = (lang in TEXTS.en.indexLabels) ? lang as LangKey : 'en';
     const labels = TEXTS.en.indexLabels[langKey];
 
-    // One read per file, shared across summary + aliases within the same regen.
-    const contentCache = new Map<string, string>();
-    const readOnce = async (file: TFile): Promise<string> => {
-      let c = contentCache.get(file.path);
-      if (c === undefined) {
-        c = await this.readFile(file);
-        contentCache.set(file.path, c);
-      }
-      return c;
-    };
+    // Entities, concepts, and sources are disjoint — stream reads without holding
+    // all full bodies in memory across the entire regen (#1227).
+    const readOnce = (file: TFile): Promise<string> => this.readFile(file);
 
     let indexContent = `# Wiki Index\n\n`;
     indexContent += `> ${labels.subtitle}\n\n`;
@@ -109,7 +102,7 @@ export class IndexGenerator {
    * concepts (first body line shown after the page link); false for sources
    * (the source pages are typically longer and the summary adds noise).
    *
-   * `readContent` is the per-file read closure (caller-supplied cache).
+   * Parses frontmatter once per file instead of three times (#1227).
    */
   private async renderSection(
     label: string,
@@ -121,12 +114,13 @@ export class IndexGenerator {
     let section = `\n## ${label}\n\n`;
     for (const file of files) {
       const content = await readContent(file);
-      const aliases = this.parseAliases(content);
+      const fm = parseFrontmatter(content);
+      const aliases = this.parseAliasesFromFm(fm);
       const aliasStr = aliases.length > 0 ? ` \`aliases: ${aliases.join(', ')}\`` : '';
-      const sourceSlug = this.parseSourceSlug(content);
+      const sourceSlug = this.parseSourceSlugFromFm(fm);
       const sourceStr = sourceSlug ? ` \`source: ${sourceSlug}\`` : '';
       if (withSummary) {
-        const summary = this.firstBodyLine(content);
+        const summary = this.firstBodyLineFromFm(content, fm);
         section += `- [[${folder}/${file.basename}|${file.basename}]]${aliasStr}${sourceStr} - ${summary}\n`;
       } else {
         section += `- [[${folder}/${file.basename}|${file.basename}]]${aliasStr}${sourceStr}\n`;
@@ -135,27 +129,11 @@ export class IndexGenerator {
     return section;
   }
 
-  /**
-   * Helper for renderSection: returns the first non-empty, non-heading,
-   * non-frontmatter body line (≤100 chars). Used as the index entry's summary.
-   *
-   * v1.25.1 Phase C-PR1.8 (Altitude #4): frontmatter is parsed once via
-   * `parseFrontmatter` and the entire `^---\n…\n---` block is skipped as
-   * a unit, so property lines like `title: T` no longer leak into the
-   * summary on pages without `## Heading` openers.
-   *
-   * #729 Phase 1: a dissent stub's body is `# name`, then a provenance
-   * blockquote ("Stub created by the ingest candidate gate …"), then the
-   * extraction summary, then a quoted mention. The blockquote went into the
-   * index entry, so every stub page listed the same sentence instead of the
-   * summary the extraction had already paid for. The gate is the `stub: true`
-   * frontmatter flag, **not** the text: a page may legitimately open with a
-   * blockquote and must keep it. On a stub, quoted lines are provenance and
-   * are skipped; an empty result reports `No summary` rather than inventing
-   * one.
-   */
   private firstBodyLine(content: string): string {
-    const fm = parseFrontmatter(content);
+    return this.firstBodyLineFromFm(content, parseFrontmatter(content));
+  }
+
+  private firstBodyLineFromFm(content: string, fm: ReturnType<typeof parseFrontmatter>): string {
     let body = content;
     if (fm) {
       // Frontmatter block always starts at offset 0; skip everything up to
@@ -174,27 +152,18 @@ export class IndexGenerator {
     return lines[0]?.substring(0, 100) || 'No summary';
   }
 
-  /**
-   * Helper for renderSection: the page's source slug from its `sources:`
-   * frontmatter value. Accepts the inline `[[sources/x]]` form and the block
-   * `- "[[sources/x]]"` form. Returns null when the value is missing or empty —
-   * an empty key means "unknown", not "unattributed", and inventing a slug would
-   * poison the coverage rule.
-   */
-  private parseSourceSlug(content: string): string | null {
-    const fm = parseFrontmatter(content);
+  private parseSourceSlugFromFm(fm: ReturnType<typeof parseFrontmatter>): string | null {
     const raw: unknown = fm?.sources;
     const text = Array.isArray(raw) ? raw.join(' ') : typeof raw === 'string' ? raw : '';
     const m = /\[\[sources\/([^\]|]+)(?:\|[^\]]+)?\]\]/.exec(text);
     return m ? m[1].trim() : null;
   }
 
-  /**
-   * Helper for renderSection: aliases read from the page's frontmatter
-   * `aliases:` array. Non-string entries filtered out; trimmed; empties dropped.
-   */
   private parseAliases(content: string): string[] {
-    const fm = parseFrontmatter(content);
+    return this.parseAliasesFromFm(parseFrontmatter(content));
+  }
+
+  private parseAliasesFromFm(fm: ReturnType<typeof parseFrontmatter>): string[] {
     if (fm?.aliases && Array.isArray(fm.aliases) && fm.aliases.length > 0) {
       return fm.aliases
         .filter((a): a is string => typeof a === 'string' && a.trim().length > 0)

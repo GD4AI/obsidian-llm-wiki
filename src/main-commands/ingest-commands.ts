@@ -352,6 +352,7 @@ export const ingestCommands = {
         const sourceSlugOverride = options?.sourceSlugByPath?.get(file.path);
         await this.wikiEngine.ingestSource(file, {
           batchCtx,
+          deferIndex: true,
           ...(run ? { reindex: run } : {}),
           ...(sourceSlugOverride ? { sourceSlugOverride } : {}),
         });
@@ -388,6 +389,10 @@ export const ingestCommands = {
           job.abortController.signal.removeEventListener('abort', onAbort);
         }
       }
+    }
+
+    if (reports.some(r => r.success)) {
+      await this.wikiEngine.generateIndexFromEngine();
     }
 
     this.wikiEngine.setDoneCallback(previousDone);

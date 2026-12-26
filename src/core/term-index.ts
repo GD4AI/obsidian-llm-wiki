@@ -126,12 +126,12 @@ function countField(texts: readonly string[]): FieldTerms {
     for (const term of segment(t)) {
       length += 1;
       tf.set(term, (tf.get(term) ?? 0) + 1);
-      // Grams are a rescue path for unseen query words, not a second content
-      // stream. They are counted separately and never in `length`, so they
-      // cannot distort the length normalisation.
-      for (const g of new Set(wordGrams(term))) {
-        gramTf.set(g, (gramTf.get(g) ?? 0) + 1);
-      }
+    }
+  }
+  // Compute wordGrams once per unique term instead of per token occurrence (#1227).
+  for (const [term, count] of tf) {
+    for (const g of new Set(wordGrams(term))) {
+      gramTf.set(g, (gramTf.get(g) ?? 0) + count);
     }
   }
   return { tf, gramTf, length };
