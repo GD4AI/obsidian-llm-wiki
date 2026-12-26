@@ -13,8 +13,9 @@ export const SOURCE_QUOTE_PREAMBLE =
  */
 export function neutralizeFenceTags(text: string, tagName: string): string {
   const escaped = tagName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // #1230: also neutralize attribute-bearing opening/closing tags (e.g. `</source-quote x="1">`).
   return text.replace(
-    new RegExp(`<\\s*\\/?\\s*${escaped}\\s*>`, 'gi'),
+    new RegExp(`<\\s*\\/?\\s*${escaped}(?:\\s+[^>]*)?>`, 'gi'),
     tag => tag.replace('<', '&lt;').replace('>', '&gt;'),
   );
 }

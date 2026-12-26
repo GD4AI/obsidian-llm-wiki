@@ -63,7 +63,7 @@ import { ConfirmModal } from '../modals/ConfirmModal-class';
 import { InternalView } from '../../wiki/query-engine/state';
 
 import { hashConversation } from '../../core/conversation-hash';
-import { citeAnswer, renderReferenceList, normalizeReferenceSection } from '../../core/citation-format';
+import { citeAnswer, renderReferenceList, normalizeReferenceSection, REFERENCE_HEADING_RE } from '../../core/citation-format';
 import { readWikiIndex, withBodies } from '../../wiki/query-engine/pipeline/read-index';
 import { TermIndexCache } from '../../core/term-index-cache';
 import { ExpansionTermsCache } from '../../core/query-expansion';
@@ -1025,7 +1025,7 @@ export class QueryView extends ItemView {
     // The model writes the heading in whatever form it likes: `## 参考文献`,
     // `参考文献`, `**参考文献**`, `## References`, `References`, with or
     // without a trailing colon. Missing any of these duplicates the list.
-    const hasOwnReferences = /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(参考文献|references|bibliography)\s*(?:\*\*)?\s*[:：]?\s*$/im.test(cited.text);
+    const hasOwnReferences = REFERENCE_HEADING_RE.test(cited.text);
     // When the model writes its own reference list as `1. [N] — description`
     // there are no wiki-links to capture, so `cited.references` is empty and
     // the list carries numbers but no page names. Normalizing the section

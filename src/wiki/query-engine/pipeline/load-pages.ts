@@ -11,6 +11,7 @@ import {
   MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS,
 } from '../../../constants';
 import { extractSummaryFromPage, extractMatchedParagraphs } from '../../../core/section-extractor';
+import { parseFrontmatter } from '../../../core/frontmatter';
 import {
   selectEmbeddedImageEvidenceForQuery,
   stripEmbeddedImageEvidenceSection,
@@ -185,6 +186,19 @@ ${matched}` : summary;
         : content;
     }
 
+    // #1230: surface unresolved contradiction markers so Query answers do not
+    // present contested claims as uncontested consensus.
+    const fm = parseFrontmatter(rawContent);
+    const rawContradictedBy = fm?.contradicted_by;
+    const contradictedList = Array.isArray(rawContradictedBy)
+      ? rawContradictedBy.map(String).filter(Boolean)
+      : typeof rawContradictedBy === 'string' && rawContradictedBy.trim()
+        ? [rawContradictedBy.trim()]
+        : [];
+    const contradictionNote = contradictedList.length > 0
+      ? `> [Contested page — unresolved contradiction record(s): ${contradictedList.join(', ')}]\n\n`
+      : '';
+
     const bodyWithEvidence = visualEvidence.matched
       ? wrapEvidenceForPrompt(body, visualEvidence.matched)
       : body;
@@ -192,7 +206,7 @@ ${matched}` : summary;
       || rawContent.includes('<!-- entity-figures:start -->');
     pages.push({
       path: normalizedTitle,
-      body: `## ${displayTitle}\n\n${bodyWithEvidence}`,
+      body: `## ${displayTitle}\n\n${contradictionNote}${bodyWithEvidence}`,
       ...(visualEvidence.spillover ? { evidenceSpillover: visualEvidence.spillover } : {}),
       ...(hasImageFences ? { imageSourceMarkdown: rawContent } : {}),
     });

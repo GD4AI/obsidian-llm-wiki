@@ -42,6 +42,15 @@ const WIKI_LINK = /\[\[([^\]|#]+)(?:\|([^\]]+))?\]\]/g;
  * cited twice, and a bibliography that listed them separately would be
  * wrong.
  */
+/**
+ * Matches a localized References/Bibliography heading across all 14 supported locales (#1230).
+ */
+export const REFERENCE_HEADING_RE =
+  /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(references|bibliography|参考文献|參考文獻|참고문헌|literatur(?:verzeichnis)?|quellen|références|referencias|referências|riferimenti|ссылки|источники|referenties|bibliografia|อ้างอิง)\s*(?:\*\*)?\s*[:：]?\s*$/im;
+
+const REFERENCE_HEADING_LINE_RE =
+  /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(references|bibliography|参考文献|參考文獻|참고문헌|literatur(?:verzeichnis)?|quellen|références|referencias|referências|riferimenti|ссылки|источники|referenties|bibliografia|อ้างอิง)\s*(?:\*\*)?\s*[:：]?\s*$/i;
+
 export function citeAnswer(answer: string): CiteResult {
   const byPath = new Map<string, Citation>();
   const references: Citation[] = [];
@@ -51,7 +60,7 @@ export function citeAnswer(answer: string): CiteResult {
   // leaves `1. <a>[1]</a> — description` — the ordered-list marker and the
   // citation number both saying "first". The list is reformatted by
   // `normalizeReferenceSection` instead, which keeps the display name.
-  const refStart = answer.search(/^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(参考文献|references|bibliography)\s*(?:\*\*)?\s*[:：]?\s*$/im);
+  const refStart = answer.search(REFERENCE_HEADING_RE);
   const head = refStart >= 0 ? answer.slice(0, refStart) : answer;
   const tail = refStart >= 0 ? answer.slice(refStart) : '';
 
@@ -154,14 +163,14 @@ export function normalizeReferenceSection(
   let inSection = false;
   const out: string[] = [];
   for (const line of lines) {
-    const heading = line.match(/^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(参考文献|references|bibliography)\s*(?:\*\*)?\s*[:：]?\s*$/i);
+    const heading = line.match(REFERENCE_HEADING_LINE_RE);
     if (heading) {
       inSection = true;
       out.push(line);
       continue;
     }
     // A new heading at the same or a higher level ends the section.
-    if (inSection && /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(参考文献|references|bibliography)/i.test(line) === false && /^#{1,6}\s+\S/.test(line)) {
+    if (inSection && !REFERENCE_HEADING_LINE_RE.test(line) && /^#{1,6}\s+\S/.test(line)) {
       inSection = false;
     }
     out.push(inSection ? reformatReferenceSectionLine(line, references) : line);
