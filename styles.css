@@ -2662,7 +2662,7 @@
 
 .llm-wiki-history-metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 6px;
   margin: 4px 0 8px 0;
 }
@@ -2715,7 +2715,7 @@
 
 .llm-wiki-history-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -2847,4 +2847,25 @@
   margin: 3px 0;
   color: var(--text-muted);
   line-height: 1.4;
+}
+
+/* #1232: narrow-pane / touch cleanup for turn indicator and reduced motion. */
+@media (max-width: 480px), (hover: none) {
+  .llm-wiki-turn-indicator {
+    display: none;
+  }
+
+  .llm-wiki-query-history {
+    padding-inline-end: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .llm-wiki-turn-dot,
+  .llm-wiki-turn-indicator,
+  .llm-wiki-query-copy-btn,
+  .llm-wiki-tag-shake {
+    animation: none;
+    transition: none;
+  }
 }

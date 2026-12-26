@@ -108,7 +108,7 @@ export function applyComposerMode(
 export function buildComposer(host: HTMLElement, opts: ComposerOptions): ComposerElements {
   const composer = host.createDiv({ cls: 'llm-wiki-query-composer' });
   const inputArea = composer.createEl('textarea', {
-    attr: { placeholder: opts.placeholder, rows: '3' },
+    attr: { placeholder: opts.placeholder, 'aria-label': opts.placeholder, rows: '3' },
     cls: 'llm-wiki-query-textarea',
   });
 
