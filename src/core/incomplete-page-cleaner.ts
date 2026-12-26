@@ -46,7 +46,18 @@ export async function findIncompletePages(
 
   for (const f of allFiles) {
     try {
-      const content = await app.vault.read(f);
+      // Fast path: consult metadataCache before hitting disk (#1227).
+      const cached = app.metadataCache?.getFileCache?.(f);
+      if (cached) {
+        const flag: unknown = cached.frontmatter?.generation_complete;
+        if (flag === false || flag === 'false') {
+          incomplete.push(f);
+        }
+        continue;
+      }
+      const content = typeof app.vault.cachedRead === 'function'
+        ? await app.vault.cachedRead(f)
+        : await app.vault.read(f);
       if (isIncomplete(content)) {
         incomplete.push(f);
       }

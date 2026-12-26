@@ -143,16 +143,19 @@ export function buildTurnIndicator(
     wrapper.className = 'llm-wiki-turn-dot-wrapper';
     wrapper.dataset.turnIdx = String(idx);
 
-    const dot = historyContainer.createDiv();
-    dot.className = DOT_CLASS;
+    const label = turnLabels[idx]?.trim();
+    const ariaLabel = label || `Turn ${idx + 1}`;
+    const dot = historyContainer.createEl('button', {
+      cls: DOT_CLASS,
+      attr: { type: 'button', 'aria-label': ariaLabel },
+    });
     if (idx === activeTurn) dot.classList.add(ACTIVE_CLASS);
     dot.addEventListener('click', () => onDotClick(idx));
     wrapper.appendChild(dot);
 
-    const label = turnLabels[idx]?.trim();
     const tip = historyContainer.createDiv();
     tip.className = 'llm-wiki-turn-dot-tooltip';
-    tip.textContent = label || `Turn ${idx + 1}`;
+    tip.textContent = ariaLabel;
     wrapper.appendChild(tip);
 
     indicator.appendChild(wrapper);

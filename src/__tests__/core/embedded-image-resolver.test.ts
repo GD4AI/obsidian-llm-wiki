@@ -72,9 +72,11 @@ describe('embedded image resolver', () => {
     expect(result.skipped.map(item => item.reason)).toEqual(['duplicate', 'missing', 'remote', 'oversized', 'unsupported']);
   });
 
-  it('packages images at the byte boundary while preserving order', () => {
+  it('packages images at the 1.34x base64 wire-byte boundary while preserving order (#1229)', () => {
     const images = [1, 2, 3].map(index => ({ index, path: `${index}.png`, mediaType: 'image/png' as const, byteLength: 10, sourceOffset: index, contextBefore: '', contextAfter: '' }));
-    expect(packageEmbeddedImages(images, 20).map(group => group.map(image => image.index))).toEqual([[1, 2], [3]]);
+    // ceil(10 * 1.34) = 14 wire bytes each: 2 images = 28 <= 28, 3 = 42 > 28.
+    expect(packageEmbeddedImages(images, 28).map(group => group.map(image => image.index))).toEqual([[1, 2], [3]]);
+    expect(packageEmbeddedImages(images, 20).map(group => group.map(image => image.index))).toEqual([[1], [2], [3]]);
   });
 
   it('splits packages at eight images without imposing a note-wide limit', () => {

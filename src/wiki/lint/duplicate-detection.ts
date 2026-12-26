@@ -301,18 +301,23 @@ export function partitionPagesMultiBucket(
         addToBucket(`lh:${linkKey}`, meta);
       }
     }
+  }
 
-    // Incoming-link buckets (ic:) — one per source path that cites this
-    // page. For each (sourcePath → [targets]) entry where targets
-    // includes meta.path, add meta to the `ic:<sourcePath>` bucket.
-    // Per-page source-path dedup (mirrors lh:) prevents self-pair
-    // generation when the reverse index lists the same source path twice.
-    if (incomingIndex) {
-      for (const [sourcePath, targets] of incomingIndex) {
-        if (!targets.includes(meta.path)) continue;
-        const bucket = buckets.get(`ic:${sourcePath}`);
-        if (bucket && bucket.length >= LINT_DEDUP_MAX_BUCKET_SIZE) continue;
-        addToBucket(`ic:${sourcePath}`, meta);
+  // Incoming-link buckets (ic:) — inverted loop runs in O(E) instead of O(V*E) (#1228).
+  if (incomingIndex) {
+    const pathToMeta = new Map<string, LintPageMeta>();
+    for (const meta of metas) pathToMeta.set(meta.path, meta);
+    for (const [sourcePath, targets] of incomingIndex) {
+      const bucketKey = `ic:${sourcePath}`;
+      const seenInBucket = new Set<string>();
+      for (const target of targets) {
+        if (seenInBucket.has(target)) continue;
+        const meta = pathToMeta.get(target);
+        if (!meta) continue;
+        const bucket = buckets.get(bucketKey);
+        if (bucket && bucket.length >= LINT_DEDUP_MAX_BUCKET_SIZE) break;
+        seenInBucket.add(target);
+        addToBucket(bucketKey, meta);
       }
     }
   }

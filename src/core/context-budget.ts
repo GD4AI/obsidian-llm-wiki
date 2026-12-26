@@ -74,6 +74,36 @@ export const CHARS_PER_TOKEN_CJK = 1.25;
 export const CHARS_PER_TOKEN_OTHER = 2.6;
 
 /**
+ * Unbiased p50 characters-per-token ratios strictly for residual image-token
+ * calibration (`actualInputTokens - estimatedTextTokens`). Using the
+ * conservative admission ratios (1.25 / 2.6) over-subtracts text tokens and
+ * collapses the image EMA multiplier toward 0.25 (#1229).
+ */
+export const CHARS_PER_TOKEN_CJK_P50 = 2.19;
+export const CHARS_PER_TOKEN_OTHER_P50 = 3.9;
+
+/** Estimate tokens at p50 accuracy (for residual calibration, never admission caps). */
+export function estimateTokensUnbiased(text: string): number {
+  if (!text) return 0;
+  let cjk = 0;
+  let other = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (
+      (code >= 0x4e00 && code <= 0x9fff)
+      || (code >= 0x3040 && code <= 0x30ff)
+      || (code >= 0xac00 && code <= 0xd7af)
+      || (code >= 0x3400 && code <= 0x4dbf)
+    ) {
+      cjk++;
+    } else {
+      other++;
+    }
+  }
+  return Math.ceil(cjk / CHARS_PER_TOKEN_CJK_P50 + other / CHARS_PER_TOKEN_OTHER_P50);
+}
+
+/**
  * The default budget, in tokens.
  *
  * 8192 because it is the common floor a local runtime will serve, and because a

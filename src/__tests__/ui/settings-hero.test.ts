@@ -189,9 +189,11 @@ describe('settings hero (#668) — what it shows', () => {
 
 		const whatsNew = buttonByText(container, 'Neues');
 		const support = buttonByText(container, 'Kaffee');
-		expect(whatsNew.getAttribute('aria-label')).toBe(TEXTS.de.heroWhatsNewDesc);
+		expect(whatsNew.getAttribute('aria-label')).toBeNull();
+		expect(whatsNew.getAttribute('aria-description')).toBe(TEXTS.de.heroWhatsNewDesc);
 		expect(whatsNew.getAttribute('title')).toBe(TEXTS.de.heroWhatsNewDesc);
-		expect(support.getAttribute('aria-label')).toBe(TEXTS.de.heroSupportDesc);
+		expect(support.getAttribute('aria-label')).toBeNull();
+		expect(support.getAttribute('aria-description')).toBe(TEXTS.de.heroSupportDesc);
 		expect(support.getAttribute('title')).toBe(TEXTS.de.heroSupportDesc);
 	});
 });

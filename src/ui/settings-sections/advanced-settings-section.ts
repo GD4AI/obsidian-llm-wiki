@@ -498,14 +498,23 @@ export function renderCanonicalFolders(
             .split(',')
             .map((v) => v.trim())
             .filter(Boolean);
-          const { valid, rejected } = filterValidCanonicalFolders(parsed, tempSettings.wikiFolder);
+          const { valid } = filterValidCanonicalFolders(parsed, tempSettings.wikiFolder);
           tempSettings.canonicalEntityFolders = valid;
-          if (rejected.length > 0) {
-            new Notice(
-              `Skipped folder(s) overlapping "${tempSettings.wikiFolder}": ${rejected.join(', ')}`,
-              NOTICE_SHORT,
-            );
-          }
         });
+      // Validate with a Notice on blur instead of every keystroke (#1232), using
+      // the existing localized `canonicalFoldersInvalid` key.
+      text.inputEl.addEventListener('blur', () => {
+        const parsed = text.getValue()
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean);
+        const { rejected } = filterValidCanonicalFolders(parsed, tempSettings.wikiFolder);
+        if (rejected.length > 0) {
+          new Notice(
+            tab.getText('canonicalFoldersInvalid').replace('{{path}}', rejected.join(', ')),
+            NOTICE_SHORT,
+          );
+        }
+      });
     });
 }

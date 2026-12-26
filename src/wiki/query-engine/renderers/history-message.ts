@@ -73,7 +73,10 @@ export function addCopyButton(
   bodyDiv: HTMLElement,
   text: CopyButtonText,
 ): void {
-  const copyBtn = messageWrapper.createDiv({ cls: 'llm-wiki-query-copy-btn' });
+  const copyBtn = messageWrapper.createEl('button', {
+    cls: 'llm-wiki-query-copy-btn',
+    attr: { type: 'button', 'aria-label': text.copy },
+  });
   copyBtn.setText(text.copy);
   copyBtn.addEventListener('click', (evt) => {
     evt.stopPropagation();

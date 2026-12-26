@@ -19,6 +19,7 @@ function host(pluginDone: (r: IngestReport) => void, alreadyIngested = false): {
     setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
     getDoneCallback() { return this.done; },
     createBatchContext: () => ({}),
+    generateIndexFromEngine: vi.fn().mockResolvedValue(undefined),
     ingestSource: async () => { engine.done?.(REPORT); },
   };
   const h = {
@@ -72,6 +73,7 @@ describe('runBatchIngest per-row cancel wiring (#1159)', () => {
       setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
       getDoneCallback() { return this.done; },
       createBatchContext: () => ({}),
+      generateIndexFromEngine: vi.fn().mockResolvedValue(undefined),
       cancelIngestion: vi.fn(),
       ingestSource: async (f: TFile) => {
         ingested.push(f.path);
@@ -109,6 +111,7 @@ describe('runBatchIngest per-row cancel wiring (#1159)', () => {
       setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
       getDoneCallback() { return this.done; },
       createBatchContext: () => ({}),
+      generateIndexFromEngine: vi.fn().mockResolvedValue(undefined),
       cancelIngestion: vi.fn(() => { engine.wasCancelled = true; }),
       ingestSource: async (f: TFile) => {
         ingested.push(f.path);
@@ -189,6 +192,7 @@ describe('runBatchIngest per-row cancel wiring (#1159)', () => {
       setDoneCallback(cb: ((r: IngestReport) => void) | null) { this.done = cb; },
       getDoneCallback() { return this.done; },
       createBatchContext: () => ({}),
+      generateIndexFromEngine: vi.fn().mockResolvedValue(undefined),
       cancelIngestion: vi.fn(),
       ingestSource: async (f: TFile) => {
         ingested.push(f.path);

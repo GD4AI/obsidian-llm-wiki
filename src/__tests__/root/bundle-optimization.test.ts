@@ -53,11 +53,19 @@ describe('Bundle size optimization (#1128)', () => {
     expect(nonEnSourceFiles).toEqual([]);
   });
 
+  // #1231 stubs 63 unused zod/v4/locales/*.js files (-206 KB), keeping only en.js.
+  it('excludes non-English zod/v4/locales packs from esbuild-meta.json', () => {
+    const meta = readMeta();
+    const extraZodLocales = Object.keys(meta.inputs).filter(
+      p => p.includes('zod/v4/locales/') && !p.endsWith('/en.js') && !p.endsWith('/index.js'),
+    );
+    expect(extraZodLocales).toEqual([]);
+  });
+
   // #891 aligned ai@7.1.20 + @ai-sdk/* and switched dynamic `await import('ai')`
-  // calls to static `import { streamText } from 'ai'` so esbuild tree-shakes
-  // unused realtime/websocket/UI chunks (-272 KB). Production main.js is ~2.51 MB
-  // (~2.49 MB below Obsidian Sync's 5 MB hard cap).
-  it.skipIf(isDevBuild)('shrinks production main.js below 2.6 MB', () => {
-    expect(bundleBytes).toBeLessThan(2_600_000);
+  // calls to static `import { streamText } from 'ai'` (-272 KB); #1231 drops
+  // unused zod/v4/locales/* (-206 KB). Production main.js is ~2.31 MB.
+  it.skipIf(isDevBuild)('shrinks production main.js below 2.4 MB', () => {
+    expect(bundleBytes).toBeLessThan(2_400_000);
   });
 });

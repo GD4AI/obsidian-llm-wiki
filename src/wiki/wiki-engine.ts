@@ -343,16 +343,26 @@ export class WikiEngine {
       // (`entities/Foo`, `concepts/Bar`) — relative to the wiki folder, with NO
       // `wiki/` prefix and NO `.md` suffix. `tryReadFile` expects full vault paths
       // (`wiki/entities/Foo.md`), so normalize before reading.
+      // #1227: cap concurrent vault reads to prevent EMFILE/IPC storms on large vaults.
       const wikiPrefix = this.settings.wikiFolder + '/';
-      const readTasks = [...allPaths].map(async (path) => {
-        const vaultPath = path.startsWith(wikiPrefix)
-          ? path
-          : `${wikiPrefix}${path}`;
-        const fullPath = vaultPath.endsWith('.md') ? vaultPath : `${vaultPath}.md`;
-        const content = await this.tryReadFile(fullPath);
-        return { path, content: content ?? '' };
-      });
-      return Promise.all(readTasks);
+      const paths = [...allPaths];
+      const out: Array<{ path: string; content: string }> = [];
+      const CONCURRENCY = 24;
+      for (let i = 0; i < paths.length; i += CONCURRENCY) {
+        const chunk = paths.slice(i, i + CONCURRENCY);
+        const loaded = await Promise.all(
+          chunk.map(async (path) => {
+            const vaultPath = path.startsWith(wikiPrefix)
+              ? path
+              : `${wikiPrefix}${path}`;
+            const fullPath = vaultPath.endsWith('.md') ? vaultPath : `${vaultPath}.md`;
+            const content = await this.tryReadFile(fullPath);
+            return { path, content: content ?? '' };
+          }),
+        );
+        out.push(...loaded);
+      }
+      return out;
     };
     this.graphCache = new GraphCache({ wikiFolder: this.settings.wikiFolder, loadPages: graphLoader });
     // The wiki folder is read through a closure: `updateSettings` can change it,
@@ -1429,7 +1439,7 @@ export class WikiEngine {
           .replace('{step}', String(step))
           .replace('{totalSteps}', String(totalSteps))
       );
-      await this.generateIndexFromEngine();
+      if (!opts?.deferIndex) await this.generateIndexFromEngine();
       // Compute total elapsed wall time + source bytes BEFORE updateLog so the
       // log entry can record both (issue #122 v3.1: ingest history needs timing).
       const totalTime = Date.now() - totalStartTime;

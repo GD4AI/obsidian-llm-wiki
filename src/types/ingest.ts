@@ -344,6 +344,8 @@ export interface IngestOptions {
    * Optional — missing/legacy callers default to 'manual'.
    */
   trigger?: 'auto' | 'manual';
+  /** Defer `index.md` regeneration to the end of a batch run (#1227). */
+  deferIndex?: boolean;
   /**
    * v1.25.0 PR2 redo: pre-converted source body (e.g. LLM-converted PDF
    * markdown). When set, skips `vault.read(file)` and feeds this string

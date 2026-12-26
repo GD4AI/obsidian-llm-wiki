@@ -405,6 +405,58 @@ export async function runOrphanFixes(
   return { linked: results.length, results };
 }
 
+/**
+ * Partition duplicate merge pairs into independent connected components using
+ * Union-Find so disjoint clusters can run in parallel while star/chain merges
+ * sharing any page run sequentially without lost updates (#1228). Also drops
+ * unordered symmetric pairs (`A->B` + `B->A`).
+ */
+export function clusterDuplicateMerges<T extends { target: string; source: string }>(
+  pairs: readonly T[],
+): T[][] {
+  const deduped: T[] = [];
+  const seenUndirected = new Set<string>();
+  for (const p of pairs) {
+    const a = canonicalPagePath(p.target);
+    const b = canonicalPagePath(p.source);
+    const key = a < b ? `${a}\0${b}` : `${b}\0${a}`;
+    if (seenUndirected.has(key)) continue;
+    seenUndirected.add(key);
+    deduped.push(p);
+  }
+
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    let cur = x;
+    while (parent.get(cur) !== cur) {
+      const next = parent.get(cur) ?? cur;
+      parent.set(cur, parent.get(next) ?? next);
+      cur = next;
+    }
+    return cur;
+  };
+  const union = (a: string, b: string) => {
+    if (!parent.has(a)) parent.set(a, a);
+    if (!parent.has(b)) parent.set(b, b);
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(rb, ra);
+  };
+
+  for (const p of deduped) {
+    union(canonicalPagePath(p.target), canonicalPagePath(p.source));
+  }
+
+  const groups = new Map<string, T[]>();
+  for (const p of deduped) {
+    const root = find(canonicalPagePath(p.target));
+    const list = groups.get(root);
+    if (list) list.push(p);
+    else groups.set(root, [p]);
+  }
+  return [...groups.values()];
+}
+
 export async function runDuplicateMerges(
   ctx: LintContext,
   signal: AbortSignal | undefined,
@@ -415,16 +467,6 @@ export async function runDuplicateMerges(
   let merged = 0;
   const results: string[] = [];
   const fixNotice = new Notice('', 0);
-  // Issue #826: a self-pair reaches this runner whenever the two paths the LLM
-  // returned normalise to one page. Merging it writes that page and then deletes
-  // the same path, so the pair is dropped here — before the progress notice and
-  // before the merge. `dedup-phase` filters the same case one layer up; this is
-  // the guard for every other producer of a duplicate list.
-  // Issue #826, second half: a repeated path is the easy self-pair and a missing
-  // `wiki/` prefix is the next one, but six spellings survived a string compare —
-  // `./`, a doubled slash, a dropped `.md`, and Unicode NFC/NFD. Compare resolved
-  // identity so those are dropped here instead of reaching `mergeDuplicatePages`,
-  // which refuses them but reports each one as a failure.
   const selfPairs = duplicates.filter(d => canonicalPagePath(d.target) === canonicalPagePath(d.source));
   const mergeable = duplicates.filter(d => canonicalPagePath(d.target) !== canonicalPagePath(d.source));
   if (selfPairs.length > 0) {
@@ -432,41 +474,54 @@ export async function runDuplicateMerges(
       `[DuplicateMerge] Skipped ${selfPairs.length} self-pair(s) — target and source resolve to the same page`
     );
   }
-  // v1.25.10 PATCH Issue #367 P0-1 — see runEmptyPageFixes above.
+  const clusters = clusterDuplicateMerges(mergeable);
+  const totalPairs = clusters.reduce((sum, c) => sum + c.length, 0);
   const concurrency = Math.max(1, ctx.settings.pageGenerationConcurrency ?? 1);
-  const totalBatches = Math.ceil(mergeable.length / concurrency);
-  console.debug(`[DuplicateMerge] Starting duplicate merges — ${mergeable.length} pairs, concurrency=${concurrency}, batches=${totalBatches}`);
+  console.debug(`[DuplicateMerge] Starting duplicate merges — ${totalPairs} pairs in ${clusters.length} cluster(s), concurrency=${concurrency}`);
+  let processed = 0;
   try {
-    for (let i = 0; i < mergeable.length; i += concurrency) {
+    for (let i = 0; i < clusters.length; i += concurrency) {
       checkCancelled(signal);
-      const batch = mergeable.slice(i, i + concurrency);
-      const batchIdx = i;
-      const batchResults = await Promise.allSettled(batch.map(async (d, idx) => {
-        const currentIdx = batchIdx + idx;
-        const sourceRel = d.source.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
-        const targetRel = d.target.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
-        fixNotice.setMessage(t.lintMergeProgress
-          .replace('{current}', String(currentIdx + 1))
-          .replace('{total}', String(mergeable.length))
-          .replace('{source}', sourceRel)
-          .replace('{target}', targetRel));
-        console.debug(`lintFix: merge duplicates ${currentIdx + 1}/${duplicates.length}: ${d.source} → ${d.target}`);
-        const result = await ctx.wikiEngine.mergeDuplicatePages(d.target, d.source);
-        return { d, result };
-      }));
-      for (let j = 0; j < batchResults.length; j++) {
-        const r = batchResults[j];
-        if (r.status === 'fulfilled') {
-          const { d, result } = r.value;
-          merged++;
-          results.push(`- ${d.source} → ${d.target}: ${result}`);
-        } else {
-          const d = batch[j];
+      const wave = clusters.slice(i, i + concurrency);
+      const waveResults = await Promise.allSettled(wave.map(async (cluster) => {
+        const clusterOutcomes: Array<{ d: typeof mergeable[number]; result?: string; error?: unknown }> = [];
+        for (const d of cluster) {
+          checkCancelled(signal);
+          const currentIdx = ++processed;
           const sourceRel = d.source.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
           const targetRel = d.target.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
-          const errMsg = r.reason instanceof Error ? r.reason.message : String(r.reason);
-          console.error(`Failed to merge duplicates: ${d.source} → ${d.target}`, r.reason);
-          new Notice(t.lintMergeItemFailed.replace('{source}', sourceRel).replace('{target}', targetRel).replace('{error}', errMsg), NOTICE_ERROR);
+          fixNotice.setMessage(t.lintMergeProgress
+            .replace('{current}', String(currentIdx))
+            .replace('{total}', String(totalPairs))
+            .replace('{source}', sourceRel)
+            .replace('{target}', targetRel));
+          console.debug(`lintFix: merge duplicates ${currentIdx}/${totalPairs}: ${d.source} → ${d.target}`);
+          try {
+            const result = await ctx.wikiEngine.mergeDuplicatePages(d.target, d.source);
+            clusterOutcomes.push({ d, result });
+          } catch (error) {
+            clusterOutcomes.push({ d, error });
+          }
+        }
+        return clusterOutcomes;
+      }));
+      for (const r of waveResults) {
+        if (r.status !== 'fulfilled') continue;
+        for (const item of r.value) {
+          if (item.error === undefined) {
+            merged++;
+            results.push(`- ${item.d.source} → ${item.d.target}: ${item.result ?? ''}`);
+          } else {
+            const sourceRel = item.d.source.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
+            const targetRel = item.d.target.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
+            const errMsg = item.error instanceof Error
+              ? item.error.message
+              : typeof item.error === 'string'
+                ? item.error
+                : JSON.stringify(item.error);
+            console.error(`Failed to merge duplicates: ${item.d.source} → ${item.d.target}`, item.error);
+            new Notice(t.lintMergeItemFailed.replace('{source}', sourceRel).replace('{target}', targetRel).replace('{error}', errMsg), NOTICE_ERROR);
+          }
         }
       }
     }

@@ -352,6 +352,7 @@ export const ingestCommands = {
         const sourceSlugOverride = options?.sourceSlugByPath?.get(file.path);
         await this.wikiEngine.ingestSource(file, {
           batchCtx,
+          deferIndex: true,
           ...(run ? { reindex: run } : {}),
           ...(sourceSlugOverride ? { sourceSlugOverride } : {}),
         });
@@ -389,6 +390,8 @@ export const ingestCommands = {
         }
       }
     }
+
+    if (reports.some(r => r.success)) await this.wikiEngine.generateIndexFromEngine().catch(e => { console.error('batch index flush failed:', e); });
 
     this.wikiEngine.setDoneCallback(previousDone);
     this.batchProgress = null;

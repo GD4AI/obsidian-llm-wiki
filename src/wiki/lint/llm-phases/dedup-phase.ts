@@ -105,9 +105,16 @@ export function computeVerifyBatch(
     verifyList.push(tier1[i]);
   }
   const tier2Budget = Math.max(0, maxTotal - verifyList.length);
-  const tier2Included = Math.min(tier2.length, tier2Budget);
+  // #1228: send highest-scoring Tier 2 candidates instead of arbitrary Map order.
+  const rankedTier2 = [...tier2].sort(
+    (a, b) =>
+      b.score - a.score
+      || (a.target < b.target ? -1 : a.target > b.target ? 1 : 0)
+      || (a.source < b.source ? -1 : a.source > b.source ? 1 : 0),
+  );
+  const tier2Included = Math.min(rankedTier2.length, tier2Budget);
   for (let i = 0; i < tier2Included; i++) {
-    verifyList.push(tier2[i]);
+    verifyList.push(rankedTier2[i]);
   }
   return { verifyList, tier2Included };
 }

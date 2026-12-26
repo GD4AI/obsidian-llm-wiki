@@ -41,34 +41,68 @@ export const REPETITION_LOOP_MIN_CHARS = 200;
 /** How often the unit must occur for `LOOP_RE` to match: itself plus `\1{3,}`. */
 export const REPETITION_LOOP_MIN_REPEATS = 4;
 
-// Lazy unit so the shortest repeating unit is found first; `\1{3,}` means
-// the unit occurs at least four times in a row. `[\s\S]` lets a unit span
-// lines (looped JSON fragments carry newlines). The `g` flag is required
-// for `matchAll`.
-const LOOP_RE = /([\s\S]{3,120}?)\1{3,}/g;
+const MIN_UNIT_LEN = 3;
+const MAX_UNIT_LEN = 120;
 const HAS_ALNUM_RE = /[\p{L}\p{N}]/u;
 
 /**
  * Return the longest repetition loop in `text` whose run is at least
  * `minTotalChars` long, or `null` when there is none.
+ *
+ * #1231: linear-time trigram-distance scan replacing the backtracking regex
+ * `/([\s\S]{3,120}?)\1{3,}/g`, preserving exact min/max unit bounds (3..120),
+ * minimum repeat count (4), alnum guard, and shortest-period preference.
  */
 export function findRepetitionLoop(
   text: string,
   minTotalChars: number = REPETITION_LOOP_MIN_CHARS,
 ): RepetitionLoop | null {
+  const n = text.length;
+  if (n < minTotalChars || n < MIN_UNIT_LEN * REPETITION_LOOP_MIN_REPEATS) return null;
+
+  const lastSeen = new Map<string, number>();
   let best: RepetitionLoop | null = null;
-  for (const m of text.matchAll(LOOP_RE)) {
-    const run = m[0];
-    const unit = m[1];
-    if (run.length < minTotalChars || !HAS_ALNUM_RE.test(unit)) continue;
-    if (!best || run.length > best.length) {
-      best = {
-        unit: unit.length > 40 ? `${unit.slice(0, 40)}…` : unit,
-        length: run.length,
-        rawUnit: unit,
-      };
+  let i = 0;
+
+  while (i + MIN_UNIT_LEN <= n) {
+    const gram = text.slice(i, i + MIN_UNIT_LEN);
+    const prev = lastSeen.get(gram);
+    lastSeen.set(gram, i);
+    if (prev === undefined) {
+      i += 1;
+      continue;
     }
+    const period = i - prev;
+    if (period < MIN_UNIT_LEN || period > MAX_UNIT_LEN) {
+      i += 1;
+      continue;
+    }
+    // Extend both forward and backward to recover the full periodic run.
+    let start = prev;
+    while (start > 0 && text.charCodeAt(start - 1) === text.charCodeAt(start - 1 + period)) {
+      start -= 1;
+    }
+    let end = i;
+    while (end < n && text.charCodeAt(end) === text.charCodeAt(end - period)) {
+      end += 1;
+    }
+    const runLen = end - start;
+    if (runLen >= minTotalChars && Math.floor(runLen / period) >= REPETITION_LOOP_MIN_REPEATS) {
+      const unit = text.slice(start, start + period);
+      if (HAS_ALNUM_RE.test(unit) && (!best || runLen > best.length)) {
+        best = {
+          unit: unit.length > 40 ? `${unit.slice(0, 40)}…` : unit,
+          length: runLen,
+          rawUnit: unit,
+        };
+      }
+      // Advance past the verified run so we stay O(N) on long loops.
+      i = Math.max(i + 1, end - MIN_UNIT_LEN);
+      continue;
+    }
+    i += 1;
   }
+
   return best;
 }
 

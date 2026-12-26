@@ -231,7 +231,7 @@ export class AnthropicSdkClient implements LLMClient {
         ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
         ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
       });
-      reportFinish(onFinish, result.finishReason);
+      reportFinish(onFinish, result.finishReason, result.usage);
       // Issue #916: an answer that arrives empty must say so rather than
       // render as a blank pane.
       if (!allowEmptyResponse) assertNotEmptyAnswer(result.text, 'the provider');
@@ -259,7 +259,7 @@ export class AnthropicSdkClient implements LLMClient {
           ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
           ...buildSamplingArgs({ temperature, top_p, abortSignal }, { withSeed: false }),
         });
-        reportFinish(onFinish, result.finishReason);
+        reportFinish(onFinish, result.finishReason, result.usage);
         return result.text;
       }
       throw mapAiSdkError(err);

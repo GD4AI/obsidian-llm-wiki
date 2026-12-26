@@ -135,8 +135,25 @@ export class LogWriter {
       }
     }
 
-    const existingLog = (await this.readFile(logPath)) || buildLogHeader(this.wikiLanguage, this.commandName);
+    const rawLog = (await this.readFile(logPath)) || buildLogHeader(this.wikiLanguage, this.commandName);
+    const existingLog = this.trimLogToCap(rawLog, entry.length, logPath, 'updateLog');
     await this.writeFile(logPath, existingLog + entry);
+  }
+
+  private trimLogToCap(existingLog: string, entryLength: number, logPath: string, caller: string): string {
+    // Cap at 512 KB to avoid Obsidian choking on multi-MB files (#1227).
+    const MAX_LOG_BYTES = 512 * 1024;
+    const projectedSize = (existingLog.length + entryLength) * 2; // UTF-16 estimate
+    if (projectedSize <= MAX_LOG_BYTES) return existingLog;
+    const headerEnd = existingLog.indexOf(LogWriter.HEADER_TERMINATOR);
+    const header = headerEnd > 0
+      ? existingLog.substring(0, headerEnd + LogWriter.HEADER_TERMINATOR.length)
+      : LogWriter.HEADER_FALLBACK;
+    const keepBytes = MAX_LOG_BYTES / 2;
+    const trimmed = existingLog.substring(existingLog.length - keepBytes);
+    const h2Idx = trimmed.indexOf('\n## ');
+    console.warn(`[${caller}] ${logPath} exceeded ${MAX_LOG_BYTES} bytes; trimmed oldest entries`);
+    return header + (h2Idx > 0 ? trimmed.substring(h2Idx + 1) : trimmed);
   }
 
   /**
@@ -161,25 +178,8 @@ export class LogWriter {
     const entry = `\n\n## [${date} ${time}] ${operation}\n\n${details}\n`;
 
     try {
-      let existingLog = await this.readFile(logPath);
-      if (!existingLog) {
-        existingLog = buildLogHeader(this.wikiLanguage, this.commandName);
-      }
-
-      // Cap at 512 KB to avoid Obsidian choking on multi-MB files.
-      const MAX_LOG_BYTES = 512 * 1024;
-      const projectedSize = (existingLog.length + entry.length) * 2; // UTF-16 estimate
-      if (projectedSize > MAX_LOG_BYTES) {
-        const headerEnd = existingLog.indexOf(LogWriter.HEADER_TERMINATOR);
-        const header = headerEnd > 0
-          ? existingLog.substring(0, headerEnd + LogWriter.HEADER_TERMINATOR.length)
-          : LogWriter.HEADER_FALLBACK;
-        const keepBytes = MAX_LOG_BYTES / 2;
-        const trimmed = existingLog.substring(existingLog.length - keepBytes);
-        const h2Idx = trimmed.indexOf('\n## ');
-        existingLog = header + (h2Idx > 0 ? trimmed.substring(h2Idx + 1) : trimmed);
-        console.warn(`[logLintFix] ${logPath} exceeded ${MAX_LOG_BYTES} bytes; trimmed oldest entries`);
-      }
+      const rawLog = (await this.readFile(logPath)) || buildLogHeader(this.wikiLanguage, this.commandName);
+      const existingLog = this.trimLogToCap(rawLog, entry.length, logPath, 'logLintFix');
       await this.writeFile(logPath, existingLog + entry);
     } catch (e) {
       console.error(`[logLintFix] failed to write ${logPath}:`, e);

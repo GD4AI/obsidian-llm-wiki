@@ -136,9 +136,9 @@ function renderAction(
 	const iconEl = button.createSpan({ cls: 'llm-wiki-settings-hero-action-icon' });
 	setIcon(iconEl, icon);
 	button.createSpan({ cls: 'llm-wiki-settings-hero-action-label', text: label });
-	// A tooltip and an accessible name, not a second line: the card explains
-	// itself once, and a repeated description under each button is noise.
-	button.setAttribute('aria-label', description);
+	// Keep the visible label as the accessible name (WCAG 2.5.3 Label-in-Name);
+	// expose the longer explanation via aria-description + title (#1232).
+	button.setAttribute('aria-description', description);
 	button.setAttribute('title', description);
 	button.addEventListener('click', () => {
 		openExternal(url);
