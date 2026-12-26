@@ -18,7 +18,7 @@
 // `supportsStructuredOutputs`, `includeUsage`) are set automatically
 // based on the `provider` id we pass in.
 
-import { type LanguageModel, APICallError, NoObjectGeneratedError, NoOutputGeneratedError } from 'ai';
+import { type LanguageModel, APICallError, NoObjectGeneratedError, NoOutputGeneratedError, streamText } from 'ai';
 import type { z } from 'zod';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import {
@@ -1391,7 +1391,6 @@ export class OpenAICompatSdkClient implements LLMClient {
     // (real streaming via window.fetch with CORS fallback to
     // requestUrl). See obsidian-fetch-bridge.ts for rationale.
     const languageModel = this.getProvider(model, this.streamFetchImpl);
-    const { streamText } = await import('ai');
 
     try {
       // v1.23.0 P2: AI-SDK v6 stream consumption fix.
@@ -1487,7 +1486,6 @@ export class OpenAICompatSdkClient implements LLMClient {
           originalError: mappedErr,
         });
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
-        const { streamText } = await import('ai');
 
         let urlRetryError: unknown;
         const result = streamText({
@@ -1543,7 +1541,6 @@ export class OpenAICompatSdkClient implements LLMClient {
         ReasoningStripProber.isReasoningFieldError(err.responseBody ?? err.message ?? '')
       ) {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl);
-        const { streamText } = await import('ai');
         let reasoningRetryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
@@ -1590,7 +1587,6 @@ export class OpenAICompatSdkClient implements LLMClient {
       ) {
         this.tokenKeyProber.setCachedKey(this.baseURL, model, 'max_completion_tokens');
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl);
-        const { streamText } = await import('ai');
         let tokenRetryError: unknown;
         const result = streamText({
           model: retryLanguageModel,

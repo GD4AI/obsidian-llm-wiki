@@ -18,7 +18,7 @@
 // Architecture: same shape as OpenAISdkClient — implements LLMClient,
 // uses obsidianFetchBridge, lazy-loads @ai-sdk/anthropic.
 
-import { type LanguageModel } from 'ai';
+import { type LanguageModel, streamText } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { LLMClient, type LLMMessage } from '../types';
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
@@ -311,7 +311,6 @@ export class AnthropicSdkClient implements LLMClient {
     // to candidate URLs and retry.
     try {
       const languageModel = this.getProvider(model, this.streamFetchImpl);
-      const { streamText } = await import('ai');
 
       let streamError: unknown;
       const result = streamText({
@@ -366,7 +365,6 @@ export class AnthropicSdkClient implements LLMClient {
           originalError: mappedErr,
         });
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
-        const { streamText } = await import('ai');
 
         let retryError: unknown;
         const result = streamText({
