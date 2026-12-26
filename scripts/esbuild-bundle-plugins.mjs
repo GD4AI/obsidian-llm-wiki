@@ -130,6 +130,10 @@ export class GatewayError extends Error {
 export class GatewayAuthenticationError extends GatewayError {
   static isInstance() { return false; }
 }
+export class GatewayWebhookVerificationError extends GatewayError {
+  static isInstance() { return false; }
+}
+export const verifyGatewayWebhook = unsupportedGateway;
 export const createGateway = unsupportedGateway;
 export const gateway = Object.assign(unsupportedGateway, {
   languageModel: unsupportedGateway,

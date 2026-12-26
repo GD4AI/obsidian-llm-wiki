@@ -612,6 +612,7 @@ export const EN_TEXTS = {
     querySuggestSaveTitle: 'Save to Wiki?',
     querySuggestSaveReasonLabel: 'Reason: ',
     queryAnswerTruncatedThinkingHint: 'Answer was truncated at max_tokens={budget}. Reasoning consumed most of the budget. Disable thinking in Settings or raise maxTokensPerCall.',
+    queryStreamInterrupted: 'The provider stream ended before finishing. The answer may be incomplete — please retry.',
     queryClearHistoryConfirmBody: 'Clear the current query conversation history? This cannot be undone.',
     querySuggestSaveDesc: 'This conversation contains valuable knowledge. Save it to your Wiki?',
     querySuggestSaveYes: 'Save',
