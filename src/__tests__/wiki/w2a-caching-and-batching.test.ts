@@ -35,8 +35,8 @@ describe('Wave 2A (#1231): prompt caching & batched complementary appends', () =
     };
     const body = '## Description\nExisting desc.\n\n## Applications\n- Existing app.';
     const items = [
-      { target_section: 'Description', content: 'New description fact.', reason: 'detail' },
-      { target_section: 'Applications', content: 'New app scenario.', reason: 'use case' },
+      { kind: 'complementary' as const, target_section: 'Description', content: 'New description fact.', reason: 'detail' },
+      { kind: 'complementary' as const, target_section: 'Applications', content: 'New app scenario.', reason: 'use case' },
     ];
     const out = await applyComplementaryAppends(
       ctx,
@@ -64,8 +64,8 @@ describe('Wave 2A (#1231): prompt caching & batched complementary appends', () =
     };
     const body = '## Description\nExisting desc.\n\n## Applications\n- Existing app.';
     const items = [
-      { target_section: 'Description', content: 'Fallback desc.', reason: 'detail' },
-      { target_section: 'Applications', content: 'Fallback app.', reason: 'use case' },
+      { kind: 'complementary' as const, target_section: 'Description', content: 'Fallback desc.', reason: 'detail' },
+      { kind: 'complementary' as const, target_section: 'Applications', content: 'Fallback app.', reason: 'use case' },
     ];
     const out = await applyComplementaryAppends(
       ctx,

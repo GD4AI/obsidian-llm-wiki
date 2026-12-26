@@ -1021,11 +1021,11 @@ export class QueryView extends ItemView {
     // sentence; the bibliography is the list. `citeAnswer` replaces each
     // `[[link]]` with its number in order of first appearance and collects
     // the bibliography, which is appended after the body.
-    const resolveDest = this.app?.metadataCache?.getFirstLinkpathDest;
+    const metadataCache = this.app?.metadataCache;
     const cited = citeAnswer(
       normalizedContent,
-      typeof resolveDest === 'function'
-        ? { resolveTarget: (path: string) => resolveDest.call(this.app.metadataCache, path, sourcePath) !== null }
+      metadataCache && typeof metadataCache.getFirstLinkpathDest === 'function'
+        ? { resolveTarget: (path: string) => metadataCache.getFirstLinkpathDest(path, sourcePath) !== null }
         : undefined,
     );
     // The LLM often writes its own "参考文献" / "References" section. Adding a
