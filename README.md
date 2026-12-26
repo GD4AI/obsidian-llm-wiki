@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.34.1
+- latest: v1.35.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.34.0 (MINOR — Rebuild wiki from all sources, three-tab settings & Usage Guide, MinerU image recovery, task-scoped granularity, Anthropic stream cache parity, 23% smaller bundle, and runtime hardening)
-- last-updated: 2026-12-17
+- previous: v1.34.1 (PATCH — Report modal alignment and wrapping, HistoryModal pagination, settings state sync, and Query Wiki Stop/citations/scroll fixes)
+- last-updated: 2026-12-26
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -153,6 +153,8 @@ That's it. Both **Ingest** and **Query wiki** are pinned to the left ribbon for 
 | 📂 **Ingest from folder** | `Cmd+P` / `Ctrl+P` → "Ingest from folder" — batch-ingest every note in a folder, skipping the ones already ingested. |
 | 📑 **Ingest multiple files** | `Cmd+P` / `Ctrl+P` → "Ingest multiple files" — pick a subset via a two-pane file tree (with live queue + per-file cancel). |
 | 🔄 **Rebuild wiki from all sources** | `Cmd+P` / `Ctrl+P` → "Rebuild wiki from all sources" — re-read every source with the current model: rebuilds single-source pages, merges multi-source ones, and skips `reviewed: true` pages. |
+| ♻️ **Scan and re-ingest updated notes** | `Cmd+P` / `Ctrl+P` → "Scan and re-ingest updated notes" — scans for drifted sources with zero LLM calls and re-ingests them through the standard batch queue. |
+| 🕒 **Allowed-hours scheduling** | `Cmd+P` / `Ctrl+P` → "Queue folder for allowed-hours ingest" / "Run queued scheduled ingest now" — defer automated ingest and optional periodic lint to UTC time windows. |
 | 🔍 **Query wiki** | `Cmd+P` / `Ctrl+P` → "Query wiki" — chat with your wiki in a right-docked side panel; answers carry `[[wiki-links]]`. Also: 🖱️ ribbon message-circle icon. |
 | 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki" — full health scan: duplicates, dead links, empty pages, orphans, missing aliases, contradictions. |
 | ⚡ **Smart fix all** | Inside Lint Modal — one-click causal-order repair with per-phase report. |
@@ -180,6 +182,8 @@ That's it. Both **Ingest** and **Query wiki** are pinned to the left ribbon for 
 - 🔄 **Tiered duplicate detection** — Tier 1 (direct name match: cross-language, abbreviation, high-similarity titles) is always verified; Tier 2 (shared links, medium similarity) fills remaining token budget.
 - 🧩 **Smart merge & contradiction state** — duplicates merge while preserving aliases; contradictions are flagged with source attribution; `reviewed: true` pages are protected from overwrite.
 - 🎨 **One tag vocabulary, yours** — the tags a page may carry come from your notes' nested tags, the tags already on wiki pages, and the Custom (user-defined) list in Settings → Wiki Configuration → Tag Vocabulary Configuration. Prompt, write gate, lint, and retag all read that one list, so what the model is offered is what lands on disk; a value outside it is dropped, never written. Small models still drift (about one run in ten returns the model's own taxonomy) — the gate catches it and Lint reports the page. Design anchor: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
+- 🧭 **Defer to your own canonical notes** — configure `canonicalEntityFolders` (empty by default) so when extraction names an entity or alias already owned by one of your notes, ingest writes a redirect stub instead of duplicating it, keeping links, graph edges, and Query Wiki intact.
+- 🖼️ **Capped `## Figures` sections** — when a source note includes analyzed embedded images, entity and concept pages deterministically receive a fenced `## Figures` section (up to 2 per item / 3 per page, respecting `reviewed: true`) readable by Query Wiki.
 
 [![A generated concept page: the vocabulary tag it was written with, its aliases AF and AFib, its definition and the pages related to it](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-04-entity-page.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-04-entity-page.webp)
 
@@ -211,7 +215,7 @@ Six on-ramps, switchable per ingest:
 
 </details>
 
-📖 Full setup walkthroughs for all paths (cloud providers, oMLX hardware tiers, MinerU installation, cache housekeeping) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
+📖 Full setup walkthroughs for all paths (cloud providers, oMLX hardware tiers, MinerU installation, offline EPUB conversion via Pandoc/Calibre, cache housekeeping) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
 
 ### 💬 Query & maintenance
 
@@ -219,8 +223,8 @@ Six on-ramps, switchable per ingest:
 
 - 🧭 **5-stage PPR cascade** — Personalized PageRank over `[[wiki-link]]` gives graph-aware multi-hop context (see [How retrieval works](#-how-retrieval-works)).
 - 🔤 **Body-aware lexical scoring** — the fast path scores title, aliases, summary, and body text with BM25F, so the longest text on a page reaches the scorer. It is the single largest recall improvement the project has made.
-- 🧩 **Related-page shaping** — one hub page can no longer drag every other page toward it. Related lists are recomputed on every write from the names that survived, ranked, and capped.
-- 📏 **16,000-token answer budget** — the pipeline states explicitly when the budget runs out instead of stopping silently. Context is fitted to a page budget before assembly, so 20 pages enter the prompt by plan rather than by luck.
+- 🧩 **Related-page shaping & dual-bucket cap** — one hub page can no longer drag every other page toward it. Related lists are recomputed on every write with dual-bucket ranking (`noteGrounded` + `crossSource` slots from `RELATED_BUDGET`, e.g. `standard: 5 + 3 = 8`) and per-tier orphan sibling limits (`3 / 3 / 2 / 1`).
+- 📏 **Adaptive answer budget & dynamic images** — Auto defaults to `64K` tokens for cloud providers and `8K` for local runtimes (clamped to your model's context window; explicit settings and `0` unlimited still win). Multimodal Query Wiki models attach relevant vault figures dynamically within budget, calibrated against actual token usage.
 - 🔖 **Academic-style citations** — every claim footnotes the wiki pages it came from. The composer grows with your content, and clear history clears the record.
 - 🪟 **Right-docked side panel** — Query Wiki opens in a Copilot-style right sidebar leaf instead of a centered modal.
 - 🕸️ **Tag-coloured graph view** — one command opens Obsidian's own graph view filtered to your wiki folder, with a colour group per configured tag and recommended default `Forces` (`0.5 / 20 / 0.75 / 500`) applied only when all four sliders are missing or still at Obsidian's factory defaults. Every tag gets a distinct hue, so the legend stays readable past ten tags, and a colour or force you set by hand is never overwritten. `index.md` and `log.md` are excluded because node size is link count: an index that links every page turns the graph into a star where nothing is worth looking at.
@@ -231,6 +235,8 @@ Six on-ramps, switchable per ingest:
 - ⚡ **Smart fix all** — one-click causal-order repair: fill aliases → merge duplicates → fix dead links → link orphans → expand empty pages, with a per-phase report.
 - 📊 **Operation history panel** — searchable, filterable UI for past ingestions, lint reports, and maintenance runs.
 - 🔄 **Rebuild wiki from all sources** — re-reads every source with your current model and settings, rebuilding single-source pages, merging shared pages, and leaving `reviewed: true` pages untouched (with pre-run token and page counts).
+- ♻️ **Scan and re-ingest updated notes** — finds drifted source notes with zero LLM calls during scan and feeds them back through the batch queue, progress bar, and report modal.
+- 🕒 **Allowed-hours UTC scheduling** — optional dropdown time-window gate (shown only when auto-watch or periodic lint is enabled) with midnight-wraparound support and daily file caps.
 
 [![Wiki lint report — the status line, the dead links it found, and the Smart fix all button that repairs them in one pass](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 

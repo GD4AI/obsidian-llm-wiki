@@ -12,7 +12,7 @@ One file, indexed. Read the row you need. Do not read this file top to bottom.
 
 | Need | Where |
 |---|---|
-| What is true **today** — released, open, blocked, and the next action | [Current state — 2026-12-17](#current-state--2026-12-17) |
+| What is true **today** — released, open, blocked, and the next action | [Current state — 2026-12-26](#current-state--2026-12-26) |
 | The rule for choosing what to work on, and the ranked queue it produces | [Work lists — the ROI rule](#work-lists--the-roi-rule) → [ROADMAP §"Open decisions"](./ROADMAP.md#-open-decisions--the-queue-awaiting-the-maintainer-2026-10-04) |
 | Rules that bind any change | [Process invariants](#process-invariants-non-negotiable) |
 | The decision list — one line per decision, with pointers | [Key design decisions](#key-design-decisions-canonical-references) |
@@ -25,17 +25,18 @@ One file, indexed. Read the row you need. Do not read this file top to bottom.
 and to the one measurement that decided each. It sits at the end of this file, so there is one artifact
 to index and one place to search. None of it is current state.
 
-## Current state — 2026-12-17
+## Current state — 2026-12-26
 
-**Released:** v1.34.1 PATCH (2026-12-17) — [release](https://github.com/GD4AI/obsidian-llm-wiki/releases/tag/1.34.1), tag `1.34.1`. Ruleset `16884813` restored (`bypass_actors: []`, `can_bypass: never`) after each admin squash merge. The open plan is [ROADMAP.md](./ROADMAP.md); shipped history is [CHANGELOG.md](./CHANGELOG.md); the rules those older sessions produced are in §"Lessons learned".
+**Preparing release:** v1.35.0 MINOR (2026-12-26) on branch `chore/v1.35.0-release` (base `origin/main` `5056c5bb`, 6,557 tests / 480 passed of 482 files, `main.js` `2,507,127` B). Previous shipped: v1.34.1 PATCH (2026-12-17). Ruleset `16884813` restored (`bypass_actors: []`, `can_bypass: never`) after each bypass merge. The open plan is [ROADMAP.md](./ROADMAP.md); shipped history is [CHANGELOG.md](./CHANGELOG.md); the rules those older sessions produced are in §"Lessons learned".
 
 | Track | Where it stands |
 |---|---|
+| **v1.35.0 MINOR** | `#1172` multimodal query images + 64K/8K Auto budget (`#1201`) · `#295` allowed-hours UTC scheduling gate (`#1203`) · `#326` canonical-note deferral (`#1104`) · `#1173` capped `## Figures` injection (`#1199`) · `#1194` drifted-note re-ingest command (`#1195`) · `#729` Phase 2 + `#664` dual-bucket Related cap (`#1210`) · `#891` AI SDK `7.1.20` alignment & −272 KB tree-shake (`#1213`) · `#1114` prompt fences (`#1205`, `#1209`, `#1212`) · `#1159` UI/UX P1, a11y, i18n, CSS hygiene (`#1190`, `#1192`, `#1196`, `#1197`, `#1200`, `#1206`, `#1207`, `#1211`, `#1214`) · `#1132` layering refactor (`#1175`–`#1177`, `#1180`) + `#1133` slices · `#1179` Graph View default forces (`#1181`) · `#822` EPUB offline recipe (`#1204`) · fixes `#1165`–`#1171` + DE i18n (`#1198`) · deps `fflate` / `eslint` / `ts-eslint` / `vite` / `jsdom` (`#1184`, `#1186`, `#1191`, `#1215`, `#1217`, `#1218`) |
 | **Shipped in v1.34.1 PATCH** | `#1155` report modals, batch failure aggregation, status-bar filter & lint confirm (`#1160`) · `#1156` `HistoryModal` pagination/14-locale filter & responsive modals (`#1161`) · `#1157` settings token fields, Bedrock/IAM rollback, stale status & `mineruApiTokenBuffer` (`#1162`) · `#1158` Query Wiki Stop abort, clickable citations/retrieval links, sticky scroll, error state & table overflow (`#1163`) |
 | **Shipped in v1.34.0 MINOR** | `#785` rebuild wiki from all sources (`#1134`) · `#668` three-tab settings & usage guide (`#1089`) · `#1083` MinerU image recovery (`#1096`, `#1098`, `#1106`) · `#168` task-scoped granularity (`#1092`, `#1102`) · `#1058` failed stage + quote locator (`#1091`, `#1097`) · `#468` Anthropic stream `cacheBreakpoint` (`#1147`) · `#1128` lazy locale compression & `@ai-sdk/gateway` stub −23% bundle (`#1140`) · `#1087` / `#1094` concept-merge section schema (`#1088`, `#1095`) · `#729` Phase 2 gate-zero prune (`#1110`) · `#1114` vision fence + untrusted-data clause (`#1118`, `#1149`) · `#1119`–`#1125` P0 hardening (`#1135`) · `#1126`–`#1131` CI & governance (`#1136`–`#1139`) |
-| **Open PR** | `#1104` (`#326` Track B — defer to a user's note, `CHANGES_REQUESTED`, awaits `@DocTpoint` returning 2026-12-19) |
-| **v1.35.0 MINOR** | Eight open issues: `#1114` Option B, `#891` (waits upstream), `#822` (EPUB zip-unpack), `#729` Phase 2 ranked cap, `#664` (waits on Phase 2 ordering), `#358` (design record), `#326` Track B (`#1104`), `#295` (scheduled ingest) |
-| **Architecture refactor** | Three open issues (`#925`, `#1132`, `#1133`) deferred to the `v1.35.0` cycle |
+| **Open PRs** | None (`v1.35.0` milestone has 0 open issues) |
+| **Architecture refactor** | Two open issues (`#925`, `#1133`); `#1132` closed in `v1.35.0` |
+| **v1.27.0+ research** | 12 open issues, including `#358` (moved back 2026-12-24) and `#729` (reader-usefulness blind evaluation) |
 | **Blocked on a decision** | `#873` (MAJOR — page-type taxonomy, also the home of `#902` Option B) |
 
 **#1098 merged 2026-12-08 as `8e12839f`, without a bypass** — `reviewDecision=APPROVED` after four

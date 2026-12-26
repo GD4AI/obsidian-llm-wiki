@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.34.1
+- latest: v1.35.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.34.0 (MINOR — Rebuild wiki from all sources, three-tab settings & Usage Guide, MinerU image recovery, task-scoped granularity, Anthropic stream cache parity, 23% smaller bundle, and runtime hardening)
-- last-updated: 2026-12-17
+- previous: v1.34.1 (PATCH — Report modal alignment and wrapping, HistoryModal pagination, settings state sync, and Query Wiki Stop/citations/scroll fixes)
+- last-updated: 2026-12-26
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -153,11 +153,13 @@ Das war es. **Aufnehmen** und **Wiki anfragen** liegen beide im linken Ribbon un
 | 📂 **Aus Ordner aufnehmen** | `Cmd+P` / `Ctrl+P` → „Aus Ordner aufnehmen“ — jede Notiz eines Ordners stapelweise aufnehmen; bereits aufgenommene Dateien werden übersprungen. |
 | 📑 **Mehrere Dateien aufnehmen** | `Cmd+P` / `Ctrl+P` → „Mehrere Dateien aufnehmen“ — eine Teilmenge über einen zweigeteilten Dateibaum wählen (mit Live-Warteschlange und Abbruch pro Datei). |
 | 🔄 **Wiki aus allen Quellen neu aufbauen** | `Cmd+P` / `Ctrl+P` → „Wiki aus allen Quellen neu aufbauen“ — liest jede Quelle mit dem aktuellen Modell neu ein: baut Ein-Quellen-Seiten neu auf, führt gemeinsam genutzte Seiten zusammen und überspringt `reviewed: true`-Seiten. |
+| ♻️ **Geänderte Notizen scannen und erneut aufnehmen** | `Cmd+P` / `Ctrl+P` → „Geänderte Notizen scannen und erneut aufnehmen“ — erkennt geänderte Quellen ohne LLM-Aufruf und liest sie über die reguläre Stapelwarteschlange neu ein. |
+| 🕒 **Zeitfenster-Steuerung (UTC)** | `Cmd+P` / `Ctrl+P` → „Ordner für erlaubte Zeiten einreihen“ / „Geplante Warteschlange jetzt ausführen“ — verschiebt automatische Einleseläufe und optionales Lint in erlaubte UTC-Zeitfenster. |
 | 🔍 **Wiki anfragen** | `Cmd+P` / `Ctrl+P` → „Wiki anfragen“ — chatte mit deinem Wiki in einer rechts angedockten Seitenleiste; Antworten tragen `[[wiki-links]]`. Ebenfalls: 🖱️ Sprechblasen-Symbol im Ribbon. |
 | 🛠️ **Wiki prüfen** | `Cmd+P` / `Ctrl+P` → „Wiki prüfen“ — vollständige Lint-Prüfung: Duplikate, tote Links, leere Seiten, verwaiste Seiten, fehlende Aliase, Widersprüche. |
 | ⚡ **Intelligente Gesamtbehebung** | im Lint-Modal — Reparatur mit einem Klick in der Reihenfolge der Ursachen, mit Bericht pro Phase. |
 | 📋 **Index neu generieren** | `Cmd+P` / `Ctrl+P` → „Index neu generieren“ — baut `wiki/index.md` mit den aktuellen Seiten und Aliasen neu auf. |
-| 🕸️ **Konfigurierten LLM-Wiki-Graphen rendern** | `Cmd+P` / `Ctrl+P` → „Konfigurierten LLM-Wiki-Graphen rendern“ — öffnet Obsidians eigenen Graphen, gefiltert auf deinen Wiki-Ordner, mit einer Farbgruppe je konfiguriertem Tag. Ebenfalls: 🖱️ aufgeschlagenes Buch im Ribbon. |
+| 🕸️ **Konfigurierten LLM-Wiki-Graphen rendern** | `Cmd+P` / `Ctrl+P` → „Konfigurierten LLM-Wiki-Graphen rendern“ — öffnet Obsidians eigenen Graphen, gefiltert auf deinen Wiki-Ordner, mit einer Farbgruppe je konfiguriertem Tag und empfohlenen `Forces`-Standardwerten. Ebenfalls: 🖱️ aufgeschlagenes Buch im Ribbon. |
 | ⏹ **Abbrechen** | `Cmd+P` / `Ctrl+P` → „Aktuelle Aufnahme abbrechen“ oder Klick auf die Statusleiste — bricht an der nächsten Stapelgrenze sauber ab. |
 | 📊 **Betriebsverlauf** | `Cmd+P` / `Ctrl+P` → „Ingestionsverlauf anzeigen“ — durchsuchbare Oberfläche für vergangene Ingests, Lint-Berichte und Wartungsläufe. |
 
@@ -180,6 +182,8 @@ Das war es. **Aufnehmen** und **Wiki anfragen** liegen beide im linken Ribbon un
 - 🔄 **Duplikaterkennung in zwei Stufen** — Stufe 1 (direkte Namensübereinstimmung: sprachübergreifend, Kürzel, sehr ähnliche Titel) wird immer geprüft; Stufe 2 (gemeinsame Links, mittlere Ähnlichkeit) füllt das restliche Token-Budget.
 - 🧩 **Zusammenführen und Widersprüche** — Duplikate werden zusammengeführt und behalten ihre Aliase; Widersprüche werden mit Quellenangabe markiert; Seiten mit `reviewed: true` sind vor dem Überschreiben geschützt.
 - 🎨 **Ein Tag-Vokabular, das dir gehört** — welche Tags eine Seite tragen darf, kommt aus den verschachtelten Tags deiner Notizen, aus den Tags, die schon auf Wiki-Seiten stehen, und aus der Liste *Benutzerdefiniert (eigene)* unter Einstellungen → Wiki-Konfiguration → Tag-Vokabular-Konfiguration. Prompt, Schreibprüfung, Lint und Retag lesen dieselbe Liste; was dem Modell angeboten wird, steht danach auch in der Datei. Ein Wert außerhalb der Liste wird verworfen und nie geschrieben. Kleine Modelle driften trotzdem (etwa ein Lauf von zehn liefert die eigene Taxonomie des Modells) — die Schreibprüfung fängt es ab, und Lint meldet die Seite. Design-Anker: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
+- 🧭 **Eigene kanonische Notizen respektieren** — über `canonicalEntityFolders` (standardmäßig leer) schreibt das Plugin einen Weiterleitungs-Stub statt einer Duplikatseite, sobald ein extrahierter Name oder Alias bereits einer eigenen Notiz gehört.
+- 🖼️ **Begrenzte `## Figures`-Abschnitte** — enthält eine Quellnotiz analysierte lokale Bilder, erhalten Entitäts- und Konzeptseiten deterministisch einen eingegrenzten `## Figures`-Abschnitt (max. 2 pro Eintrag / 3 pro Seite, `reviewed: true` geschützt).
 
 [![Eine erzeugte Konzeptseite: das Vokabular-Tag, mit dem sie geschrieben wurde, ihre Aliase AF und AFib, ihre Definition und die verwandten Seiten](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-04-entity-page.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-04-entity-page.webp)
 
@@ -211,7 +215,7 @@ Sechs Wege, pro Ingest umschaltbar:
 
 </details>
 
-📖 Vollständige Einrichtungsanleitungen für alle Wege (Cloud-Anbieter, oMLX-Hardwarestufen, MinerU-Installation, Cache-Pflege) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
+📖 Vollständige Einrichtungsanleitungen für alle Wege (Cloud-Anbieter, oMLX-Hardwarestufen, MinerU-Installation, Offline-EPUB-Konvertierung via Pandoc/Calibre, Cache-Pflege) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
 
 ### 💬 Abfrage und Wartung
 
@@ -219,11 +223,11 @@ Sechs Wege, pro Ingest umschaltbar:
 
 - 🧭 **PPR-Kaskade in fünf Stufen** — Personalized PageRank über `[[wiki-link]]` liefert Kontext über mehrere Hopps im Graphen (siehe [Wie die Suche funktioniert](#-wie-die-suche-funktioniert)).
 - 🔤 **Lexikalische Bewertung, die den Fließtext mitnimmt** — der Schnellpfad bewertet Titel, Aliase, Zusammenfassung und Fließtext mit BM25F, sodass der längste Text einer Seite den Scorer erreicht. Das ist die größte Recall-Verbesserung, die dieses Projekt bisher gebracht hat.
-- 🧩 **Verwandte Seiten gezielt auswählen** — eine Hub-Seite zieht nicht mehr jede andere Seite zu sich. Verwandte Listen werden bei jedem Schreiben aus den verbliebenen Namen neu berechnet, sortiert und begrenzt.
-- 📏 **Antwortbudget von 16.000 Tokens** — die Pipeline sagt ausdrücklich, wenn das Budget aufgebraucht ist, statt still zu bleiben. Der Kontext wird vor dem Zusammenbau auf ein Seitenbudget gepasst, sodass 20 Seiten planmäßig in den Prompt passen und nicht zufällig.
+- 🧩 **Verwandte Seiten & Dual-Bucket-Limit** — eine Hub-Seite zieht nicht mehr jede andere Seite zu sich. Verwandte Listen werden bei jedem Schreiben über `RELATED_BUDGET` zweistufig begrenzt (`noteGrounded` + `crossSource`, z. B. `standard: 5 + 3 = 8`) inklusive Geschwister-Limits je Stufe (`3 / 3 / 2 / 1`).
+- 📏 **Adaptives Antwortbudget & dynamische Bilder** — der Automatikmodus nutzt standardmäßig `64K` Tokens für Cloud-Anbieter und `8K` für lokale Laufzeiten (begrenzt durch das Kontextfenster des Modells; explizite Werte und `0` für unbegrenzt haben weiterhin Vorrang). Multimodale Query-Wiki-Modelle hängen relevante Tresor-Abbildungen dynamisch im Budget an und kalibrieren anhand des realen Token-Verbrauchs.
 - 🔖 **Zitate im akademischen Stil** — jede Aussage belegt die Wiki-Seiten, aus denen sie stammt. Das Eingabefeld wächst mit dem Inhalt, und mit *Verlauf löschen* leert sich die Aufzeichnung.
 - 🪟 **Rechts angedockte Seitenleiste** — Query Wiki öffnet sich rechts im Copilot-Stil statt in einem zentrierten Modal.
-- 🕸️ **Graph-Ansicht mit Tag-Farben** — ein Befehl öffnet Obsidians eigenen Graphen, gefiltert auf deinen Wiki-Ordner, mit einer Farbgruppe je konfiguriertem Tag. Jeder Tag bekommt einen eigenen Farbton, damit die Legende auch jenseits von zehn Tags lesbar bleibt, und eine von Hand gesetzte Farbe wird nicht überschrieben. `index.md` und `log.md` bleiben außen vor, weil die Knotengröße die Linkzahl ist: ein Index, der auf jede Seite zeigt, macht den Graphen zu einem Stern, an dem nichts zu sehen ist.
+- 🕸️ **Graph-Ansicht mit Tag-Farben** — ein Befehl öffnet Obsidians eigenen Graphen, gefiltert auf deinen Wiki-Ordner, mit einer Farbgruppe je konfiguriertem Tag und empfohlenen `Forces` (`0.5 / 20 / 0.75 / 500`), sofern alle vier Regler noch auf den Werkswerten stehen. Jeder Tag bekommt einen eigenen Farbton, damit die Legende auch jenseits von zehn Tags lesbar bleibt, und manuelle Farben oder Kräfte werden nicht überschrieben. `index.md` und `log.md` bleiben außen vor, weil die Knotengröße die Linkzahl ist: ein Index, der auf jede Seite zeigt, macht den Graphen zu einem Stern, an dem nichts zu sehen ist.
 
 **Wartung und Reparatur**
 
@@ -231,6 +235,8 @@ Sechs Wege, pro Ingest umschaltbar:
 - ⚡ **Intelligente Gesamtbehebung** — Reparatur mit einem Klick in der Reihenfolge der Ursachen: Aliase füllen → Duplikate zusammenführen → tote Links reparieren → verwaiste Seiten verlinken → leere Seiten erweitern, mit Bericht pro Phase.
 - 📊 **Betriebsverlauf** — durchsuchbare, filterbare Oberfläche für vergangene Ingests, Lint-Berichte und Wartungsläufe.
 - 🔄 **Wiki aus allen Quellen neu aufbauen** — liest jede Quelle mit dem aktuellen Modell und den aktuellen Einstellungen neu ein, baut Ein-Quellen-Seiten neu auf, führt geteilte Seiten zusammen und lässt `reviewed: true`-Seiten unberührt (mit Token- und Seitenzählung vor dem Lauf).
+- ♻️ **Aktualisierte Notizen scannen und neu einlesen** — erkennt geänderte Quellen ohne LLM-Aufruf beim Scan und verarbeitet sie über Warteschlange, Fortschrittsbalken und Berichtsdialog.
+- 🕒 **UTC-Zeitfenster-Planung** — optionale Dropdown-Zeitfenster (nur sichtbar bei aktivierter Überwachung oder periodischem Lint) mit Mitternachts-Erkennung und Tageslimit.
 
 [![Der Lint-Bericht des Wikis: die Statuszeile, die gefundenen toten Links und die Schaltfläche Intelligente Gesamtbehebung, die sie in einem Durchlauf repariert](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -296,7 +302,7 @@ Diese Schlüssel in deinen eigenen Notizen ändern, was die Aufnahme tut. Alle s
 Das Plugin fügt sich in den Rest deines Obsidian-Stacks — jedes Werkzeug unten hängt sich ohne Codeänderung in den `[[wiki-link]]`-Graphen.
 
 - 📄 **[MinerU-Backend für mehrere Formate](https://mineru.net/apiManage/docs)** — was früher ein separater CLI- oder UI-Schritt war, ist jetzt ein Schalter im Plugin; siehe [Dokument-, PDF- und Bild-Ingest](#-dokument--pdf--und-bild-ingest). Der [MinerU-Onlinedienst](https://mineru.net/OpenSourceTools/Extractor) und [selbst gehostetes MinerU](https://github.com/opendatalab/mineru) werden ebenfalls unterstützt.
-- 🕸️ **Obsidian Graph View** — öffne den nativen Graphen auf jeder Wiki-Seite; jeder `[[wiki-link]]` wird ein Knoten, jeder Rücklink eine Kante. Eingebaut, ohne zusätzliche Bundle-Größe. Der Befehl **Konfigurierten LLM-Wiki-Graphen rendern** öffnet dieselbe Ansicht, bereits auf deinen Wiki-Ordner gefiltert und nach Tag eingefärbt.
+- 🕸️ **Obsidian Graph View** — öffne den nativen Graphen auf jeder Wiki-Seite; jeder `[[wiki-link]]` wird ein Knoten, jeder Rücklink eine Kante. Eingebaut, ohne zusätzliche Bundle-Größe. Der Befehl **Konfigurierten LLM-Wiki-Graphen rendern** öffnet dieselbe Ansicht, bereits auf deinen Wiki-Ordner gefiltert, nach Tag eingefärbt und mit klareren `Forces`-Standardwerten.
 
   [![Obsidians nativer Graph View nach dem Befehl „Konfigurierten LLM-Wiki-Graphen rendern“: auf den Wiki-Ordner gefiltert, nach Tag eingefärbt](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 
