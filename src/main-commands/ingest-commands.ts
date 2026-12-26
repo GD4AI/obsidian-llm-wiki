@@ -391,7 +391,7 @@ export const ingestCommands = {
       }
     }
 
-    if (reports.some(r => r.success)) await this.wikiEngine.generateIndexFromEngine();
+    if (reports.some(r => r.success)) await this.wikiEngine.generateIndexFromEngine().catch(e => { console.error('batch index flush failed:', e); });
 
     this.wikiEngine.setDoneCallback(previousDone);
     this.batchProgress = null;

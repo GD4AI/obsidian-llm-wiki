@@ -5,20 +5,34 @@ import type { LLMWikiSettings } from '../../types/settings';
 import { renderCanonicalFolders } from '../../ui/settings-sections/advanced-settings-section';
 import type { SettingsTabHost } from '../../ui/settings-host';
 
-const { names, descs, placeholders, values, changes, notices } = vi.hoisted(() => ({
+const { names, descs, placeholders, values, changes, blurs, notices } = vi.hoisted(() => ({
   names: [] as string[],
   descs: [] as string[],
   placeholders: [] as string[],
   values: [] as string[],
   changes: [] as Array<(value: string) => void>,
+  blurs: [] as Array<() => void>,
   notices: [] as string[],
 }));
 
 vi.mock('obsidian', () => {
   class TextMock {
+    private current = '';
+    inputEl = {
+      addEventListener: (event: string, cb: () => void) => {
+        if (event === 'blur') blurs.push(cb);
+      },
+    };
     setPlaceholder(value: string): this { placeholders.push(value); return this; }
-    setValue(value: string): this { values.push(value); return this; }
-    onChange(callback: (value: string) => void): this { changes.push(callback); return this; }
+    setValue(value: string): this { this.current = value; values.push(value); return this; }
+    getValue(): string { return this.current; }
+    onChange(callback: (value: string) => void): this {
+      changes.push((value: string) => {
+        this.current = value;
+        callback(value);
+      });
+      return this;
+    }
   }
   class SettingMock {
     constructor(_containerEl: HTMLElement) { names.push(''); }
@@ -40,6 +54,7 @@ const EN: Record<string, string> = {
   canonicalFoldersName: 'Notes the wiki should defer to',
   canonicalFoldersDesc: 'Folders holding your own notes…',
   canonicalFoldersPlaceholder: 'notes/people, notes/companies',
+  canonicalFoldersInvalid: 'Not a folder in this vault: {{path}}',
 };
 
 function render(over: Partial<LLMWikiSettings>) {
@@ -48,13 +63,14 @@ function render(over: Partial<LLMWikiSettings>) {
   placeholders.length = 0;
   values.length = 0;
   changes.length = 0;
+  blurs.length = 0;
   notices.length = 0;
   const tab = {
     tempSettings: { ...DEFAULT_SETTINGS, ...over } as LLMWikiSettings,
     getText: (key: string) => EN[key] ?? key,
   } as unknown as SettingsTabHost;
   renderCanonicalFolders(tab.tempSettings, {} as HTMLElement, tab);
-  return { tab, changes: [...changes] };
+  return { tab, changes: [...changes], blurs: [...blurs] };
 }
 
 describe('#326 — the canonical-folder field', () => {
@@ -93,10 +109,12 @@ describe('#326 — the canonical-folder field', () => {
     expect(tab.tempSettings.canonicalEntityFolders).toEqual([]);
   });
 
-  it('rejects folders overlapping wikiFolder in either direction and notifies the user (#1104 finding 2)', () => {
-    const { tab, changes } = render({ wikiFolder: 'vault/wiki' });
+  it('rejects folders overlapping wikiFolder in either direction and notifies the user on blur (#1104 finding 2, #1232)', () => {
+    const { tab, changes, blurs } = render({ wikiFolder: 'vault/wiki' });
     changes[0]('notes, vault, vault/wiki, vault/wiki/entities');
     expect(tab.tempSettings.canonicalEntityFolders).toEqual(['notes']);
+    expect(notices).toHaveLength(0);
+    blurs[0]();
     expect(notices).toHaveLength(1);
     expect(notices[0]).toContain('vault');
   });
