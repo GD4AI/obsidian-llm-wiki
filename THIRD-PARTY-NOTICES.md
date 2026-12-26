@@ -23,7 +23,7 @@ here fails CI rather than shipping unattributed.
 
 ---
 
-## @ai-sdk/anthropic 4.0.65
+## @ai-sdk/anthropic 4.0.128
 
 Declared licence: Apache-2.0
 
@@ -46,7 +46,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/openai-compatible 3.0.57
+## @ai-sdk/openai-compatible 3.0.112
 
 Declared licence: Apache-2.0
 
@@ -69,7 +69,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/openai 4.0.91
+## @ai-sdk/openai 4.0.144
 
 Declared licence: Apache-2.0
 
@@ -92,12 +92,12 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/provider-utils 5.0.61
+## @ai-sdk/provider-utils 5.0.99
 
 Declared licence: Apache-2.0
 
 This package's distribution ships no licence file. The text below is the one
-carried by `@ai-sdk/anthropic 4.0.65`, under the same licence.
+carried by `@ai-sdk/anthropic 4.0.128`, under the same licence.
 
 ```text
 Copyright 2023 Vercel, Inc.
@@ -115,7 +115,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## @ai-sdk/provider 4.0.28
+## @ai-sdk/provider 4.0.43
 
 Declared licence: Apache-2.0
 
@@ -151,7 +151,7 @@ Apache License 2.0
 See the LICENSE file in the root of this repository.
 ```
 
-## ai 7.0.142
+## ai 7.1.20
 
 Declared licence: Apache-2.0
 

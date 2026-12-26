@@ -13,6 +13,7 @@ import { stripThinkingBlocks } from '../core/markdown';
 const KNOWN_FINISH_REASONS: readonly LLMFinishReason[] = [
   'stop',
   'length',
+  'interrupted',
   'content-filter',
   'tool-calls',
   'error',
@@ -275,13 +276,14 @@ function reasoningOnlyError(message: string): Error {
  * provenance footnote (`^[Quelle: [[X]]]` 650 times in one line) until the
  * budget ran out, and the loop became the page.
  *
- * Only `'length'` counts. A client that reports nothing leaves the reason
- * `'unknown'`, so legacy and mock clients keep the pre-#305 behaviour.
+ * Only `'length'` and `'interrupted'` count (#305, #891). A client that
+ * reports nothing leaves the reason `'unknown'`, so legacy and mock clients
+ * keep the pre-#305 behaviour.
  */
 export function captureFinish(): { onFinish: (meta: LLMFinishMeta) => void; readonly truncated: boolean } {
   let reason: LLMFinishReason = 'unknown';
   return {
     onFinish: (meta) => { reason = meta.finishReason; },
-    get truncated() { return reason === 'length'; },
+    get truncated() { return reason === 'length' || reason === 'interrupted'; },
   };
 }

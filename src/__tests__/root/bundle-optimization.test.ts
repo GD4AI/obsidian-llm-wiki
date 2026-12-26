@@ -53,8 +53,10 @@ describe('Bundle size optimization (#1128)', () => {
     expect(nonEnSourceFiles).toEqual([]);
   });
 
-  // Temporarily raised from 2.5 MB to 2.6 MB while #1104/#1199/#1201/#1203 land
-  // ahead of #891 (AI SDK alignment reclaims ~100 KB).
+  // #891 aligned ai@7.1.20 + @ai-sdk/* and switched dynamic `await import('ai')`
+  // calls to static `import { streamText } from 'ai'` so esbuild tree-shakes
+  // unused realtime/websocket/UI chunks (-272 KB). Production main.js is ~2.51 MB
+  // (~2.49 MB below Obsidian Sync's 5 MB hard cap).
   it.skipIf(isDevBuild)('shrinks production main.js below 2.6 MB', () => {
     expect(bundleBytes).toBeLessThan(2_600_000);
   });

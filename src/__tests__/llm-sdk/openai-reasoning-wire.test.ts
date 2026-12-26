@@ -75,9 +75,15 @@ describe('OpenAISdkClient — the reasoning level reaches the wire (#912)', () =
   });
 
   it('still asks for silence when thinking is switched off', async () => {
-    const sink: CapturedBody[] = [];
-    await clientWith(sink).createMessage({ ...BASE, enableThinking: false });
-    expect(sink[0].reasoning?.effort).toBe('none');
+    // @ai-sdk/openai@4.0.144 carries a per-model capability table: `gpt-5` accepts
+    // `minimal` (not `none`), while `gpt-5.1+` accepts `none` verbatim.
+    const gpt5Sink: CapturedBody[] = [];
+    await clientWith(gpt5Sink).createMessage({ ...BASE, model: 'gpt-5', enableThinking: false });
+    expect(gpt5Sink[0].reasoning?.effort).toBe('minimal');
+
+    const gpt51Sink: CapturedBody[] = [];
+    await clientWith(gpt51Sink).createMessage({ ...BASE, model: 'gpt-5.1', enableThinking: false });
+    expect(gpt51Sink[0].reasoning?.effort).toBe('none');
   });
 
   it('sends no reasoning field when the user expressed no preference', async () => {

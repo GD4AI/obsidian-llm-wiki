@@ -29,7 +29,7 @@
 //   - Anthropic SDK provider via custom baseURL (Coding Plan / z.ai).
 //   - Streaming SSE parser — AI-SDK's textStream replaces it.
 
-import { type LanguageModel, APICallError, NoSuchModelError, InvalidPromptError } from 'ai';
+import { type LanguageModel, APICallError, NoSuchModelError, InvalidPromptError, streamText } from 'ai';
 // Type-only: the value moved to `generateBuffered`, which decides per platform
 // whether this call may buffer (#980). `Parameters<typeof generateText>` below
 // still types the provider options, so the type stays.
@@ -467,7 +467,6 @@ export class OpenAISdkClient implements LLMClient {
     // (Query Wiki) is consistent with non-streaming (Ingest / Lint).
     try {
       const languageModel = this.getProvider(model, this.streamFetchImpl);
-      const { streamText } = await import('ai');
 
       // v1.23.0 P2: consume only textStream — iterating fullStream first makes
       // textStream buffer every chunk until completion (see the compat client).
@@ -515,7 +514,6 @@ export class OpenAISdkClient implements LLMClient {
           originalError: mappedErr,
         });
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl, resolved);
-        const { streamText } = await import('ai');
 
         let retryError: unknown;
         const result = streamText({
@@ -565,7 +563,6 @@ export class OpenAISdkClient implements LLMClient {
         ReasoningStripProber.isReasoningFieldError(err.message ?? '')
       ) {
         const retryLanguageModel = this.getProvider(model, this.streamFetchImpl);
-        const { streamText } = await import('ai');
         const result = streamText({
           model: retryLanguageModel,
           ...(system ? { system } : {}),
