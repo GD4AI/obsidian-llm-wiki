@@ -1443,7 +1443,6 @@ export class OpenAICompatSdkClient implements LLMClient {
         chunkCount++;
         fullText += chunk;
         onChunk(chunk);
-        await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
       if (streamError !== undefined) throw streamError instanceof Error ? streamError : new Error(typeof streamError === 'string' ? streamError : 'Stream failed');
       console.debug(`[STREAM-CHUNK] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);

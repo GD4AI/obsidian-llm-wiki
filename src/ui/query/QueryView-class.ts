@@ -440,6 +440,8 @@ export class QueryView extends ItemView {
     // open with a fresh panel doesn't see stale listeners.
     this._customInstructionsPanel?.dispose();
     this._customInstructionsPanel = null;
+    this._turnObserver?.disconnect();
+    this._turnObserver = null;
 
     // v1.23.0 P2: Skip persisting queryHistory on close if the user just
     // cleared it. clearHistory already awaits saveSettings; re-saving
@@ -450,7 +452,7 @@ export class QueryView extends ItemView {
     // 5 seconds (i.e. the user almost certainly intended the cleared state).
     if (Date.now() - this._lastClearTimestamp > 5000) {
       this.plugin.settings.queryHistory = this.history.messages;
-      await this.plugin.saveSettings();
+      await this.plugin.savePersistedState();
     }
 
     contentEl.empty();
@@ -518,7 +520,7 @@ export class QueryView extends ItemView {
 
       if (parsed?.valuable) {
         this.plugin.settings.lastOfferedQueryHash = this.computeConversationHash();
-        void this.plugin.saveSettings();
+        void this.plugin.savePersistedState();
         new SuggestSaveModal(this.app, this.plugin, this.history, parsed.reason || '').open();
       }
     } catch {
@@ -615,7 +617,7 @@ export class QueryView extends ItemView {
           foundPagesInfo = phase;
         }
         statusIndicator.setText(phase);
-      });
+      }, abortController.signal);
 
       if (this.aborted || abortController.signal.aborted) {
         this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
@@ -699,16 +701,13 @@ export class QueryView extends ItemView {
             console.debug('[QueryView] non-stream-fallback chat model:', queryModel);
             logCustomInstructionsInjectionContext('non-stream-fallback', userMessage, this.plugin.settings.customQueryInstructions);
             try {
+              const fallbackMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
               fullResponse = await this.plugin.llmClient.createMessage({
                 model: queryModel,
                 abortSignal: abortController.signal,
-                max_tokens: TOKENS_QUERY_ANSWER,
+                max_tokens: fallbackMaxTokens,
                 onFinish: (meta) => {
-                  if (meta.finishReason === 'length') {
-                    console.warn('[QueryView] non-stream-fallback answer truncated (finish_reason=length) at max_tokens=', TOKENS_QUERY_ANSWER);
-                  } else if (meta.finishReason === 'interrupted') {
-                    console.warn('[QueryView] non-stream-fallback answer interrupted (finish_reason=interrupted)');
-                  }
+                  this.handleNonStreamFinishMeta(meta, fallbackMaxTokens, 'non-stream-fallback', texts);
                 },
                 system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
                 messages: conversationMessages,
@@ -762,16 +761,13 @@ export class QueryView extends ItemView {
         // v1.24.0 #208: log resolved query model for e2e verification.
         const queryModel = resolveModelForTask(this.plugin.settings, 'query');
         console.debug('[QueryView] non-stream-main chat model:', queryModel);
+        const mainMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
         const response = await this.plugin.llmClient.createMessage({
           model: queryModel,
           abortSignal: abortController.signal,
-          max_tokens: TOKENS_QUERY_ANSWER,
+          max_tokens: mainMaxTokens,
           onFinish: (meta) => {
-            if (meta.finishReason === 'length') {
-              console.warn('[QueryView] non-stream-main answer truncated (finish_reason=length) at max_tokens=', TOKENS_QUERY_ANSWER);
-            } else if (meta.finishReason === 'interrupted') {
-              console.warn('[QueryView] non-stream-main answer interrupted (finish_reason=interrupted)');
-            }
+            this.handleNonStreamFinishMeta(meta, mainMaxTokens, 'non-stream-main', texts);
           },
           system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
           messages: conversationMessages,
@@ -863,7 +859,7 @@ export class QueryView extends ItemView {
     });
     this.plugin.settings.queryHistory = this.history.messages;
     this.syncHistoryActionState();
-    void this.plugin.saveSettings();
+    void this.plugin.savePersistedState();
     console.debug(
       `[QueryView.sendMessage:${mode}] persisted queryHistory, length =`,
       this.plugin.settings.queryHistory.length,
@@ -1252,7 +1248,7 @@ export class QueryView extends ItemView {
     try {
       const report = await this.plugin.wikiEngine.ingestConversation(this.history);
       this.plugin.settings.lastOfferedQueryHash = this.computeConversationHash();
-      void this.plugin.saveSettings();
+      void this.plugin.savePersistedState();
       const summary = texts.saveSummary
         .replace('{entities}', String(report.entitiesCreated))
         .replace('{concepts}', String(report.conceptsCreated))
@@ -1303,7 +1299,7 @@ export class QueryView extends ItemView {
     // disk before this method returns. The previous `void this.plugin.saveSettings()`
     // was fire-and-forget — if the user closed Obsidian immediately after
     // clicking Clear, the write could be lost. Awaiting closes that window.
-    await this.plugin.saveSettings();
+    await this.plugin.savePersistedState();
     this._lastClearTimestamp = Date.now();
 
     // v1.23.0 P2: Diagnostic — log the clear so user can verify in
@@ -1334,7 +1330,7 @@ export class QueryView extends ItemView {
       ? value.slice(0, CUSTOM_QUERY_INSTRUCTIONS_MAX_CHARS)
       : value;
     this.plugin.settings.customQueryInstructions = capped;
-    await this.plugin.saveSettings();
+    await this.plugin.savePersistedState();
     console.debug(
       `[QueryView.applyCustomInstructions] saved length=${capped.length} chars`,
     );
@@ -1345,7 +1341,7 @@ export class QueryView extends ItemView {
   // v1.24.0 #251: clear user-supplied custom instructions and notify.
   async clearCustomInstructions(): Promise<void> {
     this.plugin.settings.customQueryInstructions = '';
-    await this.plugin.saveSettings();
+    await this.plugin.savePersistedState();
     console.debug('[QueryView.clearCustomInstructions] cleared');
     const texts = TEXTS[this.plugin.settings.language];
     new Notice(texts.instructionsCleared, NOTICE_SHORT);
@@ -1364,7 +1360,14 @@ export class QueryView extends ItemView {
    * v1.24.0 Bug A: the PPR graph cache moved to WikiEngine; only
    * `_lastRetrieval` writes remain on the class.
    */
-  async buildWikiContext(userMessage: string, onProgress?: (phase: string) => void): Promise<string> {
+  async buildWikiContext(
+    userMessage: string,
+    onProgress?: (phase: string) => void,
+    abortSignal?: AbortSignal,
+  ): Promise<string> {
+    if (abortSignal?.aborted) {
+      throw new DOMException('Query cancelled by user', 'AbortError');
+    }
     this._pendingTurnImages = [];
     console.debug('=== buildWikiContext started ===');
     console.debug('User question:', userMessage);
@@ -1449,6 +1452,7 @@ export class QueryView extends ItemView {
         // the gate measures the name tier's share of the query's IDF, so they
         // could only ever push a matching query into the paid stage.
         plan.gateQuery,
+        abortSignal,
       );
 
       // Write back _lastRetrieval for retrieval label UI
@@ -1654,6 +1658,9 @@ export class QueryView extends ItemView {
       console.debug('[Step 4] Context length:', wikiContext.length);
       return wikiContext;
     } catch (error) {
+      if (abortSignal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+        throw error;
+      }
       console.error('[Error] buildWikiContext failed:', error);
       return wikiContextErrorHint(this.plugin.settings.wikiLanguage);
     }
@@ -1750,6 +1757,25 @@ export class QueryView extends ItemView {
       }
     }
     return { attached, estimatedTokens: totalEstimatedTokens };
+  }
+
+  private handleNonStreamFinishMeta(
+    meta: { finishReason: string },
+    maxTokens: number,
+    label: string,
+    texts: { queryAnswerTruncatedThinkingHint: string; queryStreamInterrupted: string },
+  ): void {
+    if (meta.finishReason === 'length') {
+      console.warn(`[QueryView] ${label} answer truncated (finish_reason=length) at max_tokens=`, maxTokens);
+      const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(maxTokens));
+      new Notice(hint, NOTICE_ERROR);
+      this.truncationHint = hint;
+    } else if (meta.finishReason === 'interrupted') {
+      console.warn(`[QueryView] ${label} answer interrupted (finish_reason=interrupted)`);
+      const hint = texts.queryStreamInterrupted;
+      new Notice(hint, NOTICE_ERROR);
+      this.truncationHint = hint;
+    }
   }
 
   private handleStreamFinishMeta(

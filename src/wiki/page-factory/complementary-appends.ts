@@ -24,6 +24,7 @@ import { TFile } from 'obsidian';
 import type { EntityInfo, ConceptInfo, LLMWikiSettings, LLMClient } from '../../types';
 import { TOKENS_COMPLEMENTARY_APPEND } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
+import { captureFinish } from '../../llm-sdk/finish-reason';
 import { stripThinkingBlocks } from '../../core/markdown';
 import { snapHeaderToCanonical } from '../../core/section-header-canonicalizer';
 import { getSectionLabels } from '../system-prompts';
@@ -239,12 +240,14 @@ export async function callPerSectionAppend(
   ].join('\n');
 
   try {
+    const finish = captureFinish();
     const response = await client.createMessage({
       task: 'complementary',
       model: resolveModelForTask(ctx.settings, 'ingest'),
       max_tokens: TOKENS_COMPLEMENTARY_APPEND,
       system: await ctx.buildSystemPrompt('merge'),
       messages: [{ role: 'user', content: appendPrompt }],
+      onFinish: finish.onFinish,
       // Per-call policy (mirrors welcome-translate, #506): appending a
       // formatted fragment is a mechanical text task — reasoning here only
       // adds latency, and on backends that emit visible <think> it used to
@@ -257,6 +260,10 @@ export async function callPerSectionAppend(
       // the catch below and log a warning per section on a healthy run.
       allowEmptyResponse: true,
     });
+    if (finish.truncated) {
+      console.warn('[mergePage] per-section append truncated/interrupted — skipping splice');
+      return 'NO_NEW_CONTENT';
+    }
     // This is the one raw-prose writer that does NOT go through
     // cleanMarkdownResponse (the fragment must not lose its head the way a
     // full page would), so the thinking-block strip is applied directly —

@@ -10,4 +10,6 @@ export interface QueryPluginHost {
   wikiEngine: WikiEngine;
   llmClient: LLMClient | null;
   saveSettings(): Promise<void>;
+  /** Persist state-only fields without rebuilding LLMClient or restarting watchers (#1221). */
+  savePersistedState(): Promise<void>;
 }

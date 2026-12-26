@@ -28,6 +28,7 @@ import { FolderSuggestModal } from '../ui/modals';
 import { registerWikiGraph } from './graph-commands';
 import { runReingestDriftedNotes } from './drifted-ingest-commands';
 import { LLMWikiSettingTab } from '../ui/settings';
+import { VIEW_TYPE_QUERY } from '../ui/query';
 
 /** Minimal host interface — only what registerWikiCommands touches. */
 export interface CommandRegistryHost extends Plugin {
@@ -150,6 +151,12 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
         plugin.wikiEngine.cancelLint();
       }
     }
+  });
+
+  // Register native Page Preview hover source so Obsidian honors user modifier settings (#1225).
+  plugin.registerHoverLinkSource?.(VIEW_TYPE_QUERY, {
+    display: 'LLM Wiki Query',
+    defaultMod: true,
   });
 
   plugin.addCommand({

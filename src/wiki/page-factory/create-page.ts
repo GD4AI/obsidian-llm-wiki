@@ -30,6 +30,7 @@ import type {
 } from '../../types';
 import { PROMPTS } from '../../prompts';
 import { resolveModelForTask } from '../../core/model-resolver';
+import { captureFinish } from '../../llm-sdk/finish-reason';
 import { cleanMarkdownResponse } from '../../core/markdown';
 import { canonicalizeSectionHeaders, stripUnknownSections } from '../../core/section-header-canonicalizer';
 import { applyRelatedLinks, relatedWriteOpts } from './related-links';
@@ -230,12 +231,18 @@ export async function createNewPage(
     // #328 Phase 1 follow-up: user-layer tag-vocab removed — system layer injects once.
     const finalPrompt = applySectionLabels(prompt, ctx.settings);
 
+    const finish = captureFinish();
     const pageContent = await generatePageText(client, ctx.settings, {
       task: 'page-generate',
       model: resolveModelForTask(ctx.settings, 'ingest'),
       system: await ctx.buildSystemPrompt(pageType),
       prompt: finalPrompt,
+      onFinish: finish.onFinish,
     });
+    if (finish.truncated) {
+      console.warn(`${pageType} page creation truncated/interrupted, skipping write:`, path);
+      return null;
+    }
 
     const cleanedContent = cleanMarkdownResponse(pageContent);
     // Issue #85: pass settings so custom tag vocabulary is honored.

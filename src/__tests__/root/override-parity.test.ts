@@ -258,6 +258,13 @@ describe('every pin is applied by the npm tree', () => {
   };
   const entries = Object.entries(lock.packages ?? {});
 
+  /** Split an override key like `minimatch@>=7 <11.0.8` or `@scope/pkg@1` into bare name + optional range selector. */
+  function parsePinKey(key: string): { pkg: string; isRanged: boolean } {
+    const rangeAt = key.indexOf('@', key.startsWith('@') ? 1 : 0);
+    if (rangeAt === -1) return { pkg: key, isRanged: false };
+    return { pkg: key.slice(0, rangeAt), isRanged: true };
+  }
+
   /** Every `packages` key that installs `pkg`: the top level plus nested copies. */
   function pathsFor(pkg: string): Array<[string, LockEntry]> {
     return entries.filter(
@@ -269,7 +276,14 @@ describe('every pin is applied by the npm tree', () => {
     const pins = npmPins();
     const wrong = Object.entries(pins)
       .map(([name, want]) => {
-        const found = pathsFor(name);
+        const { pkg, isRanged } = parsePinKey(name);
+        const allFound = pathsFor(pkg);
+        // For range-scoped pins (e.g. `minimatch@>=7 <11.0.8`), older out-of-range majors
+        // (such as `minimatch@3.1.5`) stay installed intentionally; verify the pinned version
+        // is present and no copy remains inside the higher major range.
+        const found = isRanged
+          ? allFound.filter(([, entry]) => Number((entry.version ?? '0').split('.')[0]) >= 7)
+          : allFound;
         return {
           package: name,
           pinned: want,
@@ -300,15 +314,19 @@ describe('every pin is applied by the npm tree', () => {
     // tarball it installs is the old one, so the URL has to agree.
     const pins = npmPins();
     const mismatched = Object.entries(pins)
-      .flatMap(([name, want]) =>
-        pathsFor(name)
+      .flatMap(([name, want]) => {
+        const { pkg, isRanged } = parsePinKey(name);
+        const found = pathsFor(pkg).filter(([, entry]) =>
+          !isRanged || Number((entry.version ?? '0').split('.')[0]) >= 7,
+        );
+        return found
           .filter(([, entry]) => {
             const resolved = entry.resolved ?? '';
             // `resolved` is absent for a link/bundled entry; only judge what has one.
             return resolved !== '' && !resolved.endsWith(`-${want}.tgz`);
           })
-          .map(([path, entry]) => ({ package: name, pinned: want, path, resolved: entry.resolved })),
-    );
+          .map(([path, entry]) => ({ package: name, pinned: want, path, resolved: entry.resolved }));
+      });
 
     expect(
       mismatched,

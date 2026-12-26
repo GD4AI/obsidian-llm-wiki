@@ -19,7 +19,7 @@ export const GENERATION_PROMPTS = {
 **Task Requirements:**
 1. Create an entity page with basic and key information
 2. When referencing another page, write [[Name]] using the name as you would say it. Do NOT write a folder path and do NOT guess one — the system resolves every name to its real page after generation, against the whole wiki. A display name is optional: [[Qwen]] and [[Qwen|the Qwen family]] are both correct.
-3. IMPORTANT: All related entities and concepts MUST be formatted as wiki-links using the [[path|display]] format — even if the target page does not yet exist in the Wiki. This allows the Lint system to detect dead links and create stub pages later. Never output a related entity/concept name as plain text.
+3. IMPORTANT: All related entities and concepts MUST be formatted as [[Name]] wiki-links — even if the target page does not yet exist in the Wiki. This allows the Lint system to detect dead links and create stub pages later. Never output a related entity/concept name as plain text.
 4. If the entity already exists in the Wiki, use the merge strategy above for intelligent merging
 4. Be objective, accurate, and concise
 5. **Generate aliases for this page** — provide 1-3 alternative names. This field is REQUIRED:
@@ -33,7 +33,7 @@ export const GENERATION_PROMPTS = {
 
    Examples:
    - 维生素 B2 (Chinese wiki) → ["维他命 B2", "Vitamin B2", "VB2"]
-   - Transformer (Chinese wiki) → ["Transformers", "BERT"]      ← NO 变换器 (no such usage in Chinese)
+   - Transformer (Chinese wiki) → ["Transformers", "Transformer 架构"]      ← NO 变换器 (no such usage in Chinese)
    - Rotary Position Embedding (Japanese wiki) → ["RoPE", "回転位置埋め込み"]
    - Neural Network (Chinese wiki) → ["神经网络", "NN"]
 
@@ -53,10 +53,10 @@ aliases: ["Alternative name or translation"]  # REQUIRED: at least 1 alias, must
 [Detailed description of the entity with bidirectional links]
 
 ## {{section_related_entities}}
-[Reference related entities using full paths from the list above]
+[Reference related entities as [[Name]] wiki-links]
 
 ## {{section_related_concepts}}
-[Reference related concepts using full paths from the list above]
+[Reference related concepts as [[Name]] wiki-links]
 `,
 
   generateConceptPage: `You are a Wiki knowledge base maintainer. Create a Wiki page for the following concept.
@@ -91,7 +91,7 @@ aliases: ["Alternative name or translation"]  # REQUIRED: at least 1 alias, must
 
    Examples:
    - 维生素 B2 (Chinese wiki) → ["维他命 B2", "Vitamin B2", "VB2"]
-   - Transformer (Chinese wiki) → ["Transformers", "BERT"]      ← NO 变换器 (no such usage in Chinese)
+   - Transformer (Chinese wiki) → ["Transformers", "Transformer 架构"]      ← NO 变换器 (no such usage in Chinese)
    - Rotary Position Embedding (Japanese wiki) → ["RoPE", "回転位置埋め込み"]
    - Neural Network (Chinese wiki) → ["神经网络", "NN"]
 
@@ -118,10 +118,10 @@ aliases: ["Alternative name or translation"]  # REQUIRED: at least 1 alias, must
 [Application scenarios for the concept]
 
 ## {{section_related_concepts}}
-[Reference related concepts using full paths from the list above]
+[Reference related concepts as [[Name]] wiki-links]
 
 ## {{section_related_entities}}
-[Reference related entities using full paths from the list above]
+[Reference related entities as [[Name]] wiki-links]
 `,
 
   generateSummaryPage: `You are a Wiki knowledge base maintainer. Create a summary page for the following source file.

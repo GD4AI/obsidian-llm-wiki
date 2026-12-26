@@ -33,3 +33,8 @@ overrides:
   # 2cdc88c5). `eslint` declares `^7.0.6`, so 7.1.2 is inside the range its
   # author published: this pin changes no API the project calls.
   cross-spawn: 7.1.2
+  # Dependabot #77 / #79: obsidian@1.12.3 pins moment@2.29.4 (vulnerable < 2.31.0).
+  moment: 2.31.0
+  # Dependabot #109-#112: transitive minimatch 9.0.9 / 10.2.6 via eslint-plugin-obsidianmd
+  # (vulnerable >= 7.0.0, <= 11.0.7). Range pin leaves minimatch 3.1.5 untouched.
+  "minimatch@>=7 <11.0.8": 11.0.27

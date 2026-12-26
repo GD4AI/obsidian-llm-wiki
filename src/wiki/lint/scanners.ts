@@ -231,7 +231,7 @@ export function scanOrphans(
     const scannable = maskCodeRegions(stripPageFiguresSection(stripEmbeddedImageEvidenceSection(content)));
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
-      const target = match[1].trim();
+      const target = match[1].trim().toLowerCase();
       if (!incomingLinks.has(target)) incomingLinks.set(target, []);
       incomingLinks.get(target)!.push(sourceRel);
     }

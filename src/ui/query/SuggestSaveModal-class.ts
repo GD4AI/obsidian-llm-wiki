@@ -74,7 +74,7 @@ export class SuggestSaveModal extends Modal {
       const report = await this.plugin.wikiEngine.ingestConversation(this.history);
       // #756: a hash, not the transcript.
       this.plugin.settings.lastOfferedQueryHash = hashConversation(this.history.messages);
-      void this.plugin.saveSettings();
+      void this.plugin.savePersistedState();
       const summary = texts.saveSummary
         .replace('{entities}', String(report.entitiesCreated))
         .replace('{concepts}', String(report.conceptsCreated))

@@ -122,6 +122,8 @@ export interface ScorePagesOptions {
   readonly scorer?: 'bm25f' | 'legacy';
   /** A prebuilt IDF table over the same page set. Built from `pages` when absent. */
   readonly corpus?: CorpusTerms;
+  /** Prebuilt per-page term tables aligned 1:1 with `pages` (#1224). */
+  readonly pageTerms?: readonly PageTerms[];
   /** Field weights. Defaults to the old ratio; the harness calibrates them. */
   readonly weights?: FieldWeights;
 }
@@ -136,16 +138,20 @@ export function scorePagesByNeedles(
   // A needle is already a token; segmenting it turns a Chinese clause into
   // bigrams, which is what makes a Chinese query match at all.
   const queryTerms = useLegacy ? needles : needles.flatMap(n => segment(n));
-  const pageTerms = useLegacy ? [] : pages.map(p => buildPageTerms({
-    title: p.title,
-    aliases: p.aliases,
-    summary: p.summary ?? '',
-    // B-1 (#819): the page BODY. Passed empty before this, so the field was
-    // dark in production while the eval tool measured a 0.000 -> 0.415 gain
-    // from it on the strict vocabulary-gap set. Callers that hold a body pass
-    // it; callers that do not lose the lever and nothing else.
-    text: p.text ?? '',
-  }));
+  const pageTerms = useLegacy
+    ? []
+    : (options.pageTerms && options.pageTerms.length === pages.length
+        ? options.pageTerms
+        : pages.map(p => buildPageTerms({
+            title: p.title,
+            aliases: p.aliases,
+            summary: p.summary ?? '',
+            // B-1 (#819): the page BODY. Passed empty before this, so the field was
+            // dark in production while the eval tool measured a 0.000 -> 0.415 gain
+            // from it on the strict vocabulary-gap set. Callers that hold a body pass
+            // it; callers that do not lose the lever and nothing else.
+            text: p.text ?? '',
+          })));
   const corpus = useLegacy ? undefined : (options.corpus ?? buildCorpusTerms(pageTerms));
   const weights = options.weights ?? DEFAULT_FIELD_WEIGHTS;
 
@@ -225,7 +231,7 @@ const EDGE_PUNCTUATION = new RegExp(`^[^${WORD_CHAR_CLASS}]+|[^${WORD_CHAR_CLASS
 export function lexMatchByTitleAndAliases(
   query: string,
   pages: PageRef[],
-  options: { corpus?: CorpusTerms; scorer?: 'bm25f' | 'legacy' } = {},
+  options: { corpus?: CorpusTerms; pageTerms?: readonly PageTerms[]; scorer?: 'bm25f' | 'legacy' } = {},
 ): Array<{ page: PageRef; score: number; arm: 'lex' }> {
   const tokens = tokenizeQuery(query);
   if (tokens.length === 0) return [];
@@ -243,6 +249,7 @@ export function lexMatchByTitleAndAliases(
   const legacy = options.scorer === 'legacy';
   const scored = scorePagesByNeedles(pages, tokens, {
     corpus: options.corpus,
+    ...(options.pageTerms ? { pageTerms: options.pageTerms } : {}),
     ...(legacy ? { scorer: 'legacy' as const } : {}),
   });
   return scored.map(s => {
@@ -498,7 +505,7 @@ export function lexMatch(
  * Quick graph-maturity probe: returns true if the graph qualifies for
  * the graph-first PPR arm (per @GioiaZheng's consensus thresholds).
  */
-function isGraphMature(graph: Graph, options: PPRCascadeOptions): boolean {
+export function isGraphMature(graph: Graph, options: PPRCascadeOptions): boolean {
   const minPages = options.minPages ?? DEFAULT_MIN_PAGES;
   const minEdges = options.minEdges ?? DEFAULT_MIN_EDGES;
   const minEdgeDensity = options.minEdgeDensity ?? DEFAULT_MIN_EDGE_DENSITY;
@@ -513,33 +520,37 @@ function isGraphMature(graph: Graph, options: PPRCascadeOptions): boolean {
   // (We do a single BFS from the first node; if it reaches > 50%
   // of nodes, the graph is connected-enough.)
   if (graph.nodes.length === 0) return false;
-  // Reverse adjacency, built once. The loop below used to scan every entry of
-  // `graph.edges` for each dequeued node to find who points at it — O(V*E).
-  // On the measured 2143-node / 12840-edge vault that is 27 million
-  // comparisons for one maturity check. Lookup is O(1) after this.
+  // Largest weakly connected component across all unvisited nodes (#1223).
+  // Previously ran one BFS from `graph.nodes[0]` only, so an early orphan
+  // stub misreported a 99%-connected vault as immature.
   const incoming = buildReverseAdjacency(graph);
-  const firstNode = graph.nodes[0];
-  const visited = new Set<string>([firstNode]);
-  const queue: string[] = [firstNode];
-  let head = 0;
-  while (head < queue.length) {
-    const node = queue[head++];
-    for (const next of graph.edges.get(node) ?? []) {
-      if (!visited.has(next)) {
-        visited.add(next);
-        queue.push(next);
+  const visited = new Set<string>();
+  let maxComponent = 0;
+  for (const start of graph.nodes) {
+    if (visited.has(start)) continue;
+    let size = 0;
+    visited.add(start);
+    const queue: string[] = [start];
+    let head = 0;
+    while (head < queue.length) {
+      const node = queue[head++];
+      size++;
+      for (const next of graph.edges.get(node) ?? []) {
+        if (!visited.has(next)) {
+          visited.add(next);
+          queue.push(next);
+        }
+      }
+      for (const from of incoming.get(node) ?? []) {
+        if (!visited.has(from)) {
+          visited.add(from);
+          queue.push(from);
+        }
       }
     }
-    // Reverse edges: also follow incoming edges (treat as undirected
-    // for connectivity).
-    for (const from of incoming.get(node) ?? []) {
-      if (!visited.has(from)) {
-        visited.add(from);
-        queue.push(from);
-      }
-    }
+    if (size > maxComponent) maxComponent = size;
   }
-  return visited.size / graph.nodes.length > 0.5;
+  return maxComponent / graph.nodes.length > 0.5;
 }
 
 /**

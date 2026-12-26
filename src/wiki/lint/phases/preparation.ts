@@ -68,6 +68,8 @@ export async function runPreparationPhase(
   ctx.stageNotice?.setMessage(getText(ctx.settings.language, 'lintScanningLinks'));
   let doubleNestFixes = 0;
   for (const [path, info] of pageMap) {
+    // #1223: skip unconditional vault.process() disk lock when memory content has zero fixes.
+    if (fixDoubleNestedWikiLinks(info.content).fixed === 0) continue;
     // `pageMap` is built from the wiki index, so every path names a page file — but
     // `getAbstractFileByPath` is typed `TAbstractFile` because it also returns
     // folders. The `instanceof` check states that: a folder is skipped instead of

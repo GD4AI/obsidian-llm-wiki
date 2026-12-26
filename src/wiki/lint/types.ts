@@ -162,6 +162,8 @@ export interface LintPhaseContext {
     getOpenContradictions: () => Promise<Array<{ path: string; status: string; claim: string }>>;
   };
   checkCancelled: () => void;
+  /** Lint operation abort signal for LLM calls and retry backoff delays (#1222). */
+  abortSignal?: AbortSignal;
   stageNotice: {
     setMessage: (message: string) => void;
   } | null;

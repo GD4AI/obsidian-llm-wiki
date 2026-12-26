@@ -48,6 +48,7 @@ import {
 } from '../../../core/ppr-cascade';
 import type { Graph } from '../../../core/build-graph';
 import { selectSeedsWithLLM, type SeedLLMClient, type SeedSelectorSettings } from './seed-selector';
+import { withAbortSignal } from '../../../core/llm-abort';
 import type { TermIndexCache } from '../../../core/term-index-cache';
 import { generateQueryKeywords } from './query-keywords';
 import {
@@ -116,7 +117,13 @@ export async function selectPprSeeds(
    * content words, so gating on the question alone would escalate every one.
    */
   gateQuery?: string,
+  /** Query Stop signal so LLM seed augmentation aborts promptly (#1222). */
+  abortSignal?: AbortSignal,
 ): Promise<SeedSelectionResult> {
+  if (abortSignal?.aborted) {
+    throw new DOMException('Query cancelled by user', 'AbortError');
+  }
+  const activeClient = llmClient && abortSignal ? withAbortSignal(llmClient, () => abortSignal) : llmClient;
   onProgress?.(texts.queryPhaseSearching);
 
   const effectiveTopN = Math.max(1, Math.min(RETRIEVAL_BUDGET, pageRefs.length));
@@ -129,19 +136,10 @@ export async function selectPprSeeds(
   // 21 ms to score from a prebuilt index on 2,864 pages. `termIndex` carries a
   // cache keyed on the wiki index file, so a session that reads the same index
   // builds once. A caller that omits it keeps the old behaviour.
-  const nameTier = termIndex ? termIndex.cache.getNameTier(termIndex.indexContent, pageRefs) : null;
-  const nameTierTerms = nameTier
-    ? nameTier.pageTerms
-    : pageRefs.map(p => buildPageTerms({
-        title: p.title, aliases: p.aliases, summary: '', text: '',
-      }));
-  const corpusTerms = nameTier ? nameTier.corpus : buildCorpusTerms(nameTierTerms);
-  // The answer path reads title + aliases + summary + BODY, so its tables are
-  // the full tier, not the name tier Stage 1 uses. Built once per index file by
-  // the same cache, keyed on the bodies so a prose edit invalidates them.
-  const fullTier = termIndex ? termIndex.cache.getFull(termIndex.indexContent, pageRefs) : null;
+  const { nameTierTerms, corpusTerms, fullTier } = buildSeedTermTables(pageRefs, termIndex);
   const lexHits = lexMatchByTitleAndAliases(query, pageRefs, {
     corpus: corpusTerms,
+    pageTerms: nameTierTerms,
     ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
   });
 
@@ -154,6 +152,7 @@ export async function selectPprSeeds(
     ? lexHits
     : lexMatchByTitleAndAliases(gateSource, pageRefs, {
         corpus: corpusTerms,
+        pageTerms: nameTierTerms,
         ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
       });
   const lexCount = gateHits.length;
@@ -195,9 +194,9 @@ export async function selectPprSeeds(
   // (auto-detect, with English as universal fallback — see
   // query-keywords.ts for prompt design).
   let keywords: string[] = [];
-  if (needsLLM && llmClient) {
+  if (needsLLM && activeClient) {
     // The model sees the words the user wrote, not the expansion's. #855 r2.
-    keywords = await generateQueryKeywords(llmQuery ?? query, llmClient, settings);
+    keywords = await generateQueryKeywords(llmQuery ?? query, activeClient, settings);
     console.debug(`[Stage 1.5a] generated ${keywords.length} keywords: ${JSON.stringify(keywords)}`);
   }
 
@@ -210,7 +209,11 @@ export async function selectPprSeeds(
   // index line 1410, not in top 50).
   let keywordMatches: PageRef[] = [];
   if (keywords.length > 0) {
-    keywordMatches = scanPageRefsByKeywords(pageRefs, keywords);
+    keywordMatches = scanPageRefsByKeywords(pageRefs, keywords, {
+      corpus: corpusTerms,
+      pageTerms: nameTierTerms,
+      ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
+    });
     console.debug(
       `[Stage 1.5b] keyword scan: ${keywordMatches.length} matches ` +
       `(top: ${keywordMatches.slice(0, 3).map(p => p.path).join(', ')})`,
@@ -224,7 +227,7 @@ export async function selectPprSeeds(
   // to 50 candidates — when keyword scan returns hits, we feed those
   // as the focused candidate set.
   let llmSeeds: string[] = [];
-  if (needsLLM && llmClient && keywords.length === 0) {
+  if (needsLLM && activeClient && keywords.length === 0) {
     // Only the legacy path runs when we have NO keywords (e.g. LLM
     // keyword generation failed). When keywords exist, the scan is
     // faster and more accurate.
@@ -234,7 +237,7 @@ export async function selectPprSeeds(
     const candidates = lexTopForLLM.length > 0 ? lexTopForLLM : pageRefs;
     console.debug(`[Stage 1.5 legacy] LLM seed selector triggered (candidates=${candidates.length})`);
     // The model sees the words the user wrote, not the expansion's. #855 r2.
-    llmSeeds = await selectSeedsWithLLM(llmQuery ?? query, candidates, llmClient, settings);
+    llmSeeds = await selectSeedsWithLLM(llmQuery ?? query, candidates, activeClient, settings);
     console.debug(`[Stage 1.5 legacy] LLM returned ${llmSeeds.length} seeds`);
   }
 
@@ -284,8 +287,8 @@ export async function selectPprSeeds(
         // #855 fix 5. Carry the answer path's BM25F tables into the cascade so
         // its lexical channel stops falling back to the weight table. Sourced
         // from the same prebuilt cache Stage 1 reads, so this is not a second
-        // build per query.
-        ...(fullTier ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
+        // build per query. Honor settings.legacyScorer (#1224).
+        ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
       });
 
   const relevantPages = finalMatches.map(m => m.page.path);
@@ -309,7 +312,26 @@ export async function selectPprSeeds(
  * for queries like "什么叫对比学习？" where Stage 1 tokenization can't
  * bridge full-sentence phrasing to concept-name titles.
  */
-function scanPageRefsByKeywords(pageRefs: PageRef[], keywords: string[]): PageRef[] {
+function buildSeedTermTables(
+  pageRefs: PageRef[],
+  termIndex?: { cache: TermIndexCache; indexContent: string },
+) {
+  const nameTier = termIndex ? termIndex.cache.getNameTier(termIndex.indexContent, pageRefs) : null;
+  const nameTierTerms = nameTier
+    ? nameTier.pageTerms
+    : pageRefs.map(p => buildPageTerms({
+        title: p.title, aliases: p.aliases, summary: '', text: '',
+      }));
+  const corpusTerms = nameTier ? nameTier.corpus : buildCorpusTerms(nameTierTerms);
+  const fullTier = termIndex ? termIndex.cache.getFull(termIndex.indexContent, pageRefs) : null;
+  return { nameTierTerms, corpusTerms, fullTier };
+}
+
+function scanPageRefsByKeywords(
+  pageRefs: PageRef[],
+  keywords: string[],
+  options: { corpus?: ReturnType<typeof buildCorpusTerms>; pageTerms?: readonly ReturnType<typeof buildPageTerms>[]; scorer?: 'bm25f' | 'legacy' } = {},
+): PageRef[] {
   const keywordsLower = keywords.map(k => k.toLowerCase());
-  return scorePagesByNeedles(pageRefs, keywordsLower).map(s => s.page);
+  return scorePagesByNeedles(pageRefs, keywordsLower, options).map(s => s.page);
 }

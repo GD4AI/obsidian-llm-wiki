@@ -85,10 +85,14 @@ export function isCrossTypePairAllowed(a: WikiPageType, b: WikiPageType): boolea
 
 // ── Pure Functions (extracted for testability) ───────────────────────────────
 
+// ES6-safe Unicode constructor form preserving Latin diacritics, Cyrillic, Greek, Kana, Hangul, Han (#1224).
+const NON_ALNUM_UNICODE_RE = new RegExp('[^\\p{L}\\p{N}]', 'gu');
+const NON_ALNUM_SPACE_UNICODE_RE = new RegExp('[^\\p{L}\\p{N}\\s]', 'gu');
+
 /** Extract character bigrams from string for similarity comparison. */
 function bigrams(s: string): Set<string> {
   const result = new Set<string>();
-  const normalized = s.toLowerCase().replace(/[^a-z0-9一-鿿]/g, '');
+  const normalized = s.normalize('NFC').toLowerCase().replace(NON_ALNUM_UNICODE_RE, '');
   for (let i = 0; i < normalized.length - 1; i++) {
     result.add(normalized.substring(i, i + 2));
   }
@@ -97,7 +101,7 @@ function bigrams(s: string): Set<string> {
 
 /** Normalize string for cross-language matching. */
 export function normalizeForMatch(s: string): string {
-  return s.toLowerCase().replace(/[\s\-_]+/g, '').replace(/[^a-z0-9一-鿿]/g, '');
+  return s.normalize('NFC').toLowerCase().replace(/[\s\-_]+/g, '').replace(NON_ALNUM_UNICODE_RE, '');
 }
 
 const BODY_STOPWORDS = new Set([
@@ -112,8 +116,8 @@ const BODY_STOPWORDS = new Set([
 /** Extract unique meaningful words from body text for content similarity comparison. */
 export function bodyWordSet(text: string): Set<string> {
   return new Set(
-    text.toLowerCase()
-      .replace(/[^\w\s一-鿿]/g, ' ')
+    text.normalize('NFC').toLowerCase()
+      .replace(NON_ALNUM_SPACE_UNICODE_RE, ' ')
       .split(/\s+/)
       .filter(w => w.length > 3 && !BODY_STOPWORDS.has(w)),
   );
@@ -362,9 +366,19 @@ export function buildIncomingLinkIndex(
 ): Map<string, string[]> {
   const titleToPath = new Map<string, string>();
   const basenameToPath = new Map<string, string>();
+  const pathNoExtToPath = new Map<string, string>();
+  const relNoExtToPath = new Map<string, string>();
   for (const p of pages) {
     titleToPath.set(p.title, p.path);
-    const basename = p.path.split('/').pop()?.replace(/\.md$/, '') ?? '';
+    const noExt = p.path.replace(/\.md$/i, '');
+    pathNoExtToPath.set(noExt, p.path);
+    // Index wiki-relative suffix (e.g. "entities/alpha" for "wiki/entities/alpha.md") (#1223).
+    const parts = noExt.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const suffix = parts.slice(i).join('/');
+      if (!relNoExtToPath.has(suffix)) relNoExtToPath.set(suffix, p.path);
+    }
+    const basename = parts[parts.length - 1] ?? '';
     basenameToPath.set(basename, p.path);
   }
 
@@ -380,9 +394,14 @@ export function buildIncomingLinkIndex(
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
       const linkText = match[1].trim();
+      const linkNoExt = linkText.replace(/\.md$/i, '');
+      const baseSlug = linkNoExt.split('/').pop() ?? linkNoExt;
       const targetPath =
+        pathNoExtToPath.get(linkNoExt) ??
+        relNoExtToPath.get(linkNoExt) ??
         titleToPath.get(linkText) ??
-        basenameToPath.get(linkText.replace(/\.md$/, ''));
+        basenameToPath.get(linkNoExt) ??
+        basenameToPath.get(baseSlug);
       if (!targetPath || targetPath === source.path) continue;
       if (seenTargets.has(targetPath)) continue;
       seenTargets.add(targetPath);

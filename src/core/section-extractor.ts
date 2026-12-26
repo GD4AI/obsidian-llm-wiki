@@ -55,7 +55,7 @@ const WIKILINK_RE = /\[\[([^\]|#]+?)(?:#[^\]]+)?(?:\|([^\]]+))?\]\]/g;
 import { escapeRegex } from './regex-escape';
 
 const PURE_ANCHOR_RE = /\[\[#\^[^\]]+\]\]/g;
-const SENTENCE_BOUNDARY_RE = /[.!?](?=\s|$)/g;
+const SENTENCE_BOUNDARY_RE = /[.!?](?=\s|$)|[。！？]/g;
 const ELLIPSIS = '…'; // UTF-8 1 char
 
 function stripFrontmatter(body: string): string {
