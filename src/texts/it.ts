@@ -863,6 +863,7 @@ export const IT_TEXTS = {
     lintFixAllNoChanges: 'Nessuna modifica — tutte le fasi hanno riportato 0 correzioni. Dettagli in wiki/log.md.',
     lintFixPhasesLabel: 'fasi modificate',
     lintPollutedFixed: 'Pagine inquinate corrette: {fixed}/{total}. Indice rigenerato.',
+    regenerateIndexStarting: 'Rigenerazione indice...',
     regenerateIndexCompleted: 'Indice rigenerato',
     operationFailed: 'Fallito: ',
 
@@ -1081,6 +1082,7 @@ export const IT_TEXTS = {
     multiFileSearchPlaceholder: 'Filtra file per percorso…',
     multiFileAddToQueue: 'Aggiungi alla coda',
     multiFileSelectAll: 'Seleziona tutto',
+    multiFileDeselectAll: 'Deseleziona tutto',
     multiFileFileCount: '{count} file',
     multiFileNoFilesAvailable: 'Nessun file disponibile per l\'acquisizione.',
     multiFileNoFilesMatch: 'Nessun file corrisponde a "{q}".',

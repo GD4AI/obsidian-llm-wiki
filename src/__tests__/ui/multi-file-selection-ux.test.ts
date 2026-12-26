@@ -145,10 +145,12 @@ describe('MultiFileSuggestModal selection & button disabled UX (#1159)', () => {
     const details = {
       querySelectorAll: () => [cbA, cbB],
     };
+    let buttonText = '';
     const bulkBtn = {
       disabled: false,
       parentElement: { parentElement: details },
       setAttribute: (k: string, v: string) => attrs.set(k, v),
+      setText: (text: string) => { buttonText = text; },
       classList: {
         toggle: (cls: string, force: boolean) => {
           if (force) classes.add(cls);
@@ -163,15 +165,18 @@ describe('MultiFileSuggestModal selection & button disabled UX (#1159)', () => {
     internal.setSelected('notes/a.md', true);
     expect(attrs.get('aria-pressed')).toBe('false');
     expect(classes.has('is-all-selected')).toBe(false);
+    expect(buttonText).toBe('Select all');
 
     cbB.checked = true;
     internal.setSelected('notes/b.md', true);
     expect(attrs.get('aria-pressed')).toBe('true');
     expect(classes.has('is-all-selected')).toBe(true);
+    expect(buttonText).toBe('Deselect all');
 
     cbA.checked = false;
     internal.setSelected('notes/a.md', false);
     expect(attrs.get('aria-pressed')).toBe('false');
     expect(classes.has('is-all-selected')).toBe(false);
+    expect(buttonText).toBe('Select all');
   });
 });

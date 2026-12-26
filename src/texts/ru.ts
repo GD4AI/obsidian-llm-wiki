@@ -803,6 +803,7 @@ export const RU_TEXTS = {
     lintFixAllNoChanges: 'Никаких изменений не было сделано — все фазы сообщили о 0 исправлений. Проверьте wiki/log.md для подробностей.',
     lintFixPhasesLabel: 'фаз изменено',
     lintPollutedFixed: 'Загрязнённые страницы исправлены: {fixed}/{total}. Индекс перегенерирован.',
+    regenerateIndexStarting: 'Перегенерация индекса...',
     regenerateIndexCompleted: 'Индекс перегенерирован',
     operationFailed: 'Не удалось: ',
 
@@ -1107,6 +1108,7 @@ export const RU_TEXTS = {
     multiFileSearchPlaceholder: 'Фильтровать файлы по пути…',
     multiFileAddToQueue: 'Добавить в очередь',
     multiFileSelectAll: 'Выбрать все',
+    multiFileDeselectAll: 'Снять выделение',
     multiFileFileCount: '{count} файл(ов)',
     multiFileNoFilesAvailable: 'Нет файлов для импорта.',
     multiFileNoFilesMatch: 'Никакие файлы не соответствуют «{q}».',

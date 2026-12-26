@@ -128,7 +128,7 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
     name: t.cmdRegenerateIndex,
     callback: () => {
       void (async () => {
-        new Notice(getText(plugin.settings.language, 'regenerateIndexCompleted') + '...');
+        new Notice(getText(plugin.settings.language, 'regenerateIndexStarting'));
         try {
           await plugin.wikiEngine.generateIndexFromEngine();
           new Notice(getText(plugin.settings.language, 'regenerateIndexCompleted'));

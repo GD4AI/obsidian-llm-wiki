@@ -829,6 +829,7 @@ export const EN_TEXTS = {
     lintFixAllNoChanges: 'No changes were made — all phases reported 0 fixes. Check wiki/log.md for details.',
     lintFixPhasesLabel: 'phases modified',
     lintPollutedFixed: 'Polluted pages fixed: {fixed}/{total}. Index regenerated.',
+    regenerateIndexStarting: 'Regenerating index...',
     regenerateIndexCompleted: 'Index regenerated',
     operationFailed: 'Failed: ',
 
@@ -1156,6 +1157,7 @@ export const EN_TEXTS = {
     multiFileSearchPlaceholder: 'Filter files by path…',
     multiFileAddToQueue: 'Add to queue',
     multiFileSelectAll: 'Select all',
+    multiFileDeselectAll: 'Deselect all',
     multiFileFileCount: '{count} file(s)',
     multiFileNoFilesAvailable: 'No files available to ingest.',
     multiFileNoFilesMatch: 'No files match "{q}".',
