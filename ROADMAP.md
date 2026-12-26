@@ -2,8 +2,8 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files). See [CHANGELOG.md §1.35.0](./CHANGELOG.md#1350---2026-12-26) for the canonical composition record. | **Updated:** 2026-12-26 — `v1.35.0` milestone closed; comprehensive audit scheduled across `v1.35.1` (`#1221`–`#1226`) and `v1.36.0` (`#1227`–`#1232`)
-**Next open tracks:** `v1.35.1` PATCH (stop-the-bleeding fixes + 14 Dependabot alerts), `v1.36.0` MINOR (foundational store/IR/graph/budget/epistemic/UX upgrades), `Architecture refactor` (`#925`, `#1133`), and `v1.27.0+ research` (including `#358` and `#729` blind reader-usefulness eval). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
+**Latest shipped:** v1.35.1 PATCH (2026-12-26, 6,579 tests / 485 passed of 487 files). See [CHANGELOG.md §1.35.1](./CHANGELOG.md#1351---2026-12-26) for the canonical composition record. | **Updated:** 2026-12-26 — `v1.35.1` Stage A shipped (`#1221`–`#1226`, PR `#1233`, 0 vulnerabilities); `v1.36.0` Wave 1 open as PR `#1234`
+**Next open tracks:** `v1.36.0` MINOR (foundational store/IR/graph/budget/epistemic/UX upgrades, `#1227`–`#1232`, Wave 1 in PR `#1234`), `Architecture refactor` (`#925`, `#1133`), and `v1.27.0+ research` (including `#358` and `#729` blind reader-usefulness eval). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
 **Milestone move (2026-10-26).** `v1.29.0 MINOR`'s open items moved to the new `v1.30.0 MINOR`: #895 #886 #781 #729 #787 #822 #873 #880 #896 #677 #668 #664 #568. The `v1.28.x PATCH` line's five open items moved to the new `v1.29.x PATCH`: #792 #816 #825 #891 #882. A released milestone may not carry unstarted work, and both moves happen before the release so the milestone state matches what the tag contains.
@@ -29,7 +29,9 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ---
 
-## v1.35.0 MINOR, v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+## v1.35.1 PATCH, v1.35.0 MINOR, v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+
+**v1.35.1 PATCH — Stage A stop-the-bleeding audit fixes and security overrides (PR `#1233`).** Closes `#1221`–`#1226`: `savePersistedState()` + `AutoMaintainManager` listener cleanup and ingest/lint serialization (`#1221`); `AbortSignal` wiring across Lint, Fixers, Query retrieval, and PPR seeding (`#1222`); Lint 0-edge graph, hub/orphan resolution, weak connectivity, and no-op write skip (`#1223`); Stage 1 `nameTierTerms` isolation, `legacyScorer` guard, and CJK boundary/normalization fixes (`#1224`); streaming yield removal, truncation guards, `Cmd/Ctrl` hover preview registration, `_turnObserver` disconnect, and prompt cleanup (`#1225`); 14 Dependabot alerts resolved to 0 via matched `moment` / range-scoped `minimatch` overrides (`#1226`). Composition: [CHANGELOG §1.35.1](./CHANGELOG.md#1351---2026-12-26).
 
 **v1.35.0 MINOR — the multimodal query, scheduling, deferral, AI SDK alignment, and UI/UX P1 cycle.** Dynamic multimodal Query Wiki image attachment with adaptive Auto (`64K` cloud / `8K` local) context budget and EMA usage calibration (`#1172`, PR `#1201`); allowed-hours UTC scheduling gate and dropdown UI (`#295`, PR `#1203`); canonical-note deferral outside `wikiFolder` (`#326`, PR `#1104`); deterministic capped `## Figures` injection (`#1173`, PR `#1199`); one-click drifted-note re-ingest (`#1194`, PR `#1195`); dual-bucket ranked Related cap and per-tier sibling limits (`#729` Phase 2, `#664`, PR `#1210`); AI SDK `7.1.20` alignment, `'interrupted'` semantics, and `−272 KB` bundle tree-shaking (`#891`, PR `#1213`); prompt-injection fences across PDF/extraction/query/stance paths (`#1114`, PRs `#1205`, `#1209`, `#1212`); UI/UX P1 ergonomics, a11y, i18n, and CSS hygiene (`#1159`, PRs `#1190`, `#1192`, `#1196`, `#1197`, `#1200`, `#1206`, `#1207`, `#1211`, `#1214`); layering refactor (`#1132` closed, `#1133` slices); Graph View default force parameters (`#1179`, PR `#1181`); offline EPUB conversion recipe (`#822`, PR `#1204`); and fixes `#1165`–`#1171` + German UI polish (`#1198`). Composition: [CHANGELOG §1.35.0](./CHANGELOG.md#1350---2026-12-26).
 
@@ -71,12 +73,11 @@ This is the first section to read after a compact. Each row is a decision, not a
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
 `v1.34.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (updated 2026-12-26).** `v1.35.0` is closed. Four active windows remain after the `v1.35.0` comprehensive audit (`dc875933`).
+**Milestone map (updated 2026-12-26).** `v1.35.0` and `v1.35.1` (`#1221`–`#1226`, PR `#1233`) are closed/shipped. Three active windows remain.
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.35.1` | Stage A stop-the-bleeding PATCH (`#1221`–`#1226`): verified silent defects, concurrency/abort races, Lint 0-edge graph, cache/IDF mismatch, CJK guards, runtime/prompt fixes, and 14 Dependabot alerts |
-| `v1.36.0` | Stage B foundational MINOR (`#1227`–`#1232`): unified incremental store, IR/ACL-PPR/RA/MinHash-LSH/Union-Find upgrades, context budget & multimodal calibration, epistemic closure & `#1212` fences, token/bundle slimming, and UX trust/a11y/i18n |
+| `v1.36.0` | Stage B foundational MINOR (`#1227`–`#1232`, Wave 1 in PR `#1234`): unified incremental store, IR/ACL-PPR/RA/MinHash-LSH/Union-Find upgrades, context budget & multimodal calibration, epistemic closure & `#1212` fences, token/bundle slimming, and UX trust/a11y/i18n |
 | `Architecture refactor` | Stage C structural track (`#925`, `#1133`; `#1132` closed in `v1.35.0`) |
 | `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation (includes `#358`, `#911`, `#184`, `#873`, and `#729` blind reader-usefulness eval) |
 
