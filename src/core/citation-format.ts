@@ -22,6 +22,13 @@ export interface Citation {
   readonly label: string;
   /** The link target, as written. */
   readonly path: string;
+  /** True when `resolveTarget` confirmed the link does not resolve in the vault (#1230). */
+  readonly unverified?: boolean;
+}
+
+export interface CiteOptions {
+  /** Optional target verifier; unresolved links render as plain unlinked marks instead of broken links. */
+  resolveTarget?: (path: string) => boolean;
 }
 
 export interface CiteResult {
@@ -51,7 +58,7 @@ export const REFERENCE_HEADING_RE =
 const REFERENCE_HEADING_LINE_RE =
   /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(references|bibliography|参考文献|參考文獻|참고문헌|literatur(?:verzeichnis)?|quellen|références|referencias|referências|riferimenti|ссылки|источники|referenties|bibliografia|อ้างอิง)\s*(?:\*\*)?\s*[:：]?\s*$/i;
 
-export function citeAnswer(answer: string): CiteResult {
+export function citeAnswer(answer: string, options?: CiteOptions): CiteResult {
   const byPath = new Map<string, Citation>();
   const references: Citation[] = [];
 
@@ -67,14 +74,15 @@ export function citeAnswer(answer: string): CiteResult {
   const textHead = head.replace(WIKI_LINK, (_full, path: string, alias?: string) => {
     const trimmed = (path ?? '').trim();
     const existing = byPath.get(trimmed);
-    if (existing) return renderCitationMark(existing.n, existing.path);
+    if (existing) return renderCitationMark(existing.n, existing.path, existing.unverified);
 
     const label = (alias ?? '').trim() || trimmed.split('/').pop() || trimmed;
     const n = references.length + 1;
-    const citation: Citation = { n, label, path: trimmed };
+    const unverified = options?.resolveTarget ? !options.resolveTarget(trimmed) : undefined;
+    const citation: Citation = unverified ? { n, label, path: trimmed, unverified: true } : { n, label, path: trimmed };
     byPath.set(trimmed, citation);
     references.push(citation);
-    return renderCitationMark(n, trimmed);
+    return renderCitationMark(n, trimmed, unverified);
   });
 
   return { text: textHead + tail, references };
@@ -97,7 +105,10 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function renderCitationMark(n: number, path: string): string {
+function renderCitationMark(n: number, path: string, unverified?: boolean): string {
+  if (unverified) {
+    return '<span class="llm-wiki-citation llm-wiki-citation-unverified" data-unverified="true">[' + String(n) + ']</span>';
+  }
   const safePath = escapeHtml(path);
   return '<a class="llm-wiki-citation internal-link" data-href="' + safePath + '" href="' + safePath + '">[' + String(n) + ']</a>';
 }
@@ -106,8 +117,11 @@ export function renderReferenceList(references: readonly Citation[]): string {
   if (references.length === 0) return '';
   return references
     .map(r => {
-      const href = escapeHtml(r.path);
       const label = escapeHtml(r.label);
+      if (r.unverified) {
+        return `- <span class="llm-wiki-citation llm-wiki-citation-unverified" data-unverified="true">[${r.n}] ${label}</span>`;
+      }
+      const href = escapeHtml(r.path);
       return `- <a class="internal-link" data-href="${href}" href="${href}">[${r.n}] ${label}</a>`;
     })
     .join('\n');

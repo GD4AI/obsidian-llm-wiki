@@ -24,7 +24,7 @@ import { TOKENS_MERGE_TRIAGE } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
 import { getSectionLabels, applySectionLabels } from '../system-prompts';
 import { firstQuotesForPrompt } from './contextualize';
-import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
+import { wrapSourceQuotesForPrompt, wrapUntrustedBlock } from '../../core/prompt-fence';
 import { renderNoteExcerptBlock } from './note-window';
 import { renderTemplate } from '../../core/template-renderer';
 import { MergeTriageSchema, type MergeTriage } from '../../llm-sdk/output-schemas';
@@ -95,7 +95,7 @@ export async function classifyMergeNeed(
   const triagePrompt = renderTemplate(PROMPTS.mergeAnalysis, {
     page_name: info.name,
     page_type: pageType,
-    existing_content: existingContent,
+    existing_content: wrapUntrustedBlock('existing-wiki-page', existingContent),
     new_info: buildNewInfoSummary(info, sourceFile),
     source_excerpt: renderNoteExcerptBlock(sourceExcerpt ?? '', info.name),
     source_context: renderSourceContextBlock(sourceContext),

@@ -27,6 +27,7 @@ import { stripMentionsSection } from '../../core/mentions-parser';
 import { guardBodyRewrite } from '../../core/paragraph-provenance';
 import { stripPageFiguresSection } from '../../core/page-figures';
 import { renderTemplate } from '../../core/template-renderer';
+import { wrapUntrustedBlock } from '../../core/prompt-fence';
 import {
   canonicalizeSectionHeaders,
   stripUnknownSections,
@@ -150,9 +151,9 @@ export async function updateRelatedPage(
 
   const prompt = renderTemplate(PROMPTS.updateRelatedPage, {
     page_name: pageName,
-    existing_body: promptBody,
+    existing_body: wrapUntrustedBlock('existing-wiki-page', promptBody),
     source_basename: sourceFile.basename,
-    new_info: JSON.stringify(newInfo),
+    new_info: wrapUntrustedBlock('new-source-info', JSON.stringify(newInfo)),
     constraints: UNIVERSAL_LINK_CONSTRAINTS,
   });
 

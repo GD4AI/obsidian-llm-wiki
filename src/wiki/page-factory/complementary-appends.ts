@@ -26,6 +26,7 @@ import { TOKENS_COMPLEMENTARY_APPEND } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
 import { captureFinish } from '../../llm-sdk/finish-reason';
 import { stripThinkingBlocks } from '../../core/markdown';
+import { wrapUntrustedBlock } from '../../core/prompt-fence';
 import { snapHeaderToCanonical } from '../../core/section-header-canonicalizer';
 import { getSectionLabels } from '../system-prompts';
 import { escapeRegex } from '../lint/utils';
@@ -226,10 +227,10 @@ export async function callPerSectionAppend(
     `**Source:** ${sourceBasename}`,
     ``,
     `**Existing section content (DO NOT DELETE OR REWRITE):**`,
-    existingSection,
+    wrapUntrustedBlock('existing-section', existingSection),
     ``,
     `**New facts to append at the end of this section:**`,
-    newFacts,
+    wrapUntrustedBlock('source-facts', newFacts),
     ``,
     `**Rules:**`,
     `- Output ONLY the new paragraphs to append (1-3 lines of markdown).`,
