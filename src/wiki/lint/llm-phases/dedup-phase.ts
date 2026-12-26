@@ -263,6 +263,25 @@ interface DedupRetryRequest {
   settings: LintPhaseContext['settings'];
   systemPrompt?: string;
   state: DedupRetryState;
+  /** Lint cancel signal so backoff delays abort promptly (#1222). */
+  abortSignal?: AbortSignal;
+}
+
+function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(new DOMException('Lint cancelled by user', 'AbortError'));
+  }
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new DOMException('Lint cancelled by user', 'AbortError'));
+    };
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
 }
 
 const RETRY_ATTEMPT_2_DELAY_MS = 500;
@@ -353,7 +372,7 @@ async function callLlmWithRetry(request: DedupRetryRequest): Promise<string> {
     `retrying after ${RETRY_ATTEMPT_2_DELAY_MS}ms. enableThinking_sent=${FORCE_DISABLE_THINKING ? 'false' : 'unset'} ` +
     `prompt_chars=${prompt.length} max_tokens=${TOKENS_LINT_DEDUP_LLM} model=${lintModel}`
   );
-  await new Promise(resolve => window.setTimeout(resolve, RETRY_ATTEMPT_2_DELAY_MS));
+  await delayWithAbort(RETRY_ATTEMPT_2_DELAY_MS, request.abortSignal);
   const second = await callOnce();
   logResponse(second, 2, RETRY_ATTEMPT_2_DELAY_MS);
   if (second.length > 0) return recordRecovery(retryEvents, batchNum, 1, RETRY_ATTEMPT_2_DELAY_MS, second);
@@ -363,7 +382,7 @@ async function callLlmWithRetry(request: DedupRetryRequest): Promise<string> {
     `[Dedup LLM batch ${batchNum}] empty response (attempt 2) — ` +
     `retrying after ${RETRY_ATTEMPT_3_DELAY_MS}ms delay (likely provider soft-throttle).`
   );
-  await new Promise(resolve => window.setTimeout(resolve, RETRY_ATTEMPT_3_DELAY_MS));
+  await delayWithAbort(RETRY_ATTEMPT_3_DELAY_MS, request.abortSignal);
   const third = await callOnce();
   logResponse(third, 3, RETRY_ATTEMPT_3_DELAY_MS);
   if (third.length > 0) return recordRecovery(retryEvents, batchNum, 2, RETRY_ATTEMPT_3_DELAY_MS, third);
@@ -425,6 +444,7 @@ async function runDedupBatch(
     settings: ctx.settings,
     systemPrompt,
     state,
+    abortSignal: ctx.abortSignal,
   });
 
   // v1.26.0 (#382 item 1, Batch 2): throwOnEmpty surfaces 0-byte

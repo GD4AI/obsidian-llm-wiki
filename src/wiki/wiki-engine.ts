@@ -3149,9 +3149,25 @@ export class WikiEngine {
     return this.pageIndex.pages();
   }
 
+  /**
+   * Bind lint-fixer delegates to `lintAbortController` instead of the ingest
+   * `abortController` so cancelling ingest never aborts lint fixes and
+   * cancelling lint aborts in-flight fixer calls (#1222).
+   */
+  private lintFixContext(): EngineContext {
+    return {
+      ...this.ctx,
+      getClient: () => {
+        const client = this.getLLMClient();
+        return client ? withAbortSignal(client, () => this.lintAbortController?.signal) : client;
+      },
+      getAbortSignal: () => this.lintAbortController?.signal,
+    };
+  }
+
   async fixDeadLink(sourcePath: string, targetName: string): Promise<string> {
     return fixDeadLink({
-      ...this.ctx,
+      ...this.lintFixContext(),
       createOrUpdateFile: async (path, content) => {
         // Source corrections must not recreate deleted pages. Stubs may create
         // pages, but neither write may report success when the gate declines it.
@@ -3164,16 +3180,16 @@ export class WikiEngine {
   }
 
   async fillEmptyPage(pagePath: string, existingContent?: string): Promise<string> {
-    return fillEmptyPage(this.ctx, pagePath, existingContent);
+    return fillEmptyPage(this.lintFixContext(), pagePath, existingContent);
   }
 
   // Issue #103: delete empty stubs without running full lint pipeline
   async deleteEmptyStubs(wikiFolder: string): Promise<DeleteEmptyStubsResult> {
-    return deleteEmptyStubs(this.ctx, wikiFolder);
+    return deleteEmptyStubs(this.lintFixContext(), wikiFolder);
   }
 
   async linkOrphanPage(orphanPath: string): Promise<string[]> {
-    return linkOrphanPage(this.ctx, orphanPath);
+    return linkOrphanPage(this.lintFixContext(), orphanPath);
   }
 
   // ---- Contradiction delegation ----
@@ -3247,6 +3263,6 @@ export class WikiEngine {
 
   /** Merge a duplicate source page into a target page. */
   async mergeDuplicatePages(targetPath: string, sourcePath: string): Promise<string> {
-    return mergeDuplicatePages(this.ctx, targetPath, sourcePath);
+    return mergeDuplicatePages(this.lintFixContext(), targetPath, sourcePath);
   }
 }

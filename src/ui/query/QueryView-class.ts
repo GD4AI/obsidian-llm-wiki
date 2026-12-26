@@ -615,7 +615,7 @@ export class QueryView extends ItemView {
           foundPagesInfo = phase;
         }
         statusIndicator.setText(phase);
-      });
+      }, abortController.signal);
 
       if (this.aborted || abortController.signal.aborted) {
         this.handleAbortedTurn(userMessage, messageDiv, contentDiv, streamTextDiv, cleanupTimer, texts as unknown as Record<string, string>);
@@ -1364,7 +1364,14 @@ export class QueryView extends ItemView {
    * v1.24.0 Bug A: the PPR graph cache moved to WikiEngine; only
    * `_lastRetrieval` writes remain on the class.
    */
-  async buildWikiContext(userMessage: string, onProgress?: (phase: string) => void): Promise<string> {
+  async buildWikiContext(
+    userMessage: string,
+    onProgress?: (phase: string) => void,
+    abortSignal?: AbortSignal,
+  ): Promise<string> {
+    if (abortSignal?.aborted) {
+      throw new DOMException('Query cancelled by user', 'AbortError');
+    }
     this._pendingTurnImages = [];
     console.debug('=== buildWikiContext started ===');
     console.debug('User question:', userMessage);
@@ -1449,6 +1456,7 @@ export class QueryView extends ItemView {
         // the gate measures the name tier's share of the query's IDF, so they
         // could only ever push a matching query into the paid stage.
         plan.gateQuery,
+        abortSignal,
       );
 
       // Write back _lastRetrieval for retrieval label UI
@@ -1654,6 +1662,9 @@ export class QueryView extends ItemView {
       console.debug('[Step 4] Context length:', wikiContext.length);
       return wikiContext;
     } catch (error) {
+      if (abortSignal?.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+        throw error;
+      }
       console.error('[Error] buildWikiContext failed:', error);
       return wikiContextErrorHint(this.plugin.settings.wikiLanguage);
     }

@@ -48,6 +48,7 @@ import {
 } from '../../../core/ppr-cascade';
 import type { Graph } from '../../../core/build-graph';
 import { selectSeedsWithLLM, type SeedLLMClient, type SeedSelectorSettings } from './seed-selector';
+import { withAbortSignal } from '../../../core/llm-abort';
 import type { TermIndexCache } from '../../../core/term-index-cache';
 import { generateQueryKeywords } from './query-keywords';
 import {
@@ -116,7 +117,13 @@ export async function selectPprSeeds(
    * content words, so gating on the question alone would escalate every one.
    */
   gateQuery?: string,
+  /** Query Stop signal so LLM seed augmentation aborts promptly (#1222). */
+  abortSignal?: AbortSignal,
 ): Promise<SeedSelectionResult> {
+  if (abortSignal?.aborted) {
+    throw new DOMException('Query cancelled by user', 'AbortError');
+  }
+  const activeClient = llmClient && abortSignal ? withAbortSignal(llmClient, () => abortSignal) : llmClient;
   onProgress?.(texts.queryPhaseSearching);
 
   const effectiveTopN = Math.max(1, Math.min(RETRIEVAL_BUDGET, pageRefs.length));
@@ -195,9 +202,9 @@ export async function selectPprSeeds(
   // (auto-detect, with English as universal fallback — see
   // query-keywords.ts for prompt design).
   let keywords: string[] = [];
-  if (needsLLM && llmClient) {
+  if (needsLLM && activeClient) {
     // The model sees the words the user wrote, not the expansion's. #855 r2.
-    keywords = await generateQueryKeywords(llmQuery ?? query, llmClient, settings);
+    keywords = await generateQueryKeywords(llmQuery ?? query, activeClient, settings);
     console.debug(`[Stage 1.5a] generated ${keywords.length} keywords: ${JSON.stringify(keywords)}`);
   }
 
@@ -224,7 +231,7 @@ export async function selectPprSeeds(
   // to 50 candidates — when keyword scan returns hits, we feed those
   // as the focused candidate set.
   let llmSeeds: string[] = [];
-  if (needsLLM && llmClient && keywords.length === 0) {
+  if (needsLLM && activeClient && keywords.length === 0) {
     // Only the legacy path runs when we have NO keywords (e.g. LLM
     // keyword generation failed). When keywords exist, the scan is
     // faster and more accurate.
@@ -234,7 +241,7 @@ export async function selectPprSeeds(
     const candidates = lexTopForLLM.length > 0 ? lexTopForLLM : pageRefs;
     console.debug(`[Stage 1.5 legacy] LLM seed selector triggered (candidates=${candidates.length})`);
     // The model sees the words the user wrote, not the expansion's. #855 r2.
-    llmSeeds = await selectSeedsWithLLM(llmQuery ?? query, candidates, llmClient, settings);
+    llmSeeds = await selectSeedsWithLLM(llmQuery ?? query, candidates, activeClient, settings);
     console.debug(`[Stage 1.5 legacy] LLM returned ${llmSeeds.length} seeds`);
   }
 

@@ -23,6 +23,7 @@ import { Notice } from 'obsidian';
 import type { LintFixCallbacks, LintCounts } from '../../types';
 import { TEXTS } from '../../texts';
 import { getText } from '../../core/i18n';
+import { withAbortSignal } from '../../core/llm-abort';
 import { nestReportUnderParent } from '../../core/report';
 import { isPageEmpty } from './utils';
 import { runAliasCompletion, runDeadLinkFixes, runEmptyPageFixes, runOrphanFixes, runDuplicateMerges, runRetagViolations, makeMirroredNotice } from './fix-runners';
@@ -708,9 +709,10 @@ export async function runLintWiki(
     const phaseCtx: LintPhaseContext = {
       app: ctx.app,
       settings: ctx.settings,
-      llmClient: () => ctx.llmClient,
+      llmClient: () => (ctx.llmClient ? withAbortSignal(ctx.llmClient, () => signal) : null),
       wikiEngine: ctx.wikiEngine,
       checkCancelled,
+      abortSignal: signal,
       stageNotice,
       totalPages: 0,
       // v1.24.0: expose the shared system-prompt composer so LLM-assisted
