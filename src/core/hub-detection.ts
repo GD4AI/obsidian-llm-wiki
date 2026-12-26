@@ -88,19 +88,23 @@ export function detectHubs(graph: Graph, options: HubDetectionOptions = {}): Hub
   // scales. Equal weight: each is half the composite after
   // normalization.
   const candidates: Array<{ node: string; inD: number; total: number; ppr: number }> = [];
+  let maxIn = 1;
+  let maxPprRaw = 0;
   for (const node of graph.nodes) {
     const inD = inDegree.get(node) ?? 0;
     if (inD < minInDegree) continue;
-    const total = countTotalDegree(graph, node);
+    // Reuse precomputed inDegree + O(1) outgoing length instead of O(V*E) countTotalDegree (#1228).
+    const total = inD + (graph.edges.get(node)?.length ?? 0);
     const ppr = pprScores?.get(node) ?? 0;
+    if (inD > maxIn) maxIn = inD;
+    if (ppr > maxPprRaw) maxPprRaw = ppr;
     candidates.push({ node, inD, total, ppr });
   }
 
   if (candidates.length === 0) return [];
 
-  // Normalize inDegree and PPR each to [0, 1] within the candidate set.
-  const maxIn = Math.max(...candidates.map(c => c.inD), 1);
-  const maxPpr = Math.max(...candidates.map(c => c.ppr), 1);
+  // Normalize inDegree and PPR each to [0, 1] within the candidate set (no spread Math.max stack risk).
+  const maxPpr = maxPprRaw > 0 ? maxPprRaw : 1;
 
   const scored: Array<Hub & { composite: number }> = candidates.map(c => {
     const normIn = c.inD / maxIn;

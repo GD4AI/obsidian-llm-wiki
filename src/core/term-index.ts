@@ -347,7 +347,7 @@ export function nameTierCoverage(
 export const LEX_COVERAGE_MIN = 0.5;
 
 /** Score one page against a query. Pure. */
-function fieldLengthNorm(field: FieldName, length: number, corpus: CorpusTerms): number {
+function fieldLengthNorm(field: FieldName, length: number, corpus: CorpusTerms, b: number = BM25_B): number {
   // THE BODY IS NOT LENGTH-NORMALISED.
   //
   // Measured on two vaults, truth edge removed, strict set (pairs sharing under
@@ -368,7 +368,7 @@ function fieldLengthNorm(field: FieldName, length: number, corpus: CorpusTerms):
   // the normaliser is close to neutral. Zero cost: one comparison.
   if (field === 'text') return 1;
   const avg = corpus.avgFieldLength[field] || 1;
-  return 1 - BM25_B + (BM25_B * length) / avg;
+  return 1 - b + (b * length) / avg;
 }
 
 /**
@@ -423,7 +423,7 @@ export function bm25fScore(
           const f = page.fields[field];
           const tf = f.gramTf.get(g) ?? 0;
           if (tf === 0) continue;
-          const norm = fieldLengthNorm(field, f.length, corpus);
+          const norm = fieldLengthNorm(field, f.length, corpus, b);
           weighted += weights[field] * (tf / (k1 * norm + tf));
         }
         if (weighted === 0) continue;
@@ -447,7 +447,7 @@ export function bm25fScore(
       const f = page.fields[field];
       const tf = f.tf.get(term) ?? 0;
       if (tf === 0) continue;
-      const norm = fieldLengthNorm(field, f.length, corpus);
+      const norm = fieldLengthNorm(field, f.length, corpus, b);
       // Per-field tf saturation (#819 P0-1), in the classic BM25 form
       // `tf / (k1*norm + tf)`. Repetition is weak evidence — saying a word three
       // times is not three facts. With a LINEAR tf inside the field sum, `1 x 3`

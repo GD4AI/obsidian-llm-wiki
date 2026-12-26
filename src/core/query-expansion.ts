@@ -297,7 +297,10 @@ function distinctive(
     const words = wordsOf(j);
     for (const w of words) {
       if (said.has(w)) continue;
-      const idf = Math.log(N / ((df.get(w) ?? 0) + 1));
+      const termDf = df.get(w) ?? 0;
+      // #1228: suppress hapax legomena (typos/unique URLs) on non-tiny corpora.
+      if (N >= 10 && termDf < 2) continue;
+      const idf = Math.log(N / (termDf + 1));
       if (idf <= 0) continue;
       scores.set(w, (scores.get(w) ?? 0) + idf);
     }
