@@ -12,9 +12,9 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.35.0
+- latest: v1.35.1
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.34.1 (PATCH — Report modal alignment and wrapping, HistoryModal pagination, settings state sync, and Query Wiki Stop/citations/scroll fixes)
+- previous: v1.35.0 (MINOR — Dynamic multimodal Query Wiki images with 64K/8K Auto budget, allowed-hours UTC scheduling, canonical-note deferral, capped ## Figures, AI SDK 7.1.20 alignment, prompt fences, and UI/UX P1)
 - last-updated: 2026-12-26
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"

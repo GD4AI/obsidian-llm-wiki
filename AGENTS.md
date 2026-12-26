@@ -3,7 +3,7 @@
 **Last Updated:** 2026-12-26
 
 **Current state pointer:** [ROADMAP.md](./ROADMAP.md) holds the active plan and the decision queue; [CHANGELOG.md](./CHANGELOG.md) holds shipped history.
-AGENTS.md is the single canonical source and carries process standards only; the historical mirror at `CLAUDE.md` is now a pointer stub to this file, and all new content goes here. **Latest shipped:** v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files). v1.34.1 PATCH (2026-12-17, 6,306 tests / 450 passed of 452 files).
+AGENTS.md is the single canonical source and carries process standards only; the historical mirror at `CLAUDE.md` is now a pointer stub to this file, and all new content goes here. **Latest shipped:** v1.35.1 PATCH (2026-12-26, 6,579 tests / 485 passed of 487 files). v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files).
 
 ## 🗣️ Communication standard — write so the reader can decide
 

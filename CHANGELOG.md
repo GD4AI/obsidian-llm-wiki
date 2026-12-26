@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.35.1] - 2026-12-26
+
+Stop-the-bleeding PATCH release from the post-v1.35.0 comprehensive audit (`PR #1233`). Zero breaking changes, zero new settings, zero vulnerabilities across both `pnpm audit` and `npm audit --legacy-peer-deps`. Bundle size `main.js` `2,512,672` B (`+5,545` B vs v1.35.0); `6,579` tests passed / `485` passed of `487` files (`2` skipped).
+
+### Fixed
+
+- **Lifecycle listeners, save-path re-arming, and overlapping ingest/lint races (Issue #1221, PR #1233).** Adds `savePersistedState()` on `LLMWikiPlugin` / `QueryPluginHost` and migrates 7 `QueryView` and 1 `SuggestSaveModal` call sites so saving query history no longer invokes `saveSettings()` and leaks permanent `AutoMaintainManager` listeners. Calls `offref` on all 4 registered `EventRef`s in `stopWatching()`, guards `onFileChanged()` with `if (!this.watching) return`, tracks and clears pending timers in `stop()`, invokes `autoMaintainManager.stop()` in `onunload()`, serializes `processBatch()` when `batchInFlight || isIngesting()`, serializes top-level `WikiEngine.ingestSource()` while keeping internal PDF re-entry, and guards `lintWiki()` against overlapping runs.
+- **AbortSignal wiring across Lint, Fixers, Query retrieval, and PPR seeding (Issue #1222, PR #1233).** Wraps `LintContext.llmClient` with `withAbortSignal` in `runLintWiki()`, adds `abortSignal` to `LintPhaseContext` and `delayWithAbort` to `dedup-phase.ts`, routes `WikiEngine` lint fixers through `lintFixContext()` bound to `lintAbortController`, and threads `abortSignal` into `QueryView.buildWikiContext()` (rethrowing `AbortError` instead of swallowing it) and `selectPprSeeds()`.
+- **Lint 0-edge graph, hub/orphan resolution, weak connectivity, and no-op writes (Issue #1223, PR #1233).** Hoists `buildGraphLookupIndex` in `build-graph.ts` (`O(V+E)`) and resolves `.md`-less Obsidian wikilinks against `wikiFolder`-qualified `pageMap` keys (restoring Lint edge detection from 0 edges); aligns `scanHubLinkDensity` target resolution with `graph.nodes`; fixes folder-qualified lookup in `buildIncomingLinkIndex()` and case mismatch in `scanOrphans()`; exports `isGraphMature()` and computes the true largest weakly connected component; skips no-op `vault.process()` calls in `preparation.ts`.
+- **IR cache bypass, `legacyScorer` guard, and CJK boundary/normalization bugs (Issue #1224, PR #1233).** Passes `pageTerms` from `nameTierTerms` into `scorePagesByNeedles()` / `lexMatchByTitleAndAliases()` in Stage 1 to stop leaking full-body text into name-tier scoring and avoid rebuilding `PageTerms` 2–3× per query; honors `legacyScorer` in Stages 1.5b and 3; switches `contradiction-gates.ts` and `paragraph-provenance.ts` to `segment()`; adds `[。！？]` to `SENTENCE_BOUNDARY_RE` in `section-extractor.ts`; switches `duplicate-detection.ts` normalization to ES6-safe `\p{L}\p{N}`.
+- **Streaming responsiveness, truncation guards, hover preview, observer cleanup, and prompt consistency (Issue #1225, PR #1233).** Removes per-chunk `setTimeout(0)` yields from all 3 streaming SDK clients; adds `captureFinish()` guards to `create-page.ts`, `conversation-ingest.ts`, and `complementary-appends.ts`; wires `capMaxTokens()` and `handleNonStreamFinishMeta()` on non-streaming `QueryView`; registers `plugin.registerHoverLinkSource?.(VIEW_TYPE_QUERY, { display: 'LLM Wiki Query', defaultMod: true })` (`Cmd/Ctrl` + hover preview); disconnects `_turnObserver` in `QueryView.onClose()`; resolves the link instruction contradiction and replaces the `"BERT"` alias example in `prompts/generation.ts`. Note: `source-analyzer.ts:1152` intentionally remains `'length'`-only per the `#891` contract test.
+
+### Security
+
+- **Resolved all 14 Dependabot vulnerability alerts (Issue #1226, PR #1233).** Adds matching overrides `moment: 2.31.0` and `"minimatch@>=7 <11.0.8": "11.0.27"` (keeping `minimatch@3.1.5` intact) in both `package.json` and `pnpm-workspace.yaml`, regenerates both lockfiles, updates transitive `fast-uri` (`3.1.9` / `4.2.4`) and `semver` in `package-lock.json`, and extends `override-parity.test.ts` to verify range-scoped override keys. Both `pnpm audit` and `npm audit --legacy-peer-deps` report `0` vulnerabilities.
+
 ## [1.35.0] - 2026-12-26
 
 ### Added
