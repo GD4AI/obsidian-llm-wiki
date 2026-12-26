@@ -1,5 +1,6 @@
 import { preserveExistingSections, reassertH1, sectionIdentityKey } from './section-header-canonicalizer';
 import { turkishCaseFold } from './slug';
+import { segment } from './term-index';
 
 // Paragraph-level provenance guard — a paragraph another source footnoted may
 // not vanish from a rewrite this source runs. Pure, no LLM, O(paragraphs²).
@@ -34,8 +35,6 @@ const SOURCE_FOOTNOTE = /\^\[[^[\]\n]*\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\][^[\]\n]
 export const PARAGRAPH_KEEP_OVERLAP = 0.5;
 /** Paragraphs with fewer distinct words than this are never guarded — too short for overlap to mean anything. */
 const MIN_GUARDED_WORDS = 4;
-// ES6 target: `\p{…}` needs the constructor form, the literal is rejected.
-const WORD = new RegExp('[\\p{L}\\p{N}]+', 'gu');
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 const HEADER = /^##\s+(.+?)\s*$/;
 
@@ -72,11 +71,10 @@ function footnotesOf(text: string): Map<string, string> {
 }
 
 function wordsOf(text: string): Set<string> {
-  const words = new Set<string>();
-  for (const m of text.replace(SOURCE_FOOTNOTE, '').normalize('NFC').matchAll(WORD)) {
-    words.add(m[0].toLowerCase());
-  }
-  return words;
+  // Use `segment()` so space-less CJK clauses produce bigrams instead of
+  // collapsing into a single unmatchable token (#1224).
+  const cleaned = text.replace(SOURCE_FOOTNOTE, '').normalize('NFC');
+  return new Set(segment(cleaned));
 }
 
 function pushTo<K>(map: Map<K, string[]>, key: K, value: string): void {

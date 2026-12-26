@@ -149,6 +149,7 @@ export async function selectPprSeeds(
   const fullTier = termIndex ? termIndex.cache.getFull(termIndex.indexContent, pageRefs) : null;
   const lexHits = lexMatchByTitleAndAliases(query, pageRefs, {
     corpus: corpusTerms,
+    pageTerms: nameTierTerms,
     ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
   });
 
@@ -161,6 +162,7 @@ export async function selectPprSeeds(
     ? lexHits
     : lexMatchByTitleAndAliases(gateSource, pageRefs, {
         corpus: corpusTerms,
+        pageTerms: nameTierTerms,
         ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
       });
   const lexCount = gateHits.length;
@@ -217,7 +219,11 @@ export async function selectPprSeeds(
   // index line 1410, not in top 50).
   let keywordMatches: PageRef[] = [];
   if (keywords.length > 0) {
-    keywordMatches = scanPageRefsByKeywords(pageRefs, keywords);
+    keywordMatches = scanPageRefsByKeywords(pageRefs, keywords, {
+      corpus: corpusTerms,
+      pageTerms: nameTierTerms,
+      ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
+    });
     console.debug(
       `[Stage 1.5b] keyword scan: ${keywordMatches.length} matches ` +
       `(top: ${keywordMatches.slice(0, 3).map(p => p.path).join(', ')})`,
@@ -291,8 +297,8 @@ export async function selectPprSeeds(
         // #855 fix 5. Carry the answer path's BM25F tables into the cascade so
         // its lexical channel stops falling back to the weight table. Sourced
         // from the same prebuilt cache Stage 1 reads, so this is not a second
-        // build per query.
-        ...(fullTier ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
+        // build per query. Honor settings.legacyScorer (#1224).
+        ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
       });
 
   const relevantPages = finalMatches.map(m => m.page.path);
@@ -316,7 +322,11 @@ export async function selectPprSeeds(
  * for queries like "什么叫对比学习？" where Stage 1 tokenization can't
  * bridge full-sentence phrasing to concept-name titles.
  */
-function scanPageRefsByKeywords(pageRefs: PageRef[], keywords: string[]): PageRef[] {
+function scanPageRefsByKeywords(
+  pageRefs: PageRef[],
+  keywords: string[],
+  options: { corpus?: ReturnType<typeof buildCorpusTerms>; pageTerms?: readonly ReturnType<typeof buildPageTerms>[]; scorer?: 'bm25f' | 'legacy' } = {},
+): PageRef[] {
   const keywordsLower = keywords.map(k => k.toLowerCase());
-  return scorePagesByNeedles(pageRefs, keywordsLower).map(s => s.page);
+  return scorePagesByNeedles(pageRefs, keywordsLower, options).map(s => s.page);
 }

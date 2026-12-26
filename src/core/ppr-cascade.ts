@@ -122,6 +122,8 @@ export interface ScorePagesOptions {
   readonly scorer?: 'bm25f' | 'legacy';
   /** A prebuilt IDF table over the same page set. Built from `pages` when absent. */
   readonly corpus?: CorpusTerms;
+  /** Prebuilt per-page term tables aligned 1:1 with `pages` (#1224). */
+  readonly pageTerms?: readonly PageTerms[];
   /** Field weights. Defaults to the old ratio; the harness calibrates them. */
   readonly weights?: FieldWeights;
 }
@@ -136,16 +138,20 @@ export function scorePagesByNeedles(
   // A needle is already a token; segmenting it turns a Chinese clause into
   // bigrams, which is what makes a Chinese query match at all.
   const queryTerms = useLegacy ? needles : needles.flatMap(n => segment(n));
-  const pageTerms = useLegacy ? [] : pages.map(p => buildPageTerms({
-    title: p.title,
-    aliases: p.aliases,
-    summary: p.summary ?? '',
-    // B-1 (#819): the page BODY. Passed empty before this, so the field was
-    // dark in production while the eval tool measured a 0.000 -> 0.415 gain
-    // from it on the strict vocabulary-gap set. Callers that hold a body pass
-    // it; callers that do not lose the lever and nothing else.
-    text: p.text ?? '',
-  }));
+  const pageTerms = useLegacy
+    ? []
+    : (options.pageTerms && options.pageTerms.length === pages.length
+        ? options.pageTerms
+        : pages.map(p => buildPageTerms({
+            title: p.title,
+            aliases: p.aliases,
+            summary: p.summary ?? '',
+            // B-1 (#819): the page BODY. Passed empty before this, so the field was
+            // dark in production while the eval tool measured a 0.000 -> 0.415 gain
+            // from it on the strict vocabulary-gap set. Callers that hold a body pass
+            // it; callers that do not lose the lever and nothing else.
+            text: p.text ?? '',
+          })));
   const corpus = useLegacy ? undefined : (options.corpus ?? buildCorpusTerms(pageTerms));
   const weights = options.weights ?? DEFAULT_FIELD_WEIGHTS;
 
@@ -225,7 +231,7 @@ const EDGE_PUNCTUATION = new RegExp(`^[^${WORD_CHAR_CLASS}]+|[^${WORD_CHAR_CLASS
 export function lexMatchByTitleAndAliases(
   query: string,
   pages: PageRef[],
-  options: { corpus?: CorpusTerms; scorer?: 'bm25f' | 'legacy' } = {},
+  options: { corpus?: CorpusTerms; pageTerms?: readonly PageTerms[]; scorer?: 'bm25f' | 'legacy' } = {},
 ): Array<{ page: PageRef; score: number; arm: 'lex' }> {
   const tokens = tokenizeQuery(query);
   if (tokens.length === 0) return [];
@@ -243,6 +249,7 @@ export function lexMatchByTitleAndAliases(
   const legacy = options.scorer === 'legacy';
   const scored = scorePagesByNeedles(pages, tokens, {
     corpus: options.corpus,
+    ...(options.pageTerms ? { pageTerms: options.pageTerms } : {}),
     ...(legacy ? { scorer: 'legacy' as const } : {}),
   });
   return scored.map(s => {

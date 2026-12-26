@@ -36,6 +36,7 @@ import { parseJsonResponse } from '../../core/json';
 import { TOKENS_SOURCE_STANCE } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
 import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
+import { segment } from '../../core/term-index';
 import { normalizeQuote } from '../lint/utils';
 import { SourceStanceSchema, type SourceStance } from '../../llm-sdk/output-schemas';
 
@@ -60,17 +61,17 @@ export function normalizeStatement(s: string): string {
 
 export type StatementMatch = 'exact' | 'partial' | 'none';
 
-/** Gate 1's partial tier: this many consecutive words of the quote on the page. */
+/** Gate 1's partial tier: this many consecutive words (or chars for CJK/no-boundary scripts). */
 const PARTIAL_MATCH_WORDS = 6;
+const PARTIAL_MATCH_CJK_CHARS = 6;
 /** Gate 2's evidence has to be a sentence, not a word the excerpt happens to contain. */
 const MIN_EVIDENCE_WORDS = 4;
 
 /**
  * Gate 1 — is the quoted statement on the page? `exact` after
- * normalization; `partial` when any run of six consecutive words of the
- * quote occurs on the page (a model that trims or joins a sentence still
- * passes); `none` otherwise, which includes an empty quote. Callers with
- * several statements against one page pass the body normalized once.
+ * normalization; `partial` when any run of six consecutive words (or six
+ * consecutive characters for space-less scripts like CJK) occurs on the page;
+ * `none` otherwise, which includes an empty quote.
  */
 export function statementOnPage(
   statement: string | undefined,
@@ -81,8 +82,18 @@ export function statementOnPage(
   if (!s) return 'none';
   if (normalizedBody.includes(s)) return 'exact';
   const words = s.split(' ');
-  for (let i = 0; i + PARTIAL_MATCH_WORDS <= words.length; i++) {
-    if (normalizedBody.includes(words.slice(i, i + PARTIAL_MATCH_WORDS).join(' '))) return 'partial';
+  if (words.length >= PARTIAL_MATCH_WORDS) {
+    for (let i = 0; i + PARTIAL_MATCH_WORDS <= words.length; i++) {
+      if (normalizedBody.includes(words.slice(i, i + PARTIAL_MATCH_WORDS).join(' '))) return 'partial';
+    }
+    return 'none';
+  }
+  // CJK / Thai / Japanese fallback: ASCII space splitting yields length 1 (#1224).
+  const compact = s.replace(/\s+/g, '');
+  if (compact.length >= PARTIAL_MATCH_CJK_CHARS && segment(s).length >= MIN_EVIDENCE_WORDS) {
+    for (let i = 0; i + PARTIAL_MATCH_CJK_CHARS <= compact.length; i++) {
+      if (normalizedBody.includes(compact.slice(i, i + PARTIAL_MATCH_CJK_CHARS))) return 'partial';
+    }
   }
   return 'none';
 }
@@ -160,7 +171,9 @@ export async function verifySourceStance(
   if (answer === 'no') {
     // A "no" is acted on only when the model can show the sentence it read it from.
     const folded = normalizeStatement(evidence);
-    const shown = folded.split(' ').length >= MIN_EVIDENCE_WORDS && normalizeStatement(excerpt).includes(folded);
+    const hasEnoughTokens =
+      folded.split(' ').length >= MIN_EVIDENCE_WORDS || segment(folded).length >= MIN_EVIDENCE_WORDS;
+    const shown = hasEnoughTokens && normalizeStatement(excerpt).includes(folded);
     return shown ? { holds: 'no', evidence } : { holds: 'unverified', evidence };
   }
   return { holds: 'unverified' };

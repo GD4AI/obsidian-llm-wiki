@@ -85,10 +85,14 @@ export function isCrossTypePairAllowed(a: WikiPageType, b: WikiPageType): boolea
 
 // ── Pure Functions (extracted for testability) ───────────────────────────────
 
+// ES6-safe Unicode constructor form preserving Latin diacritics, Cyrillic, Greek, Kana, Hangul, Han (#1224).
+const NON_ALNUM_UNICODE_RE = new RegExp('[^\\p{L}\\p{N}]', 'gu');
+const NON_ALNUM_SPACE_UNICODE_RE = new RegExp('[^\\p{L}\\p{N}\\s]', 'gu');
+
 /** Extract character bigrams from string for similarity comparison. */
 function bigrams(s: string): Set<string> {
   const result = new Set<string>();
-  const normalized = s.toLowerCase().replace(/[^a-z0-9一-鿿]/g, '');
+  const normalized = s.normalize('NFC').toLowerCase().replace(NON_ALNUM_UNICODE_RE, '');
   for (let i = 0; i < normalized.length - 1; i++) {
     result.add(normalized.substring(i, i + 2));
   }
@@ -97,7 +101,7 @@ function bigrams(s: string): Set<string> {
 
 /** Normalize string for cross-language matching. */
 export function normalizeForMatch(s: string): string {
-  return s.toLowerCase().replace(/[\s\-_]+/g, '').replace(/[^a-z0-9一-鿿]/g, '');
+  return s.normalize('NFC').toLowerCase().replace(/[\s\-_]+/g, '').replace(NON_ALNUM_UNICODE_RE, '');
 }
 
 const BODY_STOPWORDS = new Set([
@@ -112,8 +116,8 @@ const BODY_STOPWORDS = new Set([
 /** Extract unique meaningful words from body text for content similarity comparison. */
 export function bodyWordSet(text: string): Set<string> {
   return new Set(
-    text.toLowerCase()
-      .replace(/[^\w\s一-鿿]/g, ' ')
+    text.normalize('NFC').toLowerCase()
+      .replace(NON_ALNUM_SPACE_UNICODE_RE, ' ')
       .split(/\s+/)
       .filter(w => w.length > 3 && !BODY_STOPWORDS.has(w)),
   );
