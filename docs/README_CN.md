@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.34.1
+- latest: v1.35.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.34.0 (MINOR — Rebuild wiki from all sources, three-tab settings & Usage Guide, MinerU image recovery, task-scoped granularity, Anthropic stream cache parity, 23% smaller bundle, and runtime hardening)
-- last-updated: 2026-12-17
+- previous: v1.34.1 (PATCH — Report modal alignment and wrapping, HistoryModal pagination, settings state sync, and Query Wiki Stop/citations/scroll fixes)
+- last-updated: 2026-12-26
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -153,11 +153,13 @@ your-vault/
 | 📂 **从文件夹摄入** | `Cmd+P` / `Ctrl+P` → “从文件夹摄入”——批量摄入一个文件夹里的全部笔记，已经摄入过的文件会自动跳过。 |
 | 📑 **多选文件摄入** | `Cmd+P` / `Ctrl+P` → “多选文件摄入”——用双栏文件树挑一个子集（带实时队列与逐文件取消）。 |
 | 🔄 **从全部来源重建 Wiki** | `Cmd+P` / `Ctrl+P` → “从全部来源重建 Wiki”——用当前模型重读全部来源：重建单来源页面、合并多来源共享页面，并跳过标记了 `reviewed: true` 的页面。 |
+| ♻️ **扫描并重新摄入已更新笔记** | `Cmd+P` / `Ctrl+P` → “扫描并重新摄入已更新笔记”——扫描阶段零 LLM 调用，发现内容漂移的源笔记后复用批处理队列重摄入。 |
+| 🕒 **按允许时段调度摄入** | `Cmd+P` / `Ctrl+P` → “将文件夹加入允许时段入库队列” / “立即执行定时入库队列”——把自动摄入和可选的定时自检限制在指定的 UTC 时段内。 |
 | 🔍 **查询 Wiki** | `Cmd+P` / `Ctrl+P` → “查询 Wiki”——在右侧停靠面板里与 Wiki 对话；答案带 `[[wiki-links]]`。还有一种方式：🖱️ 点左侧图标栏的消息圆形图标。 |
 | 🛠️ **维护 Wiki** | `Cmd+P` / `Ctrl+P` → “维护 Wiki”——一次完整自检：重复页、断链、空洞页、孤立页、缺失别名、矛盾。 |
 | ⚡ **一键修复所有问题** | 在维护弹窗内——按因果顺序一步到位地修复，并给出每一阶段的报告。 |
 | 📋 **重新生成索引** | `Cmd+P` / `Ctrl+P` → “重新生成索引”——用当前页面与别名重建 `wiki/index.md`。 |
-| 🕸️ **渲染当前已配置的 LLM Wiki 图** | `Cmd+P` / `Ctrl+P` → “渲染当前已配置的 LLM Wiki 图”——打开 Obsidian 自带的图谱视图，只显示你的 Wiki 文件夹，并为每个已配置标签给出一组颜色。还有一种方式：🖱️ 点左侧图标栏的展开书本图标。 |
+| 🕸️ **渲染当前已配置的 LLM Wiki 图** | `Cmd+P` / `Ctrl+P` → “渲染当前已配置的 LLM Wiki 图”——打开 Obsidian 自带的图谱视图，只显示你的 Wiki 文件夹，为每个已配置标签给出一组颜色，并在力参数仍为出厂默认时写入推荐 `Forces`。还有一种方式：🖱️ 点左侧图标栏的展开书本图标。 |
 | ⏹ **取消** | `Cmd+P` / `Ctrl+P` → “取消当前提取”，或点状态栏——在下一个批次边界安全停下。 |
 | 📊 **操作历史** | `Cmd+P` / `Ctrl+P` → “查看摄入历史”——可搜索的界面，回看过去的摄入、自检报告与维护运行记录。 |
 
@@ -180,6 +182,8 @@ your-vault/
 - 🔄 **分级重复检测** —— Tier 1（直接名称匹配：跨语言、缩写、高相似度标题）一律验证；Tier 2（共享链接、中等相似度）填满剩余的 token 预算。
 - 🧩 **智能合并与矛盾状态** —— 重复页合并时保留别名；矛盾被标记并注明来源；`reviewed: true` 的页面受保护，不会被覆盖。
 - 🎨 **一套标签词汇表，由你掌握** —— 一个页面能带的标签，来自你笔记里的嵌套标签、Wiki 页面已有的标签，以及 设置 → Wiki 配置 → 标签（Tags)词汇表配置 里的自定义列表。提示词、写入前的拦截、自检与重新打标签读的都是这一份列表，所以模型拿到的就是最终会落盘的内容；列表之外的值被丢弃，绝不写入。小模型仍会漂移（大约十次运行有一次返回模型自己的分类法）——拦截会挡下来，自检会报出这个页面。设计锚点见 [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328)。
+- 🧭 **礼让用户手写规范笔记** —— 可选配置 `canonicalEntityFolders`（默认空），当抽取的实体或别名已属于该目录下的现有笔记时，写入重定向存根而非重复建页，保持双链、图谱与 Query 可用。
+- 🖼️ **实体/概念页 `## Figures` 章节** —— 当源笔记包含已分析的本地图片时，自动注入带围栏的 `## Figures` 章节（每条最多 2 张、每页最多 3 张，尊重 `reviewed: true`），供 Query Wiki 检索。
 
 [![一个生成的概念页：写作时用的词汇表标签、它的别名 AF 与 AFib、它的定义，以及与之相关的页面](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-04-entity-page.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-04-entity-page.webp)
 
@@ -211,7 +215,7 @@ your-vault/
 
 </details>
 
-📖 **所有路径的完整配置教程**（云端提供商、oMLX 硬件分级、MinerU 安装、缓存清理）→ **[docs/PDF-OCR-GUIDE_CN.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE_CN.md)**
+📖 **所有路径的完整配置教程**（云端提供商、oMLX 硬件分级、MinerU 安装、Pandoc/Calibre 离线 EPUB 转换、缓存清理）→ **[docs/PDF-OCR-GUIDE_CN.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE_CN.md)**
 
 ### 💬 查询与维护
 
@@ -219,11 +223,11 @@ your-vault/
 
 - 🧭 **5 级 PPR 级联** —— 在 `[[wiki-link]]` 图上跑 Personalized PageRank，给出顺着图谱跳转的多跳上下文（见 [检索工作原理](#-检索工作原理)）。
 - 🔤 **连正文一起算的词法打分** —— 快速路径用 BM25F 对标题、别名、摘要和正文打分，页面里最长的一段文字也能参与打分。这是本项目迄今最大的一次召回提升。
-- 🧩 **相关页的均衡** —— 一个枢纽页不再会把其他所有页面都拽向自己。每次写入都会重算相关列表：只保留还在的名称，再排序、再截断。
-- 📏 **16,000 token 的答案预算** —— 预算用完时管线会明说，不会悄悄停下。上下文在拼装前先按页面数量裁剪，于是每次进提示词的都是计划好的 20 个页面，不是靠运气。
+- 🧩 **相关页双桶排序上限** —— 一个枢纽页不再会把其他所有页面都拽向自己。每次写入都会按 `RELATED_BUDGET` 执行双桶排序截断（`noteGrounded` + `crossSource` 槽位，如 `standard: 5 + 3 = 8`）及按粒度生效的同级上限（`3 / 3 / 2 / 1`）。
+- 📏 **自适应答案预算与动态插图** —— 自动模式对云端服务默认 `64K` token、对本地运行时默认 `8K`（按模型上下文窗口自动裁剪；手动设定与 `0` 不限额仍优先生效）。支持多模态的 Query Wiki 模型会在预算内动态挂载相关本地图片，并按真实 token 用量动态校准。
 - 🔖 **按学术格式排的引用** —— 每条结论都脚注到它出自的 Wiki 页面。输入框会随内容变高，“清空历史”确实会把记录清干净。
 - 🪟 **右侧停靠面板** —— 查询 Wiki 开在 Copilot 风格的右侧停靠面板里，不再是居中弹窗。
-- 🕸️ **按标签着色的图谱视图** —— 一条命令打开 Obsidian 自带的图谱视图，只保留你的 Wiki 文件夹，并为每个已配置标签给出一组颜色。每个标签的色相都不相同，所以标签超过十个时图例依然能读；你手工设置的颜色不会被重涂。`index.md` 与 `log.md` 被排除，因为节点大小等于链接数：一个链接到所有页面的索引会把图谱变成一颗毫无可看之处的星形。
+- 🕸️ **按标签着色的图谱视图** —— 一条命令打开 Obsidian 自带的图谱视图，只保留你的 Wiki 文件夹，并为每个已配置标签给出一组颜色；仅当四项力参数缺失或仍为出厂默认时写入推荐 `Forces`（`0.5 / 20 / 0.75 / 500`）。每个标签的色相都不相同，所以标签超过十个时图例依然能读；你手工设置的颜色或力参数不会被覆盖。`index.md` 与 `log.md` 被排除，因为节点大小等于链接数：一个链接到所有页面的索引会把图谱变成一颗毫无可看之处的星形。
 
 **维护与修复**
 
@@ -231,6 +235,8 @@ your-vault/
 - ⚡ **一键修复所有问题** —— 按因果顺序一步到位地修复：补别名 → 合并重复 → 修断链 → 连上孤立页 → 补全空洞页，并给出每一阶段的报告。
 - 📊 **操作历史面板** —— 可搜索、可筛选的界面，回看过去的摄入、自检报告与维护运行记录。
 - 🔄 **从全部来源重建 Wiki** —— 用当前模型与设置重读所有来源：单来源页面整页重建、多来源页面按类型结构合并、`reviewed: true` 页面保持不动，并在执行前显示预估 token 与页面统计。
+- ♻️ **扫描并重摄入已更新笔记** —— 扫描阶段零 LLM 调用，发现漂移笔记后复用批处理队列、进度条与报告弹窗重摄入。
+- 🕒 **UTC 允许时段调度** —— 可选的下拉时段开关（仅在启用自动监听或定时自检时显示），支持跨零点时段与每日文件上限。
 
 [![Wiki 自检报告——状态行、它查出的断链，以及一遍修完它们的一键修复所有问题按钮](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -296,7 +302,7 @@ your-vault/
 插件能和你 Obsidian 里的其他工具配合——下面每个工具都能接进 `[[wiki-link]]` 图，不用改代码。
 
 - 📄 **[MinerU 多格式后端](https://mineru.net/apiManage/docs)** —— 过去要单独跑 CLI/UI 的一步，现在是一个插件开关；见 [文档 / PDF / 图片 摄入](#-文档--pdf--图片-摄入)。[MinerU 在线服务](https://mineru.net/OpenSourceTools/Extractor) 与 [自建 MinerU](https://github.com/opendatalab/mineru) 也都支持。
-- 🕸️ **Obsidian 图谱视图** —— 在任意 Wiki 页上打开原生图谱；每个 `[[wiki-link]]` 是一个节点，每条反向链接是一条边。内建，零额外体积。“渲染当前已配置的 LLM Wiki 图”命令打开的是同一个视图，但已按你的 Wiki 文件夹过滤，并按标签着色。
+- 🕸️ **Obsidian 图谱视图** —— 在任意 Wiki 页上打开原生图谱；每个 `[[wiki-link]]` 是一个节点，每条反向链接是一条边。内建，零额外体积。“渲染当前已配置的 LLM Wiki 图”命令打开的是同一个视图，但已按你的 Wiki 文件夹过滤、按标签着色，并在力参数未修改时套用推荐默认值。
 
   [![「渲染当前已配置的 LLM Wiki 图」命令打开的 Obsidian 原生图谱视图：图谱已过滤到 Wiki 文件夹，每个标签各有一组颜色](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

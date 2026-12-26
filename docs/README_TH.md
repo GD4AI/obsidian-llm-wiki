@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.34.1
+- latest: v1.35.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.34.0 (MINOR — Rebuild wiki from all sources, three-tab settings & Usage Guide, MinerU image recovery, task-scoped granularity, Anthropic stream cache parity, 23% smaller bundle, and runtime hardening)
-- last-updated: 2026-12-17
+- previous: v1.34.1 (PATCH — Report modal alignment and wrapping, HistoryModal pagination, settings state sync, and Query Wiki Stop/citations/scroll fixes)
+- last-updated: 2026-12-26
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -153,11 +153,13 @@ your-vault/
 | 📂 **นำเข้าจากโฟลเดอร์** | `Cmd+P` / `Ctrl+P` → "นำเข้าจากโฟลเดอร์" — นำเข้าทุกโน้ตในโฟลเดอร์ โดยข้ามไฟล์ที่นำเข้าแล้ว |
 | 📑 **นำเข้าหลายไฟล์** | `Cmd+P` / `Ctrl+P` → "นำเข้าหลายไฟล์" — เลือกบางส่วนจากต้นไม้สองแผง (มีคิวและยกเลิกทีละไฟล์) |
 | 🔄 **สร้างวิกิใหม่จากทุกแหล่งข้อมูล** | `Cmd+P` / `Ctrl+P` → "สร้างวิกิใหม่จากทุกแหล่งข้อมูล" — อ่านทุกแหล่งข้อมูลซ้ำด้วยโมเดลปัจจุบัน: สร้างหน้าจากแหล่งเดียวขึ้นใหม่ ผสานหน้าที่ใช้ร่วมกัน และข้ามหน้าที่มี `reviewed: true` |
+| ♻️ **สแกนและนำเข้าบันทึกที่อัปเดตใหม่** | `Cmd+P` / `Ctrl+P` → "สแกนและนำเข้าบันทึกที่อัปเดตใหม่" — ค้นหาแหล่งข้อมูลที่เปลี่ยนไปโดยไม่เรียก LLM แล้วนำเข้าใหม่ผ่านคิวแบบกลุ่ม |
+| 🕒 **ตั้งเวลาช่วงชั่วโมงที่อนุญาต (UTC)** | `Cmd+P` / `Ctrl+P` → "เพิ่มโฟลเดอร์เข้าคิวช่วงเวลาที่อนุญาต" / "รันคิวตามกำหนดเวลาทันที" — จำกัดการนำเข้าอัตโนมัติและ Lint ตามเวลาให้อยู่ในช่วงเวลา UTC ที่อนุญาต |
 | 🔍 **ถามวิกิ** | `Cmd+P` / `Ctrl+P` → "ถามวิกิ" — คุยกับวิกิในแผงด้านขวา คำตอบมี `[[wiki-links]]` นอกจากนี้: 🖱️ ไอคอนกรอบข้อความบนริบบอน |
 | 🛠️ **ตรวจวิกิ** | `Cmd+P` / `Ctrl+P` → "ตรวจวิกิ" — ตรวจทั้งระบบ: หน้าซ้ำ ลิงก์ตาย หน้าว่าง หน้าที่ไม่มีใครลิงก์ถึง alias ที่ขาด และข้อขัดแย้ง |
 | ⚡ **ซ่อมทั้งหมดอัตโนมัติ** | ในหน้าต่าง lint — ซ่อมทั้งหมดในคลิกเดียวตามลำดับเหตุและผล พร้อมรายงานแยกแต่ละขั้น |
 | 📋 **สร้างดัชนีใหม่** | `Cmd+P` / `Ctrl+P` → "สร้างดัชนีใหม่" — สร้าง `wiki/index.md` ใหม่จากหน้าและ alias ที่มีอยู่ |
-| 🕸️ **แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้** | `Cmd+P` / `Ctrl+P` → "แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้" — เปิดกราฟของ Obsidian เองโดยกรองเหลือโฟลเดอร์วิกิของคุณ พร้อมกลุ่มสีหนึ่งกลุ่มต่อแท็กที่กำหนดค่าไว้ อีกทางหนึ่ง: 🖱️ ไอคอนหนังสือเปิดบนแถบด้านข้าง |
+| 🕸️ **แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้** | `Cmd+P` / `Ctrl+P` → "แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้" — เปิดกราฟของ Obsidian เองโดยกรองเหลือโฟลเดอร์วิกิของคุณ พร้อมกลุ่มสีต่อแท็กและค่าเริ่มต้น `Forces` ที่อ่านง่ายขึ้น อีกทางหนึ่ง: 🖱️ ไอคอนหนังสือเปิดบนแถบด้านข้าง |
 | ⏹ **หยุด** | `Cmd+P` / `Ctrl+P` → "หยุดการนำเข้าปัจจุบัน" หรือกดแถบสถานะ — หยุดอย่างเรียบร้อยที่ขอบรอบถัดไป |
 | 📊 **ประวัติ** | `Cmd+P` / `Ctrl+P` → "ดูประวัติการทำงาน" — ดูย้อนหลังได้ทั้งการนำเข้า รายงาน lint และงานดูแลระบบ |
 
@@ -180,6 +182,8 @@ your-vault/
 - 🔄 **หาหน้าซ้ำสองระดับ** — ระดับ 1 (ชื่อเดียวกัน: ต่างภาษา คำย่อ ชื่อคล้ายมาก) ตรวจทุกครั้ง ระดับ 2 (ลิงก์ร่วม ความคล้ายปานกลาง) ใช้โทเคนที่เหลือ
 - 🧩 **รวมหน้าและการบันทึกข้อขัดแย้ง** — หน้าซ้ำถูกรวมโดยเก็บ alias ไว้ ข้อขัดแย้งถูกทำเครื่องหมายพร้อมแหล่งที่มา หน้าที่มี `reviewed: true` ไม่ถูกเขียนทับ
 - 🎨 **ชุดแท็กเดียวที่เป็นของคุณ** — แท็กที่หน้าใดมีได้มาจากแท็กซ้อนในโน้ตของคุณ แท็กที่อยู่บนหน้าวิกิแล้ว และรายการ กำหนดเอง (ผู้ใช้กำหนด) ใน การตั้งค่า → การตั้งค่าวิกิ → การตั้งค่าชุดแท็ก พรอมต์ การตรวจตอนเขียน lint และการติดแท็กใหม่อ่านรายการเดียวกันหมด สิ่งที่โมเดลได้จึงเป็นสิ่งที่ลงดิสก์ ค่าที่อยู่นอกรายการถูกทิ้ง ไม่ถูกเขียน โมเดลเล็กยังคลาดได้ (ประมาณหนึ่งในสิบรอบตอบอนุกรมของตัวเอง) การตรวจจับได้และ lint รายงานหน้าไว้ จุดยึดของการออกแบบ: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328)
+- 🧭 **เคารพโน้ตหลักที่คุณเขียนเอง** — ตั้งค่า `canonicalEntityFolders` (ว่างเป็นค่าเริ่มต้น) เพื่อให้เขียนหน้าชี้ต่อแทนการสร้างซ้ำเมื่อชื่อหรือชื่อเล่นเป็นของโน้ตที่มีอยู่แล้ว
+- 🖼️ **ส่วน `## Figures` แบบจำกัดจำนวน** — เมื่อแหล่งข้อมูลมีรูปภาพในวอลต์ที่วิเคราะห์แล้ว หน้าเอนทิตีและแนวคิดจะได้รับส่วน `## Figures` แบบกำหนดแน่นอน (สูงสุด 2 ต่อรายการ / 3 ต่อหน้า โดยปกป้อง `reviewed: true`)
 
 [![หน้าของแนวคิดที่สร้างขึ้น: แท็กจากชุดที่ใช้เขียน alias AF และ AFib คำนิยาม และหน้าที่เกี่ยวข้อง](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-04-entity-page.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-04-entity-page.webp)
 
@@ -211,7 +215,7 @@ your-vault/
 
 </details>
 
-📖 คำอธิบายการตั้งค่าแบบเต็มของทุกเส้นทาง (ผู้ให้บริการบนคลาวด์ ระดับฮาร์ดแวร์ของ oMLX การติดตั้ง MinerU การดูแลแคช) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
+📖 คำอธิบายการตั้งค่าแบบเต็มของทุกเส้นทาง (ผู้ให้บริการบนคลาวด์ ระดับฮาร์ดแวร์ของ oMLX การติดตั้ง MinerU การแปลง EPUB ออฟไลน์ด้วย Pandoc/Calibre การดูแลแคช) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
 
 ### 💬 ถามตอบและงานดูแล
 
@@ -219,11 +223,11 @@ your-vault/
 
 - 🧭 **ขั้นตอน PPR 5 ขั้น** — Personalized PageRank บน `[[wiki-link]]` ให้บริบทหลายทอดที่คำนึงถึงกราฟ (ดู [การค้นหาทำงานอย่างไร](#-การค้นหาทำงานอย่างไร))
 - 🔤 **การให้คะแนนที่อ่านเนื้อหาด้วย** — เส้นทางเร็วให้คะแนนชื่อ alias บทสรุป และเนื้อหาจริง ด้วย BM25F ข้อความที่ยาวที่สุดในหน้าจึงไปถึงตัวให้คะแนน นี่คือการปรับปรุงความแม่นในการค้นครั้งใหญ่ที่สุดที่โปรเจกต์ทำ
-- 🧩 **การจัดรูปหน้าเกี่ยวข้อง** — หน้าฮับหน้าหนึ่งไม่อาจดึงหน้าอื่นมาหาตัวเองได้อีก รายการที่เกี่ยวข้องถูกคำนวณใหม่ทุกครั้งที่เขียน จากชื่อที่เหลืออยู่ เรียงลำดับ และจำกัดจำนวน
-- 📏 **งบคำตอบ 16,000 โทเคน** — ไปป์ไลน์บอกชัดเมื่องบหมด แทนที่จะหยุดเงียบ ๆ บริบทถูกจัดให้พอดีงบจำนวนหน้าก่อนประกอบขึ้น หน้า 20 หน้าจึงอยู่ในพรอมต์ตามแผน ไม่ใช่ตามบังเอิญ
+- 🧩 **หน้าเกี่ยวข้องแบบสองโควตา** — หน้าฮับหน้าหนึ่งไม่อาจดึงหน้าอื่นมาหาตัวเองได้อีก รายการถูกคำนวณใหม่ทุกครั้งที่เขียนตาม `RELATED_BUDGET` (`noteGrounded` + `crossSource` เช่น `standard: 5 + 3 = 8`) และเพดานหน้าพี่น้องต่อระดับ (`3 / 3 / 2 / 1`)
+- 📏 **งบคำตอบแบบปรับอัตโนมัติและการแนบรูปแบบไดนามิก** — โหมดอัตโนมัติกำหนดค่าเริ่มต้น `64K` โทเคนสำหรับคลาวด์และ `8K` สำหรับรันไทม์โลคัล (จำกัดตามหน้าต่างบริบทของโมเดล ค่าที่ระบุเองและ `0` ไม่จำกัดยังคงมีลำดับความสำคัญ) โมเดลมัลติโมดอลใน Query Wiki แนบรูปภาพที่เกี่ยวข้องในวอลต์แบบไดนามิกภายในงบ พร้อมปรับเทียบจากปริมาณการใช้โทเคนจริง
 - 🔖 **การอ้างอิงในรูปแบบวิชาการ** — ทุกข้อความอ้างอิงถึงหน้าวิกิที่มา ตัวประกอบคำตอบขยายตามเนื้อหา และการล้างประวัติก็ล้างบันทึกด้วย
 - 🪟 **แผงด้านขวา** — Query Wiki เปิดในแผงด้านขวาเหมือนผู้ช่วยข้างเคียง ไม่ใช่หน้าต่างกลางจอ
-- 🕸️ **มุมมองกราฟที่ลงสีตามแท็ก** — คำสั่งเดียวเปิดกราฟของ Obsidian เองโดยกรองเหลือโฟลเดอร์วิกิของคุณ พร้อมกลุ่มสีหนึ่งกลุ่มต่อแท็กที่กำหนดค่าไว้ แต่ละแท็กได้โทนสีต่างกัน คำอธิบายสีจึงยังอ่านได้แม้มีเกินสิบแท็ก และสีที่คุณตั้งเองจะไม่ถูกทับ `index.md` และ `log.md` ถูกตัดออก เพราะขนาดของโหนดคือจำนวนลิงก์ ดัชนีที่ลิงก์ไปทุกหน้าจะทำให้กราฟกลายเป็นรูปดาวที่ไม่มีอะไรน่าดู
+- 🕸️ **มุมมองกราฟที่ลงสีตามแท็ก** — คำสั่งเดียวเปิดกราฟของ Obsidian เองโดยกรองเหลือโฟลเดอร์วิกิของคุณ พร้อมกลุ่มสีต่อแท็กและค่า `Forces` แนะนำ (`0.5 / 20 / 0.75 / 500`) เฉพาะเมื่อตัวเลื่อนทั้งสี่ยังเป็นค่าโรงงาน สีหรือแรงที่คุณตั้งเองจะไม่ถูกทับ `index.md` และ `log.md` ถูกตัดออก เพราะขนาดของโหนดคือจำนวนลิงก์ ดัชนีที่ลิงก์ไปทุกหน้าจะทำให้กราฟกลายเป็นรูปดาวที่ไม่มีอะไรน่าดู
 
 **งานดูแลและซ่อม**
 
@@ -231,6 +235,8 @@ your-vault/
 - ⚡ **ซ่อมทั้งหมดอัตโนมัติ** — ซ่อมในคลิกเดียวตามลำดับเหตุและผล: เติม alias → รวมหน้าซ้ำ → ซ่อมลิงก์ตาย → ใส่ลิงก์ให้หน้าที่ไม่มีใครลิงก์ถึง → เติมหน้าว่าง พร้อมรายงานแยกขั้น
 - 📊 **แผงประวัติการทำงาน** — ดูย้อนหลังได้ ค้นหาและกรองได้ ทั้งการนำเข้า รายงาน lint และงานดูแลระบบ
 - 🔄 **สร้างวิกิใหม่จากทุกแหล่งข้อมูล** — อ่านทุกแหล่งข้อมูลซ้ำด้วยโมเดลและการตั้งค่าปัจจุบัน สร้างหน้าจากแหล่งเดียวขึ้นใหม่ ผสานหน้าที่ใช้ร่วมกัน และไม่แตะหน้าที่มี `reviewed: true` (แสดงจำนวนโทเคนและหน้าก่อนเริ่มงาน)
+- ♻️ **สแกนและนำเข้าโน้ตที่อัปเดตใหม่** — ค้นหาโน้ตที่เปลี่ยนแปลงโดยไม่เรียก LLM ระหว่างสแกน แล้วใช้คิวแบบกลุ่ม แถบความคืบหน้า และหน้าต่างรายงานร่วมกัน
+- 🕒 **ตั้งเวลาช่วงชั่วโมงที่อนุญาต (UTC)** — เมนูดรอปดาวน์เสริม (แสดงเมื่อเปิดการเฝ้าดูอัตโนมัติหรือ Lint ตามเวลาเท่านั้น) รองรับช่วงข้ามเที่ยงคืนและเพดานไฟล์ต่อวัน
 
 [![รายงาน lint ของวิกิ — บรรทัดสถานะ ลิงก์ตายที่พบ และปุ่มที่ซ่อมทั้งหมดในครั้งเดียว](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -296,7 +302,7 @@ your-vault/
 ปลั๊กอินทำงานร่วมกับส่วนอื่นในชุด Obsidian ของคุณ เครื่องมือแต่ละตัวด้านล่างต่อเข้ากับกราฟ `[[wiki-link]]` โดยไม่ต้องแก้โค้ด
 
 - 📄 **[MinerU สำหรับหลายรูปแบบ](https://mineru.net/apiManage/docs)** — สิ่งที่เคยเป็นขั้นแยกบนบรรทัดคำสั่งหรือหน้าเว็บ ตอนนี้เป็นสวิตช์ในปลั๊กอิน ดู [เอกสาร PDF และรูปภาพ](#-เอกสาร-pdf-และรูปภาพ) [บริการออนไลน์ของ MinerU](https://mineru.net/OpenSourceTools/Extractor) และ[ติดตั้ง MinerU เอง](https://github.com/opendatalab/mineru) ก็รองรับด้วย
-- 🕸️ **กราฟวิวของ Obsidian** — เปิดกราฟปกติบนหน้าวิกิใดก็ได้ ทุก `[[wiki-link]]` กลายเป็นโหนด และทุก backlink เป็นเส้นเชื่อม มีในตัว ไม่เพิ่มขนาดแพ็กเกจ คำสั่ง **แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้** เปิดมุมมองเดียวกันโดยกรองเหลือโฟลเดอร์วิกิของคุณแล้ว และลงสีตามแท็ก
+- 🕸️ **กราฟวิวของ Obsidian** — เปิดกราฟปกติบนหน้าวิกิใดก็ได้ ทุก `[[wiki-link]]` กลายเป็นโหนด และทุก backlink เป็นเส้นเชื่อม มีในตัว ไม่เพิ่มขนาดแพ็กเกจ คำสั่ง **แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้** เปิดมุมมองเดียวกันโดยกรองเหลือโฟลเดอร์วิกิของคุณ ลงสีตามแท็ก และใช้ค่าแรงเริ่มต้นที่ชัดเจนขึ้น
 
   [![กราฟวิวของ Obsidian ที่เปิดด้วยคำสั่ง "แสดงกราฟ LLM Wiki ที่กำหนดค่าไว้" — กราฟถูกกรองเหลือโฟลเดอร์วิกิ และแต่ละแท็กมีกลุ่มสีของตัวเอง](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

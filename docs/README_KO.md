@@ -12,10 +12,10 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.34.1
+- latest: v1.35.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.34.0 (MINOR — Rebuild wiki from all sources, three-tab settings & Usage Guide, MinerU image recovery, task-scoped granularity, Anthropic stream cache parity, 23% smaller bundle, and runtime hardening)
-- last-updated: 2026-12-17
+- previous: v1.34.1 (PATCH — Report modal alignment and wrapping, HistoryModal pagination, settings state sync, and Query Wiki Stop/citations/scroll fixes)
+- last-updated: 2026-12-26
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
 - features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
@@ -153,11 +153,13 @@ your-vault/
 | 📂 **폴더에서 수집** | `Cmd+P` / `Ctrl+P` → "폴더에서 수집" — 폴더 안의 모든 노트를 일괄 수집하며, 이미 수집한 파일은 자동으로 건너뜁니다. |
 | 📑 **여러 파일 수집** | `Cmd+P` / `Ctrl+P` → "여러 파일 수집" — 2패널 파일 트리에서 원하는 파일만 고릅니다(실시간 큐 + 파일별 취소). |
 | 🔄 **모든 소스에서 위키 재구성** | `Cmd+P` / `Ctrl+P` → "모든 소스에서 위키 재구성" — 현재 모델로 모든 소스를 다시 읽어 단일 소스 페이지는 재구성하고 다중 소스 페이지는 병합하며 `reviewed: true` 페이지는 건너뜁니다. |
+| ♻️ **업데이트된 노트 스캔 및 다시 수집** | `Cmd+P` / `Ctrl+P` → "업데이트된 노트 스캔 및 다시 수집" — LLM 호출 없이 변경된 소스를 찾아 기본 일괄 수집 대기열로 다시 수집합니다. |
+| 🕒 **허용 시간대(UTC) 예약 수집** | `Cmd+P` / `Ctrl+P` → "폴더를 허용 시간대 대기열에 추가" / "예약 대기열 지금 실행" — 자동 수집과 선택적 정기 점검을 지정한 UTC 시간대로 제한합니다. |
 | 🔍 **위키 질의** | `Cmd+P` / `Ctrl+P` → "위키 질의" — 오른쪽 도킹 사이드 패널에서 위키와 대화하고, 답변에 `[[wiki-links]]`가 붙습니다. 또: 🖱️ 왼쪽 리본의 말풍선 아이콘. |
 | 🛠️ **위키 린트** | `Cmd+P` / `Ctrl+P` → "위키 린트" — 전체 점검: 중복, 데드 링크, 빈 페이지, 고아 페이지, 별칭 누락, 모순. |
 | ⚡ **스마트 전체 수정** | 린트 모달 안에서 — 한 번의 클릭으로 수리 순서를 지킵니다. 단계별 보고서도 함께 남깁니다. |
 | 📋 **인덱스 재생성** | `Cmd+P` / `Ctrl+P` → "인덱스 재생성" — 현재 페이지와 별칭으로 `wiki/index.md`를 다시 만듭니다. |
-| 🕸️ **설정된 LLM Wiki 그래프 렌더링** | `Cmd+P` / `Ctrl+P` → "설정된 LLM Wiki 그래프 렌더링" — Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 설정된 태그마다 색상 그룹을 하나씩 적용합니다. 또: 🖱️ 리본의 펼친 책 아이콘. |
+| 🕸️ **설정된 LLM Wiki 그래프 렌더링** | `Cmd+P` / `Ctrl+P` → "설정된 LLM Wiki 그래프 렌더링" — Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 설정된 태그마다 색상 그룹을 하나씩 적용하며 기본값일 때 권장 `Forces`를 적용합니다. 또: 🖱️ 리본의 펼친 책 아이콘. |
 | ⏹ **취소** | `Cmd+P` / `Ctrl+P` → "현재 수집 취소" 또는 상태 표시줄 클릭 — 다음 배치 경계에서 깔끔하게 멈춥니다. |
 | 📊 **수집 이력** | `Cmd+P` / `Ctrl+P` → "수집 이력 보기" — 지난 수집, 린트 보고서, 유지보수 실행을 검색할 수 있는 화면. |
 
@@ -180,6 +182,8 @@ your-vault/
 - 🔄 **계층형 중복 감지** — Tier 1(이름 직접 일치: 다른 언어 간, 약어, 유사도 높은 제목)은 항상 검증합니다. Tier 2(공유 링크, 중간 유사도)는 남은 토큰 예산을 채웁니다.
 - 🧩 **스마트 병합과 모순 상태** — 중복은 별칭을 지킨 채 병합되고, 모순은 출처와 함께 표시되며, `reviewed: true`인 페이지는 덮어쓰기에서 보호됩니다.
 - 🎨 **태그 어휘는 하나, 그리고 여러분의 것입니다** — 페이지에 붙일 수 있는 태그는 다음 세 곳에서 옵니다: 노트의 중첩 태그, 이미 위키 페이지에 쓰인 태그, 설정 → Wiki 설정 → 태그 어휘 설정의 사용자 지정 목록. 프롬프트, 쓰기 검사, 린트, 재태그가 모두 이 목록 하나를 읽으므로 모델에게 제안한 태그가 그대로 디스크에 기록되고, 목록 밖의 값은 기록되지 않고 버려집니다. 작은 모델은 여전히 가끔 벗어납니다(10번 중 1번쯤은 모델이 자기 분류를 되돌려줍니다). 쓰기 검사가 이를 걸러내고, 린트가 해당 페이지를 보고합니다. 설계 앵커: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
+- 🧭 **사용자 정규 노트 우선** — `canonicalEntityFolders`(기본값 비어 있음)를 설정하면 추출된 이름이나 별칭이 기존 노트에 속할 때 중복 페이지 대신 리디렉션 스텁을 작성합니다.
+- 🖼️ **제한된 `## Figures` 섹션** — 분석된 로컬 이미지가 있는 소스에서 엔티티/컨셉 페이지에 `## Figures` 섹션을 결정론적으로 추가합니다(항목당 최대 2장 / 페이지당 최대 3장, `reviewed: true` 보호).
 
 [![생성된 컨셉 페이지 — 어떤 어휘 태그로 쓰였는지, 별칭인 AF와 AFib, 정의, 그리고 이 페이지와 연결된 페이지들이 보입니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-04-entity-page.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-04-entity-page.webp)
 
@@ -211,7 +215,7 @@ your-vault/
 
 </details>
 
-📖 모든 경로의 전체 설정 절차(클라우드 공급자, oMLX 하드웨어 등급, MinerU 설치, 캐시 정리) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
+📖 모든 경로의 전체 설정 절차(클라우드 공급자, oMLX 하드웨어 등급, MinerU 설치, Pandoc/Calibre 오프라인 EPUB 변환, 캐시 정리) → **[docs/PDF-OCR-GUIDE.md](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md)**
 
 ### 💬 질의와 유지보수
 
@@ -219,11 +223,11 @@ your-vault/
 
 - 🧭 **5-단계 PPR 캐스케이드** — `[[wiki-link]]` 그래프 위에서 Personalized PageRank가 동작해, 그래프 구조를 살린 멀티홉 문맥을 만듭니다([검색 작동 방식](#-검색-작동-방식) 참고).
 - 🔤 **본문까지 읽는 어휘 점수화** — 빠른 경로가 제목, 별칭, 요약, 본문을 BM25F로 채점합니다. 그래서 페이지에서 가장 긴 텍스트까지 점수기에 닿습니다. 이 프로젝트가 재현율에서 이룬 가장 큰 개선입니다.
-- 🧩 **관련 페이지 구성** — 이제 허브 페이지 하나가 다른 모든 페이지를 자기 쪽으로 끌어당기지 못합니다. 관련 목록은 쓰기가 일어날 때마다 다시 계산되고, 살아남은 이름을 순위 매긴 뒤 상한을 걸어 둡니다.
-- 📏 **16,000 토큰 답변 예산** — 예산이 다 쓰이면 파이프라인이 조용히 멈추지 않고 분명히 알려 줍니다. 문맥은 조립 전에 페이지 예산에 맞춰지므로 20 페이지가 우연히 들어가는 것이 아니라 계획대로 프롬프트에 들어갑니다.
+- 🧩 **관련 페이지 이중 버킷 상한** — 허브 페이지 하나가 다른 모든 페이지를 자기 쪽으로 끌어당기지 못합니다. 쓰기 시 `RELATED_BUDGET`(`noteGrounded` + `crossSource`, 예: `standard: 5 + 3 = 8`)과 등급별 형제 상한(`3 / 3 / 2 / 1`)으로 다시 계산합니다.
+- 📏 **적응형 답변 예산 및 동적 이미지 첨부** — 자동 모드는 클라우드 제공자에 `64K` 토큰, 로컬 런타임에 `8K` 토큰을 기본값으로 사용하며 모델의 컨텍스트 창에 맞춰 조정합니다(명시 값과 `0` 무제한이 우선). 멀티모달 Query Wiki 모델은 관련 볼트 이미지를 예산 내에서 동적으로 첨부하고 실제 토큰 사용량으로 보정합니다.
 - 🔖 **학술 형식 인용** — 모든 주장이 근거가 된 위키 페이지에 각주로 붙습니다. 작성창은 내용에 따라 늘어나고, 기록을 지우면 기록도 지워집니다.
 - 🪟 **오른쪽 도킹 사이드 패널** — 위키 질의는 가운데 모달이 아니라 Copilot 스타일의 우측 사이드바 리프에서 열립니다.
-- 🕸️ **태그로 색을 입힌 그래프 뷰** — 명령 하나로 Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 설정된 태그마다 색상 그룹을 적용합니다. 태그마다 색상이 달라서 열 개를 넘어도 범례를 읽을 수 있고, 직접 지정한 색은 다시 덮지 않습니다. `index.md`와 `log.md`는 제외합니다. 노드 크기가 링크 수이므로, 모든 페이지로 이어지는 인덱스가 있으면 그래프가 볼 것이 없는 별 모양이 되기 때문입니다.
+- 🕸️ **태그로 색을 입힌 그래프 뷰** — 명령 하나로 Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 태그별 색상 그룹과 권장 `Forces`(`0.5 / 20 / 0.75 / 500`)를 공장 기본값일 때만 적용합니다. 수동으로 바꾼 색상이나 물리 값은 덮어쓰지 않습니다. `index.md`와 `log.md`는 제외합니다. 노드 크기가 링크 수이므로, 모든 페이지로 이어지는 인덱스가 있으면 그래프가 볼 것이 없는 별 모양이 되기 때문입니다.
 
 **유지보수와 수리**
 
@@ -231,6 +235,8 @@ your-vault/
 - ⚡ **스마트 전체 수정** — 한 번의 클릭으로 수리 순서를 지킵니다: 별칭 채우기 → 중복 병합 → 데드 링크 수정 → 고아 페이지 연결 → 빈 페이지 확장, 단계별 보고서 포함.
 - 📊 **작업 기록** — 지난 수집, 린트 보고서, 유지보수 실행을 검색하고 걸러 볼 수 있는 화면입니다.
 - 🔄 **모든 소스에서 위키 재구성** — 현재 모델과 설정으로 모든 소스를 다시 읽어 단일 소스 페이지를 재구성하고 공유 페이지를 병합하며 `reviewed: true` 페이지는 그대로 둡니다(실행 전 예상 토큰 및 페이지 수 표시).
+- ♻️ **업데이트된 노트 스캔 및 다시 수집** — 스캔 시 LLM 호출 없이 변경된 노트를 찾아 일괄 대기열, 진행률 막대, 보고서 창으로 처리합니다.
+- 🕒 **UTC 허용 시간대 스케줄링** — 자동 감시 또는 정기 점검이 켜진 경우에만 표시되는 드롭다운 시간 창(자정 경과 지원 및 일일 파일 상한 포함).
 
 [![위키 린트 보고서 — 상태 줄, 발견된 데드 링크, 그리고 한 번에 고치는 스마트 전체 수정 버튼이 보입니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -297,7 +303,7 @@ your-vault/
 
 - 📄 **[MinerU 멀티 포맷 백엔드](https://mineru.net/apiManage/docs)** — 따로 돌리던 CLI/UI 단계가 이제 플러그인 안의 스위치 하나입니다. [문서 / PDF / 이미지 수집](#-문서--pdf--이미지-수집)을 보세요. [MinerU 온라인 서비스](https://mineru.net/OpenSourceTools/Extractor)와 [셀프 호스팅 MinerU](https://github.com/opendatalab/mineru)도 지원합니다.
 
-- 🕸️ **Obsidian Graph View** — 어느 위키 페이지에서든 네이티브 그래프를 엽니다. `[[wiki-link]]`마다 노드가 되고, 역방향 링크마다 엣지가 됩니다. 내장 기능이고 번들 크기는 늘지 않습니다. "설정된 LLM Wiki 그래프 렌더링" 명령은 같은 뷰를 위키 폴더로 한정하고 태그로 색을 입혀 열어 줍니다.
+- 🕸️ **Obsidian Graph View** — 어느 위키 페이지에서든 네이티브 그래프를 엽니다. `[[wiki-link]]`마다 노드가 되고, 역방향 링크마다 엣지가 됩니다. 내장 기능이고 번들 크기는 늘지 않습니다. "설정된 LLM Wiki 그래프 렌더링" 명령은 같은 뷰를 위키 폴더로 한정하고 태그로 색을 입혀, 기본값일 때 더 선명한 물리 값으로 열어 줍니다.
 
   [![“설정된 LLM Wiki 그래프 렌더링” 명령으로 연 Obsidian 기본 그래프 뷰: 그래프가 위키 폴더로 필터링되고 태그마다 색상 그룹이 하나씩 있습니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-05-graph-view.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-05-graph-view.webp)
 

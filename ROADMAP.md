@@ -2,8 +2,8 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.34.1 PATCH (2026-12-17, 6,306 tests / 450 passed of 452 files). See [CHANGELOG.md §1.34.1](./CHANGELOG.md#1341---2026-12-17) for the canonical composition record. | **Updated:** 2026-12-25 — removed stale `#891` upstream-wait line and marked `#1194` (`#1195`) merged
-**Next MINOR candidate:** **v1.35.0 MINOR**, opened 2026-12-16 (alongside the deferred `Architecture refactor` track: `#925`, `#1133`; live counts come from `gh api` per the rule below). Already merged on `main` for `v1.35.0`: `#326` Track B (`#1104`), `#1173` (`#1199`), `#1194` (`#1195`), `#664` measurement fix (`#1202`), `#822` (`#1204`), `#1114` Option B Slice 1 (`#1205`), and `#1159` slices (`#1190`, `#1192`, `#1196`, `#1200`, `#1207`). Remaining open in `v1.35.0`: `#295` (PR `#1203`), `#664` cap/migration, `#729` Phase 2 ranked cap, `#891` (awaiting `#1201`), `#1114` Option B Slices 2–3 (PR `#1209`), `#1159` (PRs `#1197`, `#1206`), and `#1172` (PR `#1201`). `#358` moved back to `v1.27.0+ research` on 2026-12-24 until Option D is measured. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
+**Latest shipped:** v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files). See [CHANGELOG.md §1.35.0](./CHANGELOG.md#1350---2026-12-26) for the canonical composition record. | **Updated:** 2026-12-26 — v1.35.0 MINOR shipped; zero open issues remain in the `v1.35.0` milestone
+**Next open tracks:** `Architecture refactor` (`#925`, `#1133`) and `v1.27.0+ research` (12 open items, including `#358` moved back 2026-12-24 until Option D is measured, and `#729` reader-usefulness blind evaluation). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
 **Milestone move (2026-10-26).** `v1.29.0 MINOR`'s open items moved to the new `v1.30.0 MINOR`: #895 #886 #781 #729 #787 #822 #873 #880 #896 #677 #668 #664 #568. The `v1.28.x PATCH` line's five open items moved to the new `v1.29.x PATCH`: #792 #816 #825 #891 #882. A released milestone may not carry unstarted work, and both moves happen before the release so the milestone state matches what the tag contains.
@@ -29,7 +29,9 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ---
 
-## v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+## v1.35.0 MINOR, v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+
+**v1.35.0 MINOR — the multimodal query, scheduling, deferral, AI SDK alignment, and UI/UX P1 cycle.** Dynamic multimodal Query Wiki image attachment with adaptive Auto (`64K` cloud / `8K` local) context budget and EMA usage calibration (`#1172`, PR `#1201`); allowed-hours UTC scheduling gate and dropdown UI (`#295`, PR `#1203`); canonical-note deferral outside `wikiFolder` (`#326`, PR `#1104`); deterministic capped `## Figures` injection (`#1173`, PR `#1199`); one-click drifted-note re-ingest (`#1194`, PR `#1195`); dual-bucket ranked Related cap and per-tier sibling limits (`#729` Phase 2, `#664`, PR `#1210`); AI SDK `7.1.20` alignment, `'interrupted'` semantics, and `−272 KB` bundle tree-shaking (`#891`, PR `#1213`); prompt-injection fences across PDF/extraction/query/stance paths (`#1114`, PRs `#1205`, `#1209`, `#1212`); UI/UX P1 ergonomics, a11y, i18n, and CSS hygiene (`#1159`, PRs `#1190`, `#1192`, `#1196`, `#1197`, `#1200`, `#1206`, `#1207`, `#1211`, `#1214`); layering refactor (`#1132` closed, `#1133` slices); Graph View default force parameters (`#1179`, PR `#1181`); offline EPUB conversion recipe (`#822`, PR `#1204`); and fixes `#1165`–`#1171` + German UI polish (`#1198`). Composition: [CHANGELOG §1.35.0](./CHANGELOG.md#1350---2026-12-26).
 
 **v1.34.1 PATCH — the UI/UX P0 correctness patch (`#1155`–`#1158`, PRs `#1160`–`#1163`).** Report modal left alignment, prose wrapping, batch failure aggregation, diagnostic status-bar filtering, and `Delete empty stubs` confirmation (`#1155`, PR `#1160`); `HistoryModal` progressive pagination, 14-locale contradiction detection, and responsive narrow-viewport modal stacking (`#1156`, PR `#1161`); default-mode token fields, Bedrock hint/region/IAM save-rollback fixes, stale LLM status invalidation, and `mineruApiTokenBuffer` keystroke debouncing (`#1157`, PR `#1162`); and Query Wiki `AbortController` Stop wiring, clickable references/retrieved pages with `HoverParent` preview, sticky scroll, error state styling, and table overflow (`#1158`, PR `#1163`). Composition: [CHANGELOG §1.34.1](./CHANGELOG.md#1341---2026-12-17).
 
@@ -69,13 +71,12 @@ This is the first section to read after a compact. Each row is a decision, not a
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
 `v1.34.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (updated 2026-12-24).** Three windows hold work, and every open issue is assigned to one.
+**Milestone map (updated 2026-12-26).** Two active windows remain after `v1.35.0` shipped with zero open issues.
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.35.0` | Allowed-hours scheduling (`#295`), AI SDK alignment (`#891`), `#729` Phase 2 ranked cap & `#664`, `#1114` Option B (Slices 2–3), UI/UX P1 (`#1159`), multimodal query images (`#1172`), and re-ingest drifted notes (`#1194`). Merged on `main` for `v1.35.0`: `#326` Track B (`#1104`), `#822` (`#1204`), `#1173` (`#1199`), `#664` measurement fix (`#1202`), `#1114` Slice 1 (`#1205`) |
-| `Architecture refactor` | Open items (`#925`, `#1133`) scheduled alongside `v1.35.0` (`#1132` closed) |
-| `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation (includes `#358`, moved back 2026-12-24) |
+| `Architecture refactor` | Open items (`#925`, `#1133`) (`#1132` closed in `v1.35.0`) |
+| `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation (includes `#358` and `#729` blind reader-usefulness eval) |
 
 **The per-milestone counts are deliberately not carried here.** This table held them until 2026-10-12, when they were found **wrong across all three rows** — the previous figures read 12 / 16 / 16 and `v1.29.0 MINOR` was five items high, because the move of #729's work into PRs (#781, #819) and the closure of #764 #752 #608 #687 by release had never been subtracted. Re-deriving them fixed that, and then they moved again inside the hour as four PRs and one issue arrived. **A number that changes hourly does not belong in a planning document; it belongs in a command.** Read them with `gh api "/repos/GD4AI/obsidian-llm-wiki/milestones?state=open" --jq '.[] | "\(.title): \(.open_issues)"'`.
 
