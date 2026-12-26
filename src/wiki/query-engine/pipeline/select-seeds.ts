@@ -136,17 +136,7 @@ export async function selectPprSeeds(
   // 21 ms to score from a prebuilt index on 2,864 pages. `termIndex` carries a
   // cache keyed on the wiki index file, so a session that reads the same index
   // builds once. A caller that omits it keeps the old behaviour.
-  const nameTier = termIndex ? termIndex.cache.getNameTier(termIndex.indexContent, pageRefs) : null;
-  const nameTierTerms = nameTier
-    ? nameTier.pageTerms
-    : pageRefs.map(p => buildPageTerms({
-        title: p.title, aliases: p.aliases, summary: '', text: '',
-      }));
-  const corpusTerms = nameTier ? nameTier.corpus : buildCorpusTerms(nameTierTerms);
-  // The answer path reads title + aliases + summary + BODY, so its tables are
-  // the full tier, not the name tier Stage 1 uses. Built once per index file by
-  // the same cache, keyed on the bodies so a prose edit invalidates them.
-  const fullTier = termIndex ? termIndex.cache.getFull(termIndex.indexContent, pageRefs) : null;
+  const { nameTierTerms, corpusTerms, fullTier } = buildSeedTermTables(pageRefs, termIndex);
   const lexHits = lexMatchByTitleAndAliases(query, pageRefs, {
     corpus: corpusTerms,
     pageTerms: nameTierTerms,
@@ -322,6 +312,21 @@ export async function selectPprSeeds(
  * for queries like "什么叫对比学习？" where Stage 1 tokenization can't
  * bridge full-sentence phrasing to concept-name titles.
  */
+function buildSeedTermTables(
+  pageRefs: PageRef[],
+  termIndex?: { cache: TermIndexCache; indexContent: string },
+) {
+  const nameTier = termIndex ? termIndex.cache.getNameTier(termIndex.indexContent, pageRefs) : null;
+  const nameTierTerms = nameTier
+    ? nameTier.pageTerms
+    : pageRefs.map(p => buildPageTerms({
+        title: p.title, aliases: p.aliases, summary: '', text: '',
+      }));
+  const corpusTerms = nameTier ? nameTier.corpus : buildCorpusTerms(nameTierTerms);
+  const fullTier = termIndex ? termIndex.cache.getFull(termIndex.indexContent, pageRefs) : null;
+  return { nameTierTerms, corpusTerms, fullTier };
+}
+
 function scanPageRefsByKeywords(
   pageRefs: PageRef[],
   keywords: string[],

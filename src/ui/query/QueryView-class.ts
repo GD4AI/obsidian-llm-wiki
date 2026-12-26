@@ -707,17 +707,7 @@ export class QueryView extends ItemView {
                 abortSignal: abortController.signal,
                 max_tokens: fallbackMaxTokens,
                 onFinish: (meta) => {
-                  if (meta.finishReason === 'length') {
-                    console.warn('[QueryView] non-stream-fallback answer truncated (finish_reason=length) at max_tokens=', fallbackMaxTokens);
-                    const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(fallbackMaxTokens));
-                    new Notice(hint, NOTICE_ERROR);
-                    this.truncationHint = hint;
-                  } else if (meta.finishReason === 'interrupted') {
-                    console.warn('[QueryView] non-stream-fallback answer interrupted (finish_reason=interrupted)');
-                    const hint = texts.queryStreamInterrupted;
-                    new Notice(hint, NOTICE_ERROR);
-                    this.truncationHint = hint;
-                  }
+                  this.handleNonStreamFinishMeta(meta, fallbackMaxTokens, 'non-stream-fallback', texts);
                 },
                 system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
                 messages: conversationMessages,
@@ -777,17 +767,7 @@ export class QueryView extends ItemView {
           abortSignal: abortController.signal,
           max_tokens: mainMaxTokens,
           onFinish: (meta) => {
-            if (meta.finishReason === 'length') {
-              console.warn('[QueryView] non-stream-main answer truncated (finish_reason=length) at max_tokens=', mainMaxTokens);
-              const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(mainMaxTokens));
-              new Notice(hint, NOTICE_ERROR);
-              this.truncationHint = hint;
-            } else if (meta.finishReason === 'interrupted') {
-              console.warn('[QueryView] non-stream-main answer interrupted (finish_reason=interrupted)');
-              const hint = texts.queryStreamInterrupted;
-              new Notice(hint, NOTICE_ERROR);
-              this.truncationHint = hint;
-            }
+            this.handleNonStreamFinishMeta(meta, mainMaxTokens, 'non-stream-main', texts);
           },
           system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
           messages: conversationMessages,
@@ -1777,6 +1757,25 @@ export class QueryView extends ItemView {
       }
     }
     return { attached, estimatedTokens: totalEstimatedTokens };
+  }
+
+  private handleNonStreamFinishMeta(
+    meta: { finishReason: string },
+    maxTokens: number,
+    label: string,
+    texts: { queryAnswerTruncatedThinkingHint: string; queryStreamInterrupted: string },
+  ): void {
+    if (meta.finishReason === 'length') {
+      console.warn(`[QueryView] ${label} answer truncated (finish_reason=length) at max_tokens=`, maxTokens);
+      const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(maxTokens));
+      new Notice(hint, NOTICE_ERROR);
+      this.truncationHint = hint;
+    } else if (meta.finishReason === 'interrupted') {
+      console.warn(`[QueryView] ${label} answer interrupted (finish_reason=interrupted)`);
+      const hint = texts.queryStreamInterrupted;
+      new Notice(hint, NOTICE_ERROR);
+      this.truncationHint = hint;
+    }
   }
 
   private handleStreamFinishMeta(

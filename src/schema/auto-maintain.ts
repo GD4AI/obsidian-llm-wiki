@@ -579,17 +579,20 @@ export class AutoMaintainManager {
   // - Wiki folder structure verify
   // All operations are read-only unless a file actually needs fixing.
 
-  async runStartupCheck(): Promise<void> {
-    // Wait for vault to settle after startup (cancellable via stop()).
-    const cancelled = await new Promise<boolean>(resolve => {
+  private waitForStartupSettle(): Promise<boolean> {
+    return new Promise<boolean>(resolve => {
       this.startupTimer = window.setTimeout(() => {
         this.startupTimer = null;
+        this.startupResolve = null;
         resolve(false);
       }, 3000);
-      // Track cancellation so stop() can abort cleanly without dangling timers.
       this.startupResolve = resolve;
     });
-    if (cancelled) return;
+  }
+
+  async runStartupCheck(): Promise<void> {
+    // Wait for vault to settle after startup (cancellable via stop()).
+    if (await this.waitForStartupSettle()) return;
 
     const texts = TEXTS[this.settings.language];
     console.debug('[QuickFixes] ===== Startup quick fixes START =====');
