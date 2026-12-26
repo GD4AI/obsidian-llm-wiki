@@ -670,6 +670,7 @@ export class QueryView extends ItemView {
             });
           },
           system: streamSystem,
+          cacheSystem: true,
           onChunk: (chunk: string) => {
             if (this.aborted) return;
             this.accumulatedResponse += chunk;
@@ -710,6 +711,7 @@ export class QueryView extends ItemView {
                   this.handleNonStreamFinishMeta(meta, fallbackMaxTokens, 'non-stream-fallback', texts);
                 },
                 system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
+                cacheSystem: true,
                 messages: conversationMessages,
                 ...(this.plugin.settings.disableThinking ? { enableThinking: false } : {}),
                 ...(this.plugin.settings.chatTemperature !== undefined ? { temperature: this.plugin.settings.chatTemperature } : {}),
@@ -770,6 +772,7 @@ export class QueryView extends ItemView {
             this.handleNonStreamFinishMeta(meta, mainMaxTokens, 'non-stream-main', texts);
           },
           system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
+          cacheSystem: true,
           messages: conversationMessages,
           ...(this.plugin.settings.disableThinking ? { enableThinking: false } : {}),
           ...(this.plugin.settings.chatTemperature !== undefined ? { temperature: this.plugin.settings.chatTemperature } : {}),

@@ -44,6 +44,26 @@ import { wrapReasoningContent } from '../core/markdown';
 // extractProviderMessage handles both via the same nested lookup.
 export { mapAiSdkError };
 
+/** Minimum system prompt length (UTF-16 chars) before attaching an Anthropic cache marker (#1231). */
+const MIN_SYSTEM_CACHE_CHARS = 2048;
+
+function buildSystemParam(
+  system: string | undefined,
+  cacheSystem: boolean | undefined,
+): { system?: string | { role: 'system'; content: string; providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } } } } {
+  if (!system) return {};
+  if (cacheSystem && system.length >= MIN_SYSTEM_CACHE_CHARS) {
+    return {
+      system: {
+        role: 'system',
+        content: system,
+        providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+      },
+    };
+  }
+  return { system };
+}
+
 /**
  * Issue #449 v1.26.4 PATCH follow-up (DocTpoint blocking review 2026-08-15):
  * `cacheBreakpoint` is a UTF-16 code-unit offset into the FIRST user
@@ -135,6 +155,8 @@ export class AnthropicSdkClient implements LLMClient {
   private readonly baseURL: string | undefined;
   private readonly fetchImpl: typeof obsidianFetchBridge;
   private readonly streamFetchImpl: typeof streamWithFallback;
+  /** Cache `createAnthropic` instances by `(fetchFn, effectiveBaseURL)` to avoid per-call construction (#1231). */
+  private readonly providerCache = new WeakMap<object, Map<string, ReturnType<typeof createAnthropic>>>();
 
   constructor(opts: AnthropicSdkClientOptions) {
     this.apiKey = opts.apiKey;
@@ -156,15 +178,25 @@ export class AnthropicSdkClient implements LLMClient {
     // and `isUrlError` is the gate it depends on — hardened 2026-10-15 to
     // recognise a 404 that arrives without `instanceof Error` passing.
     const effectiveBaseURL = baseURLOverride ?? getCachedUrl(this.baseURL ?? '') ?? this.baseURL;
-    const provider = createAnthropic({
-      apiKey: this.apiKey,
-      ...(effectiveBaseURL ? { baseURL: effectiveBaseURL } : {}),
-      // Issue #916: a non-streaming request must say so on the wire. The SDK
-      // omits `stream` (correct — the default is `false`), but a gateway that
-      // reads `body.stream !== false` treats the absent field as a request
-      // for a stream. The streaming path already sends `stream: true`.
-      fetch: withExplicitStreamFalse(fetchFn) as typeof fetch,
-    });
+    const urlKey = effectiveBaseURL ?? '';
+    let byUrl = this.providerCache.get(fetchFn);
+    if (!byUrl) {
+      byUrl = new Map();
+      this.providerCache.set(fetchFn, byUrl);
+    }
+    let provider = byUrl.get(urlKey);
+    if (!provider) {
+      provider = createAnthropic({
+        apiKey: this.apiKey,
+        ...(effectiveBaseURL ? { baseURL: effectiveBaseURL } : {}),
+        // Issue #916: a non-streaming request must say so on the wire. The SDK
+        // omits `stream` (correct — the default is `false`), but a gateway that
+        // reads `body.stream !== false` treats the absent field as a request
+        // for a stream. The streaming path already sends `stream: true`.
+        fetch: withExplicitStreamFalse(fetchFn) as typeof fetch,
+      });
+      byUrl.set(urlKey, provider);
+    }
     return provider(modelId);
   }
 
@@ -198,7 +230,7 @@ export class AnthropicSdkClient implements LLMClient {
   }
 
   async createMessage(params: LLMClient['createMessage'] extends (p: infer P) => unknown ? P : never): Promise<string> {
-    const { model, max_tokens, system, messages, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, onFinish, abortSignal, allowEmptyResponse } = params;
+    const { model, max_tokens, system, messages, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, cacheSystem, onFinish, abortSignal, allowEmptyResponse } = params;
 
     // Issue #904: one level, translated by the SDK. `@ai-sdk/anthropic` owns
     // the mapping AND the per-model downgrade — on a model that rejects
@@ -224,7 +256,7 @@ export class AnthropicSdkClient implements LLMClient {
         // Anthropic accepts system at top-level; AI-SDK abstracts this.
         // Truthy-check drops `system: ''` so it cannot consume one of
         // Anthropic's 4 cache breakpoints (Issue #449 Branch D fix).
-        ...(system ? { system } : {}),
+        ...buildSystemParam(system, cacheSystem),
         messages: messagesWithCacheControl,
         ...(abortSignal ? { abortSignal } : {}),
         maxOutputTokens: max_tokens,
@@ -253,7 +285,7 @@ export class AnthropicSdkClient implements LLMClient {
         const retryLanguageModel = this.getProvider(model, this.fetchImpl, resolved);
         const result = await generateBuffered({
           model: retryLanguageModel,
-          ...(system ? { system } : {}),
+          ...buildSystemParam(system, cacheSystem),
           messages: messagesWithCacheControl,
           maxOutputTokens: max_tokens,
           ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
@@ -297,11 +329,13 @@ export class AnthropicSdkClient implements LLMClient {
     repetition_penalty?: number;
     /** Issue #468: UTF-16 code-unit offset into the first user message for prompt caching (parity with createMessage). */
     cacheBreakpoint?: number;
+    /** Opt-in ephemeral prompt caching for large system prompts (multi-turn Query wikiContext, #1231). */
+    cacheSystem?: boolean;
     /** Step label for per-task accounting (Issue #469). Not consumed here — forwarded for interface conformance. */
     task?: string;
     onFinish?: (meta: import('../types').LLMFinishMeta) => void;
   }): Promise<string> {
-    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, abortSignal, onFinish } = params;
+    const { model, max_tokens, system, messages, onChunk, temperature, top_p, enableThinking, reasoningEffort, cacheBreakpoint, cacheSystem, abortSignal, onFinish } = params;
     const reasoningLevel = resolveSdkReasoning({ enableThinking, reasoningEffort });
     const messagesWithCacheControl = buildMessagesWithCacheControl(messages, cacheBreakpoint);
 
@@ -315,7 +349,7 @@ export class AnthropicSdkClient implements LLMClient {
       let streamError: unknown;
       const result = streamText({
         model: languageModel,
-        ...(system ? { system } : {}),
+        ...buildSystemParam(system, cacheSystem),
         messages: messagesWithCacheControl,
         maxOutputTokens: max_tokens,
         ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
@@ -366,7 +400,7 @@ export class AnthropicSdkClient implements LLMClient {
         let retryError: unknown;
         const result = streamText({
           model: retryLanguageModel,
-          ...(system ? { system } : {}),
+          ...buildSystemParam(system, cacheSystem),
           messages: messagesWithCacheControl,
           maxOutputTokens: max_tokens,
           ...(reasoningLevel ? { reasoning: reasoningLevel } : {}),
