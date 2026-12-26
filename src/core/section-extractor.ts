@@ -205,31 +205,49 @@ export function extractMatchedParagraphs(
   const summaryLabels = (options.summarySectionLabels ?? [])
     .map(l => l.toLowerCase());
 
-  // Walk the body tracking which section each paragraph sits in. A paragraph
-  // inside a summary section is skipped; anywhere else is fair game.
+  // Walk the body tracking which section each paragraph sits in. Skip summary
+  // sections (already shown) and Related wikilink lists (low prose density,
+  // starve verbatim Mentions in Source sections at EOF) (#1229).
   const paragraphs = stripped.split(/\n\s*\n/);
   let currentHeading = '';
-  const matched: string[] = [];
-  let used = 0;
+  const candidates: Array<{ idx: number; text: string; hits: number; isMentions: boolean }> = [];
 
-  for (const p of paragraphs) {
+  for (let idx = 0; idx < paragraphs.length; idx++) {
+    const p = paragraphs[idx];
     const headingMatch = p.match(/^#{1,6}\s+(.+)$/m);
     if (headingMatch) currentHeading = headingMatch[1].trim().toLowerCase();
 
-    const isSummarySection = summaryLabels.some(l => currentHeading.includes(l));
-    if (isSummarySection) continue;
+    if (summaryLabels.some(l => currentHeading.includes(l))) continue;
+    if (/\brelated\b|相关|関連|관련|verwandt|liés|relacionad|correlat|связан|gerelateerd|powiązan|ที่เกี่ยวข้อง/i.test(currentHeading)) continue;
 
     const lower = p.toLowerCase();
-    if (!terms.some(t => lower.includes(t))) continue;
+    const hits = terms.reduce((count, t) => count + (lower.includes(t) ? 1 : 0), 0);
+    if (hits === 0) continue;
 
-    if (used + p.length > budgetChars) {
-      const remaining = budgetChars - used;
-      if (remaining > 20) matched.push(p.slice(0, remaining));
-      break;
-    }
-    matched.push(p);
-    used += p.length + 2;
+    const isMentions = /\bmentions?\b|提及|引用|言及|언급|erwähn|mencion|menç|menzion|упомин|vermeld|wzmiank|การกล่าวถึง/i.test(currentHeading);
+    candidates.push({ idx, text: p, hits, isMentions });
   }
 
-  return matched.join('\n\n');
+  // Rank by distinct query-term hits desc, prioritizing verbatim Mentions sections.
+  candidates.sort((a, b) =>
+    b.hits - a.hits
+    || Number(b.isMentions) - Number(a.isMentions)
+    || a.idx - b.idx,
+  );
+
+  const chosen: Array<{ idx: number; text: string }> = [];
+  let used = 0;
+  for (const c of candidates) {
+    if (used + c.text.length > budgetChars) {
+      const remaining = budgetChars - used;
+      if (remaining > 20) chosen.push({ idx: c.idx, text: c.text.slice(0, remaining) });
+      break;
+    }
+    chosen.push({ idx: c.idx, text: c.text });
+    used += c.text.length + 2;
+  }
+
+  // Restore original reading order.
+  chosen.sort((a, b) => a.idx - b.idx);
+  return chosen.map(c => c.text).join('\n\n');
 }

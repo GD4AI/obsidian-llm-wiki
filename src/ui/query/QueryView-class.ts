@@ -26,7 +26,7 @@ import { formatPageRefSummary } from '../../core/ppr-cascade';
 import { buildTurnIndicator, observeVisibleTurn, updateActiveDot } from '../../wiki/turn-indicator';
 import { TOKENS_QUERY_ANSWER, TOKENS_QUERY_SAVE_DEDUP, NOTICE_BRIEF, NOTICE_SHORT, NOTICE_NORMAL, NOTICE_ERROR, CUSTOM_QUERY_INSTRUCTIONS_MAX_CHARS, RETRIEVAL_HISTORY_ROUNDS } from '../../constants';
 import { capMaxTokens } from '../../core/token-cap';
-import { fitPagesToBudget, estimateTokens, resolveQueryContextBudget } from '../../core/context-budget';
+import { fitPagesToBudget, estimateTokens, estimateTokensUnbiased, resolveQueryContextBudget } from '../../core/context-budget';
 import { attachSpilloverEvidenceToBudget, extractRequestedImageNumbers } from '../../core/embedded-image-evidence';
 import {
   QUERY_IMAGE_IMPLICIT_BUDGET_SHARE,
@@ -648,8 +648,8 @@ export class QueryView extends ItemView {
         console.debug('[QueryView] streaming chat model:', queryModel);
         logCustomInstructionsInjectionContext('streaming', userMessage, this.plugin.settings.customQueryInstructions);
         const streamSystem = appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions);
-        const estimatedTextTokens = estimateTokens(streamSystem)
-          + conversationMessages.reduce((sum, m) => sum + estimateTokens(typeof m.content === 'string' ? m.content : ''), 0);
+        const estimatedTextTokens = estimateTokensUnbiased(streamSystem)
+          + conversationMessages.reduce((sum, m) => sum + estimateTokensUnbiased(typeof m.content === 'string' ? m.content : ''), 0);
         const estimatedImageTokens = attachedImages.reduce((sum, img) => sum + img.estimatedTokens, 0);
         const uncalibratedImageTokens = attachedImages.reduce((sum, img) => sum + (img.uncalibratedTokens ?? img.estimatedTokens), 0);
         const provider = this.plugin.settings.provider;
@@ -1531,36 +1531,6 @@ export class QueryView extends ItemView {
       // (2137 nodes → ~70K tokens of index text). Optionally pass a
       // compact page summary list (path + title + aliases) so the
       // chat LLM can see what pages exist even if not retrieved.
-      const pageSummaryHint = indexResult.pageRefs.length > 0 ? indexResult.pageRefs.slice(0, 50).map(p => formatPageRefSummary(p)).join('\n') : undefined;
-
-      // What the non-page part of the context costs. Assembling once with an
-      // empty body list is the only way to measure it without duplicating the
-      // template: the hint, the language directive, the instructions and the
-      // retrieval note are all inside `assembleWikiContext`, and a hard-coded
-      // reserve would go stale the first time somebody added a line.
-      const assembleInput = {
-        pageSummaryHint,
-        armLabel: seedResult.armLabel,
-        llmAugmented: seedResult.llmAugmented,
-        pureLLM: seedResult.pureLLM,
-        wikiFolder,
-        wikiLanguage: this.plugin.settings.wikiLanguage,
-      } as const;
-      const reserveTokens = estimateTokens(
-        assembleWikiContext({ ...assembleInput, pageBodies: [], matchesCount: 0 }),
-      );
-
-      // Issue #880 — the context has a token budget, expressed in the unit the
-      // model is limited by. `RETRIEVAL_BUDGET` is a page count and each page
-      // carries its own character cap, so nothing bounded the total: measured
-      // on the production vault, 27 of 30 answers exceeded an 8k window while
-      // the budget read "20 of 20". The cut is from the tail, and the order is
-      // the rank order this line receives — the coverage pass already chose
-      // WHICH pages.
-      //
-      // The budget covers the WHOLE wiki context, so the reserve is subtracted
-      // before any page is admitted. The first version spent the whole budget
-      // on bodies and left 20 of 30 answers over the very limit it reported.
       const contextBudgetTokens = resolveQueryContextBudget(
         {
           provider: this.plugin.settings.provider,
@@ -1570,6 +1540,34 @@ export class QueryView extends ItemView {
         },
         capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings),
       );
+      // #1229: omit alphabetical summary hint on tight 8K local budgets (saves ~18-30%);
+      // on larger budgets, exclude already-retrieved pages and cap to 30 unloaded hints.
+      const selectedSet = new Set(relevantPages);
+      const pageSummaryHint =
+        (contextBudgetTokens > 0 && contextBudgetTokens <= 8192)
+          ? undefined
+          : indexResult.pageRefs.length > 0
+            ? indexResult.pageRefs
+                .filter(p => !selectedSet.has(p.path))
+                .slice(0, 30)
+                .map(p => formatPageRefSummary(p))
+                .join('\n') || undefined
+            : undefined;
+
+      const assembleInput = {
+        pageSummaryHint,
+        armLabel: seedResult.armLabel,
+        llmAugmented: seedResult.llmAugmented,
+        pureLLM: seedResult.pureLLM,
+        wikiFolder,
+        wikiLanguage: this.plugin.settings.wikiLanguage,
+      } as const;
+      // #1229: reserve conversation history and custom instructions inside budget accounting.
+      const historyTokens = this.history.messages.reduce((sum, m) => sum + estimateTokens(m.content), 0);
+      const instructionsTokens = estimateTokens(this.plugin.settings.customQueryInstructions ?? '');
+      const reserveTokens = estimateTokens(
+        assembleWikiContext({ ...assembleInput, pageBodies: [], matchesCount: 0 }),
+      ) + historyTokens + instructionsTokens;
       // #1172: reserve budget for explicitly requested figures (e.g. "Fig 2", "图2")
       // ahead of tail text pages so prose cannot starve a figure the user named.
       const hasExplicitFigureRequest = extractRequestedImageNumbers(userMessage).size > 0;

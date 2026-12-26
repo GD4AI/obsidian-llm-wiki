@@ -144,6 +144,8 @@ export async function discoverEmbeddedImages(ctx: EmbeddedImageDiscoveryContext)
 }
 
 /** Split discovered images without imposing a per-note image-count limit. */
+const BASE64_EXPANSION_FACTOR = 1.34;
+
 export function packageEmbeddedImages(
   candidates: EmbeddedImageCandidate[],
   maxBytes: number = EMBEDDED_IMAGE_PACKAGE_MAX_BYTES,
@@ -153,13 +155,15 @@ export function packageEmbeddedImages(
   let current: EmbeddedImageCandidate[] = [];
   let currentBytes = 0;
   for (const candidate of candidates) {
-    if (current.length > 0 && (current.length >= maxCount || currentBytes + candidate.byteLength > maxBytes)) {
+    // Account for ~1.34x base64 wire expansion so JSON bodies stay under maxBytes (#1229).
+    const wireBytes = Math.ceil(candidate.byteLength * BASE64_EXPANSION_FACTOR);
+    if (current.length > 0 && (current.length >= maxCount || currentBytes + wireBytes > maxBytes)) {
       packages.push(current);
       current = [];
       currentBytes = 0;
     }
     current.push(candidate);
-    currentBytes += candidate.byteLength;
+    currentBytes += wireBytes;
   }
   if (current.length > 0) packages.push(current);
   return packages;
