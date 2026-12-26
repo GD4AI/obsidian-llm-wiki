@@ -6,7 +6,8 @@
 //      drops `@vercel/oidc`), which `ai` imports solely as its fallback for
 //      bare string model IDs — a path this plugin never invokes.
 
-import { join, resolve } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import esbuild from 'esbuild';
 
@@ -160,6 +161,36 @@ export function stubUnusedAiGatewayPlugin() {
         contents: GATEWAY_STUB_SOURCE,
         loader: 'js',
       }));
+    },
+  };
+}
+
+/**
+ * #1231 — Stub `zod/v4/locales/index.js` so esbuild excludes 63 unused Zod
+ * error-message locale files (~206 KB / 8.2% of `main.js`). `zod/v4/locales/en.js`
+ * stays bundled untouched and backs every re-exported locale name.
+ */
+export function stubUnusedZodLocalesPlugin() {
+  return {
+    name: 'stub-unused-zod-locales',
+    setup(build) {
+      build.onLoad({ filter: /zod[\\/]v4[\\/]locales[\\/]index\.js$/ }, (args) => {
+        const src = readFileSync(args.path, 'utf8');
+        const names = [];
+        for (const m of src.matchAll(/export\s+\{\s*default\s+as\s+([A-Za-z0-9_$]+)\s*\}/g)) {
+          if (m[1] !== 'en') names.push(m[1]);
+        }
+        const aliases = names.map((n) => `en as ${n}`).join(', ');
+        const contents = [
+          `import en from './en.js';`,
+          `export { en${aliases ? `, ${aliases}` : ''} };`,
+        ].join('\n');
+        return {
+          contents,
+          loader: 'js',
+          resolveDir: dirname(args.path),
+        };
+      });
     },
   };
 }
