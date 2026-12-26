@@ -2,8 +2,8 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files). See [CHANGELOG.md §1.35.0](./CHANGELOG.md#1350---2026-12-26) for the canonical composition record. | **Updated:** 2026-12-26 — v1.35.0 MINOR shipped; zero open issues remain in the `v1.35.0` milestone
-**Next open tracks:** `Architecture refactor` (`#925`, `#1133`) and `v1.27.0+ research` (12 open items, including `#358` moved back 2026-12-24 until Option D is measured, and `#729` reader-usefulness blind evaluation). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
+**Latest shipped:** v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files). See [CHANGELOG.md §1.35.0](./CHANGELOG.md#1350---2026-12-26) for the canonical composition record. | **Updated:** 2026-12-26 — `v1.35.0` milestone closed; comprehensive audit scheduled across `v1.35.1` (`#1221`–`#1226`) and `v1.36.0` (`#1227`–`#1232`)
+**Next open tracks:** `v1.35.1` PATCH (stop-the-bleeding fixes + 14 Dependabot alerts), `v1.36.0` MINOR (foundational store/IR/graph/budget/epistemic/UX upgrades), `Architecture refactor` (`#925`, `#1133`), and `v1.27.0+ research` (including `#358` and `#729` blind reader-usefulness eval). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
 **Milestone move (2026-10-26).** `v1.29.0 MINOR`'s open items moved to the new `v1.30.0 MINOR`: #895 #886 #781 #729 #787 #822 #873 #880 #896 #677 #668 #664 #568. The `v1.28.x PATCH` line's five open items moved to the new `v1.29.x PATCH`: #792 #816 #825 #891 #882. A released milestone may not carry unstarted work, and both moves happen before the release so the milestone state matches what the tag contains.
@@ -71,12 +71,14 @@ This is the first section to read after a compact. Each row is a decision, not a
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
 `v1.34.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (updated 2026-12-26).** Two active windows remain after `v1.35.0` shipped with zero open issues.
+**Milestone map (updated 2026-12-26).** `v1.35.0` is closed. Four active windows remain after the `v1.35.0` comprehensive audit (`dc875933`).
 
 | Milestone | What belongs in it |
 |---|---|
-| `Architecture refactor` | Open items (`#925`, `#1133`) (`#1132` closed in `v1.35.0`) |
-| `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation (includes `#358` and `#729` blind reader-usefulness eval) |
+| `v1.35.1` | Stage A stop-the-bleeding PATCH (`#1221`–`#1226`): verified silent defects, concurrency/abort races, Lint 0-edge graph, cache/IDF mismatch, CJK guards, runtime/prompt fixes, and 14 Dependabot alerts |
+| `v1.36.0` | Stage B foundational MINOR (`#1227`–`#1232`): unified incremental store, IR/ACL-PPR/RA/MinHash-LSH/Union-Find upgrades, context budget & multimodal calibration, epistemic closure & `#1212` fences, token/bundle slimming, and UX trust/a11y/i18n |
+| `Architecture refactor` | Stage C structural track (`#925`, `#1133`; `#1132` closed in `v1.35.0`) |
+| `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation (includes `#358`, `#911`, `#184`, `#873`, and `#729` blind reader-usefulness eval) |
 
 **The per-milestone counts are deliberately not carried here.** This table held them until 2026-10-12, when they were found **wrong across all three rows** — the previous figures read 12 / 16 / 16 and `v1.29.0 MINOR` was five items high, because the move of #729's work into PRs (#781, #819) and the closure of #764 #752 #608 #687 by release had never been subtracted. Re-deriving them fixed that, and then they moved again inside the hour as four PRs and one issue arrived. **A number that changes hourly does not belong in a planning document; it belongs in a command.** Read them with `gh api "/repos/GD4AI/obsidian-llm-wiki/milestones?state=open" --jq '.[] | "\(.title): \(.open_issues)"'`.
 
@@ -98,7 +100,39 @@ The rule behind those moves: *a released milestone may not carry unstarted work*
 
 **Shipped, and where that record lives:** [CHANGELOG.md](./CHANGELOG.md). A "resolved since this queue was written" list used to sit here. It was removed on 2026-10-12: it had been frozen at 2026-10-03, and a frozen resolve list reads as current state long after it stops being true. The per-version composition record is canonical in CHANGELOG, and a second copy here is a second place to be wrong.
 
-### The v1.35.0 window — opened 2026-12-16 (carried from v1.34.0 window)
+### Post-v1.35.0 comprehensive audit plan (opened 2026-12-26, baseline `dc875933`)
+
+A five-domain audit (architecture, graph algorithms, IR/information theory/Karpathy loop, performance/SDK/bundle, UI/UX/a11y/i18n) identified six root causes across `348` non-test modules (`90,106` LOC, `main.js` `2,507,127` B): disconnected full-vault caches ignoring `metadataCache.resolvedLinks`, persistence/lifecycle/concurrency coupling around `saveSettings()`, progressive signal loss in retrieval/context packing, half-closed Karpathy epistemic loops (invisible contradictions, unstratified conversation file-back, CJK guard failures), heavy SDK/Zod bundle weight (`49.7%` of `main.js`) with minimal Prompt Caching, and destructive bulk UX without preview/selection.
+
+**Stage A — `v1.35.1` PATCH (zero breaking changes, stop-the-bleeding):**
+
+| Slice | Issue | Scope | Priority rationale |
+|---|---|---|---|
+| **A1** | `#1221` | Split `saveData` from `saveSettings`; unregister `AutoMaintainManager` listeners; clear timers; serialize `processBatch` / `ingestSource` / `lintWiki` | Prevents unbounded listener leaks, prober cache wipes, and concurrent run-state clobbering |
+| **A2** | `#1222` | Bind `lintAbortController` to lint phases/retries/`WikiEngine` lint fixers; pass `abortSignal` to `QueryView.buildWikiContext` | Restores user cancel semantics and removes ingest→lint cross-signal abort bug |
+| **A3** | `#1223` | Fix Lint 0-edge graph (`.md` path mismatch), `ic:` dedup lookup, orphan case mismatch, `isGraphMature` single-seed BFS, unconditional `vault.process`, and `O(V²)` `pathBySlug` rebuild | Restores production Hub/dedup scanners and halves lint prep IO |
+| **A4** | `#1224` | Stop Stage 1 `TermIndexCache` bypass/IDF mismatch, honor `legacyScorer` consistently, fix CJK handling in contradiction gates / provenance / section extraction, preserve Unicode in dedup | Removes 2–3× full-body re-tokenization per query and fixes non-ASCII quality gates |
+| **A5** | `#1225` | Remove per-chunk `setTimeout(0)` streaming clamp, handle `'interrupted'` in `source-analyzer` and writer `captureFinish()`, register `registerHoverLinkSource`, disconnect `_turnObserver`, fix `prompts/generation.ts` contradictions & `"BERT"` alias example | Uncaps streaming throughput, prevents truncated writes, fixes native hover preview & leak |
+| **A6** | `#1226` | Resolve 14 Dependabot alerts (`minimatch`, `fast-uri`, `moment`) across both `package.json` and `pnpm-workspace.yaml` overrides + lockfiles | Clears all medium/low lockfile security advisories |
+
+**Stage B — `v1.36.0` MINOR (foundations, IR/graph, economics, UX):**
+
+| Slice | Issue | Scope | Key trade-off / dependency |
+|---|---|---|---|
+| **B1** | `#1227` | Unified incremental `VaultGraphAndTermStore` backed by `metadataCache.resolvedLinks`, shared `PageTerms` table, batched startup/index IO, `mtime` cache invalidation, `log.md` cap | Keep pure `edgesForPage` fallback for headless tests/CLI |
+| **B2** | `#1228` | End-to-end `WeightedTerm[]`, single-saturation BM25F + `b`, weighted bidirectional ACL Forward Push PPR + bridge boost, Resource Allocation, MinHash LSH dedup, Union-Find merge clustering | Run before `#729` 20-question blind eval so measurements reflect a clean baseline |
+| **B3** | `#1229` | Rank 21–40 `pageSummaryHint`, budget history/instructions, IDF-ranked `extractMatchedParagraphs` + `## Mentions in Source` slot, unbiased p50 baseline for image EMA, client-side `1568px` image downscaling | Canvas resize falls back gracefully in headless tests |
+| **B4** | `#1230` | Surface `contradicted_by` in Query, stratify conversation file-back (`origin: synthesis`, block `pureLLM`), verify `citeAnswer()` targets, close remaining `#1212` prompt-fence gaps & attribute-tag neutralization | Adds ~30–50 tokens/call for fences; blocks Model Collapse & stored injection |
+| **B5** | `#1231` | Prompt Caching on multi-turn Query & batch writes, batched `complementary-appends`, lazy per-provider SDK eval, stub `zod/v4/locales/*` (`-206 KB`), strip `styles.css` comments (`-23.7 KB`), prune 97 dead i18n keys, linear `repetition-loop` detector | Cache writes carry 1.25× cost on Anthropic; gate on prefix ≥ 1024 tokens |
+| **B6** | `#1232` | Selectable preview/confirm for `Merge Duplicates`, `Fix All`, and drifted-note re-ingest (`#1194`); surface `#1172` attached images/tokens/truncation; off-peak status bar click & discoverability (`#295`); Settings double-gate cleanup; WCAG/mobile fixes; 11 hardcoded EN sites | Adds 1 confirmation step to irreversible bulk mutations |
+
+**Stage C — `v1.37.0+` / `v2.0.0` MAJOR (tracked by existing issues):**
+- `#1133` / `#925`: decompose remaining god-files (`wiki-engine`, `QueryView`, `source-analyzer`, `openai-compat-sdk-client`, `auto-maintain`), resolve 10 `coreObsidian` entries, move DOM renderers out of `src/wiki/`, remove `main.ts` prototype mixins, expand `arch-check.mjs` guards.
+- `#911` (`v1.37.0`): 2 read-only query tools × ≤3 iterations (builds on B2 clean retrieval baseline).
+- `#184` (`v1.37.0`): Obsidian Bases / Leiden community-sharded index to prevent monolithic `index.md` growth.
+- `v2.0.0` MAJOR migration window: bundle MAJOR Trigger 1/4 items (`#873` custom taxonomy, `#112` event type, `#142` multi-wiki, `#358`/`#220` full consolidation kernel, retirement of the 4 long-deferred experimental flags incl. `legacyScorer`) with one vault migrator.
+
+### The v1.35.0 window — shipped 2026-12-26 (milestone closed)
 
 v1.34.0 closed all 18 issues in the `v1.34.0` milestone, shipping `#785`, `#668`, `#168`, `#1083` stages 0–1, `#1058`, `#468`, `#1114` Option A, `#1119`–`#1131`, and `#729` Phase 2's gate-zero prune. The table below tracks the open items moved into or opened under `v1.35.0` alongside `Architecture refactor`.
 
