@@ -1,8 +1,5 @@
 export const NL_TEXTS = {
     // Plugin Info
-    pluginTitle: 'Karpathy LLM Wiki — instellingen',
-    pluginIntro: 'Deze plug-in zet het concept {{link}} om in Obsidian. Hij leest je notities, gebruikt AI om entiteiten en concepten te extraheren en bouwt een gestructureerde, onderling gekoppelde wiki in je kluis.',
-    karpathyLinkText: 'LLM-wiki van Andrej Karpathy',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const NL_TEXTS = {
     usageGuideFooter: 'Pagina’s komen in sources, entities en concepts onder {{folder}}. Je originele notities worden nooit gewijzigd.',
 
     // Features Section
-    featuresTitle: 'Hoe het werkt',
-    workflow1Title: '1. Inlezen',
-    workflow1Desc: 'Kies een notitie. AI haalt entiteiten, concepten en verbanden eruit en schrijft ze naar wikipagina\'s.',
-    workflow2Title: '2. Bevragen',
-    workflow2Desc: 'Stel vragen aan je wiki. De antwoorden steunen op wat je eerder hebt ingelezen.',
-    workflow3Title: '3. Onderhouden',
     workflow3Desc: 'Een automatisch gegenereerde index, onderlinge koppelingen en lintcontroles houden de wiki gezond.',
 
     // Language Switcher
     languageTitle: 'Taal van de interface',
     languageDesc: 'Kies de taal van het instellingenpaneel. Herstart de plug-in om de taal ook in het opdrachtenpalet te zien.',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'Status van de LLM-client',
     llmWikiStatusSection: 'Status van LLM Wiki',
     statusInitialized: 'Gestart',
     statusNotInitialized: 'Niet gestart',
     statusReady: 'LLM gereed',
     statusNotReady: 'LLM niet ingesteld — rond de configuratie af en laat de verbindingstest slagen',
-    currentProvider: 'Huidige provider',
 
     // Provider Configuration
     providerSection: 'LLM-configuratie',
@@ -127,9 +110,6 @@ export const NL_TEXTS = {
     canonicalFoldersName: 'Notities waaraan de wiki zich overgeeft',
     canonicalFoldersDesc: 'Mappen met je eigen notities over onderwerpen die de wiki ook beschrijft. Noemt een extractie er een, dan linkt de wiki naar je notitie in plaats van een tweede pagina te schrijven. Zowel de bestandsnaam als de aliassen van de notitie worden vergeleken. Laat leeg om zoals voorheen voor elk onderwerp een pagina te schrijven.',
     canonicalFoldersPlaceholder: 'notes/personen, notes/bedrijven',
-    canonicalFoldersAdd: 'Map toevoegen',
-    canonicalFoldersEmpty: 'Geen map toegevoegd. De wiki schrijft voor elk onderwerp een eigen pagina.',
-    canonicalFoldersRemove: 'Verwijderen',
     canonicalFoldersInvalid: 'Geen map in deze kluis: {{path}}',
     canonicalFoldersCollision: 'Twee notities claimen dezelfde naam: {{key}} — {{paths}}. Het eerste pad wint.',
     slugCaseName: 'Hoofdletters in bestandsnamen',
@@ -149,24 +129,17 @@ export const NL_TEXTS = {
     fetchingModels: 'Bezig met ophalen...',
     fetchSuccess: 'Gelukt! {} modellen beschikbaar',
     fetchFailed: 'Lege lijst of ophalen mislukt; vul de modelnaam zelf in',
-    fetchNotSupported: 'Deze provider kan geen modellenlijst leveren',
     fetchErrorAuth: 'Aanmelden mislukt (HTTP 401/403). Controleer je API-sleutel, of vul hieronder een model-ID in en klik op Verbinding testen.',
-    fetchErrorEndpoint: 'Het adres is niet gevonden (HTTP 404). Controleer de basis-URL, of vul een model-ID in en klik op Verbinding testen.',
-    fetchErrorServer: 'De server van de provider gaf een fout (HTTP 5xx). Probeer het later opnieuw, of vul een model-ID in en klik op Verbinding testen.',
     fetchErrorEmpty: 'Deze provider heeft geen adres voor een modellenlijst. Vul hieronder een model-ID in en klik op Verbinding testen.',
     fetchErrorNetwork: 'Het netwerkverzoek is mislukt. Controleer je internetverbinding, de basis-URL, je proxy en je API-sleutel. Je kunt ook hieronder een model-ID invullen en op Verbinding testen klikken.',
 
     selectModelName: 'Model kiezen',
     selectModelDesc: 'Kies uit {} beschikbare modellen',
     customInputOption: 'Zelf invullen...',
-    customInputHint: 'Wil je een ander model gebruiken, kies dan "Zelf invullen..."',
 
     modelName: 'Modelnaam',
-    modelDescCustom: 'Je gebruikt een eigen model (klik hierboven om de lijst opnieuw op te halen)',
-    modelDescFetchFailed: 'De modellenlijst kon niet worden opgehaald. Controleer je API-sleutel en het adres van de dienst, of vul hieronder een model-ID in en klik op Verbinding testen.',
     modelInputPlaceholder: 'Vul een model-ID in en test daarna de verbinding',
 
-    switchToDropdown: 'Terug naar de keuzelijst',
     useDropdownButton: 'Keuzelijst gebruiken',
 
     // v1.24.0 #208: per-task model picker
@@ -187,8 +160,6 @@ export const NL_TEXTS = {
     testButton: 'Verbinding testen',
     testing: 'Bezig met testen...',
 
-    saveSettingsName: 'Instellingen opslaan',
-    saveSettingsDesc: 'Bewaar de huidige configuratie',
     saveButton: 'Instellingen opslaan',
     savedNotice: 'Instellingen opgeslagen!',
 
@@ -211,7 +182,6 @@ export const NL_TEXTS = {
     testConnectionSuccessful: 'De verbinding werkt',
     baseUrlUpdated: 'Basis-URL ingesteld op {url}',
     testConnectionFailed: 'De verbinding mislukte',
-    testConnectionProvider: 'Provider: ',
     codexAuthRequired: 'Meld je aan met ChatGPT Plan voordat je de verbinding test.',
     bedrockSsoRequired: 'Meld je eerst aan met AWS SSO (Instellingen → LLM-configuratie → Bedrock) voordat je de verbinding test.',
     bedrockIamRequired: 'Vul eerst je IAM-sleutels in (Instellingen → LLM-configuratie → Bedrock) voordat je de verbinding test.',
@@ -247,9 +217,6 @@ export const NL_TEXTS = {
 
     // Issue #137: LLM fallback notices (shown when thinking-dialect
     // fallback or param-stripping happens during a request).
-    fallbackThinkingDialect: 'Sturing van het denken: overgestapt op de variant "{dialect}" (deze provider gebruikt een ander formaat voor die sturing). De uitvoer verandert niet.',
-    fallbackThinkingNone: 'Het denken is voor deze provider helemaal uitgezet. Er kan toch nog redenatie in de uitvoer staan; probeer in dat geval een ander model.',
-    fallbackParamStripped: 'Deze provider kent de parameter "{field}" niet. Hij is uit het verzoek gehaald; het gedrag kan afwijken van de configuratie.',
 
     // Wiki Init Status
     wikiInitStatusReady: 'De wiki is aangemaakt',
@@ -268,10 +235,8 @@ export const NL_TEXTS = {
     errorNoApiKey: 'Stel eerst een API-sleutel in',
     errorNoModel: 'Kies eerst een model — klik op Modellen ophalen of vul zelf een model-ID in',
     llmNotReady: 'De LLM is niet ingesteld. Ga naar Instellingen → Karpathy LLM Wiki, stel je provider in, haal de beschikbare modellen op en laat de verbindingstest slagen.',
-    errorFetchFailed: 'Mislukt: {}',
 
     // Query Settings
-    querySectionTitle: 'Configuratie van het bevragen van de wiki',
     // v1.24.0: renamed from "Max Conversation History" to clarify the
     // semantics — this is a memory-window cap, not a hard storage limit
     // (history is itself a rolling buffer). 1 = each turn independent
@@ -282,7 +247,6 @@ export const NL_TEXTS = {
     // in the desc.
     maxConversationHistoryName: 'Rondes gespreksgeheugen',
     maxConversationHistoryDesc: 'Hoeveel eerdere rondes van het gesprek de LLM als geheugen ziet. 1 betekent dat elke beurt op zichzelf staat, zonder geheugen over beurten heen; hogere waarden laten het model eerdere beurten onthouden. Aanbevolen: 1 voor losse vragen, 10–50 voor doorlopend onderzoek.',
-    numberRangeValidation: 'Vul een getal tussen 1 en 50 in',
     numberRangeClamped: 'De waarde valt buiten het bereik (1-500) en is automatisch op {} gezet',
 
     // Query Modal UI
@@ -296,8 +260,6 @@ export const NL_TEXTS = {
     queryModalSaveButton: 'Naar de wiki opslaan',
     queryModalClearButton: 'Geschiedenis wissen',
     queryModalHistoryCount: 'Gespreksgeschiedenis: {}/{} rondes',
-    queryModalStreaming: 'Bezig met streamen...',
-    queryModalFallbackStreaming: 'Streamen wordt hier niet ondersteund; overgestapt op wachten op het hele antwoord. Even geduld...',
     queryPhaseSearching: 'De index van de wiki wordt bekeken en de relevante pagina\'s worden gekozen...',
     queryPhaseFoundPages: '{count} pagina(\'s) gevonden: {pages}',
     queryPhaseLoadingPages: 'De inhoud van de pagina\'s wordt geladen...',
@@ -313,15 +275,10 @@ export const NL_TEXTS = {
     queryThinkingSteps: 'stappen',
 
     // Error Messages
-    errorLLMClientNotInit: 'De LLM-client is niet gestart. Sla eerst de instellingen op.',
     errorIngestFailed: 'Inlezen mislukt: ',
-    errorQueryFailed: 'De vraag mislukte: ',
     fileWriteFailed: 'Het bestand kon niet worden gemaakt of bijgewerkt: {path}',
 
     // Success Messages
-    ingestSuccess: 'Inlezen gelukt: {} pagina\'s gemaakt, {} pagina\'s bijgewerkt',
-    querySuccess: 'De vraag is afgerond',
-    lintSuccess: 'De lintcontrole is afgerond',
     lintReadingPages: '{count} wiki-pagina\'s worden gelezen...',
     lintReadingPagesProgress: 'Wiki-pagina\'s lezen: {current}/{total}...',
     lintScanningLinks: 'Dode koppelingen zoeken...',
@@ -330,7 +287,6 @@ export const NL_TEXTS = {
     lintCheckingDuplicatesProgress: 'Dubbele pagina\'s controleren: ronde {current} ...',
     lintFixingPolluted: 'Vervuilde pagina {current}/{total} wordt hersteld: {title} → {newTitle}',
     lintModalFixPolluted: 'Vervuilde pagina\'s herstellen ({count})',
-    lintDuplicateCheckFailed: 'Het zoeken naar dubbele pagina\'s mislukte — zie de console voor details',
     lintDuplicateCheckFailedDetail: 'Het zoeken naar dubbele pagina\'s mislukte bij {step}: {error}',
     lintMergeItemFailed: 'Samenvoegen mislukt: {source} → {target} — {error}',
     lintAliasesMissing: 'Aliassen ontbreken: {count} pagina(\'s) zonder alias',
@@ -350,31 +306,18 @@ export const NL_TEXTS = {
     lintTagViolationRetagBtn: '{count} pagina(\'s) opnieuw taggen met de LLM',
     lintFixItemFailed: 'Herstellen mislukt: [[{target}]] — {error}',
     lintLinkItemFailed: 'Koppelen mislukt: {page} — {error}',
-    lintRetrying: 'Opnieuw proberen ({attempt}/{max}) na een fout...',
     lintAnalyzingLLM: 'De LLM bekijkt de gezondheid van de wiki...',
     saveToWikiSuccess: 'Het gesprek is naar de wiki opgeslagen!',
     querySaveAlreadyExists: 'Let op: er is niets geschreven (de kennis staat al in de wiki):',
     saveSummary: '{entities} entiteiten, {concepts} concepten, {pages} pagina\'s',
-    aliasAdded: 'Alias \'{alias}\' toegevoegd aan pagina \'{page}\'',
 
     // Status Messages
-    ingestingSources: 'Bronnen worden ingelezen...',
-    queryingWiki: 'De wiki wordt bevraagd...',
-    lintingWiki: 'De wiki wordt gecontroleerd...',
     savingToWiki: 'Het gesprek wordt naar de wiki opgeslagen...',
-    clearingHistory: 'De gespreksgeschiedenis wordt gewist...',
 
     // Buttons
-    ingestButton: 'Inlezen',
-    queryButton: 'Vragen',
-    lintButton: 'Lint',
     cancelButton: 'Annuleren',
 
     // Links
-    karpathyGistLink: 'De Gist van Karpathy over LLM-wiki',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS-regio',
@@ -382,15 +325,11 @@ export const NL_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle is beschikbaar in 18 regio\'s; welke modellen werken, verschilt per regio.',
 
     // Other
-    availableModelsLoading: 'Beschikbare modellen worden geladen...',
-    noModelsAvailable: 'Geen modellen beschikbaar',
 
     // LLM Language Hint
-    llmLanguageHint: 'Antwoord in het Nederlands.',
 
     // Schema Configuration
     schemaSection: 'Configuratie van het schema',
-    enableSchemaName: 'Schema gebruiken',
     enableSchemaDesc: 'Genereer schema/config.md en geef het mee aan elke prompt, zodat de wiki een vaste structuur krijgt',
     viewSchemaButton: 'Schema bekijken of bewerken',
     regenerateSchemaButton: 'Standaardschema opnieuw maken',
@@ -423,7 +362,6 @@ export const NL_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: 'Extractie',
     granularityScopeName: 'Granulariteitsbereik',
     granularityScopeDesc: 'Eén granulariteit voor alle imports of één per taak. Een mapimport omvat veel bestanden tegelijk en vraagt meestal een grovere stand dan een bestand dat u bewust koos.',
     granularityScopeUniform: 'Eén granulariteit voor alle imports',
@@ -472,7 +410,6 @@ export const NL_TEXTS = {
     contentRequirementsDesc: 'Vrije tekst met eisen die **binnen de secties vallen die een pagina al heeft**: nadruk, dekking en volgorde. Er komt geen nieuwe sectie bij; de lijst met secties in de plug-in bepaalt wat een schrijfactie overleeft. Regels over bronvermelding en het tegengaan van verzonnen inhoud blijven van het systeem. Leeg betekent uit. Maximaal 4000 tekens.',
     contentRequirementsPlaceholder: 'bijv. begin elke sectie met een samenvatting van één zin; houd secties onder 150 woorden',
     // Ingestion Acceleration
-    accelerationSectionTitle: 'Inlezen versnellen',
     pageGenerationConcurrencyName: 'Gelijktijdige LLM-aanroepen',
     pageGenerationConcurrencyDesc: 'Het aantal LLM-aanroepen dat tegelijk loopt tijdens inlezen en lint. Hogere waarden zijn sneller, kosten meer en kunnen tegen een limiet van de provider aanlopen.',
     concurrencyValueSingular: 'Huidige gelijktijdigheid: {} (één voor één — het veiligst)',
@@ -542,13 +479,11 @@ export const NL_TEXTS = {
     autoIngestLevelDesc: 'Hoe je hoort dat automatisch inlezen klaar is. "Melding" is kort en houdt niets tegen. "Venster" opent het volledige rapport. Uit als de manier van volgen "Alleen melden" is.',
     autoIngestLevelNotice: 'Melding (houdt niets tegen)',
     autoIngestLevelModal: 'Venster (volledig rapport)',
-    startupCheckName: 'Snelle herstellingen bij het starten',
     startupCheckDesc: 'Herstelt bij het laden kleine formaatfouten (bronnen, dubbel geneste koppelingen) en controleert de mapstructuur van de wiki. Standaard aan.',
     startupCheckNoticeLevelName: 'Resultaat van de snelle herstellingen tonen',
     startupCheckNoticeLevelDesc: 'De snelle herstellingen lopen altijd bij het starten (welkomstnotitie, mapstructuur, bronnen opschonen, onvolledige pagina\'s, kop van het logboek). Kies of je daarna een melding wilt zien. In stille modus gaat het resultaat alleen naar de console en naar het paneel met de geschiedenis.',
     startupCheckNoticeVisible: 'Zichtbaar (melding tonen)',
     startupCheckNoticeSilent: 'Stil (geen melding)',
-    suggestSchemaCommand: 'Voorstellen voor het schema',
     autoMaintainCostWarning: '⚠️ Let op de kosten: automatisch onderhoud gebruikt API-tokens. "Automatisch inlezen" doet bij elke wijziging een LLM-aanroep. "Lint op een vaste tijd" laat de LLM op een schema controleren, maar alleen als er iets is gewijzigd. Stel dit zorgvuldig in om onverwachte kosten te voorkomen.',
 
     // Notices
@@ -586,7 +521,6 @@ export const NL_TEXTS = {
     schemaDiffRegenerateBtn: 'Opnieuw maken',
     schemaDiffOpenFileBtn: 'Bestand openen',
     schemaDiffApplyBtn: 'Toepassen',
-    schemaDiffApplied: 'Het schema is bijgewerkt. Reservekopie: {path}',
     schemaDiffEmptyTitle: 'Er worden geen wijzigingen voorgesteld',
     schemaDiffFailed: 'Het toepassen van het schema mislukte: {reason}',
     schemaDiffRestoreHint: 'De reservekopie staat in {path}. Wil je terug, hernoem dat bestand dan in je bestandsbeheer naar "wiki/schema/config.md". Er blijven 3 reservekopieën bewaard.',
@@ -597,14 +531,12 @@ export const NL_TEXTS = {
     batchIngestAllIngested: 'Alle {total} bestanden in deze map zijn al ingelezen.',
     batchIngestStarting: '{count} bestand(en) uit "{folder}" worden ingelezen — dat kan een paar minuten duren. Als het klaar is, verschijnt er een rapport.',
     batchIngestComplete: 'Inlezen in één keer klaar: {success}/{total} gelukt, {fail} mislukt',
-    batchIngestFailedFiles: 'Bestanden die mislukten:',
     batchSourceFolder: '{count} bestanden uit {folder}',
     batchSourceManual: '{count} geselecteerde bestanden',
     historyTruncated: 'De geschiedenis is teruggebracht tot de laatste {max} rondes',
     historyCleared: 'De geschiedenis is gewist',
 
     // User Feedback Loop
-    reviewedPagePreserved: 'Inhoud die je zelf hebt nagekeken blijft bewaard voor: {}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Naar de wiki opslaan?',
@@ -617,7 +549,6 @@ export const NL_TEXTS = {
     querySuggestSaveNo: 'Niet nu',
 
     // Ingestion Report
-    ingestReportElapsedTime: 'Verstreken tijd',
     ingestReportSkippedFiles: 'Overgeslagen (al ingelezen)',
     ingestReportRejectedFiles: 'Overgeslagen',
     rejectionReasonEmpty: 'leeg',
@@ -635,12 +566,10 @@ export const NL_TEXTS = {
     cmdQueryWiki: 'Wiki bevragen',
     cmdLintWiki: 'Wiki controleren',
     cmdRegenerateIndex: 'Index opnieuw maken',
-    cmdSuggestSchema: 'Voorstellen voor het schema',
     cmdCancelIngestion: 'Inlezen stoppen',
     cmdIngestActiveFile: 'Huidig bestand inlezen',
     cmdViewHistory: 'Geschiedenis van handelingen',
     noActiveFile: 'Er is geen bestand open',
-    mdOnlyFile: 'Alleen Markdown-bestanden kunnen worden ingelezen',
 
     // v1.26.3 PATCH (B2.5 follow-up): single-file ingest + batch-check
     // Toasts. These feed showProgressFor → persistent Notice (Toast), which
@@ -656,8 +585,6 @@ export const NL_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: 'Bezig met inlezen... klik om te stoppen',
     lintStatusBar: 'Bezig met controleren... klik om te stoppen',
-    ingestStatusAnalyzing: 'Bezig met inlezen… (klik om te stoppen)',
-    lintStatusAnalyzing: 'Bezig met controleren… (klik om te stoppen)',
     // v1.25.11 PATCH #169 — fine-grained stage hints for the status bar.
     // These labels are ADD-only emission sandwiched between the page name
     // and the always-visible base label (e.g. "My Note · Generating summary ·
@@ -675,7 +602,6 @@ export const NL_TEXTS = {
     pdfStageSidecar: 'Hulpbestand wordt geschreven',
     lintStagePrep: 'Pagina\'s worden gelezen',
     lintStageProgrammatic: 'Koppelingen worden nagelopen',
-    lintStageAnalyzing: 'De LLM analyseert de wiki',
     lintStageDedup: 'Dubbele pagina\'s worden gezocht',
     lintStageContradiction: 'Tegenstrijdigheden worden gezocht',
     ingestionCancelling: 'Stoppen — de huidige ronde wordt nog afgemaakt',
@@ -789,7 +715,6 @@ export const NL_TEXTS = {
     lintQuoteGroundingSection: 'Citaten zonder bron in de tekst (gevonden) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (deze pagina bestaat niet){dupFlag}',
-    lintDeadLinkMore: '- ... nog {count} koppelingen naar niet-bestaande pagina\'s',
     lintEmptyPageItem: '- [[{page}]] — minder dan 50 tekens met inhoud',
     lintOrphanItem: '- [[{page}]] — geen enkele andere wikipagina wijst hierheen{dupFlag}',
     lintDuplicateItem: '- [[{target}]] en [[{source}]] — {reason}',
@@ -805,7 +730,6 @@ export const NL_TEXTS = {
     lintHubLinkDensityKeep: '✅ houden',
     lintHubLinkDensitySummary: 'Samenvatting: bij {strip} pagina(\'s) is weghalen aangeraden, bij {review} pagina(\'s) nakijken.',
     lintHubLinkDensityIntro: 'Dit meet de uitgaande koppelingen van het knooppunt: wijzen ze naar pagina\'s die de buren al dekken? De lijst met uitgekristalliseerde knooppunten meet iets anders, namelijk of de buren naar elkaar wijzen. De twee lijsten kunnen verschillende pagina\'s noemen en de een volgt niet uit de ander.',
-    lintHubLinkDensityNoRelated: ' (geen sectie ## Related gevonden)',
     lintContradictionOpen: 'Openstaande tegenstrijdigheden: {count}',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: 'Gevonden',
@@ -833,7 +757,6 @@ export const NL_TEXTS = {
     operationFailed: 'Mislukt: ',
 
     // Lint Report Modal
-    lintModalActionsTitle: 'Voorgestelde herstellingen (kost LLM-tokens):',
     lintLogReference: 'Het volledige rapport staat in log.md',
     lintModalFixDeadLinks: 'Koppelingen naar niet-bestaande pagina\'s herstellen ({count})',
     lintModalExpandEmpty: 'Lege pagina\'s aanvullen ({count})',
@@ -882,12 +805,8 @@ export const NL_TEXTS = {
     reportStatusFailed: 'Mislukt',
     reportMetricContradictions: 'Tegenstrijdigheden',
     reportMetricFailed: 'Mislukt',
-    ingestReportContradictions: 'Gevonden tegenstrijdigheden',
     ingestReportFailedTitle: 'Inlezen mislukt',
-    ingestReportErrorDetail: 'Details van de fout',
     ingestReportClose: 'Sluiten',
-    ingestReportCreatedPages: 'Gemaakte pagina\'s: {count}',
-    ingestReportUpdatedPages: 'Bijgewerkte pagina\'s: {count}',
     ingestReportEmbeddedImages: 'Afbeeldingen in de notitie: {analyzed}/{discovered} bekeken; {sent} verstuurd uit {queued} in de wachtrij, in {packages} pakket(ten); {gifs} eerste beeld(en) van GIF\'s omgezet; {failed} pakket(ten) mislukt',
     ingestReportEmbeddedEvidenceSaved: 'Het beeldmateriaal is op de bronpagina bewaard',
     ingestReportAssetsDropped: 'Niet opgeslagen afbeeldingen',
@@ -906,7 +825,6 @@ export const NL_TEXTS = {
     ingestionNoticeHistoryHint: 'Zie de geschiedenis van handelingen voor details.',
     ingestReportEntitiesCount: '{count} entiteiten',
     ingestReportConceptsCount: '{count} concepten',
-    ingestReportContradictionsFound: 'Gevonden tegenstrijdigheden: {count}',
     ingestReportEntityType: 'Entiteit',
     ingestReportConceptType: 'Concept',
     timeMinutes: 'min',
@@ -914,7 +832,6 @@ export const NL_TEXTS = {
 
     // Rate Limit Warnings
     rateLimitDetected: '⚠️ Limiet van de provider bereikt: {count} pagina(\'s) faalden met fout 429. Probeer dit: (1) zet de gelijktijdigheid op {suggestedConcurrency} of op 1 (één voor één), (2) verhoog de pauze tussen rondes naar {suggestedDelay} ms, (3) stap over naar een provider met ruimere limieten.',
-    rateLimitDetectedShort: '⚠️ Limiet van de provider bereikt — verlaag de gelijktijdigheid of verhoog de pauze tussen rondes bij Instellingen → Inlezen versnellen.',
 
     // Long source warning
     sourceRejectedEmpty: '⏭️ "{filename}" heeft geen inhoud om in te lezen en is overgeslagen. Lege notities of notities met alleen frontmatter leveren geen wikipagina\'s op.',
@@ -964,7 +881,6 @@ export const NL_TEXTS = {
     markdownConversionCompleteSaved: 'Omzetten klaar — weggeschreven naar {path}: {filename}',
     mineruPageLimitRejected: '{filename} heeft meer pagina\'s dan MinerU aankan ({limit}) — deel het bestand en probeer opnieuw',
     mineruSizeLimitRejected: '{filename} is groter dan MinerU aankan ({limit} MB)',
-    ingestRejectedSummary: '{count} bestand(en) overgeslagen (leeg, al aanwezig of een type dat niet wordt ondersteund).',
     reingestConfirmTitle: 'Dit bestand opnieuw inlezen?',
     reingestConfirmBody: 'De inhoud van "{filename}" staat al in de wiki. Toch opnieuw inlezen?',
     reingestConfirmYes: 'Opnieuw inlezen',
@@ -1022,7 +938,6 @@ export const NL_TEXTS = {
     // status claim. Operators reading the console see the truth.
     llmRetryRecoveredToast: 'LLM-taak: {count} ronde(s) moesten opnieuw omdat de provider even niet goed antwoordde. Zie de console voor details. Komt dit vaker voor, verlaag dan de gelijktijdigheid bij de providerinstellingen.',
     longSourceNotice: '📄 "{filename}" heeft {lines} regels ({size}). Lange teksten worden in rondes geëxtraheerd: de LLM leest het hele document in meerdere passes. Dat kan een paar minuten duren. Even geduld.',
-    longSourceNoticeShort: '📄 Groot bestand gevonden ({lines} regels). Het inlezen kan even duren.',
 
     // Ingestion History Panel (#122) — UI keys
     historyButton: 'Geschiedenis van handelingen',
@@ -1127,20 +1042,15 @@ export const NL_TEXTS = {
     historyCustomRangeApply: 'Toepassen',
     historyCustomRangeClear: 'Wissen',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: je kluis is leeg. Maak je eerste bronnotitie en kies Inlezen om te beginnen.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: er is een welkomstnotitie gemaakt. Open hem om je domeinen te benoemen en 2-3 bronnotities te kiezen die de basis van het netwerk leggen.',
     welcomeNoteRecreateCommand: 'Welkomstnotitie van de wiki opnieuw maken',
-    welcomeNoteRecreateCommandTooltip: 'Maakt de welkomstnotitie opnieuw aan als <wikiFolder>/Welcome.md, met de huidige domeinen en een test van de LLM-instellingen. Een bestaand bestand wordt overschreven.',
     welcomeNoteSettingsToggle: 'Bij de eerste keer een welkomstnotitie maken',
     welcomeNoteSettingsToggleDesc: 'Maakt bij de allereerste keer, als de wikimap leeg is, één pagina om mee te beginnen: <wikiFolder>/Welcome.md. Die legt uit wat LLM Wiki doet, vraagt je je domein te benoemen en leidt je langs het inlezen van je eerste 2-3 bronnotities. De notitie wordt standaard in het Engels geschreven, of in de taal van je wiki als de LLM is ingesteld. Zet dit uit als je de plug-in al kent en die uitleg niet in je kluis wilt.',
-    welcomeNoteRunConfigTest: 'De welkomstnotitie is in het Engels geschreven. Ga naar Instellingen → LLM-provider → Verbinding testen om hem bij het opnieuw maken in jouw taal te krijgen.',
     welcomeNoteRecreated: 'De welkomstnotitie is opnieuw gemaakt in {path}',
     welcomeNoteNotRecreated: 'De welkomstnotitie is niet opnieuw gemaakt. Controleer de LLM-instellingen.',
     welcomeNoteGenerating: 'Welkomstnotitie: wordt op de achtergrond gemaakt — je krijgt een melding als het klaar is.',
     welcomeNoteGenerationFailed: 'Het maken van de welkomstnotitie mislukte: {error}',
     welcomeNoteFileName: 'Welkom bij Karpathy LLM Wiki',
     startupCheckWelcomePending: 'Welkomstnotitie: wordt op de achtergrond gemaakt (je krijgt een melding als het klaar is).',
-    startupCheckWelcomeCreated: 'De welkomstnotitie is gemaakt in {path}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal (cmdIngestMultipleFiles).
     // The modal's title, hint, search placeholder, action buttons,
     // status labels and queue-empty placeholder all live here. Status

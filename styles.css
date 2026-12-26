@@ -2869,3 +2869,9 @@
     transition: none;
   }
 }
+
+.llm-wiki-citation-unverified {
+  color: var(--text-muted);
+  text-decoration: underline dotted var(--text-faint);
+  cursor: help;
+}

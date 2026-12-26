@@ -4,9 +4,6 @@
 
 export const RU_TEXTS = {
     // Информация о плагине
-    pluginTitle: 'Настройки Karpathy LLM Wiki',
-    pluginIntro: 'Этот плагин реализует концепцию {{link}} для Obsidian. Он читает ваши заметки, использует ИИ для извлечения сущностей и концепций и создаёт структурированную, взаимосвязанную Wiki в вашем хранилище.',
-    karpathyLinkText: 'LLM Wiki Андрея Карпатого',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -41,37 +38,23 @@ export const RU_TEXTS = {
     usageGuideFooter: 'Страницы пишутся в sources, entities и concepts внутри {{folder}}. Исходные заметки никогда не изменяются.',
 
     // Раздел возможностей
-    featuresTitle: 'Как это работает',
-    workflow1Title: '1. Импорт',
-    workflow1Desc: 'Выберите заметку — ИИ извлечёт сущности, концепции и связи в Wiki-страницы.',
-    workflow2Title: '2. Запрос',
-    workflow2Desc: 'Общайтесь с вашей Wiki — ответы основаны на импортированных знаниях.',
-    workflow3Title: '3. Поддержка',
     workflow3Desc: 'Авто-сгенерированный индекс, перекрёстные ссылки и проверки lint поддерживают Wiki в здоровом состоянии.',
 
     // Переключатель языка
     languageTitle: 'Язык интерфейса',
     languageDesc: 'Выберите предпочтительный язык для панели настроек. Перезапустите плагин, чтобы применить изменения языка к палитре команд.',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Статус
-    statusTitle: 'Статус LLM-клиента',
     llmWikiStatusSection: 'Статус LLM-Wiki',
     statusInitialized: 'Инициализировано',
     statusNotInitialized: 'Не инициализировано',
     statusReady: 'LLM готова',
     statusNotReady: 'LLM не настроена — завершите настройку и пройдите проверку подключения',
-    currentProvider: 'Текущий провайдер',
 
     // Конфигурация провайдера
     providerSection: 'Конфигурация LLM',
@@ -137,9 +120,6 @@ export const RU_TEXTS = {
     canonicalFoldersName: 'Заметки, которым уступает вики',
     canonicalFoldersDesc: 'Папки с вашими заметками о темах, о которых пишет и вики. Если извлечение называет одну из них, вики ссылается на вашу заметку вместо второй страницы. Сравниваются имя файла и псевдонимы заметки. Оставьте пустым, чтобы писать страницу для каждой темы, как раньше.',
     canonicalFoldersPlaceholder: 'notes/люди, notes/компании',
-    canonicalFoldersAdd: 'Добавить папку',
-    canonicalFoldersEmpty: 'Папок нет. Вики пишет собственную страницу для каждой темы.',
-    canonicalFoldersRemove: 'Удалить',
     canonicalFoldersInvalid: 'Это не папка в этом хранилище: {{path}}',
     canonicalFoldersCollision: 'Две заметки претендуют на одно имя: {{key}} — {{paths}}. Побеждает первый путь.',
     slugCaseName: 'Регистр имени файла',
@@ -159,24 +139,17 @@ export const RU_TEXTS = {
     fetchingModels: 'Загрузка...',
     fetchSuccess: 'Успешно! Доступно {} моделей',
     fetchFailed: 'Не удалось получить список или он пуст, пожалуйста, введите имя модели вручную',
-    fetchNotSupported: 'Провайдер не поддерживает запрос списка моделей',
     fetchErrorAuth: 'Ошибка аутентификации (HTTP 401/403). Проверьте ваш API Key или введите Model ID ниже и нажмите «Проверить подключение».',
-    fetchErrorEndpoint: 'Эндпоинт не найден (HTTP 404). Проверьте BaseURL или введите Model ID и нажмите «Проверить подключение».',
-    fetchErrorServer: 'Ошибка сервера провайдера (HTTP 5xx). Повторите попытку позже или введите Model ID и нажмите «Проверить подключение».',
     fetchErrorEmpty: 'У провайдера нет эндпоинта списка моделей. Введите Model ID ниже и нажмите «Проверить подключение».',
     fetchErrorNetwork: 'Сбой сетевого запроса. Проверьте интернет-соединение, BaseURL, настройки прокси или ключ API. Также можно ввести Model ID ниже и нажать «Проверить подключение».',
 
     selectModelName: 'Выберите модель',
     selectModelDesc: 'Выберите из {} доступных моделей',
     customInputOption: 'Пользовательский ввод...',
-    customInputHint: 'Чтобы использовать другие модели, выберите «Пользовательский ввод...»',
 
     modelName: 'Имя модели',
-    modelDescCustom: 'Используется пользовательская модель (нажмите кнопку выше, чтобы обновить список)',
-    modelDescFetchFailed: 'Не удалось получить список моделей. Проверьте API Key и URL эндпоинта или введите Model ID ниже и нажмите «Проверить подключение».',
     modelInputPlaceholder: 'Введите Model ID, затем «Проверить подключение»',
 
-    switchToDropdown: 'Переключиться на выпадающий список',
     useDropdownButton: 'Использовать выпадающий список',
 
     // v1.24.0 #208: per-task model picker
@@ -197,8 +170,6 @@ export const RU_TEXTS = {
     testButton: 'Проверить подключение',
     testing: 'Проверка...',
 
-    saveSettingsName: 'Сохранить настройки',
-    saveSettingsDesc: 'Сохранить текущую конфигурацию',
     saveButton: 'Сохранить настройки',
     savedNotice: 'Настройки сохранены!',
 
@@ -221,7 +192,6 @@ export const RU_TEXTS = {
     testConnectionSuccessful: 'Подключение успешно',
     baseUrlUpdated: 'Base URL обновлён на {url}',
     testConnectionFailed: 'Подключение не удалось',
-    testConnectionProvider: 'Провайдер: ',
     codexAuthRequired: 'Войдите в ChatGPT Plan перед проверкой подключения.',
     bedrockSsoRequired: 'Перед проверкой подключения выполните вход через AWS SSO (Настройки → Конфигурация LLM → Bedrock).',
     bedrockIamRequired: 'Перед проверкой подключения введите ключи доступа IAM (Настройки → Конфигурация LLM → Bedrock).',
@@ -257,9 +227,6 @@ export const RU_TEXTS = {
 
     // Issue #137: уведомления LLM-fallback (показываются, когда во время запроса
     // срабатывает fallback диалекта thinking или удаление параметра).
-    fallbackThinkingDialect: 'Управление мышлением: переключение на диалект «{dialect}» (этот провайдер использует другой формат управления мышлением). Вывод не изменился.',
-    fallbackThinkingNone: 'Управление мышлением полностью отключено для этого провайдера. Содержимое рассуждений всё ещё может появляться; в таком случае попробуйте другую модель.',
-    fallbackParamStripped: 'Параметр «{field}» не поддерживается этим провайдером. Удалён из запроса; поведение может отличаться от настроенного.',
 
     // Статус инициализации Wiki
     wikiInitStatusReady: 'Wiki инициализирована',
@@ -278,10 +245,8 @@ export const RU_TEXTS = {
     errorNoApiKey: 'Пожалуйста, сначала настройте API Key',
     errorNoModel: 'Пожалуйста, сначала выберите модель — нажмите «Получить модели» или введите Model ID вручную',
     llmNotReady: 'LLM не настроена. Перейдите в Настройки → Karpathy LLM Wiki, чтобы настроить провайдера, получить доступные модели и пройти проверку подключения.',
-    errorFetchFailed: 'Не удалось: {}',
 
     // Настройки запросов
-    querySectionTitle: 'Конфигурация запросов Wiki',
     // v1.24.0: переименовано из «Max Conversation History» для уточнения
     // семантики — это ограничение окна памяти, а не жёсткий лимит хранения
     // (сама история — скользящий буфер). 1 = каждый ход независим
@@ -291,7 +256,6 @@ export const RU_TEXTS = {
     // не использовался в UI); текст рекомендации теперь живёт внутри desc.
     maxConversationHistoryName: 'Раунды памяти беседы',
     maxConversationHistoryDesc: 'Сколько прошлых раундов беседы LLM видит как память. 1 = каждый ход независим (без межходовой памяти); более высокие значения позволяют модели помнить более ранние ходы сессии. Рекомендуется: 1 для одноразовых вопросов, 10–50 для продолжающегося исследования.',
-    numberRangeValidation: 'Пожалуйста, введите число от 1 до 50',
     numberRangeClamped: 'Значение превышает диапазон (1-500), автоматически установлено {}',
 
     // UI модального окна запросов
@@ -305,8 +269,6 @@ export const RU_TEXTS = {
     queryModalSaveButton: 'Сохранить в Wiki',
     queryModalClearButton: 'Очистить историю',
     queryModalHistoryCount: 'История беседы: {}/{} раундов',
-    queryModalStreaming: 'Потоковая передача...',
-    queryModalFallbackStreaming: 'Потоковая передача не поддерживается, переключение на непотоковый режим. Подождите...',
     queryPhaseSearching: 'Анализ индекса Wiki, выбор релевантных страниц...',
     queryPhaseFoundPages: 'Найдено {count} стр.: {pages}',
     queryPhaseLoadingPages: 'Загрузка содержимого страниц...',
@@ -322,15 +284,10 @@ export const RU_TEXTS = {
     queryThinkingSteps: 'шагов',
 
     // Сообщения об ошибках
-    errorLLMClientNotInit: 'LLM-клиент не инициализирован. Пожалуйста, сохраните настройки.',
     errorIngestFailed: 'Ошибка импорта: ',
-    errorQueryFailed: 'Ошибка запроса: ',
     fileWriteFailed: 'Не удалось создать или обновить файл: {path}',
 
     // Сообщения об успехе
-    ingestSuccess: 'Импорт успешен: {} страниц создано, {} страниц обновлено',
-    querySuccess: 'Запрос завершён',
-    lintSuccess: 'Lint Wiki завершён',
     lintReadingPages: 'Чтение {count} страниц Wiki...',
     lintReadingPagesProgress: 'Чтение страниц Wiki: {current}/{total}...',
     lintScanningLinks: 'Сканирование мёртвых ссылок...',
@@ -339,7 +296,6 @@ export const RU_TEXTS = {
     lintCheckingDuplicatesProgress: 'Проверка дубликатов: пакет {current} ...',
     lintFixingPolluted: 'Исправление загрязнённой страницы {current}/{total}: {title} → {newTitle}',
     lintModalFixPolluted: 'Исправить загрязнённые страницы ({count})',
-    lintDuplicateCheckFailed: 'Обнаружение дубликатов не удалось — см. подробности в консоли',
     lintDuplicateCheckFailedDetail: 'Проверка дубликатов не удалась на {step}: {error}',
     lintMergeItemFailed: 'Слияние не удалось: {source} → {target} — {error}',
     lintAliasesMissing: 'Отсутствуют псевдонимы: {count} стр. без псевдонимов',
@@ -359,31 +315,18 @@ export const RU_TEXTS = {
     lintTagViolationRetagBtn: 'Повторно разметить {count} стр. с помощью LLM',
     lintFixItemFailed: 'Исправление не удалось: [[{target}]] — {error}',
     lintLinkItemFailed: 'Привязка не удалась: {page} — {error}',
-    lintRetrying: 'Повтор ({attempt}/{max}) после ошибки...',
     lintAnalyzingLLM: 'LLM анализирует здоровье Wiki...',
     saveToWikiSuccess: 'Беседа сохранена в Wiki!',
     querySaveAlreadyExists: 'Примечание: ничего не записано (знание уже существует в Wiki):',
     saveSummary: '{entities} сущностей, {concepts} концепций, {pages} страниц',
-    aliasAdded: 'Псевдоним «{alias}» добавлен на страницу «{page}»',
 
     // Сообщения статуса
-    ingestingSources: 'Импорт источников...',
-    queryingWiki: 'Запрос к Wiki...',
-    lintingWiki: 'Проверка Wiki...',
     savingToWiki: 'Сохранение беседы в Wiki...',
-    clearingHistory: 'Очистка истории беседы...',
 
     // Кнопки
-    ingestButton: 'Импорт',
-    queryButton: 'Запрос',
-    lintButton: 'Lint',
     cancelButton: 'Отмена',
 
     // Ссылки
-    karpathyGistLink: 'Gist Карпатого по LLM Wiki',
-    obsidianPluginAPI: 'API плагинов Obsidian',
-    anthropicSDK: 'SDK Anthropic',
-    openaiSDK: 'SDK OpenAI',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'Регион AWS',
@@ -391,15 +334,11 @@ export const RU_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle доступен в 18 регионах; покрытие моделей варьируется по регионам.',
 
     // Прочее
-    availableModelsLoading: 'Загрузка доступных моделей...',
-    noModelsAvailable: 'Нет доступных моделей',
 
     // Подсказка языка LLM
-    llmLanguageHint: 'Пожалуйста, отвечайте на английском.',
 
     // Конфигурация схемы
     schemaSection: 'Конфигурация схемы',
-    enableSchemaName: 'Включить схему',
     enableSchemaDesc: 'Генерировать и внедрять schema/config.md во все промпты LLM для структурированного вывода Wiki',
     viewSchemaButton: 'Просмотр / редактирование схемы',
     regenerateSchemaButton: 'Перегенерировать схему по умолчанию',
@@ -426,7 +365,6 @@ export const RU_TEXTS = {
     },
 
     // Настройки извлечения
-    extractionSectionTitle: 'Извлечение',
     granularityScopeName: 'Область детализации',
     granularityScopeDesc: 'Одна детализация для всех импортов или отдельная для каждой задачи. Импорт папки сразу охватывает много файлов, поэтому обычно требует более грубого уровня, чем файл, выбранный вручную.',
     granularityScopeUniform: 'Одна детализация для всех импортов',
@@ -476,7 +414,6 @@ export const RU_TEXTS = {
     contentRequirementsPlaceholder: 'напр. начинать каждый раздел резюме в одно предложение; разделы короче 150 слов',
 
     // Ускорение импорта
-    accelerationSectionTitle: 'Ускорение импорта',
     pageGenerationConcurrencyName: 'Параллелизм LLM',
     pageGenerationConcurrencyDesc: 'Количество параллельных вызовов LLM во время импорта и lint. Более высокие значения ускоряют обработку, но увеличивают затраты API и могут вызвать ограничения скорости.',
     concurrencyValueSingular: 'Текущий параллелизм: {} (последовательный — самый безопасный)',
@@ -546,13 +483,11 @@ export const RU_TEXTS = {
     autoIngestLevelDesc: 'Как уведомлять о завершении авто-импорта. «Notice» (временное) неблокирующее. «Modal» открывает полный отчёт. Отключено, когда режим отслеживания «Только уведомлять».',
     autoIngestLevelNotice: 'Notice (неблокирующее)',
     autoIngestLevelModal: 'Modal (полный отчёт)',
-    startupCheckName: 'Запускать быстрые исправления при старте',
     startupCheckDesc: 'Авто-исправление проблем низкоуровневого форматирования (источники, дважды вложенные ссылки) при загрузке плагина. Проверяет структуру папки Wiki. По умолчанию ВКЛ.',
     startupCheckNoticeLevelName: 'Показывать результат быстрых исправлений',
     startupCheckNoticeLevelDesc: 'QuickFixes всегда запускаются при старте плагина (приветственная заметка, структура папок, нормализация источников, неполные страницы, заголовок журнала). Выберите, показывать ли сводный Notice после старта. Тихий режим логирует только в консоль разработчика и панель истории операций.',
     startupCheckNoticeVisible: 'Видимо (показать Notice)',
     startupCheckNoticeSilent: 'Тихо (без Notice)',
-    suggestSchemaCommand: 'Предложить обновления схемы',
     autoMaintainCostWarning: '⚠️ Уведомление о стоимости: функции автоматического обслуживания потребляют токены API. «Авто-импорт» запускает вызовы LLM при каждом изменении исходного файла. «Периодический Lint» запускает проверки здоровья LLM по расписанию (только когда обнаружены изменения источников). Настраивайте осторожно, чтобы избежать неожиданных расходов.',
 
     // Уведомления
@@ -590,7 +525,6 @@ export const RU_TEXTS = {
     schemaDiffRegenerateBtn: 'Перегенерировать',
     schemaDiffOpenFileBtn: 'Открыть файл',
     schemaDiffApplyBtn: 'Применить',
-    schemaDiffApplied: 'Схема обновлена. Резервная копия: {path}',
     schemaDiffEmptyTitle: 'Изменения не рекомендуются',
     schemaDiffFailed: 'Не удалось применить схему: {reason}',
     schemaDiffRestoreHint: 'Резервная копия сохранена в {path}. Чтобы восстановить, переименуйте этот файл обратно в «wiki/schema/config.md» в вашем файловом менеджере. Последние 3 резервные копии сохраняются.',
@@ -601,14 +535,12 @@ export const RU_TEXTS = {
     batchIngestAllIngested: 'Все {total} файлов в этой папке уже импортированы.',
     batchIngestStarting: 'Импорт {count} файл(ов) из «{folder}» — это может занять несколько минут. По завершении появится отчёт.',
     batchIngestComplete: 'Пакетный импорт завершён: {success}/{total} успешно, {fail} не удалось',
-    batchIngestFailedFiles: 'Не удалось импортировать:',
     batchSourceFolder: '{count} файлов из {folder}',
     batchSourceManual: '{count} выбранных файлов',
     historyTruncated: 'История обрезана до последних {max} раундов',
     historyCleared: 'История очищена',
 
     // Цикл обратной связи с пользователем
-    reviewedPagePreserved: 'Сохранение проверенного пользователем содержимого для: {}',
 
     // Обратная связь Query-to-Wiki
     querySuggestSaveTitle: 'Сохранить в Wiki?',
@@ -621,7 +553,6 @@ export const RU_TEXTS = {
     querySuggestSaveNo: 'Отклонить',
 
     // Отчёт об импорте
-    ingestReportElapsedTime: 'Затраченное время',
     ingestReportSkippedFiles: 'Пропущено (уже импортировано)',
     ingestReportRejectedFiles: 'Пропущено',
     rejectionReasonEmpty: 'пусто',
@@ -639,12 +570,10 @@ export const RU_TEXTS = {
     cmdQueryWiki: 'Запрос к Wiki',
     cmdLintWiki: 'Lint Wiki',
     cmdRegenerateIndex: 'Перегенерировать индекс',
-    cmdSuggestSchema: 'Предложить обновления схемы',
     cmdCancelIngestion: 'Отменить текущий импорт',
     cmdIngestActiveFile: 'Импорт текущего файла',
     cmdViewHistory: 'Просмотр истории операций',
     noActiveFile: 'В настоящее время ни один файл не открыт',
-    mdOnlyFile: 'Можно импортировать только файлы Markdown',
     ingestSingleFileStart: 'Обработка: {filename}',
     ingestCheckingExisting: 'Проверка уже обработанных файлов...',
     lintFindingsSummary: 'найдено {total}',
@@ -652,8 +581,6 @@ export const RU_TEXTS = {
     // Строка статуса импорта
     ingestionStatusBar: 'Импорт... нажмите для отмены',
     lintStatusBar: 'Lint... нажмите для отмены',
-    ingestStatusAnalyzing: 'Импорт… (нажмите для отмены)',
-    lintStatusAnalyzing: 'Lint… (нажмите для отмены)',
     // v1.25.11 PATCH #169 — детальные подсказки стадий для строки статуса.
     // Эти метки добавляются между именем страницы и всегда видимой базовой меткой
     // (например, «My Note · Generating summary · Ingesting… (click to cancel)»).
@@ -671,7 +598,6 @@ export const RU_TEXTS = {
     pdfStageSidecar: 'Запись sidecar',
     lintStagePrep: 'Чтение страниц',
     lintStageProgrammatic: 'Сканирование ссылок',
-    lintStageAnalyzing: 'Запуск LLM-анализа',
     lintStageDedup: 'Обнаружение дубликатов',
     lintStageContradiction: 'Обнаружение противоречий',
     ingestionCancelling: 'Отмена — остановится после завершения текущего пакета',
@@ -765,7 +691,6 @@ export const RU_TEXTS = {
     lintQuoteGroundingSection: 'Неподтверждённые цитаты (обнаружено) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: «{quote}»',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (страница не существует){dupFlag}',
-    lintDeadLinkMore: '- ... ещё {count} мёртвых ссылок',
     lintEmptyPageItem: '- [[{page}]] — менее 50 символов содержательного текста',
     lintOrphanItem: '- [[{page}]] — никакие другие страницы Wiki не ссылаются сюда{dupFlag}',
     lintDuplicateItem: '- [[{target}]] и [[{source}]] — {reason}',
@@ -781,7 +706,6 @@ export const RU_TEXTS = {
     lintHubLinkDensityKeep: '✅ оставить',
     lintHubLinkDensitySummary: 'Сводка: {strip} стр. рекомендовано для удаления, {review} стр. рекомендовано для проверки.',
     lintHubLinkDensityIntro: 'Этот раздел смотрит исходящие ссылки хаба: ведут ли они на страницы, которые уже покрыты его соседями. Кандидаты в кристаллизованные хабы измеряют другое: связывают ли соседи друг друга. Два списка могут называть разные страницы, и ни один не подразумевает другой.',
-    lintHubLinkDensityNoRelated: ' (раздел ## Related не найден)',
     lintContradictionOpen: 'Открытые противоречия: {count}',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: 'Обнаружено',
@@ -809,7 +733,6 @@ export const RU_TEXTS = {
     operationFailed: 'Не удалось: ',
 
     // Модальное окно отчёта Lint
-    lintModalActionsTitle: 'Предложения исправлений (требуются токены LLM):',
     lintLogReference: 'Полный отчёт сохранён в log.md',
     lintModalFixDeadLinks: 'Исправить мёртвые ссылки ({count})',
     lintModalExpandEmpty: 'Расширить пустые страницы ({count})',
@@ -858,12 +781,8 @@ export const RU_TEXTS = {
     reportStatusFailed: 'Ошибка',
     reportMetricContradictions: 'Противоречия',
     reportMetricFailed: 'Ошибки',
-    ingestReportContradictions: 'Найдены противоречия',
     ingestReportFailedTitle: 'Не удалось импортировать',
-    ingestReportErrorDetail: 'Подробности ошибки',
     ingestReportClose: 'Закрыть',
-    ingestReportCreatedPages: 'Создано страниц: {count}',
-    ingestReportUpdatedPages: 'Обновлено страниц: {count}',
     ingestReportEmbeddedImages: 'Встроенные изображения: найдено {discovered}, в очереди {queued}, отправлено {sent}, проанализировано {analyzed}; пакетов {packages}, первых кадров GIF преобразовано {gifs}, ошибок пакетов: {failed}',
     ingestReportEmbeddedEvidenceSaved: 'Визуальные свидетельства сохранены на странице-источнике',
     ingestReportAssetsDropped: 'Изображения не сохранены',
@@ -882,7 +801,6 @@ export const RU_TEXTS = {
     ingestionNoticeHistoryHint: 'Просмотрите историю операций для подробностей.',
     ingestReportEntitiesCount: '{count} сущностей',
     ingestReportConceptsCount: '{count} концепций',
-    ingestReportContradictionsFound: 'Найдены противоречия: {count}',
     ingestReportEntityType: 'Сущность',
     ingestReportConceptType: 'Концепция',
     timeMinutes: 'мин',
@@ -890,7 +808,6 @@ export const RU_TEXTS = {
 
     // Предупреждения об ограничении скорости
     rateLimitDetected: '⚠️ Обнаружено ограничение скорости: {count} стр. не удались с ошибками 429. Попробуйте: (1) Снизить параллелизм до {suggestedConcurrency} или 1 (последовательно), (2) Увеличить задержку пакета до {suggestedDelay} мс, (3) Переключиться на провайдера с более высокими лимитами скорости.',
-    rateLimitDetectedShort: '⚠️ Достигнут лимит скорости — рассмотрите снижение параллелизма или увеличение задержки пакета в Настройки → Ускорение импорта.',
 
     // Предупреждение о длинном источнике
     sourceRejectedEmpty: '⏭️ «{filename}» не имеет содержимого для импорта — пропущено. Пустые заметки или заметки только с frontmatter не создают страниц Wiki.',
@@ -940,7 +857,6 @@ export const RU_TEXTS = {
     markdownConversionCompleteSaved: 'Конвертация завершена — записано в {path}: {filename}',
     mineruPageLimitRejected: '{filename} превышает лимит MinerU в {limit} страниц — разделите файл и повторите попытку',
     mineruSizeLimitRejected: '{filename} превышает лимит размера MinerU в {limit} МБ',
-    ingestRejectedSummary: '{count} файл(ов) пропущено (пусто, дубликат или неподдерживаемый тип).',
     reingestConfirmTitle: 'Повторно импортировать этот файл?',
     reingestConfirmBody: 'Содержимое «{filename}» уже в Wiki. Повторно импортировать?',
     reingestConfirmYes: 'Повторно импортировать',
@@ -980,7 +896,6 @@ export const RU_TEXTS = {
     // "Lint завершён" — повтор восстанавливает только этот пакет.
     llmRetryRecoveredToast: 'Задача LLM: {count} пакет(ов) потребовали повтора из-за временной проблемы с ответом провайдера (автоматически восстановлено). Подробности в консоли. Если это повторяется, уменьшите Page Generation Concurrency в настройках провайдера.',
     longSourceNotice: '📄 «{filename}» содержит {lines} строк ({size}). Длинные тексты требуют итеративного пакетного извлечения — LLM читает полный документ за несколько проходов. Это может занять несколько минут. Пожалуйста, будьте терпеливы.',
-    longSourceNoticeShort: '📄 Обнаружен большой файл ({lines} строк). Импорт может занять некоторое время.',
 
     // Панель истории импорта (#122) — ключи UI
     historyButton: 'История операций',
@@ -1085,20 +1000,15 @@ export const RU_TEXTS = {
     historyCustomRangeApply: 'Применить',
     historyCustomRangeClear: 'Очистить',
     // v1.23.0 — приветственная заметка при первом запуске (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: хранилище пусто. Создайте первую исходную заметку и запустите Импорт, чтобы начать.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: создана приветственная заметка. Откройте её, чтобы объявить ваши домены и выбрать 2-3 исходные заметки для заполнения графа ссылок.',
     welcomeNoteRecreateCommand: 'Пересоздать приветственную заметку Wiki',
-    welcomeNoteRecreateCommandTooltip: 'Пересоздать приветственную заметку по адресу <wikiFolder>/Welcome.md с текущими доменными сидами и тестом конфигурации LLM. Существующий файл перезаписывается.',
     welcomeNoteSettingsToggle: 'Создавать приветственную заметку Wiki при первом запуске',
     welcomeNoteSettingsToggleDesc: 'При самом первом запуске (когда папка Wiki пуста) создать одностраничную ознакомительную заметку по адресу <wikiFolder>/Welcome.md. Она объясняет, что делает LLM-Wiki, просит объявить ваш доменный фокус и проводит через импорт первых 2-3 исходных заметок. Заметка пишется на английском по умолчанию или на вашем языке Wiki, если LLM настроена. Отключите это, если вы уже знаете, как работает плагин, и не хотите, чтобы ознакомительная заметка загромождала ваше хранилище.',
-    welcomeNoteRunConfigTest: 'Приветственная заметка написана на английском. Откройте Настройки → Провайдер LLM → Проверить подключение, чтобы локализовать её при следующем пересоздании.',
     welcomeNoteRecreated: 'Приветственная заметка Wiki пересоздана по адресу {path}',
     welcomeNoteNotRecreated: 'Приветственная заметка Wiki не была пересоздана. Проверьте конфигурацию LLM.',
     welcomeNoteGenerating: 'Приветственная заметка Wiki: генерация в фоне — вы получите уведомление по завершении.',
     welcomeNoteGenerationFailed: 'Не удалось сгенерировать приветственную заметку Wiki: {error}',
     welcomeNoteFileName: 'Добро пожаловать в Karpathy LLM Wiki',
     startupCheckWelcomePending: 'Приветственная заметка: генерация в фоне (вы получите уведомление по завершении).',
-    startupCheckWelcomeCreated: 'Приветственная заметка создана по адресу {path}',
     // v1.23.0 Phase 5.1.5: модальное окно Multi-File Suggest (cmdIngestMultipleFiles).
     // Заголовок, подсказка, заполнитель поиска, кнопки действий,
     // метки статуса и заполнитель пустой очереди модального окна живут здесь. Метки

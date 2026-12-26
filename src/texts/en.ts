@@ -1,8 +1,5 @@
 export const EN_TEXTS = {
     // Plugin Info
-    pluginTitle: 'Karpathy LLM Wiki Settings',
-    pluginIntro: 'This plugin implements {{link}} concept for Obsidian. It reads your notes, uses AI to extract entities and concepts, and builds a structured, interlinked Wiki in your vault.',
-    karpathyLinkText: "Andrej Karpathy's LLM Wiki",
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const EN_TEXTS = {
     usageGuideFooter: 'Pages go into sources, entities and concepts under {{folder}}. Your original notes are never modified.',
 
     // Features Section
-    featuresTitle: 'How It Works',
-    workflow1Title: '1. Ingest',
-    workflow1Desc: 'Select a note — AI extracts entities, concepts, and relationships into Wiki pages.',
-    workflow2Title: '2. Query',
-    workflow2Desc: 'Chat with your Wiki — answers are grounded in your ingested knowledge.',
-    workflow3Title: '3. Maintain',
     workflow3Desc: 'Auto-generated index, cross-links, and lint checks keep the Wiki healthy.',
 
     // Language Switcher
     languageTitle: 'Interface Language',
     languageDesc: 'Select your preferred language for settings panel. Restart plugin to apply language changes to command palette.',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'LLM Client Status',
     llmWikiStatusSection: 'LLM-Wiki Status',
     statusInitialized: 'Initialized',
     statusNotInitialized: 'Not initialized',
     statusReady: 'LLM Ready',
     statusNotReady: 'LLM not configured — complete setup and pass connection test',
-    currentProvider: 'Current Provider',
 
     // Provider Configuration
     providerSection: 'LLM Configuration',
@@ -129,9 +112,6 @@ export const EN_TEXTS = {
     canonicalFoldersName: 'Notes the wiki should defer to',
     canonicalFoldersDesc: 'Folders holding your own notes about subjects the wiki also writes about. When an extraction names one of them, the wiki links to your note instead of writing a second page. The note\'s file name and its aliases are both matched. Leave empty to write a page for every subject, as before.',
     canonicalFoldersPlaceholder: 'notes/people, notes/companies',
-    canonicalFoldersAdd: 'Add folder',
-    canonicalFoldersEmpty: 'No folder added. The wiki writes its own page for every subject.',
-    canonicalFoldersRemove: 'Remove',
     canonicalFoldersInvalid: 'Not a folder in this vault: {{path}}',
     canonicalFoldersCollision: 'Two notes claim the same name: {{key}} — {{paths}}. The first path wins.',
     slugCaseName: 'File Name Casing',
@@ -151,24 +131,17 @@ export const EN_TEXTS = {
     fetchingModels: 'Fetching...',
     fetchSuccess: 'Success! {} models available',
     fetchFailed: 'Failed or empty list, please input model name manually',
-    fetchNotSupported: 'Provider doesn\'t support model list query',
     fetchErrorAuth: 'Authentication failed (HTTP 401/403). Verify your API Key, or enter a Model ID below and click Test Connection to validate.',
-    fetchErrorEndpoint: 'Endpoint not found (HTTP 404). Verify the BaseURL, or enter a Model ID and click Test Connection to validate.',
-    fetchErrorServer: 'Provider server error (HTTP 5xx). Try again later, or enter a Model ID and click Test Connection to validate.',
     fetchErrorEmpty: 'Provider has no model list endpoint. Enter a Model ID below and click Test Connection to validate.',
     fetchErrorNetwork: 'Network request failed. Check your internet connection, BaseURL, proxy settings, or API Key. You can also enter a Model ID below and click Test Connection to validate.',
 
     selectModelName: 'Select Model',
     selectModelDesc: 'Choose from {} available models',
     customInputOption: 'Custom input...',
-    customInputHint: 'To use other models, select "Custom input..."',
 
     modelName: 'Model Name',
-    modelDescCustom: 'Using custom model (click above button to re-fetch list)',
-    modelDescFetchFailed: 'Model list fetch failed. Verify your API Key and Endpoint URL, or enter a Model ID below and click Test Connection to validate.',
     modelInputPlaceholder: 'Enter Model ID, then Test Connection',
 
-    switchToDropdown: 'Switch to Dropdown Selection',
     useDropdownButton: 'Use Dropdown',
 
     // v1.24.0 #208: per-task model picker
@@ -189,8 +162,6 @@ export const EN_TEXTS = {
     testButton: 'Test Connection',
     testing: 'Testing...',
 
-    saveSettingsName: 'Save Settings',
-    saveSettingsDesc: 'Save current configuration',
     saveButton: 'Save Settings',
     savedNotice: 'Settings saved!',
 
@@ -213,7 +184,6 @@ export const EN_TEXTS = {
     testConnectionSuccessful: 'Connection successful',
     baseUrlUpdated: 'Base URL updated to {url}',
     testConnectionFailed: 'Connection failed',
-    testConnectionProvider: 'Provider: ',
     codexAuthRequired: 'Sign in to ChatGPT Plan before testing the connection.',
     bedrockSsoRequired: 'Run AWS SSO sign-in (Settings → LLM Configuration → Bedrock) before testing the connection.',
     bedrockIamRequired: 'Enter your IAM access keys (Settings → LLM Configuration → Bedrock) before testing the connection.',
@@ -249,9 +219,6 @@ export const EN_TEXTS = {
 
     // Issue #137: LLM fallback notices (shown when thinking-dialect
     // fallback or param-stripping happens during a request).
-    fallbackThinkingDialect: 'Thinking control: switched to "{dialect}" dialect (this provider uses a different thinking-control format). Output is unchanged.',
-    fallbackThinkingNone: 'Thinking control fully disabled for this provider. Reasoning content may still appear; if so, try a different model.',
-    fallbackParamStripped: 'Parameter "{field}" not supported by this provider. Stripped from the request; behavior may differ from configuration.',
 
     // Wiki Init Status
     wikiInitStatusReady: 'Wiki initialized',
@@ -270,10 +237,8 @@ export const EN_TEXTS = {
     errorNoApiKey: 'Please configure API Key first',
     errorNoModel: 'Please select a model first — click Fetch Models, or enter a Model ID manually',
     llmNotReady: 'LLM is not configured. Please go to Settings → Karpathy LLM Wiki to configure your provider, fetch available models, and pass the connection test.',
-    errorFetchFailed: 'Failed: {}',
 
     // Query Settings
-    querySectionTitle: 'Wiki Query Configuration',
     // v1.24.0: renamed from "Max Conversation History" to clarify the
     // semantics — this is a memory-window cap, not a hard storage limit
     // (history is itself a rolling buffer). 1 = each turn independent
@@ -284,7 +249,6 @@ export const EN_TEXTS = {
     // in the desc.
     maxConversationHistoryName: 'Conversation Memory Rounds',
     maxConversationHistoryDesc: 'How many past conversation rounds the LLM sees as memory. 1 = each turn independent (no cross-turn memory); higher values let the model remember earlier turns in the session. Recommended: 1 for one-shot Q&A, 10–50 for ongoing research.',
-    numberRangeValidation: 'Please enter a number between 1-50',
     numberRangeClamped: 'Value exceeds range (1-500), automatically set to {}',
 
     // Query Modal UI
@@ -298,8 +262,6 @@ export const EN_TEXTS = {
     queryModalSaveButton: 'Save to Wiki',
     queryModalClearButton: 'Clear History',
     queryModalHistoryCount: 'Conversation history: {}/{} rounds',
-    queryModalStreaming: 'Streaming...',
-    queryModalFallbackStreaming: 'Streaming not supported, switched to non-streaming. Please wait...',
     queryPhaseSearching: 'Analyzing Wiki index, selecting relevant pages...',
     queryPhaseFoundPages: 'Found {count} page(s): {pages}',
     queryPhaseLoadingPages: 'Loading page content...',
@@ -315,15 +277,10 @@ export const EN_TEXTS = {
     queryThinkingSteps: 'steps',
 
     // Error Messages
-    errorLLMClientNotInit: 'LLM Client not initialized. Please save settings.',
     errorIngestFailed: 'Ingest failed: ',
-    errorQueryFailed: 'Query failed: ',
     fileWriteFailed: 'Could not create or update file: {path}',
 
     // Success Messages
-    ingestSuccess: 'Ingest successful: {} pages created, {} pages updated',
-    querySuccess: 'Query completed',
-    lintSuccess: 'Wiki lint completed',
     lintReadingPages: 'Reading {count} Wiki pages...',
     lintReadingPagesProgress: 'Reading Wiki pages: {current}/{total}...',
     lintScanningLinks: 'Scanning dead links...',
@@ -332,7 +289,6 @@ export const EN_TEXTS = {
     lintCheckingDuplicatesProgress: 'Verifying duplicates: batch {current} ...',
     lintFixingPolluted: 'Fixing polluted page {current}/{total}: {title} → {newTitle}',
     lintModalFixPolluted: 'Fix polluted pages ({count})',
-    lintDuplicateCheckFailed: 'Duplicate detection failed — see console for details',
     lintDuplicateCheckFailedDetail: 'Duplicate check failed at {step}: {error}',
     lintMergeItemFailed: 'Merge failed: {source} → {target} — {error}',
     lintAliasesMissing: 'Aliases missing: {count} page(s) without aliases',
@@ -352,31 +308,18 @@ export const EN_TEXTS = {
     lintTagViolationRetagBtn: 'Retag {count} page(s) with LLM',
     lintFixItemFailed: 'Fix failed: [[{target}]] — {error}',
     lintLinkItemFailed: 'Link failed: {page} — {error}',
-    lintRetrying: 'Retrying ({attempt}/{max}) after error...',
     lintAnalyzingLLM: 'LLM analyzing Wiki health...',
     saveToWikiSuccess: 'Conversation saved to Wiki!',
     querySaveAlreadyExists: 'Notice: nothing was written (knowledge already exists in Wiki):',
     saveSummary: '{entities} entities, {concepts} concepts, {pages} pages',
-    aliasAdded: 'Added alias \'{alias}\' to page \'{page}\'',
 
     // Status Messages
-    ingestingSources: 'Ingesting sources...',
-    queryingWiki: 'Querying Wiki...',
-    lintingWiki: 'Linting Wiki...',
     savingToWiki: 'Saving conversation to Wiki...',
-    clearingHistory: 'Clearing conversation history...',
 
     // Buttons
-    ingestButton: 'Ingest',
-    queryButton: 'Query',
-    lintButton: 'Lint',
     cancelButton: 'Cancel',
 
     // Links
-    karpathyGistLink: 'Karpathy\'s LLM Wiki Gist',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS Region',
@@ -384,15 +327,11 @@ export const EN_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle is available in 18 regions; model coverage varies by region.',
 
     // Other
-    availableModelsLoading: 'Loading available models...',
-    noModelsAvailable: 'No models available',
 
     // LLM Language Hint
-    llmLanguageHint: 'Please answer in English.',
 
     // Schema Configuration
     schemaSection: 'Schema Configuration',
-    enableSchemaName: 'Enable Schema',
     enableSchemaDesc: 'Generate and inject schema/config.md into all LLM prompts for structured Wiki output',
     viewSchemaButton: 'View / Edit Schema',
     regenerateSchemaButton: 'Regenerate Default Schema',
@@ -425,7 +364,6 @@ export const EN_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: 'Extraction',
     granularityScopeName: 'Granularity Scope',
     granularityScopeDesc: 'One granularity for every ingest, or one per task. A folder run covers many files at once, so it usually wants a coarser level than a single file you picked on purpose.',
     granularityScopeUniform: 'One granularity for every ingest',
@@ -474,7 +412,6 @@ export const EN_TEXTS = {
     contentRequirementsDesc: 'Free-text requirements applied **within the sections a page already has**: emphasis, coverage and order. No new section is created — the section list held by the plugin decides what survives a write. Citation and anti-hallucination rules stay system-owned. Empty = off. Max 4000 chars.',
     contentRequirementsPlaceholder: 'e.g. open every section with a one-sentence summary; keep sections under 150 words',
     // Ingestion Acceleration
-    accelerationSectionTitle: 'Ingestion Acceleration',
     pageGenerationConcurrencyName: 'LLM Concurrency',
     pageGenerationConcurrencyDesc: 'Number of LLM calls in parallel during ingestion and lint operations. Higher values speed up processing but increase API costs and may trigger rate limits.',
     concurrencyValueSingular: 'Current concurrency: {} (serial — safest)',
@@ -544,13 +481,11 @@ export const EN_TEXTS = {
     autoIngestLevelDesc: 'How to notify when auto-ingest completes. "Notice" (transient) is non-blocking. "Modal" opens the full report. Disabled when Watch Mode is "Notify Only".',
     autoIngestLevelNotice: 'Notice (non-blocking)',
     autoIngestLevelModal: 'Modal (full report)',
-    startupCheckName: 'Run quick fixes on startup',
     startupCheckDesc: 'Auto-fix low-level format issues (sources, double-nested links) on plugin load. Verifies Wiki folder structure. Default ON.',
     startupCheckNoticeLevelName: 'Show quick fixes result',
     startupCheckNoticeLevelDesc: 'QuickFixes always run on plugin start (Welcome note, folder structure, sources normalize, incomplete pages, log header). Choose whether to display the summary Notice after start. Silent mode logs to the developer console and the Operation History Panel only.',
     startupCheckNoticeVisible: 'Visible (show Notice)',
     startupCheckNoticeSilent: 'Silent (no Notice)',
-    suggestSchemaCommand: 'Suggest Schema Updates',
     autoMaintainCostWarning: '⚠️ Cost Notice: Auto-maintenance features consume API tokens. "Auto Ingest" triggers LLM calls on every source file change. "Periodic Lint" runs LLM health checks on schedule (only when source changes are detected). Configure carefully to avoid unexpected charges.',
 
     // Notices
@@ -588,7 +523,6 @@ export const EN_TEXTS = {
     schemaDiffRegenerateBtn: 'Regenerate',
     schemaDiffOpenFileBtn: 'Open file',
     schemaDiffApplyBtn: 'Apply',
-    schemaDiffApplied: 'Schema updated. Backup: {path}',
     schemaDiffEmptyTitle: 'No changes recommended',
     schemaDiffFailed: 'Schema apply failed: {reason}',
     schemaDiffRestoreHint: 'Backup saved to {path}. To restore, rename that file back to "wiki/schema/config.md" in your file explorer. The most recent 3 backups are kept.',
@@ -599,14 +533,12 @@ export const EN_TEXTS = {
     batchIngestAllIngested: 'All {total} files in this folder have already been ingested.',
     batchIngestStarting: 'Ingesting {count} file(s) from "{folder}" — this may take several minutes. A report will appear when complete.',
     batchIngestComplete: 'Batch ingest complete: {success}/{total} succeeded, {fail} failed',
-    batchIngestFailedFiles: 'Failed files:',
     batchSourceFolder: '{count} files from {folder}',
     batchSourceManual: '{count} selected files',
     historyTruncated: 'History truncated to last {max} rounds',
     historyCleared: 'History cleared',
 
     // User Feedback Loop
-    reviewedPagePreserved: 'Preserving user-reviewed content for: {}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Save to Wiki?',
@@ -619,7 +551,6 @@ export const EN_TEXTS = {
     querySuggestSaveNo: 'Dismiss',
 
     // Ingestion Report
-    ingestReportElapsedTime: 'Elapsed time',
     ingestReportSkippedFiles: 'Skipped (already ingested)',
     ingestReportRejectedFiles: 'Skipped',
     rejectionReasonEmpty: 'empty',
@@ -637,12 +568,10 @@ export const EN_TEXTS = {
     cmdQueryWiki: 'Query wiki',
     cmdLintWiki: 'Lint wiki',
     cmdRegenerateIndex: 'Regenerate index',
-    cmdSuggestSchema: 'Suggest schema updates',
     cmdCancelIngestion: 'Cancel current ingestion',
     cmdIngestActiveFile: 'Ingest current file',
     cmdViewHistory: 'View operation history',
     noActiveFile: 'No file is currently open',
-    mdOnlyFile: 'Only Markdown files can be ingested',
 
     // v1.26.3 PATCH (B2.5 follow-up): single-file ingest + batch-check
     // Toasts. These feed showProgressFor → persistent Notice (Toast), which
@@ -658,8 +587,6 @@ export const EN_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: 'Ingesting... click to cancel',
     lintStatusBar: 'Linting... click to cancel',
-    ingestStatusAnalyzing: 'Ingesting… (click to cancel)',
-    lintStatusAnalyzing: 'Linting… (click to cancel)',
     // v1.25.11 PATCH #169 — fine-grained stage hints for the status bar.
     // These labels are ADD-only emission sandwiched between the page name
     // and the always-visible base label (e.g. "My Note · Generating summary ·
@@ -677,7 +604,6 @@ export const EN_TEXTS = {
     pdfStageSidecar: 'Writing sidecar',
     lintStagePrep: 'Reading pages',
     lintStageProgrammatic: 'Scanning links',
-    lintStageAnalyzing: 'Running LLM analysis',
     lintStageDedup: 'Detecting duplicates',
     lintStageContradiction: 'Detecting contradictions',
     ingestionCancelling: 'Cancelling — will stop after current batch completes',
@@ -791,7 +717,6 @@ export const EN_TEXTS = {
     lintQuoteGroundingSection: 'Ungrounded quotes (detected) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (page does not exist){dupFlag}',
-    lintDeadLinkMore: '- ... {count} more dead links',
     lintEmptyPageItem: '- [[{page}]] — less than 50 characters of substantive content',
     lintOrphanItem: '- [[{page}]] — no other Wiki pages link here{dupFlag}',
     lintDuplicateItem: '- [[{target}]] and [[{source}]] — {reason}',
@@ -807,7 +732,6 @@ export const EN_TEXTS = {
     lintHubLinkDensityKeep: '✅ keep',
     lintHubLinkDensitySummary: 'Summary: {strip} page(s) recommended for strip, {review} page(s) recommended for review.',
     lintHubLinkDensityIntro: 'This measures the hub\'s out-links: do they point at pages its neighbours already cover. Crystallized hub candidates measures a different thing — whether the neighbours link each other. The two lists can name different pages, and neither implies the other.',
-    lintHubLinkDensityNoRelated: ' (no ## Related section found)',
     lintContradictionOpen: 'Open contradictions: {count}',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: 'Detected',
@@ -835,7 +759,6 @@ export const EN_TEXTS = {
     operationFailed: 'Failed: ',
 
     // Lint Report Modal
-    lintModalActionsTitle: 'Fix suggestions (requires LLM tokens):',
     lintLogReference: 'Full report saved to log.md',
     lintModalFixDeadLinks: 'Fix dead links ({count})',
     lintModalExpandEmpty: 'Expand empty pages ({count})',
@@ -884,12 +807,8 @@ export const EN_TEXTS = {
     reportStatusFailed: 'Failed',
     reportMetricContradictions: 'Contradictions',
     reportMetricFailed: 'Failed',
-    ingestReportContradictions: 'Contradictions found',
     ingestReportFailedTitle: 'Failed to ingest',
-    ingestReportErrorDetail: 'Error detail',
     ingestReportClose: 'Close',
-    ingestReportCreatedPages: 'Created pages: {count}',
-    ingestReportUpdatedPages: 'Updated pages: {count}',
     ingestReportEmbeddedImages: 'Embedded images: {analyzed}/{discovered} analyzed; {sent} sent from {queued} queued in {packages} package(s), {gifs} GIF first frame(s) converted, {failed} package(s) failed',
     ingestReportEmbeddedEvidenceSaved: 'Visual evidence saved to the source page',
     ingestReportAssetsDropped: 'Images not saved',
@@ -908,7 +827,6 @@ export const EN_TEXTS = {
     ingestionNoticeHistoryHint: 'View Operations History for details.',
     ingestReportEntitiesCount: '{count} entities',
     ingestReportConceptsCount: '{count} concepts',
-    ingestReportContradictionsFound: 'Contradictions found: {count}',
     ingestReportEntityType: 'Entity',
     ingestReportConceptType: 'Concept',
     timeMinutes: 'min',
@@ -916,7 +834,6 @@ export const EN_TEXTS = {
 
     // Rate Limit Warnings
     rateLimitDetected: '⚠️ Rate limit detected: {count} page(s) failed with 429 errors. Try: (1) Lower concurrency to {suggestedConcurrency} or 1 (serial), (2) Increase batch delay to {suggestedDelay}ms, (3) Switch to a provider with higher rate limits.',
-    rateLimitDetectedShort: '⚠️ Rate limit hit — consider lowering concurrency or increasing batch delay in Settings → Ingestion Acceleration.',
 
     // Long source warning
     sourceRejectedEmpty: '⏭️ "{filename}" has no content to ingest — skipped. Empty or frontmatter-only notes don\'t create wiki pages.',
@@ -966,7 +883,6 @@ export const EN_TEXTS = {
     markdownConversionCompleteSaved: 'Conversion complete — written to {path}: {filename}',
     mineruPageLimitRejected: '{filename} exceeds MinerU\'s {limit}-page limit — split the file and retry',
     mineruSizeLimitRejected: '{filename} exceeds MinerU\'s {limit} MB size limit',
-    ingestRejectedSummary: '{count} file(s) skipped (empty, duplicate, or unsupported type).',
     reingestConfirmTitle: 'Re-ingest this file?',
     reingestConfirmBody: 'The content of "{filename}" is already in the wiki. Re-ingest it anyway?',
     reingestConfirmYes: 'Re-ingest',
@@ -1024,7 +940,6 @@ export const EN_TEXTS = {
     // status claim. Operators reading the console see the truth.
     llmRetryRecoveredToast: 'LLM task: {count} batch(es) needed retry due to a transient provider response issue. See console for detail. If this recurs, consider lowering Page Generation Concurrency in Provider settings.',
     longSourceNotice: '📄 "{filename}" has {lines} lines ({size}). Long texts require iterative batch extraction — the LLM reads the full document in multiple passes. This may take several minutes. Please be patient.',
-    longSourceNoticeShort: '📄 Large file detected ({lines} lines). Ingestion may take a while.',
 
     // Ingestion History Panel (#122) — UI keys
     historyButton: 'Operation History',
@@ -1129,20 +1044,15 @@ export const EN_TEXTS = {
     historyCustomRangeApply: 'Apply',
     historyCustomRangeClear: 'Clear',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: vault is empty. Create your first source note and run Ingest to get started.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: created a Welcome note. Open it to declare your domains and pick 2-3 source notes to seed the link graph.',
     welcomeNoteRecreateCommand: 'Recreate Wiki Welcome Note',
-    welcomeNoteRecreateCommandTooltip: 'Re-create the Welcome note at <wikiFolder>/Welcome.md with current domain seeds and LLM configuration test. Existing file is overwritten.',
     welcomeNoteSettingsToggle: 'Create Wiki Welcome Note on first run',
     welcomeNoteSettingsToggleDesc: 'On your very first run (when the wiki folder is empty), create a one-page getting-started note at <wikiFolder>/Welcome.md. It explains what LLM-Wiki does, asks you to declare your domain focus, and walks you through ingesting your first 2-3 source notes. The note is written in English by default, or in your wiki language if the LLM is configured. Disable this if you already know how the plugin works and don\'t want the onboarding note cluttering your vault.',
-    welcomeNoteRunConfigTest: 'Welcome note written in English. Open Settings → LLM Provider → Test Connection to localize it on next recreate.',
     welcomeNoteRecreated: 'Recreated Wiki Welcome note at {path}',
     welcomeNoteNotRecreated: 'Welcome note was not recreated. Check LLM configuration.',
     welcomeNoteGenerating: 'Wiki Welcome note: generating in background — you will get a Notice when it finishes.',
     welcomeNoteGenerationFailed: 'Wiki Welcome note generation failed: {error}',
     welcomeNoteFileName: 'Welcome to Karpathy LLM Wiki',
     startupCheckWelcomePending: 'Welcome note: generating in background (you will get a Notice when it finishes).',
-    startupCheckWelcomeCreated: 'Welcome note created at {path}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal (cmdIngestMultipleFiles).
     // The modal's title, hint, search placeholder, action buttons,
     // status labels and queue-empty placeholder all live here.

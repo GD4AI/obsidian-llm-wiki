@@ -1,8 +1,5 @@
 export const TH_TEXTS = {
     // Plugin Info
-    pluginTitle: 'การตั้งค่า Karpathy LLM Wiki',
-    pluginIntro: 'ปลั๊กอินนี้ทำให้แนวคิด {{link}} ใช้ได้ใน Obsidian โดยอ่านโน้ตของคุณ ใช้ AI สกัดเอนทิตีและแนวคิด แล้วสร้างวิกิที่มีโครงสร้างและเชื่อมโยงกันไว้ใน vault ของคุณ',
-    karpathyLinkText: 'LLM Wiki ของ Andrej Karpathy',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const TH_TEXTS = {
     usageGuideFooter: 'หน้าเขียนลง sources, entities และ concepts ใต้ {{folder}} โน้ตต้นฉบับไม่ถูกแก้ไข',
 
     // Features Section
-    featuresTitle: 'ขั้นตอนการทำงาน',
-    workflow1Title: '1. นำเข้า',
-    workflow1Desc: 'เลือกโน้ตหนึ่งฉบับ AI จะสกัดเอนทิตี แนวคิด และความสัมพันธ์ออกมาเป็นหน้าวิกิ',
-    workflow2Title: '2. ถามตอบ',
-    workflow2Desc: 'สนทนากับวิกิของคุณ คำตอบอ้างอิงจากความรู้ที่นำเข้าไว้แล้ว',
-    workflow3Title: '3. ดูแลต่อ',
     workflow3Desc: 'ดัชนีอัตโนมัติ ลิงก์ถึงกัน และการตรวจ lint ช่วยให้วิกิอยู่ในสภาพดี',
 
     // Language Switcher
     languageTitle: 'ภาษาของหน้าจอ',
     languageDesc: 'เลือกภาษาของแผงการตั้งค่า ต้องรีสตาร์ตปลั๊กอินเพื่อให้ภาษาของชุดคำสั่งเปลี่ยนตาม',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'สถานะไคลเอนต์ LLM',
     llmWikiStatusSection: 'สถานะ LLM Wiki',
     statusInitialized: 'เริ่มทำงานแล้ว',
     statusNotInitialized: 'ยังไม่เริ่มทำงาน',
     statusReady: 'LLM พร้อมใช้',
     statusNotReady: 'ยังไม่ได้ตั้งค่า LLM — ตั้งค่าให้ครบแล้วผ่านการทดสอบการเชื่อมต่อ',
-    currentProvider: 'ผู้ให้บริการปัจจุบัน',
 
     // Provider Configuration
     providerSection: 'การตั้งค่า LLM',
@@ -127,9 +110,6 @@ export const TH_TEXTS = {
     canonicalFoldersName: 'โน้ตที่ wiki ยอมให้',
     canonicalFoldersDesc: 'โฟลเดอร์ที่เก็บโน้ตของคุณเองเกี่ยวกับหัวข้อที่ wiki เขียนด้วย เมื่อการสกัดระบุชื่อหนึ่งในนั้น wiki จะเชื่อมไปยังโน้ตของคุณแทนการเขียนหน้าอีกหน้า ทั้งชื่อไฟล์และนามแฝงของโน้ตถูกนำมาเทียบ เว้นว่างไว้เพื่อเขียนหน้าสำหรับทุกหัวข้อเหมือนเดิม',
     canonicalFoldersPlaceholder: 'notes/บุคคล, notes/บริษัท',
-    canonicalFoldersAdd: 'เพิ่มโฟลเดอร์',
-    canonicalFoldersEmpty: 'ยังไม่มีโฟลเดอร์ wiki จะเขียนหน้าของตัวเองสำหรับทุกหัวข้อ',
-    canonicalFoldersRemove: 'ลบ',
     canonicalFoldersInvalid: 'ไม่ใช่โฟลเดอร์ในคลังนี้: {{path}}',
     canonicalFoldersCollision: 'สองโน้ตอ้างชื่อเดียวกัน: {{key}} — {{paths}} เส้นทางแรกชนะ',
     slugCaseName: 'ตัวพิมพ์ในชื่อไฟล์',
@@ -149,24 +129,17 @@ export const TH_TEXTS = {
     fetchingModels: 'กำลังดึง...',
     fetchSuccess: 'สำเร็จ มีโมเดลให้ใช้ {} รายการ',
     fetchFailed: 'รายการว่างหรือดึงไม่สำเร็จ กรุณากรอกชื่อโมเดลเอง',
-    fetchNotSupported: 'ผู้ให้บริการรายนี้ไม่รองรับการขอดูรายการโมเดล',
     fetchErrorAuth: 'ยืนยันตัวตนไม่สำเร็จ (HTTP 401/403) ตรวจสอบคีย์ API หรือกรอก ID ของโมเดลด้านล่างแล้วกดทดสอบการเชื่อมต่อ',
-    fetchErrorEndpoint: 'ไม่พบที่อยู่ปลายทาง (HTTP 404) ตรวจสอบ Base URL หรือกรอก ID ของโมเดลแล้วกดทดสอบการเชื่อมต่อ',
-    fetchErrorServer: 'เซิร์ฟเวอร์ของผู้ให้บริการผิดพลาด (HTTP 5xx) ลองใหม่ภายหลัง หรือกรอก ID ของโมเดลแล้วกดทดสอบการเชื่อมต่อ',
     fetchErrorEmpty: 'ผู้ให้บริการรายนี้ไม่มีที่อยู่สำหรับรายการโมเดล กรอก ID ของโมเดลด้านล่างแล้วกดทดสอบการเชื่อมต่อ',
     fetchErrorNetwork: 'คำขอผ่านเครือข่ายล้มเหลว ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต Base URL การตั้งค่าพร็อกซี และคีย์ API หรือจะกรอก ID ของโมเดลด้านล่างแล้วกดทดสอบการเชื่อมต่อก็ได้',
 
     selectModelName: 'เลือกโมเดล',
     selectModelDesc: 'เลือกจากโมเดลที่มี {} รายการ',
     customInputOption: 'กรอกเอง...',
-    customInputHint: 'ถ้าต้องการโมเดลอื่น ให้เลือก "กรอกเอง..."',
 
     modelName: 'ชื่อโมเดล',
-    modelDescCustom: 'คุณกำลังใช้โมเดลที่กำหนดเอง (กดปุ่มด้านบนเพื่อดึงรายการใหม่)',
-    modelDescFetchFailed: 'ดึงรายการโมเดลไม่สำเร็จ ตรวจสอบคีย์ API และที่อยู่ของบริการ หรือกรอก ID ของโมเดลด้านล่างแล้วกดทดสอบการเชื่อมต่อ',
     modelInputPlaceholder: 'กรอก ID ของโมเดล แล้วทดสอบการเชื่อมต่อ',
 
-    switchToDropdown: 'กลับไปใช้รายการเลือก',
     useDropdownButton: 'ใช้รายการเลือก',
 
     // v1.24.0 #208: per-task model picker
@@ -187,8 +160,6 @@ export const TH_TEXTS = {
     testButton: 'ทดสอบการเชื่อมต่อ',
     testing: 'กำลังทดสอบ...',
 
-    saveSettingsName: 'บันทึกการตั้งค่า',
-    saveSettingsDesc: 'บันทึกการตั้งค่าปัจจุบัน',
     saveButton: 'บันทึกการตั้งค่า',
     savedNotice: 'บันทึกการตั้งค่าแล้ว!',
 
@@ -211,7 +182,6 @@ export const TH_TEXTS = {
     testConnectionSuccessful: 'เชื่อมต่อได้',
     baseUrlUpdated: 'เปลี่ยน Base URL เป็น {url} แล้ว',
     testConnectionFailed: 'เชื่อมต่อไม่สำเร็จ',
-    testConnectionProvider: 'ผู้ให้บริการ: ',
     codexAuthRequired: 'ลงชื่อเข้าใช้แพ็กเกจ ChatGPT ก่อนทดสอบการเชื่อมต่อ',
     bedrockSsoRequired: 'ลงชื่อเข้าใช้ AWS SSO ก่อน (การตั้งค่า → การตั้งค่า LLM → Bedrock) แล้วจึงทดสอบการเชื่อมต่อ',
     bedrockIamRequired: 'กรอกคีย์ IAM ก่อน (การตั้งค่า → การตั้งค่า LLM → Bedrock) แล้วจึงทดสอบการเชื่อมต่อ',
@@ -247,9 +217,6 @@ export const TH_TEXTS = {
 
     // Issue #137: LLM fallback notices (shown when thinking-dialect
     // fallback or param-stripping happens during a request).
-    fallbackThinkingDialect: 'การควบคุมการใช้เหตุผล: เปลี่ยนไปใช้รูปแบบ "{dialect}" (ผู้ให้บริการรายนี้ใช้รูปแบบการควบคุมที่ต่างออกไป) ผลลัพธ์ไม่เปลี่ยน',
-    fallbackThinkingNone: 'ปิดการใช้เหตุผลของผู้ให้บริการรายนี้ทั้งหมดแล้ว อาจยังมีข้อความการใช้เหตุผลในคำตอบ หากเป็นเช่นนั้นให้ลองโมเดลอื่น',
-    fallbackParamStripped: 'ผู้ให้บริการรายนี้ไม่รองรับพารามิเตอร์ "{field}" จึงตัดออกจากคำขอ พฤติกรรมอาจต่างจากการตั้งค่า',
 
     // Wiki Init Status
     wikiInitStatusReady: 'สร้างวิกิแล้ว',
@@ -268,10 +235,8 @@ export const TH_TEXTS = {
     errorNoApiKey: 'กรุณาตั้งค่าคีย์ API ก่อน',
     errorNoModel: 'กรุณาเลือกโมเดลก่อน — กดดึงรายการโมเดล หรือกรอก ID ของโมเดลเอง',
     llmNotReady: 'ยังไม่ได้ตั้งค่า LLM ให้ไปที่การตั้งค่า → Karpathy LLM Wiki ตั้งค่าผู้ให้บริการ ดึงรายการโมเดล และผ่านการทดสอบการเชื่อมต่อ',
-    errorFetchFailed: 'ไม่สำเร็จ: {}',
 
     // Query Settings
-    querySectionTitle: 'การตั้งค่าการถามตอบจากวิกิ',
     // v1.24.0: renamed from "Max Conversation History" to clarify the
     // semantics — this is a memory-window cap, not a hard storage limit
     // (history is itself a rolling buffer). 1 = each turn independent
@@ -282,7 +247,6 @@ export const TH_TEXTS = {
     // in the desc.
     maxConversationHistoryName: 'จำนวนรอบความจำของบทสนทนา',
     maxConversationHistoryDesc: 'จำนวนรอบสนทนาก่อนหน้าที่โมเดลจะเห็นเป็นความจำ ค่า 1 หมายถึงแต่ละเทิร์นแยกจากกัน ไม่มีความจำข้ามเทิร์น ค่าที่สูงขึ้นทำให้โมเดลจำเทิร์นก่อนหน้าได้ แนะนำ 1 สำหรับถามตอบครั้งเดียว และ 10–50 สำหรับการค้นคว้าต่อเนื่อง',
-    numberRangeValidation: 'กรุณากรอกตัวเลขระหว่าง 1 ถึง 50',
     numberRangeClamped: 'ค่านอกช่วง (1-500) ตั้งเป็น {} ให้อัตโนมัติแล้ว',
 
     // Query Modal UI
@@ -296,8 +260,6 @@ export const TH_TEXTS = {
     queryModalSaveButton: 'บันทึกลงวิกิ',
     queryModalClearButton: 'ล้างประวัติ',
     queryModalHistoryCount: 'ประวัติบทสนทนา: {}/{} รอบ',
-    queryModalStreaming: 'กำลังสตรีม...',
-    queryModalFallbackStreaming: 'ที่นี่ไม่รองรับการสตรีม เปลี่ยนไปรอคำตอบทั้งก้อนแทน กรุณารอสักครู่...',
     queryPhaseSearching: 'กำลังวิเคราะห์ดัชนีวิกิและเลือกหน้าที่เกี่ยวข้อง...',
     queryPhaseFoundPages: 'พบ {count} หน้า: {pages}',
     queryPhaseLoadingPages: 'กำลังโหลดเนื้อหาของหน้า...',
@@ -313,15 +275,10 @@ export const TH_TEXTS = {
     queryThinkingSteps: 'ขั้น',
 
     // Error Messages
-    errorLLMClientNotInit: 'ยังไม่ได้เริ่มไคลเอนต์ LLM กรุณาบันทึกการตั้งค่าก่อน',
     errorIngestFailed: 'นำเข้าไม่สำเร็จ: ',
-    errorQueryFailed: 'ถามไม่สำเร็จ: ',
     fileWriteFailed: 'สร้างหรืออัปเดตไฟล์ไม่สำเร็จ: {path}',
 
     // Success Messages
-    ingestSuccess: 'นำเข้าสำเร็จ: สร้าง {} หน้า อัปเดต {} หน้า',
-    querySuccess: 'ถามตอบเสร็จแล้ว',
-    lintSuccess: 'ตรวจ lint เสร็จแล้ว',
     lintReadingPages: 'กำลังอ่านหน้าวิกิ {count} หน้า...',
     lintReadingPagesProgress: 'กำลังอ่านหน้าวิกิ: {current}/{total}...',
     lintScanningLinks: 'กำลังหาลิงก์ที่ไม่มีปลายทาง...',
@@ -330,7 +287,6 @@ export const TH_TEXTS = {
     lintCheckingDuplicatesProgress: 'กำลังตรวจหน้าซ้ำ: รอบที่ {current} ...',
     lintFixingPolluted: 'กำลังซ่อมหน้า {current}/{total}: {title} → {newTitle}',
     lintModalFixPolluted: 'ซ่อมหน้าที่มีรูปแบบผิด ({count})',
-    lintDuplicateCheckFailed: 'การหาหน้าซ้ำไม่สำเร็จ — ดูรายละเอียดในคอนโซล',
     lintDuplicateCheckFailedDetail: 'การหาหน้าซ้ำไม่สำเร็จที่ขั้น {step}: {error}',
     lintMergeItemFailed: 'รวมหน้าไม่สำเร็จ: {source} → {target} — {error}',
     lintAliasesMissing: 'alias ที่ขาด: {count} หน้าไม่มี alias',
@@ -350,31 +306,18 @@ export const TH_TEXTS = {
     lintTagViolationRetagBtn: 'ติดแท็กใหม่ {count} หน้าด้วยโมเดล',
     lintFixItemFailed: 'ซ่อมไม่สำเร็จ: [[{target}]] — {error}',
     lintLinkItemFailed: 'เชื่อมลิงก์ไม่สำเร็จ: {page} — {error}',
-    lintRetrying: 'กำลังลองใหม่ ({attempt}/{max}) หลังเกิดข้อผิดพลาด...',
     lintAnalyzingLLM: 'โมเดลกำลังตรวจสภาพของวิกิ...',
     saveToWikiSuccess: 'บันทึกบทสนทนาลงวิกิแล้ว!',
     querySaveAlreadyExists: 'หมายเหตุ: ไม่ได้เขียนอะไรลงไป (วิกิมีความรู้นี้อยู่แล้ว):',
     saveSummary: '{entities} เอนทิตี {concepts} แนวคิด {pages} หน้า',
-    aliasAdded: 'เพิ่ม alias \'{alias}\' ให้หน้า \'{page}\' แล้ว',
 
     // Status Messages
-    ingestingSources: 'กำลังนำเข้าแหล่งข้อมูล...',
-    queryingWiki: 'กำลังถามวิกิ...',
-    lintingWiki: 'กำลังตรวจวิกิ...',
     savingToWiki: 'กำลังบันทึกบทสนทนาลงวิกิ...',
-    clearingHistory: 'กำลังล้างประวัติบทสนทนา...',
 
     // Buttons
-    ingestButton: 'นำเข้า',
-    queryButton: 'ถาม',
-    lintButton: 'Lint',
     cancelButton: 'ยกเลิก',
 
     // Links
-    karpathyGistLink: 'Gist เรื่อง LLM Wiki ของ Karpathy',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'ภูมิภาค AWS',
@@ -382,15 +325,11 @@ export const TH_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle ใช้ได้ใน 18 ภูมิภาค โมเดลที่ใช้ได้ต่างกันตามภูมิภาค',
 
     // Other
-    availableModelsLoading: 'กำลังโหลดรายการโมเดล...',
-    noModelsAvailable: 'ไม่มีโมเดลให้ใช้',
 
     // LLM Language Hint
-    llmLanguageHint: 'ตอบเป็นภาษาไทย',
 
     // Schema Configuration
     schemaSection: 'การตั้งค่าสคีมา',
-    enableSchemaName: 'ใช้สคีมา',
     enableSchemaDesc: 'สร้างไฟล์ schema/config.md และแนบไปกับทุกพรอมต์ เพื่อให้วิกิมีโครงสร้างที่แน่นอน',
     viewSchemaButton: 'ดูหรือแก้ไขสคีมา',
     regenerateSchemaButton: 'สร้างสคีมาเริ่มต้นใหม่',
@@ -423,7 +362,6 @@ export const TH_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: 'การสกัดข้อมูล',
     granularityScopeName: 'ขอบเขตความละเอียด',
     granularityScopeDesc: 'ใช้ความละเอียดเดียวกับการนำเข้าทั้งหมด หรือแยกตามงาน การนำเข้าโฟลเดอร์จัดการหลายไฟล์พร้อมกัน จึงมักต้องใช้ระดับที่หยาบกว่าการนำเข้าไฟล์เดียวที่คุณเลือกเอง',
     granularityScopeUniform: 'ใช้ความละเอียดเดียวกับการนำเข้าทั้งหมด',
@@ -472,7 +410,6 @@ export const TH_TEXTS = {
     contentRequirementsDesc: 'ข้อความอิสระที่ใช้ **ภายในส่วนที่มีอยู่แล้วในหน้า**: การเน้น ความครอบคลุม และลำดับ ไม่มีการเพิ่มส่วนใหม่ รายการส่วนที่ปลั๊กอินถืออยู่เป็นตัวกำหนดว่าอะไรจะอยู่รอดหลังการเขียน กฎเรื่องการอ้างอิงและกฎกันการแต่งเนื้อหายังเป็นของระบบ ว่างหมายถึงปิด ใช้ได้ไม่เกิน 4000 ตัวอักษร',
     contentRequirementsPlaceholder: 'เช่น ขึ้นต้นทุกส่วนด้วยประโยคสรุปหนึ่งประโยค และให้แต่ละส่วนยาวไม่เกิน 150 คำ',
     // Ingestion Acceleration
-    accelerationSectionTitle: 'เร่งการนำเข้า',
     pageGenerationConcurrencyName: 'การเรียกโมเดลพร้อมกัน',
     pageGenerationConcurrencyDesc: 'จำนวนการเรียกโมเดลที่ทำพร้อมกันระหว่างนำเข้าและตรวจ lint ค่าที่สูงขึ้นเร็วขึ้น แต่เพิ่มค่าใช้จ่ายและอาจชนขีดจำกัดของผู้ให้บริการ',
     concurrencyValueSingular: 'จำนวนพร้อมกันปัจจุบัน: {} (ทีละรายการ — ปลอดภัยที่สุด)',
@@ -542,13 +479,11 @@ export const TH_TEXTS = {
     autoIngestLevelDesc: 'จะแจ้งอย่างไรเมื่อการนำเข้าอัตโนมัติเสร็จ "ประกาศ" เป็นข้อความสั้นและไม่ขวางการทำงาน "หน้าต่าง" เปิดรายงานเต็ม ปิดไว้เมื่อรูปแบบการเฝ้าดูเป็น "แจ้งเท่านั้น"',
     autoIngestLevelNotice: 'ประกาศ (ไม่ขวางการทำงาน)',
     autoIngestLevelModal: 'หน้าต่าง (รายงานเต็ม)',
-    startupCheckName: 'ซ่อมเร็วเมื่อเริ่มทำงาน',
     startupCheckDesc: 'ซ่อมปัญหาการจัดรูปแบบเล็กน้อยอัตโนมัติเมื่อโหลดปลั๊กอิน (แหล่งข้อมูล ลิงก์ซ้อนสองชั้น) และตรวจโครงสร้างโฟลเดอร์วิกิ เปิดไว้เป็นค่าเริ่มต้น',
     startupCheckNoticeLevelName: 'แสดงผลการซ่อมเร็ว',
     startupCheckNoticeLevelDesc: 'การซ่อมเร็วทำงานทุกครั้งที่เริ่มปลั๊กอิน (โน้ตต้อนรับ โครงสร้างโฟลเดอร์ การจัดระเบียบแหล่งข้อมูล หน้าที่ไม่สมบูรณ์ หัวบันทึก) เลือกว่าจะแสดงประกาศสรุปหลังเริ่มหรือไม่ โหมดเงียบจะเขียนลงคอนโซลและแผงประวัติเท่านั้น',
     startupCheckNoticeVisible: 'แสดง (มีประกาศ)',
     startupCheckNoticeSilent: 'เงียบ (ไม่มีประกาศ)',
-    suggestSchemaCommand: 'เสนอการปรับสคีมา',
     autoMaintainCostWarning: '⚠️ เรื่องค่าใช้จ่าย: การดูแลอัตโนมัติใช้โทเคน API "นำเข้าอัตโนมัติ" เรียกโมเดลทุกครั้งที่ไฟล์ต้นทางเปลี่ยน "ตรวจ lint ตามกำหนดเวลา" ตรวจตามเวลาแต่เฉพาะเมื่อพบการเปลี่ยนแปลงของแหล่งข้อมูล ตั้งค่าให้รอบคอบเพื่อเลี่ยงค่าใช้จ่ายที่ไม่คาดคิด',
 
     // Notices
@@ -586,7 +521,6 @@ export const TH_TEXTS = {
     schemaDiffRegenerateBtn: 'สร้างใหม่',
     schemaDiffOpenFileBtn: 'เปิดไฟล์',
     schemaDiffApplyBtn: 'ใช้',
-    schemaDiffApplied: 'อัปเดตสคีมาแล้ว สำรองไว้ที่: {path}',
     schemaDiffEmptyTitle: 'ไม่มีข้อเสนอให้เปลี่ยนแปลง',
     schemaDiffFailed: 'ใช้สคีมาไม่สำเร็จ: {reason}',
     schemaDiffRestoreHint: 'สำรองไว้ที่ {path} ถ้าต้องการย้อนกลับ ให้เปลี่ยนชื่อไฟล์นั้นเป็น "wiki/schema/config.md" ในตัวจัดการไฟล์ ระบบเก็บสำรองไว้ 3 ชุดล่าสุด',
@@ -597,14 +531,12 @@ export const TH_TEXTS = {
     batchIngestAllIngested: 'ไฟล์ทั้ง {total} ไฟล์ในโฟลเดอร์นี้นำเข้าแล้วทั้งหมด',
     batchIngestStarting: 'กำลังนำเข้า {count} ไฟล์จาก "{folder}" — อาจใช้เวลาหลายนาที เมื่อเสร็จจะมีรายงานแสดงขึ้น',
     batchIngestComplete: 'นำเข้าแบบกลุ่มเสร็จ: สำเร็จ {success}/{total} ล้มเหลว {fail}',
-    batchIngestFailedFiles: 'ไฟล์ที่ล้มเหลว:',
     batchSourceFolder: '{count} ไฟล์จาก {folder}',
     batchSourceManual: '{count} ไฟล์ที่เลือก',
     historyTruncated: 'ตัดประวัติเหลือ {max} รอบล่าสุด',
     historyCleared: 'ล้างประวัติแล้ว',
 
     // User Feedback Loop
-    reviewedPagePreserved: 'เก็บเนื้อหาที่คุณตรวจแล้วไว้สำหรับ: {}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'บันทึกลงวิกิไหม',
@@ -617,7 +549,6 @@ export const TH_TEXTS = {
     querySuggestSaveNo: 'ไว้ก่อน',
 
     // Ingestion Report
-    ingestReportElapsedTime: 'เวลาที่ใช้',
     ingestReportSkippedFiles: 'ข้าม (นำเข้าแล้ว)',
     ingestReportRejectedFiles: 'ข้าม',
     rejectionReasonEmpty: 'ว่างเปล่า',
@@ -635,12 +566,10 @@ export const TH_TEXTS = {
     cmdQueryWiki: 'ถามวิกิ',
     cmdLintWiki: 'ตรวจวิกิ',
     cmdRegenerateIndex: 'สร้างดัชนีใหม่',
-    cmdSuggestSchema: 'เสนอการปรับสคีมา',
     cmdCancelIngestion: 'หยุดการนำเข้าปัจจุบัน',
     cmdIngestActiveFile: 'นำเข้าไฟล์ที่เปิดอยู่',
     cmdViewHistory: 'ดูประวัติการทำงาน',
     noActiveFile: 'ยังไม่มีไฟล์ที่เปิดอยู่',
-    mdOnlyFile: 'นำเข้าได้เฉพาะไฟล์ Markdown',
 
     // v1.26.3 PATCH (B2.5 follow-up): single-file ingest + batch-check
     // Toasts. These feed showProgressFor → persistent Notice (Toast), which
@@ -656,8 +585,6 @@ export const TH_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: 'กำลังนำเข้า... กดเพื่อหยุด',
     lintStatusBar: 'กำลังตรวจ... กดเพื่อหยุด',
-    ingestStatusAnalyzing: 'กำลังนำเข้า… (กดเพื่อหยุด)',
-    lintStatusAnalyzing: 'กำลังตรวจ… (กดเพื่อหยุด)',
     // v1.25.11 PATCH #169 — fine-grained stage hints for the status bar.
     // These labels are ADD-only emission sandwiched between the page name
     // and the always-visible base label (e.g. "My Note · Generating summary ·
@@ -675,7 +602,6 @@ export const TH_TEXTS = {
     pdfStageSidecar: 'กำลังเขียนไฟล์เคียง',
     lintStagePrep: 'กำลังอ่านหน้า',
     lintStageProgrammatic: 'กำลังตรวจลิงก์',
-    lintStageAnalyzing: 'โมเดลกำลังวิเคราะห์วิกิ',
     lintStageDedup: 'กำลังหาหน้าซ้ำ',
     lintStageContradiction: 'กำลังหาข้อขัดแย้ง',
     ingestionCancelling: 'กำลังหยุด — จะหยุดหลังรอบปัจจุบันเสร็จ',
@@ -789,7 +715,6 @@ export const TH_TEXTS = {
     lintQuoteGroundingSection: 'คำอ้างที่ไม่มีข้อความรองรับ (ตรวจพบ) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (ไม่มีหน้านี้){dupFlag}',
-    lintDeadLinkMore: '- ... ลิงก์ที่ไม่มีปลายทางอีก {count} รายการ',
     lintEmptyPageItem: '- [[{page}]] — มีเนื้อหาสาระน้อยกว่า 50 ตัวอักษร',
     lintOrphanItem: '- [[{page}]] — ไม่มีหน้าวิกิอื่นลิงก์มาที่นี่{dupFlag}',
     lintDuplicateItem: '- [[{target}]] และ [[{source}]] — {reason}',
@@ -805,7 +730,6 @@ export const TH_TEXTS = {
     lintHubLinkDensityKeep: '✅ เก็บไว้',
     lintHubLinkDensitySummary: 'สรุป: แนะนำให้ตัดออก {strip} หน้า และให้ตรวจดู {review} หน้า',
     lintHubLinkDensityIntro: 'ตัวนี้วัดลิงก์ออกของฮับว่าไปยังหน้าที่เพื่อนบ้านครอบคลุมอยู่แล้วหรือไม่ รายการฮับที่ตกผลึกแล้ววัดอีกเรื่องหนึ่ง คือเพื่อนบ้านลิงก์ถึงกันเองหรือไม่ สองรายการอาจระบุหน้าต่างกัน และรายการหนึ่งไม่ได้แปลว่าอีกรายการจะตามมา',
-    lintHubLinkDensityNoRelated: ' (ไม่พบส่วน ## Related)',
     lintContradictionOpen: 'ข้อขัดแย้งที่ยังเปิดอยู่: {count}',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: 'ตรวจพบ',
@@ -833,7 +757,6 @@ export const TH_TEXTS = {
     operationFailed: 'ไม่สำเร็จ: ',
 
     // Lint Report Modal
-    lintModalActionsTitle: 'ข้อเสนอการซ่อม (ใช้โทเคนของโมเดล):',
     lintLogReference: 'บันทึกรายงานฉบับเต็มไว้ใน log.md',
     lintModalFixDeadLinks: 'ซ่อมลิงก์ที่ไม่มีปลายทาง ({count})',
     lintModalExpandEmpty: 'เติมหน้าว่าง ({count})',
@@ -882,12 +805,8 @@ export const TH_TEXTS = {
     reportStatusFailed: 'ล้มเหลว',
     reportMetricContradictions: 'ข้อขัดแย้ง',
     reportMetricFailed: 'ล้มเหลว',
-    ingestReportContradictions: 'ข้อขัดแย้งที่พบ',
     ingestReportFailedTitle: 'นำเข้าไม่สำเร็จ',
-    ingestReportErrorDetail: 'รายละเอียดข้อผิดพลาด',
     ingestReportClose: 'ปิด',
-    ingestReportCreatedPages: 'หน้าที่สร้าง: {count}',
-    ingestReportUpdatedPages: 'หน้าที่อัปเดต: {count}',
     ingestReportEmbeddedImages: 'ภาพในโน้ต: ตรวจ {analyzed}/{discovered} ภาพ; ส่ง {sent} จาก {queued} ในคิว เป็น {packages} ชุด; แปลงเฟรมแรกของ GIF {gifs} ไฟล์; ชุดที่ล้มเหลว {failed}',
     ingestReportEmbeddedEvidenceSaved: 'บันทึกหลักฐานภาพไว้ในหน้าต้นทางแล้ว',
     ingestReportAssetsDropped: 'รูปภาพที่ไม่ได้บันทึก',
@@ -906,7 +825,6 @@ export const TH_TEXTS = {
     ingestionNoticeHistoryHint: 'ดูรายละเอียดได้ในประวัติการทำงาน',
     ingestReportEntitiesCount: '{count} เอนทิตี',
     ingestReportConceptsCount: '{count} แนวคิด',
-    ingestReportContradictionsFound: 'ข้อขัดแย้งที่พบ: {count}',
     ingestReportEntityType: 'เอนทิตี',
     ingestReportConceptType: 'แนวคิด',
     timeMinutes: 'นาที',
@@ -914,7 +832,6 @@ export const TH_TEXTS = {
 
     // Rate Limit Warnings
     rateLimitDetected: '⚠️ ถึงขีดจำกัดของผู้ให้บริการ: {count} หน้าล้มเหลวด้วยข้อผิดพลาด 429 ลองทำอย่างนี้: (1) ลดจำนวนพร้อมกันเหลือ {suggestedConcurrency} หรือ 1 (ทีละรายการ), (2) เพิ่มระยะหน่วงเป็น {suggestedDelay} มิลลิวินาที, (3) เปลี่ยนไปใช้ผู้ให้บริการที่มีขีดจำกัดสูงกว่า',
-    rateLimitDetectedShort: '⚠️ ถึงขีดจำกัดของผู้ให้บริการ — ลดจำนวนพร้อมกันหรือเพิ่มระยะหน่วงที่ การตั้งค่า → เร่งการนำเข้า',
 
     // Long source warning
     sourceRejectedEmpty: '⏭️ "{filename}" ไม่มีเนื้อหาให้นำเข้า จึงข้ามไป โน้ตว่างหรือโน้ตที่มีแต่ frontmatter จะไม่สร้างหน้าวิกิ',
@@ -964,7 +881,6 @@ export const TH_TEXTS = {
     markdownConversionCompleteSaved: 'แปลงเสร็จ — เขียนลง {path}: {filename}',
     mineruPageLimitRejected: '{filename} เกินขีดจำกัด {limit} หน้าของ MinerU — แบ่งไฟล์แล้วลองใหม่',
     mineruSizeLimitRejected: '{filename} เกินขีดจำกัดขนาด {limit} MB ของ MinerU',
-    ingestRejectedSummary: 'ข้าม {count} ไฟล์ (ว่าง ซ้ำ หรือชนิดไฟล์ไม่รองรับ)',
     reingestConfirmTitle: 'นำเข้าไฟล์นี้ใหม่ไหม',
     reingestConfirmBody: 'เนื้อหาของ "{filename}" อยู่ในวิกิแล้ว ต้องการนำเข้าใหม่หรือไม่',
     reingestConfirmYes: 'นำเข้าใหม่',
@@ -1022,7 +938,6 @@ export const TH_TEXTS = {
     // status claim. Operators reading the console see the truth.
     llmRetryRecoveredToast: 'งานของโมเดล: {count} รอบต้องลองใหม่เพราะผู้ให้บริการตอบผิดปกติชั่วคราว ดูรายละเอียดในคอนโซล ถ้าเกิดซ้ำ ให้ลดจำนวนพร้อมกันในการตั้งค่าผู้ให้บริการ',
     longSourceNotice: '📄 "{filename}" มี {lines} บรรทัด ({size}) ข้อความยาวจะถูกสกัดเป็นรอบ ๆ โดยโมเดลอ่านเอกสารทั้งหมดหลายรอบ อาจใช้เวลาหลายนาที กรุณารอ',
-    longSourceNoticeShort: '📄 พบไฟล์ขนาดใหญ่ ({lines} บรรทัด) การนำเข้าอาจใช้เวลาสักครู่',
 
     // Ingestion History Panel (#122) — UI keys
     historyButton: 'ประวัติการทำงาน',
@@ -1127,20 +1042,15 @@ export const TH_TEXTS = {
     historyCustomRangeApply: 'ใช้',
     historyCustomRangeClear: 'ล้าง',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: vault ของคุณยังว่าง สร้างโน้ตต้นทางฉบับแรกแล้วเลือก นำเข้า เพื่อเริ่มต้น',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: สร้างโน้ตต้อนรับแล้ว เปิดโน้ตนั้นเพื่อระบุโดเมนของคุณและเลือกโน้ตต้นทาง 2-3 ฉบับเพื่อเริ่มโครงข่ายลิงก์',
     welcomeNoteRecreateCommand: 'สร้างโน้ตต้อนรับของวิกิใหม่',
-    welcomeNoteRecreateCommandTooltip: 'สร้างโน้ตต้อนรับใหม่ที่ <wikiFolder>/Welcome.md ด้วยโดเมนปัจจุบันและการทดสอบการตั้งค่า LLM ไฟล์เดิมจะถูกเขียนทับ',
     welcomeNoteSettingsToggle: 'สร้างโน้ตต้อนรับเมื่อใช้งานครั้งแรก',
     welcomeNoteSettingsToggleDesc: 'เมื่อใช้งานครั้งแรกสุด (ตอนโฟลเดอร์วิกิยังว่าง) จะสร้างหน้าเริ่มต้นหนึ่งหน้าไว้ที่ <wikiFolder>/Welcome.md หน้านี้อธิบายว่า LLM Wiki ทำอะไร ขอให้คุณระบุโดเมนที่สนใจ และพาคุณนำเข้าโน้ตต้นทาง 2-3 ฉบับแรก โน้ตจะเขียนเป็นภาษาอังกฤษเป็นค่าเริ่มต้น หรือเป็นภาษาวิกิของคุณถ้าตั้งค่า LLM แล้ว ปิดตัวนี้ถ้าคุณรู้วิธีใช้ปลั๊กอินอยู่แล้วและไม่ต้องการโน้ตแนะนำใน vault',
-    welcomeNoteRunConfigTest: 'โน้ตต้อนรับเขียนเป็นภาษาอังกฤษ ไปที่ การตั้งค่า → ผู้ให้บริการ LLM → ทดสอบการเชื่อมต่อ เพื่อให้ครั้งต่อไปเป็นภาษาของคุณ',
     welcomeNoteRecreated: 'สร้างโน้ตต้อนรับใหม่ที่ {path} แล้ว',
     welcomeNoteNotRecreated: 'ไม่ได้สร้างโน้ตต้อนรับใหม่ ตรวจสอบการตั้งค่า LLM',
     welcomeNoteGenerating: 'โน้ตต้อนรับ: กำลังสร้างเบื้องหลัง — จะมีประกาศเมื่อเสร็จ',
     welcomeNoteGenerationFailed: 'สร้างโน้ตต้อนรับไม่สำเร็จ: {error}',
     welcomeNoteFileName: 'ยินดีต้อนรับสู่ Karpathy LLM Wiki',
     startupCheckWelcomePending: 'โน้ตต้อนรับ: กำลังสร้างเบื้องหลัง (จะมีประกาศเมื่อเสร็จ)',
-    startupCheckWelcomeCreated: 'สร้างโน้ตต้อนรับที่ {path} แล้ว',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal (cmdIngestMultipleFiles).
     // The modal's title, hint, search placeholder, action buttons,
     // status labels and queue-empty placeholder all live here. Status

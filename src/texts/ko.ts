@@ -1,8 +1,5 @@
 export const KO_TEXTS = {
     // Plugin Info
-    pluginTitle: 'Karpathy LLM Wiki 설정',
-    pluginIntro: '이 플러그인은 Obsidian에 {{link}} 개념을 구현합니다. 노트를 읽고 AI로 엔티티와 컨셉을 추출하여 볼트에 구조화된 위키를 구축합니다.',
-    karpathyLinkText: 'Andrej Karpathy의 LLM Wiki',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const KO_TEXTS = {
     usageGuideFooter: '페이지는 {{folder}} 아래 sources·entities·concepts 에 기록됩니다. 원본 노트는 수정되지 않습니다.',
 
     // Features Section
-    featuresTitle: '작동 방식',
-    workflow1Title: '1. 수집',
-    workflow1Desc: '노트를 선택하면 AI가 엔티티, 컨셉, 관계를 위키 페이지로 추출합니다.',
-    workflow2Title: '2. 질의',
-    workflow2Desc: '위키와 대화하세요 — 답변은 수집된 지식에 기반합니다.',
-    workflow3Title: '3. 유지',
     workflow3Desc: '자동 생성된 인덱스, 상호 링크, 린트 검사로 위키를 건강하게 유지합니다.',
 
     // Language Switcher
     languageTitle: '인터페이스 언어',
     languageDesc: '설정 패널에서 사용할 언어를 선택하세요. 언어 변경을 명령 팔레트에 적용하려면 플러그인을 재시작하세요.',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'LLM 클라이언트 상태',
     llmWikiStatusSection: 'LLM-Wiki 상태',
     statusInitialized: '초기화됨',
     statusReady: 'LLM 준비 완료',
     statusNotReady: 'LLM 미구성 — 위 설정을 완료하고 연결 테스트를 통과하세요',
     statusNotInitialized: '초기화되지 않음',
-    currentProvider: '현재 Provider',
 
     // Provider Configuration
     providerSection: 'LLM 설정',
@@ -129,9 +112,6 @@ export const KO_TEXTS = {
     canonicalFoldersName: 'wiki가 양보할 노트',
     canonicalFoldersDesc: 'wiki가 다루는 주제에 대해 직접 작성한 노트가 있는 폴더입니다. 추출 결과가 그중 하나를 지목하면 wiki는 두 번째 페이지를 쓰지 않고 당신의 노트로 연결합니다. 노트의 파일 이름과 별칭이 모두 대조됩니다. 비워 두면 이전과 같이 모든 주제의 페이지를 씁니다.',
     canonicalFoldersPlaceholder: 'notes/인물, notes/기업',
-    canonicalFoldersAdd: '폴더 추가',
-    canonicalFoldersEmpty: '폴더가 없습니다. wiki는 모든 주제에 대해 자체 페이지를 씁니다.',
-    canonicalFoldersRemove: '제거',
     canonicalFoldersInvalid: '이 보관소의 폴더가 아닙니다: {{path}}',
     canonicalFoldersCollision: '두 노트가 같은 이름을 주장합니다: {{key}} — {{paths}}. 경로 사전순으로 앞선 것이 적용됩니다.',
     slugCaseName: '파일명 대소문자',
@@ -151,24 +131,17 @@ export const KO_TEXTS = {
     fetchingModels: '가져오는 중...',
     fetchSuccess: '성공! {}개의 모델 사용 가능',
     fetchFailed: '가져오기 실패 또는 빈 목록. 모델 이름을 수동으로 입력하세요',
-    fetchNotSupported: 'Provider가 모델 목록 조회를 지원하지 않습니다',
     fetchErrorAuth: '인증 실패 (HTTP 401/403). API 키를 확인하거나 모델 ID를 직접 입력한 후 테스트 연결을 클릭하여 검증하세요.',
-    fetchErrorEndpoint: '엔드포인트를 찾을 수 없음 (HTTP 404). BaseURL을 확인하거나 모델 ID를 직접 입력한 후 테스트 연결을 클릭하여 검증하세요.',
-    fetchErrorServer: 'Provider 서버 오류 (HTTP 5xx). 나중에 다시 시도하거나 모델 ID를 직접 입력한 후 테스트 연결을 클릭하여 검증하세요.',
     fetchErrorEmpty: '이 엔드포인트는 모델 목록을 제공하지 않습니다. 모델 ID를 직접 입력한 후 테스트 연결을 클릭하여 검증하세요.',
     fetchErrorNetwork: '네트워크 요청 실패. 인터넷 연결, BaseURL, 프록시 설정 또는 API Key를 확인하세요. 모델 ID를 직접 입력한 후 테스트 연결을 클릭하여 검증할 수도 있습니다.',
 
     selectModelName: '모델 선택',
     selectModelDesc: '{}개의 사용 가능한 모델 중에서 선택',
     customInputOption: '직접 입력...',
-    customInputHint: '다른 모델을 사용하려면 "직접 입력..."을 선택하세요',
 
     modelName: '모델 이름',
-    modelDescCustom: '사용자 정의 모델 사용 (위 버튼으로 목록 다시 가져오기)',
-    modelDescFetchFailed: '모델 목록 가져오기 실패. API 키와 엔드포인트 URL을 확인하거나 모델 ID를 직접 입력한 후 테스트 연결을 클릭하여 검증하세요.',
     modelInputPlaceholder: '모델 ID 입력 후 테스트 연결',
 
-    switchToDropdown: '드롭다운 선택으로 전환',
     useDropdownButton: '드롭다운 사용',
 
     // v1.24.0 #208: per-task model picker
@@ -189,13 +162,10 @@ export const KO_TEXTS = {
     testButton: '연결 테스트',
     testing: '테스트 중...',
 
-    saveSettingsName: '설정 저장',
-    saveSettingsDesc: '현재 설정을 저장합니다',
     saveButton: '설정 저장',
     testConnectionSuccessful: '연결 성공',
     baseUrlUpdated: 'Base URL이 {url}(으)로 업데이트되었습니다',
     testConnectionFailed: '연결 실패',
-    testConnectionProvider: 'Provider: ',
     codexAuthRequired: '연결을 테스트하기 전에 ChatGPT 플랜에 로그인하세요.',
     bedrockSsoRequired: '연결을 테스트하기 전에 설정 → LLM 설정 → Bedrock에서 AWS SSO 로그인을 먼저 실행하세요.',
     bedrockIamRequired: '연결을 테스트하기 전에 설정 → LLM 설정 → Bedrock에서 IAM 액세스 키를 먼저 입력하세요.',
@@ -244,9 +214,6 @@ export const KO_TEXTS = {
     instructionsCleared: '사용자 지정 Query 지시문이 지워졌습니다.',
 
     // Issue #137: LLM 폴백 알림
-    fallbackThinkingDialect: '사고 제어: "{dialect}" 방언으로 전환됨(이 공급자는 다른 사고 제어 필드 형식을 사용함). 출력은 변경되지 않음.',
-    fallbackThinkingNone: '이 공급자에 대해 사고 제어가 완전히 비활성화되었습니다. 추론 콘텐츠가 여전히 나타날 수 있습니다; 이 경우 다른 모델을 시도하세요.',
-    fallbackParamStripped: '매개변수 "{field}"는(은) 이 공급자에서 지원되지 않습니다. 요청에서 제거되었습니다; 동작은 구성과 다를 수 있습니다.',
 
     // Wiki Folder
     wikiSection: 'Wiki 설정',
@@ -259,10 +226,8 @@ export const KO_TEXTS = {
     errorNoApiKey: 'API 키를 먼저 설정하세요',
     errorNoModel: '먼저 모델을 선택하세요 — [모델 가져오기]를 클릭하거나 Model ID를 직접 입력하세요',
     llmNotReady: 'LLM이 구성되지 않았습니다. 설정 → Karpathy LLM Wiki에서 제공자를 구성하고 모델을 가져온 후 연결 테스트를 통과하세요.',
-    errorFetchFailed: '실패: {}',
 
     // Query Settings
-    querySectionTitle: '위키 질의 설정',
     // v1.24.0: "최대 대화 기록"에서 "대화 연관 기억 라운드 수"로 이름 변경
     // 의미가 더 정확함. 1 = 각 턴이 독립적 (이전 문맥 참조 안 함).
     // 설정은 드롭다운이므로 사전 설정 값을 설명에 나열할 필요 없음.
@@ -270,7 +235,6 @@ export const KO_TEXTS = {
     // 권장 문구를 desc에 통합했습니다.
     maxConversationHistoryName: '대화 연관 기억 라운드 수',
     maxConversationHistoryDesc: 'LLM이 새 대화에서 볼 수 있는 과거 라운드 수 (기억으로). 1 = 각 턴이 독립적 (이전 문맥 참조 안 함); 값이 클수록 모델이 세션 초반의 라운드를 기억합니다. 추천: 일회성 Q&A는 1, 지속적 연구는 10~50.',
-    numberRangeValidation: '1-50 사이의 숫자를 입력하세요',
     numberRangeClamped: '값이 범위를 초과했습니다 (1-500), 자동으로 {}으로 설정되었습니다',
 
     // Query Modal UI
@@ -284,8 +248,6 @@ export const KO_TEXTS = {
     queryModalSaveButton: '위키에 저장',
     queryModalClearButton: '기록 지우기',
     queryModalHistoryCount: '대화 기록: {}/{} 라운드',
-    queryModalStreaming: '스트리밍 중...',
-    queryModalFallbackStreaming: '스트리밍을 지원하지 않아 논스트리밍으로 전환되었습니다. 잠시 기다려주세요...',
     queryPhaseSearching: '위키 인덱스 분석 중, 관련 페이지 선택 중...',
     queryPhaseFoundPages: '{count}개의 페이지 발견: {pages}',
     queryPhaseLoadingPages: '페이지 콘텐츠 로딩 중...',
@@ -301,15 +263,10 @@ export const KO_TEXTS = {
     queryThinkingSteps: '단계',
 
     // Error Messages
-    errorLLMClientNotInit: 'LLM 클라이언트가 초기화되지 않았습니다. 설정을 저장하세요.',
     errorIngestFailed: '수집 실패: ',
-    errorQueryFailed: '질의 실패: ',
     fileWriteFailed: '파일을 만들거나 업데이트할 수 없습니다: {path}',
 
     // Success Messages
-    ingestSuccess: '수집 완료: {} 페이지 생성, {} 페이지 업데이트',
-    querySuccess: '질의 완료',
-    lintSuccess: '위키 린트 완료',
     lintReadingPages: '{count}개의 위키 페이지 읽는 중...',
     lintReadingPagesProgress: '위키 페이지 읽는 중: {current}/{total}...',
     lintScanningLinks: '깨진 링크 검사 중...',
@@ -318,7 +275,6 @@ export const KO_TEXTS = {
     lintCheckingDuplicatesProgress: '중복 페이지 확인 중: 배치 {current} ...',
     lintFixingPolluted: '오염 페이지 수정 중 {current}/{total}: {title} → {newTitle}',
     lintModalFixPolluted: '오염 페이지 수정 ({count})',
-    lintDuplicateCheckFailed: '중복 감지 실패 — 자세한 내용은 콘솔을 확인하세요',
     lintDuplicateCheckFailedDetail: '중복 확인 실패 ({step}): {error}',
     lintMergeItemFailed: '병합 실패: {source} → {target} — {error}',
     lintAliasesMissing: '별칭 누락: {count}개의 페이지에 별칭이 없습니다',
@@ -337,31 +293,18 @@ export const KO_TEXTS = {
     lintAliasesFillFailed: '별칭 생성 실패: {page} — {error}',
     lintFixItemFailed: '수정 실패: [[{target}]] — {error}',
     lintLinkItemFailed: '링크 실패: {page} — {error}',
-    lintRetrying: '오류 후 재시도 ({attempt}/{max})...',
     lintAnalyzingLLM: 'LLM이 위키 건강 상태 분석 중...',
     saveToWikiSuccess: '대화가 위키에 저장되었습니다!',
     querySaveAlreadyExists: '알림: 아무것도 저장되지 않았습니다(Wiki에 이미 지식이 존재함):',
     saveSummary: '{entities} 개체, {concepts} 개념, {pages} 페이지',
-    aliasAdded: '페이지 \'{page}\'에 별칭 \'{alias}\' 추가됨',
 
     // Status Messages
-    ingestingSources: '소스 수집 중...',
-    queryingWiki: '위키 질의 중...',
-    lintingWiki: '위키 린트 중...',
     savingToWiki: '대화를 위키에 저장 중...',
-    clearingHistory: '대화 기록 지우는 중...',
 
     // Buttons
-    ingestButton: '수집',
-    queryButton: '질의',
-    lintButton: '린트',
     cancelButton: '취소',
 
     // Links
-    karpathyGistLink: 'Karpathy의 LLM Wiki Gist',
-    obsidianPluginAPI: 'Obsidian 플러그인 API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS 리전',
@@ -369,15 +312,11 @@ export const KO_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle은 18개 리전에서 사용 가능; 리전별로 모델 지원 범위가 다릅니다.',
 
     // Other
-    availableModelsLoading: '사용 가능한 모델 로딩 중...',
-    noModelsAvailable: '사용 가능한 모델 없음',
 
     // LLM Language Hint
-    llmLanguageHint: 'Please answer in Korean.',
 
     // Schema Configuration
     schemaSection: '스키마 설정',
-    enableSchemaName: '스키마 활성화',
     enableSchemaDesc: '스키마/config.md를 생성하여 모든 LLM 프롬프트에 주입, 구조화된 위키 출력 지원',
     viewSchemaButton: '스키마 보기 / 편집',
     regenerateSchemaButton: '기본 스키마 재생성',
@@ -408,7 +347,6 @@ export const KO_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: '추출',
     granularityScopeName: '추출 세분화 범위',
     granularityScopeDesc: '모든 수집에 같은 세분화를 쓰거나 작업별로 따로 고릅니다. 폴더 수집은 여러 파일을 한 번에 다루므로 직접 고른 단일 파일보다 보통 더 굵은 단계가 맞습니다.',
     granularityScopeUniform: '모든 수집에 같은 세분화 사용',
@@ -454,7 +392,6 @@ export const KO_TEXTS = {
     contentRequirementsPlaceholder: '예: 각 절을 한 문장 요약으로 시작하기. 각 절은 150단어 이내로',
 
     // Ingestion Acceleration
-    accelerationSectionTitle: '수집 가속화',
     pageGenerationConcurrencyName: 'LLM 동시성',
     pageGenerationConcurrencyDesc: '수집 및 Lint 작업 중 병렬 LLM 호출 수. 값이 높을수록 처리가 빨라지지만 API 비용이 증가하고 속도 제한이 발생할 수 있습니다.',
     concurrencyValueSingular: '현재 동시성: {} (직렬 — 가장 안전)',
@@ -524,9 +461,7 @@ export const KO_TEXTS = {
     autoIngestLevelDesc: '자동 수집 완료 시 알림 방식입니다. "알림"은 일시적으로 표시되며 작업을 방해하지 않습니다. "모달"은 전체 보고서를 엽니다. Watch 모드가 "알림만"인 경우 비활성화됩니다.',
     autoIngestLevelNotice: '알림 (비차단)',
     autoIngestLevelModal: '모달 (전체 보고서)',
-    startupCheckName: '시작 시 빠른 수정 실행',
     startupCheckDesc: '플러그인 로딩 시 사소한 형식 문제(sources 필드, 이중 wikilink)를 자동 수정하고 Wiki 폴더 구조를 검증합니다. 기본 활성화.',
-    suggestSchemaCommand: '스키마 업데이트 제안',
     autoMaintainCostWarning: '⚠️ 비용 알림: 자동 유지보수 기능은 API 토큰을 소비합니다. "자동 수집"은 소스 파일 변경 시마다 LLM 호출을 트리거합니다. "정기 린트"는 일정에 따라 LLM 건강 검사를 실행합니다 (소스 변경 감지 시에만). 예상치 못한 요금을 피하기 위해 신중하게 설정하세요.',
 
     // Notices
@@ -564,7 +499,6 @@ export const KO_TEXTS = {
     schemaDiffRegenerateBtn: '재생성',
     schemaDiffOpenFileBtn: '파일 열기',
     schemaDiffApplyBtn: '적용',
-    schemaDiffApplied: 'Schema 업데이트됨. 백업: {path}',
     schemaDiffEmptyTitle: 'LLM이 변경 불필요라고 판단',
     schemaDiffFailed: 'Schema 적용 실패: {reason}',
     schemaDiffRestoreHint: '{path}에 백업되었습니다. 복원하려면 파일 탐색기에서 해당 파일을 "wiki/schema/config.md"로 이름을 바꾸세요. 최근 백업 3개가 유지됩니다.',
@@ -575,14 +509,12 @@ export const KO_TEXTS = {
     batchIngestAllIngested: '이 폴더의 {total}개 파일은 모두 이미 수집되었습니다.',
     batchIngestStarting: '"{folder}"에서 {count}개의 파일 수집 중 — 몇 분 정도 소요될 수 있습니다. 완료 시 보고서가 표시됩니다.',
     batchIngestComplete: '배치 수집 완료: {success}/{total} 성공, {fail} 실패',
-    batchIngestFailedFiles: '실패한 파일:',
     batchSourceFolder: '{folder}의 파일 {count}개',
     batchSourceManual: '선택한 파일 {count}개',
     historyTruncated: '최근 {max} 라운드로 기록이 잘렸습니다',
     historyCleared: '기록이 지워졌습니다',
 
     // User Feedback Loop
-    reviewedPagePreserved: '사용자 검토 콘텐츠 보존: {}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: '위키에 저장하시겠습니까?',
@@ -595,7 +527,6 @@ export const KO_TEXTS = {
     querySuggestSaveNo: '취소',
 
     // Ingestion Report
-    ingestReportElapsedTime: '경과 시간',
     ingestReportSkippedFiles: '건너뜀 (이미 수집됨)',
     ingestReportRejectedFiles: '건너뜀',
     rejectionReasonEmpty: '비어 있음',
@@ -651,7 +582,6 @@ export const KO_TEXTS = {
     mineruSizeLimitRejected: '{filename}이(가) MinerU의 {limit}MB 크기 제한을 초과했습니다',
     writePdfMarkdownToVaultDesc: '기본값은 꺼짐. 켜면 각 PDF 변환 결과가 원본 PDF 옆에 「<basename>.pdf.md」 파일로 기록됩니다. 꺼져 있으면(캐시 전용 아키텍처) 결과는 플러그인 캐시에만 남고 Vault에는 구현 아티팩트를 남기지 않습니다.',
 
-    ingestRejectedSummary: '{count}개 파일을 건너뛰었습니다(비어 있음, 중복 또는 미지원 형식).',
     reingestConfirmTitle: '이 파일을 다시 가져올까요?',
     reingestConfirmBody: '「{filename}」의 내용이 이미 위키에 있습니다. 그래도 다시 가져올까요?',
     reingestConfirmYes: '다시 가져오기',
@@ -699,12 +629,10 @@ export const KO_TEXTS = {
     cmdQueryWiki: '위키 질의',
     cmdLintWiki: '위키 린트',
     cmdRegenerateIndex: '인덱스 재생성',
-    cmdSuggestSchema: '스키마 업데이트 제안',
     cmdCancelIngestion: '현재 수집 취소',
     cmdIngestActiveFile: '현재 파일 수집',
     cmdViewHistory: '수집 이력 보기',
     noActiveFile: '열려 있는 파일이 없습니다',
-    mdOnlyFile: 'Markdown 파일만 수집할 수 있습니다',
     ingestSingleFileStart: '수집 중: {filename}',
     ingestCheckingExisting: '이미 수집된 파일 확인 중...',
     lintFindingsSummary: '발견 {total}건',
@@ -712,8 +640,6 @@ export const KO_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: '수집 중... 클릭하여 취소',
     lintStatusBar: '점검 중... 클릭하여 취소',
-    ingestStatusAnalyzing: '수집 중… (클릭하여 취소)',
-    lintStatusAnalyzing: '점검 중… (클릭하여 취소)',
     // v1.25.11 PATCH #169 — fine-grained stage hints for the status bar.
     // These labels are ADD-only emission sandwiched between the page name
     // and the always-visible base label (e.g. "My Note · Generating summary ·
@@ -731,7 +657,6 @@ export const KO_TEXTS = {
     pdfStageSidecar: '사이드카 파일 쓰는 중',
     lintStagePrep: '페이지 읽는 중',
     lintStageProgrammatic: '링크 스캔 중',
-    lintStageAnalyzing: 'LLM 분석 실행 중',
     lintStageDedup: '중복 감지 중',
     lintStageContradiction: '모순 감지 중',
     ingestionCancelling: '취소 중 — 현재 배치 완료 후 중지됩니다',
@@ -814,7 +739,6 @@ export const KO_TEXTS = {
     lintQuoteGroundingSection: '출처 없는 인용 (감지됨) [{count}개]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (페이지가 존재하지 않음){dupFlag}',
-    lintDeadLinkMore: '- ... {count}개의 깨진 링크 추가',
     lintEmptyPageItem: '- [[{page}]] — 실질적인 콘텐츠가 50자 미만',
     lintOrphanItem: '- [[{page}]] — 다른 위키 페이지에서 링크하지 않음{dupFlag}',
     lintPollutedSection: '오염 페이지 (감지됨) [{count}개]',
@@ -834,7 +758,6 @@ export const KO_TEXTS = {
     lintHubLinkDensityKeep: '✅ 유지',
     lintHubLinkDensitySummary: '요약: 제거 권장 {strip}페이지, 검토 권장 {review}페이지.',
     lintHubLinkDensityIntro: '이 절은 허브의 바깥 링크를 봅니다. 링크 대상이 이웃 페이지에서 이미 다루어지는지 여부입니다. 결정화된 허브 후보는 다른 성질을 봅니다. 이웃 페이지가 서로 링크하는지 여부입니다. 두 목록은 서로 다른 페이지를 담을 수 있고, 어느 쪽도 다른 쪽을 포함하지 않습니다.',
-    lintHubLinkDensityNoRelated: ' (## Related 섹션을 찾을 수 없음)',
     lintContradictionOpen: '해결되지 않은 모순: {count}개',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: '감지됨',
@@ -862,7 +785,6 @@ export const KO_TEXTS = {
     lintFixPhasesLabel: '단계가 수정됨',
 
     // Lint Report Modal
-    lintModalActionsTitle: '수정 제안 (LLM 토큰 필요):',
     lintLogReference: '전체 보고서가 log.md에 저장되었습니다',
     lintModalFixDeadLinks: '깨진 링크 수정 ({count})',
     lintModalExpandEmpty: '빈 페이지 확장 ({count})',
@@ -911,12 +833,8 @@ export const KO_TEXTS = {
     reportStatusFailed: '실패',
     reportMetricContradictions: '모순',
     reportMetricFailed: '실패',
-    ingestReportContradictions: '모순 발견',
     ingestReportFailedTitle: '수집 실패',
-    ingestReportErrorDetail: '오류 상세',
     ingestReportClose: '닫기',
-    ingestReportCreatedPages: '생성된 페이지: {count}',
-    ingestReportUpdatedPages: '업데이트된 페이지: {count}',
     ingestReportEmbeddedImages: '포함된 이미지: {discovered}개 발견, {queued}개 대기열, {sent}개 전송, {analyzed}개 분석. {packages}개 패키지, GIF 첫 프레임 {gifs}개 변환, 실패 {failed}개',
     ingestReportEmbeddedEvidenceSaved: '시각 증거가 출처 페이지에 저장되었습니다',
     ingestReportAssetsDropped: '저장되지 않은 이미지',
@@ -934,7 +852,6 @@ export const KO_TEXTS = {
     ingestionNoticeHistoryHint: '자세한 내용은 작업 기록 보기',
     ingestReportEntitiesCount: '{count} 엔티티',
     ingestReportConceptsCount: '{count} 컨셉',
-    ingestReportContradictionsFound: '모순 발견: {count}',
     ingestReportEntityType: '엔티티',
     ingestReportConceptType: '컨셉',
     timeMinutes: '분',
@@ -942,10 +859,8 @@ export const KO_TEXTS = {
 
     // 속도 제한 경고
     rateLimitDetected: '⚠️ 속도 제한 감지: {count}개 페이지가 429 오류로 실패했습니다. 권장 조치: (1) 동시성을 {suggestedConcurrency} 또는 1(직렬)로 낮추기, (2) 배치 지연을 {suggestedDelay}ms로 늘리기, (3) 더 높은 속도 제한을 가진 제공업체로 전환.',
-    rateLimitDetectedShort: '⚠️ 속도 제한 발생 — 설정 → 수집 가속에서 동시성을 낮추거나 배치 지연을 늘리는 것이 좋습니다.',
 
     longSourceNotice: '📄 "{filename}" 파일은 {lines}줄({size})입니다. 긴 텍스트는 반복 일괄 추출이 필요하며 LLM이 전체 문서를 여러 번 분석하므로 몇 분이 걸릴 수 있습니다. 잠시만 기다려 주세요.',
-    longSourceNoticeShort: '📄 대용량 파일 감지({lines}줄). 수집에 다소 시간이 걸릴 수 있습니다.',
 
     // 수집 이력 패널 (#122) — UI 텍스트
     historyButton: '작업 기록',
@@ -1047,20 +962,15 @@ export const KO_TEXTS = {
     historyCustomRangeApply: '적용',
     historyCustomRangeClear: '지우기',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: vault가 비어 있습니다. 첫 번째 소스 노트를 만들고 Ingest를 실행하여 시작하세요.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: Welcome 노트를 만들었습니다. 열어 도메인을 선언하고 링크 그래프의 시드로 사용할 2-3 개 소스 노트를 선택하세요.',
     welcomeNoteRecreateCommand: 'Wiki Welcome 노트 재생성',
-    welcomeNoteRecreateCommandTooltip: '현재 도메인 시드와 LLM 구성 테스트로 <wikiFolder>/Welcome.md에 Welcome 노트를 재생성합니다. 기존 파일은 덮어씁니다.',
     welcomeNoteSettingsToggle: '첫 실행 시 Wiki Welcome 노트 생성',
     welcomeNoteSettingsToggleDesc: '최초 실행 시(wiki 폴더가 비어 있을 때) <wikiFolder>/Welcome.md 에 한 페이지짜리 입문 노트를 자동으로 생성합니다. LLM-Wiki 가 무엇인지 설명하고, 도메인 포커스를 선언하도록 안내하며, 처음 2-3 개 소스 노트 수집법을 알려줍니다. 노트는 기본적으로 영어로 작성되며, LLM 이 설정되어 있으면 wiki 언어로 작성됩니다. 플러그인 사용법을 이미 알고 있어서 입문 노트가 필요 없다면 끌 수 있습니다.',
-    welcomeNoteRunConfigTest: 'Welcome 노트가 영어로 작성되었습니다. 다음 재생성 시 현지화하려면 설정 → LLM Provider → Test Connection을 여세요.',
     welcomeNoteRecreated: '{path}에 Wiki Welcome 노트를 재생성했습니다',
     welcomeNoteNotRecreated: 'Welcome 노트가 재생성되지 않았습니다. LLM 설정을 확인하세요.',
     welcomeNoteGenerating: 'Wiki Welcome 노트를 백그라운드에서 생성 중 — 완료 시 알림이 표시됩니다.',
     welcomeNoteGenerationFailed: 'Wiki Welcome 노트 생성 실패: {error}',
     startupCheckWelcomePending: 'Welcome 노트: 백그라운드에서 생성 중(완료 시 알림이 표시됩니다).',
     welcomeNoteFileName: 'Karpathy LLM Wiki에 오신 것을 환영합니다',
-    startupCheckWelcomeCreated: '{path}에 Welcome 노트가 생성되었습니다',
     // v1.23.0 Phase 5.1.5: 다중 파일 수집 모달의 "모두 취소" 버튼.
     // 대기열의 모든 pending + running 작업을 한 번에 취소합니다.
     // 완료 및 실패한 작업은 표시용으로 유지됩니다.
