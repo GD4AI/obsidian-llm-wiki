@@ -68,7 +68,9 @@
     "undici": "8.12.3",
     "source-map-js": "1.2.2",
     "eventsource-parser": "3.1.1",
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "moment": "2.31.0",
+    "minimatch@>=7 <11.0.8": "11.0.27"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.128",
