@@ -330,9 +330,6 @@ export class AnthropicSdkClient implements LLMClient {
         chunkCount++;
         fullText += chunk;
         onChunk(chunk);
-        // v1.23.0 P2: Force a macrotask yield between chunks (see
-        // openai-compat-sdk-client.ts for rationale).
-        await new Promise<void>(resolve => window.setTimeout(resolve, 0));
       }
       if (streamError !== undefined) throw streamError instanceof Error ? streamError : new Error(typeof streamError === 'string' ? streamError : 'Stream failed');
       console.debug(`[STREAM-CHUNK] [anthropic] total chunks forwarded: ${chunkCount} in ${Date.now() - streamStartTime}ms`);

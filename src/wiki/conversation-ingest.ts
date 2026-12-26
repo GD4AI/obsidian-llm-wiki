@@ -16,6 +16,7 @@ import { cleanMarkdownResponse } from '../core/markdown';
 import { applySectionLabels } from './system-prompts';
 import { renderTemplate } from '../core/template-renderer';
 import { resolveModelForTask } from '../core/model-resolver';
+import { captureFinish } from '../llm-sdk/finish-reason';
 import { getText } from '../core/i18n';
 import { UNIVERSAL_LINK_CONSTRAINTS } from './prompts/constraints';
 import { TOKENS_CONVERSATION_EXTRACTION, TOKENS_CONVERSATION_PAGE, TOKENS_QUERY_SAVE_DEDUP } from '../constants';
@@ -278,18 +279,24 @@ CRITICAL RULES:
     const finalSummaryPrompt = applySectionLabels(summaryPrompt, this.ctx.settings);
 
     this.ctx.onProgress?.(getText(this.ctx.settings.language, 'convGeneratingSummary'));
+    const finish = captureFinish();
     const summaryPageContent = await client.createMessage({
       task: 'conversation-page',
       model: resolveModelForTask(this.ctx.settings, 'ingest'),
       max_tokens: TOKENS_CONVERSATION_PAGE,
       system: await this.ctx.buildSystemPrompt('summary'),
       messages: [{ role: 'user', content: finalSummaryPrompt }],
+      onFinish: finish.onFinish,
       ...(this.ctx.settings.disableThinking ? { enableThinking: false } : {}),
     });
 
-    const cleanedSummary = cleanMarkdownResponse(summaryPageContent);
-    await this.ctx.createOrUpdateFile(summaryPath, cleanedSummary);
-    parsed.created_pages.push(summaryPath);
+    if (finish.truncated) {
+      console.warn(`[conversation-ingest] summary page truncated/interrupted, skipping write: ${summaryPath}`);
+    } else {
+      const cleanedSummary = cleanMarkdownResponse(summaryPageContent);
+      await this.ctx.createOrUpdateFile(summaryPath, cleanedSummary);
+      parsed.created_pages.push(summaryPath);
+    }
 
     const failedItems: Array<{ type: 'entity' | 'concept'; name: string; reason: string }> = [];
 

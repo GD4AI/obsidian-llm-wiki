@@ -440,6 +440,8 @@ export class QueryView extends ItemView {
     // open with a fresh panel doesn't see stale listeners.
     this._customInstructionsPanel?.dispose();
     this._customInstructionsPanel = null;
+    this._turnObserver?.disconnect();
+    this._turnObserver = null;
 
     // v1.23.0 P2: Skip persisting queryHistory on close if the user just
     // cleared it. clearHistory already awaits saveSettings; re-saving
@@ -699,15 +701,22 @@ export class QueryView extends ItemView {
             console.debug('[QueryView] non-stream-fallback chat model:', queryModel);
             logCustomInstructionsInjectionContext('non-stream-fallback', userMessage, this.plugin.settings.customQueryInstructions);
             try {
+              const fallbackMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
               fullResponse = await this.plugin.llmClient.createMessage({
                 model: queryModel,
                 abortSignal: abortController.signal,
-                max_tokens: TOKENS_QUERY_ANSWER,
+                max_tokens: fallbackMaxTokens,
                 onFinish: (meta) => {
                   if (meta.finishReason === 'length') {
-                    console.warn('[QueryView] non-stream-fallback answer truncated (finish_reason=length) at max_tokens=', TOKENS_QUERY_ANSWER);
+                    console.warn('[QueryView] non-stream-fallback answer truncated (finish_reason=length) at max_tokens=', fallbackMaxTokens);
+                    const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(fallbackMaxTokens));
+                    new Notice(hint, NOTICE_ERROR);
+                    this.truncationHint = hint;
                   } else if (meta.finishReason === 'interrupted') {
                     console.warn('[QueryView] non-stream-fallback answer interrupted (finish_reason=interrupted)');
+                    const hint = texts.queryStreamInterrupted;
+                    new Notice(hint, NOTICE_ERROR);
+                    this.truncationHint = hint;
                   }
                 },
                 system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
@@ -762,15 +771,22 @@ export class QueryView extends ItemView {
         // v1.24.0 #208: log resolved query model for e2e verification.
         const queryModel = resolveModelForTask(this.plugin.settings, 'query');
         console.debug('[QueryView] non-stream-main chat model:', queryModel);
+        const mainMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
         const response = await this.plugin.llmClient.createMessage({
           model: queryModel,
           abortSignal: abortController.signal,
-          max_tokens: TOKENS_QUERY_ANSWER,
+          max_tokens: mainMaxTokens,
           onFinish: (meta) => {
             if (meta.finishReason === 'length') {
-              console.warn('[QueryView] non-stream-main answer truncated (finish_reason=length) at max_tokens=', TOKENS_QUERY_ANSWER);
+              console.warn('[QueryView] non-stream-main answer truncated (finish_reason=length) at max_tokens=', mainMaxTokens);
+              const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(mainMaxTokens));
+              new Notice(hint, NOTICE_ERROR);
+              this.truncationHint = hint;
             } else if (meta.finishReason === 'interrupted') {
               console.warn('[QueryView] non-stream-main answer interrupted (finish_reason=interrupted)');
+              const hint = texts.queryStreamInterrupted;
+              new Notice(hint, NOTICE_ERROR);
+              this.truncationHint = hint;
             }
           },
           system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
