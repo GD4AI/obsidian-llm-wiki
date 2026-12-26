@@ -828,6 +828,7 @@ export const TH_TEXTS = {
     lintFixAllNoChanges: 'ไม่มีการเปลี่ยนแปลง — ทุกขั้นรายงานว่าซ่อม 0 จุด ดูรายละเอียดใน wiki/log.md',
     lintFixPhasesLabel: 'ขั้นที่แก้ไข',
     lintPollutedFixed: 'ซ่อมหน้าที่มีรูปแบบผิดแล้ว: {fixed}/{total} สร้างดัชนีใหม่แล้ว',
+    regenerateIndexStarting: 'กำลังสร้างดัชนีใหม่...',
     regenerateIndexCompleted: 'สร้างดัชนีใหม่แล้ว',
     operationFailed: 'ไม่สำเร็จ: ',
 
@@ -1151,6 +1152,7 @@ export const TH_TEXTS = {
     multiFileSearchPlaceholder: 'กรองไฟล์ตามที่อยู่…',
     multiFileAddToQueue: 'เพิ่มเข้าคิว',
     multiFileSelectAll: 'เลือกทั้งหมด',
+    multiFileDeselectAll: 'ยกเลิกการเลือกทั้งหมด',
     multiFileFileCount: '{count} ไฟล์',
     multiFileNoFilesAvailable: 'ไม่มีไฟล์ให้นำเข้า',
     multiFileNoFilesMatch: 'ไม่มีไฟล์ที่ตรงกับ "{q}"',

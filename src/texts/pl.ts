@@ -828,6 +828,7 @@ export const PL_TEXTS = {
     lintFixAllNoChanges: 'Nic nie zmieniono — każdy etap zgłosił 0 napraw. Szczegóły w wiki/log.md.',
     lintFixPhasesLabel: 'etapów zmieniono',
     lintPollutedFixed: 'Zanieczyszczone strony naprawione: {fixed}/{total}. Indeks utworzono ponownie.',
+    regenerateIndexStarting: 'Ponowne tworzenie indeksu...',
     regenerateIndexCompleted: 'Indeks utworzony ponownie',
     operationFailed: 'Niepowodzenie: ',
 
@@ -1151,6 +1152,7 @@ export const PL_TEXTS = {
     multiFileSearchPlaceholder: 'Filtruj pliki po ścieżce…',
     multiFileAddToQueue: 'Dodaj do kolejki',
     multiFileSelectAll: 'Zaznacz wszystko',
+    multiFileDeselectAll: 'Odznacz wszystko',
     multiFileFileCount: 'plików: {count}',
     multiFileNoFilesAvailable: 'Nie ma plików do wczytania.',
     multiFileNoFilesMatch: 'Żaden plik nie pasuje do "{q}".',

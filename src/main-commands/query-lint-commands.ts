@@ -14,12 +14,10 @@
  *   - suggestSchemaUpdate() → SchemaCommandsHost
  */
 
-import { Notice } from 'obsidian';
 import type { App } from 'obsidian';
 import type { LLMWikiSettings, LLMClient } from '../types';
 import type { WikiEngine } from '../wiki/wiki-engine';
 import type { SchemaTask } from '../schema/schema-manager';
-import { TEXTS } from '../texts';
 import { runLintWiki } from '../wiki/lint/controller';
 import { QueryView, VIEW_TYPE_QUERY } from '../ui/query';
 import { LintReportModal } from '../ui/modals';
@@ -44,12 +42,6 @@ export interface QueryLintMethods {
 
 export const queryLintCommands = {
   queryWiki(this: QueryLintHost): void {
-    if (!this.requireLLMReady()) return;
-    if (!this.llmClient) {
-      new Notice(TEXTS[this.settings.language].errorNoApiKey);
-      return;
-    }
-
     void this.activateQueryView!();
   },
   activateQueryView(this: QueryLintHost): Promise<void> {

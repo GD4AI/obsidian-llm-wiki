@@ -828,6 +828,7 @@ export const NL_TEXTS = {
     lintFixAllNoChanges: 'Er is niets veranderd: elke fase meldde 0 herstellingen. Zie wiki/log.md voor details.',
     lintFixPhasesLabel: 'fasen aangepast',
     lintPollutedFixed: 'Vervuilde pagina\'s hersteld: {fixed}/{total}. De index is opnieuw gemaakt.',
+    regenerateIndexStarting: 'Index opnieuw maken...',
     regenerateIndexCompleted: 'De index is opnieuw gemaakt',
     operationFailed: 'Mislukt: ',
 
@@ -1151,6 +1152,7 @@ export const NL_TEXTS = {
     multiFileSearchPlaceholder: 'Bestanden filteren op pad…',
     multiFileAddToQueue: 'Aan de wachtrij toevoegen',
     multiFileSelectAll: 'Alles kiezen',
+    multiFileDeselectAll: 'Alles deselecteren',
     multiFileFileCount: '{count} bestand(en)',
     multiFileNoFilesAvailable: 'Er zijn geen bestanden om in te lezen.',
     multiFileNoFilesMatch: 'Geen bestand past bij "{q}".',

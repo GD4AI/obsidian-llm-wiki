@@ -308,7 +308,11 @@ export function renderSectionHeader(
     attr: section.id === undefined ? {} : { 'data-section': section.id },
   });
   const head = wrap.createDiv({ cls: 'llm-wiki-report-section-head' });
-  head.createSpan({ cls: 'llm-wiki-report-section-title', text: section.title });
+  head.createSpan({
+    cls: 'llm-wiki-report-section-title',
+    text: section.title,
+    attr: { role: 'heading', 'aria-level': '3' },
+  });
   // Optional because several headings already carry the number in their own
   // text — the whole lint report is built that way — and a badge beside
   // "Pages missing aliases [12]" printed "12" twice on every lint heading.
@@ -410,7 +414,7 @@ export function renderSection(
     const toggle = wrap.createEl('button', {
       cls: 'llm-wiki-report-more',
       text: collapse === undefined ? '' : collapse.moreLabel(remaining),
-      attr: { type: 'button' },
+      attr: { type: 'button', 'aria-expanded': 'false' },
     });
     toggle.addEventListener('click', () => {
       for (const row of Array.from(list.children)) row.removeClass('is-collapsed');

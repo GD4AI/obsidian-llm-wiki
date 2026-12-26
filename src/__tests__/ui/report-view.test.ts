@@ -176,7 +176,10 @@ describe('report-view — sections', () => {
       items: [{ label: 'Klotho' }, { label: 'FGF23' }],
     });
     expect(rendered).toBe(true);
-    expect(body.querySelector('.llm-wiki-report-section-title')?.textContent).toBe('Created pages');
+    const heading = body.querySelector('.llm-wiki-report-section-title');
+    expect(heading?.textContent).toBe('Created pages');
+    expect(heading?.getAttribute('role')).toBe('heading');
+    expect(heading?.getAttribute('aria-level')).toBe('3');
     expect(body.querySelector('.llm-wiki-report-section-count')?.textContent).toBe('2');
     expect(body.querySelectorAll('.llm-wiki-report-item').length).toBe(2);
   });
@@ -533,7 +536,9 @@ describe('report-view — collapsing a long list', () => {
     const rows = Array.from(body.querySelectorAll('.llm-wiki-report-item'));
     expect(rows.length).toBe(25);
     expect(rows.filter(r => r.classList.contains('is-collapsed')).length).toBe(5);
-    expect(body.querySelector('.llm-wiki-report-more')?.textContent).toBe('5 more');
+    const toggle = body.querySelector('.llm-wiki-report-more');
+    expect(toggle?.textContent).toBe('5 more');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('reveals every row and removes the toggle', () => {

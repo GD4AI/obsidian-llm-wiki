@@ -80,6 +80,7 @@ function makeView(llmClient: Record<string, unknown>): ViewInternals {
       wikiFolder: 'wiki',
       wikiLanguage: 'en',
       model: 'test-model',
+      llmReady: true,
       queryHistory: [],
       maxConversationHistory: 10,
       disableThinking: false,

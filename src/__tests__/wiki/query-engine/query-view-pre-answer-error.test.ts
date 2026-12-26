@@ -103,6 +103,7 @@ function makeView(options: TestOptions): QueryView {
     wikiFolder: 'wiki',
     wikiLanguage: 'en',
     model: 'test-model',
+    llmReady: true,
     queryHistory: [],
     maxConversationHistory: 10,
     disableThinking: false,
@@ -114,7 +115,10 @@ function makeView(options: TestOptions): QueryView {
         createMessageStream: vi.fn().mockRejectedValue(options.answerError),
         createMessage: vi.fn().mockRejectedValue(options.answerError),
       }
-    : undefined;
+    : {
+        createMessageStream: vi.fn(),
+        createMessage: vi.fn(),
+      };
 
   view.plugin = {
     settings,

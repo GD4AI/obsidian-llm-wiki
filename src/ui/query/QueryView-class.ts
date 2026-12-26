@@ -530,6 +530,8 @@ export class QueryView extends ItemView {
     if (!userMessage.trim() || this.isStreaming) return;
 
     const texts = TEXTS[this.plugin.settings.language];
+    if (!this.plugin.llmClient) { new Notice(texts.errorNoApiKey); return; }
+    if (!this.plugin.settings.llmReady) { new Notice(texts.llmNotReady, NOTICE_ERROR); return; }
 
     this.history.messages.push({
       role: 'user',
@@ -760,7 +762,7 @@ export class QueryView extends ItemView {
         // v1.24.0 #208: log resolved query model for e2e verification.
         const queryModel = resolveModelForTask(this.plugin.settings, 'query');
         console.debug('[QueryView] non-stream-main chat model:', queryModel);
-        const response = await this.plugin.llmClient!.createMessage({
+        const response = await this.plugin.llmClient.createMessage({
           model: queryModel,
           abortSignal: abortController.signal,
           max_tokens: TOKENS_QUERY_ANSWER,
@@ -1235,6 +1237,10 @@ export class QueryView extends ItemView {
     if (this.history.messages.length === 0) return;
 
     const texts = TEXTS[this.plugin.settings.language];
+    if (!this.plugin.llmClient) {
+      new Notice(texts.errorNoApiKey);
+      return;
+    }
     const progressNotice = new Notice(texts.savingToWiki, 0);
 
     // Wire progress callback to update the sticky notice
