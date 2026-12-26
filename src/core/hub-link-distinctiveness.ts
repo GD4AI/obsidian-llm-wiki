@@ -288,11 +288,22 @@ export function scanHubLinkDensity(
   const inDegreeByNode = new Map<string, number>();
   for (const h of hubs) inDegreeByNode.set(h.node, h.inDegree);
 
+  const nodeSet = new Set(graph.nodes);
+  const prefix = wikiFolder.endsWith('/') ? wikiFolder : wikiFolder + '/';
+  const resolveNode = (t: string): string => {
+    if (nodeSet.has(t)) return t;
+    if (nodeSet.has(`${t}.md`)) return `${t}.md`;
+    if (nodeSet.has(`${prefix}${t}`)) return `${prefix}${t}`;
+    if (nodeSet.has(`${prefix}${t}.md`)) return `${prefix}${t}.md`;
+    return t;
+  };
+
   const issues: HubLinkDensityIssue[] = [];
   for (const [path, page] of pageMap) {
     if (!hubSet.has(path)) continue;
-    const targets = parseRelatedTargets(page.content, wikiFolder, headings);
-    if (targets.length === 0) continue;
+    const rawTargets = parseRelatedTargets(page.content, wikiFolder, headings);
+    if (rawTargets.length === 0) continue;
+    const targets = rawTargets.map(resolveNode);
 
     // Score distinctiveness for each target.
     const distinctiveness = scoreHubLinkDistinctiveness(
@@ -309,9 +320,9 @@ export function scanHubLinkDensity(
 
     // Identify low-distinctiveness targets (below reviewThreshold).
     const lowDis: string[] = [];
-    for (const t of targets) {
-      if ((distinctiveness.get(t) ?? 0) < reviewThreshold) {
-        lowDis.push(t);
+    for (let i = 0; i < targets.length; i++) {
+      if ((distinctiveness.get(targets[i]) ?? 0) < reviewThreshold) {
+        lowDis.push(rawTargets[i]);
       }
     }
 

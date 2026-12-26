@@ -362,9 +362,19 @@ export function buildIncomingLinkIndex(
 ): Map<string, string[]> {
   const titleToPath = new Map<string, string>();
   const basenameToPath = new Map<string, string>();
+  const pathNoExtToPath = new Map<string, string>();
+  const relNoExtToPath = new Map<string, string>();
   for (const p of pages) {
     titleToPath.set(p.title, p.path);
-    const basename = p.path.split('/').pop()?.replace(/\.md$/, '') ?? '';
+    const noExt = p.path.replace(/\.md$/i, '');
+    pathNoExtToPath.set(noExt, p.path);
+    // Index wiki-relative suffix (e.g. "entities/alpha" for "wiki/entities/alpha.md") (#1223).
+    const parts = noExt.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const suffix = parts.slice(i).join('/');
+      if (!relNoExtToPath.has(suffix)) relNoExtToPath.set(suffix, p.path);
+    }
+    const basename = parts[parts.length - 1] ?? '';
     basenameToPath.set(basename, p.path);
   }
 
@@ -380,9 +390,14 @@ export function buildIncomingLinkIndex(
     let match: RegExpExecArray | null;
     while ((match = linkRegex.exec(scannable)) !== null) {
       const linkText = match[1].trim();
+      const linkNoExt = linkText.replace(/\.md$/i, '');
+      const baseSlug = linkNoExt.split('/').pop() ?? linkNoExt;
       const targetPath =
+        pathNoExtToPath.get(linkNoExt) ??
+        relNoExtToPath.get(linkNoExt) ??
         titleToPath.get(linkText) ??
-        basenameToPath.get(linkText.replace(/\.md$/, ''));
+        basenameToPath.get(linkNoExt) ??
+        basenameToPath.get(baseSlug);
       if (!targetPath || targetPath === source.path) continue;
       if (seenTargets.has(targetPath)) continue;
       seenTargets.add(targetPath);
