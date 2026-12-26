@@ -588,6 +588,7 @@ export const DE_TEXTS = {
     querySuggestSaveTitle: 'Im Wiki speichern?',
     querySuggestSaveReasonLabel: 'Grund: ',
     queryAnswerTruncatedThinkingHint: 'Die Antwort wurde bei max_tokens={budget} abgeschnitten. Das Denken verbrauchte den Großteil des Budgets. Deaktiviere thinking in den Einstellungen oder erhöhe maxTokensPerCall.',
+    queryStreamInterrupted: 'Der Stream des Anbieters wurde vor dem Abschluss beendet. Die Antwort ist möglicherweise unvollständig — bitte erneut versuchen.',
     queryClearHistoryConfirmBody: 'Den aktuellen Abfrage-Chatverlauf löschen? Dies kann nicht rückgängig gemacht werden.',
     querySuggestSaveDesc: 'Diese Konversation enthält wertvolles Wissen. Im Wiki speichern?',
     querySuggestSaveYes: 'Speichern',

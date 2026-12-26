@@ -111,6 +111,7 @@ export type LLMMessage =
 export type LLMFinishReason =
   | 'stop'
   | 'length'
+  | 'interrupted'
   | 'content-filter'
   | 'tool-calls'
   | 'error'

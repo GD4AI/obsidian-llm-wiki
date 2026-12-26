@@ -610,6 +610,7 @@ export const NL_TEXTS = {
     querySuggestSaveTitle: 'Naar de wiki opslaan?',
     querySuggestSaveReasonLabel: 'Reden: ',
     queryAnswerTruncatedThinkingHint: 'Het antwoord is afgekapt bij max_tokens={budget}. Het redeneren verbruikte het grootste deel van het budget. Zet thinking uit in de instellingen of verhoog maxTokensPerCall.',
+    queryStreamInterrupted: 'De stream van de provider stopte voordat het antwoord klaar was. Het antwoord is mogelijk onvolledig — probeer het opnieuw.',
     queryClearHistoryConfirmBody: 'De huidige gespreksgeschiedenis wissen? Dit kan niet ongedaan worden gemaakt.',
     querySuggestSaveDesc: 'Dit gesprek bevat kennis die de moeite waard is. Wil je het in je wiki opslaan?',
     querySuggestSaveYes: 'Opslaan',

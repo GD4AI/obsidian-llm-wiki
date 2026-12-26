@@ -7,11 +7,14 @@ import { QueryView } from '../../ui/query';
 import { TEXTS } from '../../texts';
 
 function makeQueryView(overrides: { llmClient: unknown; llmReady: boolean }) {
-  const view = Object.create(QueryView.prototype) as QueryView & {
+  const ingestConversation = vi.fn();
+  const view = Object.create(QueryView.prototype) as unknown as {
     plugin: unknown;
     history: { messages: unknown[] };
     isStreaming: boolean;
     inputArea: { value: string };
+    sendMessage: (msg: string) => Promise<void>;
+    saveToWiki: () => Promise<void>;
   };
   view.plugin = {
     settings: {
@@ -20,12 +23,12 @@ function makeQueryView(overrides: { llmClient: unknown; llmReady: boolean }) {
       llmReady: overrides.llmReady,
     },
     llmClient: overrides.llmClient,
-    wikiEngine: { ingestConversation: vi.fn() },
+    wikiEngine: { ingestConversation },
   };
   view.history = { messages: [] };
   view.isStreaming = false;
   view.inputArea = { value: 'keep my question' };
-  return view;
+  return { view, ingestConversation };
 }
 
 describe('#1159 final UX cleanup', () => {
@@ -49,7 +52,7 @@ describe('#1159 final UX cleanup', () => {
   });
 
   it('guards QueryView.sendMessage when llmClient is null without clearing prompt or pushing history', async () => {
-    const view = makeQueryView({ llmClient: null, llmReady: false });
+    const { view } = makeQueryView({ llmClient: null, llmReady: false });
     const noticeSpy = vi.spyOn(Notice.prototype, 'setMessage');
     try {
       await view.sendMessage('keep my question');
@@ -63,7 +66,7 @@ describe('#1159 final UX cleanup', () => {
 
   it('guards QueryView.sendMessage when llmReady is false even if llmClient is non-null', async () => {
     const createMessageStream = vi.fn();
-    const view = makeQueryView({ llmClient: { createMessageStream }, llmReady: false });
+    const { view } = makeQueryView({ llmClient: { createMessageStream }, llmReady: false });
     await view.sendMessage('keep my question');
     expect(createMessageStream).not.toHaveBeenCalled();
     expect(view.history.messages).toHaveLength(0);
@@ -71,10 +74,9 @@ describe('#1159 final UX cleanup', () => {
   });
 
   it('guards QueryView.saveToWiki when llmClient is null instead of throwing English error', async () => {
-    const view = makeQueryView({ llmClient: null, llmReady: false });
+    const { view, ingestConversation } = makeQueryView({ llmClient: null, llmReady: false });
     view.history.messages.push({ role: 'user', content: 'hi', timestamp: 1 });
     await view.saveToWiki();
-    const ingestConversation = (view.plugin as { wikiEngine: { ingestConversation: ReturnType<typeof vi.fn> } }).wikiEngine.ingestConversation;
     expect(ingestConversation).not.toHaveBeenCalled();
     expect(TEXTS.en.errorNoApiKey.length).toBeGreaterThan(0);
   });

@@ -586,6 +586,7 @@ export const JA_TEXTS = {
     querySuggestSaveTitle: 'Wikiに保存しますか？',
     querySuggestSaveReasonLabel: '理由：',
     queryAnswerTruncatedThinkingHint: '回答が max_tokens={budget} で切り詰められました。推論が予算の大半を消費しました。設定で thinking をオフにするか、maxTokensPerCall を引き上げてください。',
+    queryStreamInterrupted: 'プロバイダーのストリームが完了前に終了しました。回答が不完全な可能性があります。もう一度お試しください。',
     queryClearHistoryConfirmBody: '現在のクエリ会話履歴を消去しますか？この操作は元に戻せません。',
     querySuggestSaveDesc: 'この会話には価値のある知識が含まれています。Wikiに保存しますか？',
     querySuggestSaveYes: '保存',

@@ -657,22 +657,15 @@ export class QueryView extends ItemView {
           task: 'query-wiki' as const,
           max_tokens: capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings),
           onFinish: (meta: { finishReason: string; usage?: { inputTokens?: number } }) => {
-            if (meta.usage?.inputTokens !== undefined && attachedImages.length > 0 && !this.visionCapabilityCache?.isUnsupported(provider, queryModel)) {
-              this.imageTokenCalibrator?.record(provider, queryModel, {
-                actualInputTokens: meta.usage.inputTokens,
-                estimatedTextTokens,
-                estimatedImageTokens,
-                uncalibratedImageTokens,
-                attachedImageCount: attachedImages.length,
-              });
-            }
-            if (meta.finishReason === 'length') {
-              console.warn('[QueryView] streaming answer truncated (finish_reason=length) at max_tokens=', capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings));
-              const budget = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
-              const hint = texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(budget));
-              new Notice(hint, NOTICE_ERROR);
-              this.truncationHint = hint;
-            }
+            this.handleStreamFinishMeta(meta, {
+              provider,
+              queryModel,
+              attachedImages,
+              estimatedTextTokens,
+              estimatedImageTokens,
+              uncalibratedImageTokens,
+              texts,
+            });
           },
           system: streamSystem,
           onChunk: (chunk: string) => {
@@ -713,6 +706,8 @@ export class QueryView extends ItemView {
                 onFinish: (meta) => {
                   if (meta.finishReason === 'length') {
                     console.warn('[QueryView] non-stream-fallback answer truncated (finish_reason=length) at max_tokens=', TOKENS_QUERY_ANSWER);
+                  } else if (meta.finishReason === 'interrupted') {
+                    console.warn('[QueryView] non-stream-fallback answer interrupted (finish_reason=interrupted)');
                   }
                 },
                 system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
@@ -774,6 +769,8 @@ export class QueryView extends ItemView {
           onFinish: (meta) => {
             if (meta.finishReason === 'length') {
               console.warn('[QueryView] non-stream-main answer truncated (finish_reason=length) at max_tokens=', TOKENS_QUERY_ANSWER);
+            } else if (meta.finishReason === 'interrupted') {
+              console.warn('[QueryView] non-stream-main answer interrupted (finish_reason=interrupted)');
             }
           },
           system: appendCustomQueryInstructions(wikiContext, this.plugin.settings.customQueryInstructions),
@@ -1753,6 +1750,45 @@ export class QueryView extends ItemView {
       }
     }
     return { attached, estimatedTokens: totalEstimatedTokens };
+  }
+
+  private handleStreamFinishMeta(
+    meta: { finishReason: string; usage?: { inputTokens?: number } },
+    ctx: {
+      provider: string;
+      queryModel: string;
+      attachedImages: readonly unknown[];
+      estimatedTextTokens: number;
+      estimatedImageTokens: number;
+      uncalibratedImageTokens: number;
+      texts: { queryAnswerTruncatedThinkingHint: string; queryStreamInterrupted: string };
+    },
+  ): void {
+    if (
+      meta.usage?.inputTokens !== undefined
+      && ctx.attachedImages.length > 0
+      && !this.visionCapabilityCache?.isUnsupported(ctx.provider, ctx.queryModel)
+    ) {
+      this.imageTokenCalibrator?.record(ctx.provider, ctx.queryModel, {
+        actualInputTokens: meta.usage.inputTokens,
+        estimatedTextTokens: ctx.estimatedTextTokens,
+        estimatedImageTokens: ctx.estimatedImageTokens,
+        uncalibratedImageTokens: ctx.uncalibratedImageTokens,
+        attachedImageCount: ctx.attachedImages.length,
+      });
+    }
+    if (meta.finishReason === 'length') {
+      const budget = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
+      console.warn('[QueryView] streaming answer truncated (finish_reason=length) at max_tokens=', budget);
+      const hint = ctx.texts.queryAnswerTruncatedThinkingHint.replace('{budget}', String(budget));
+      new Notice(hint, NOTICE_ERROR);
+      this.truncationHint = hint;
+    } else if (meta.finishReason === 'interrupted') {
+      console.warn('[QueryView] streaming answer interrupted (finish_reason=interrupted)');
+      const hint = ctx.texts.queryStreamInterrupted;
+      new Notice(hint, NOTICE_ERROR);
+      this.truncationHint = hint;
+    }
   }
 
   private streamTurnWithVisionFallback(

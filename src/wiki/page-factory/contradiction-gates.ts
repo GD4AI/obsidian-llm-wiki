@@ -35,6 +35,7 @@ import { renderTemplate } from '../../core/template-renderer';
 import { parseJsonResponse } from '../../core/json';
 import { TOKENS_SOURCE_STANCE } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
+import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
 import { normalizeQuote } from '../lint/utils';
 import { SourceStanceSchema, type SourceStance } from '../../llm-sdk/output-schemas';
 
@@ -114,7 +115,7 @@ export async function verifySourceStance(
   const summary = params.sourceContext?.summary?.trim();
   const prompt = renderTemplate(PROMPTS.sourceStance, {
     page_name: params.pageName,
-    source_excerpt: excerpt,
+    source_excerpt: wrapSourceQuotesForPrompt(excerpt),
     source_context: summary ? `\n\n**What the source document as a whole is about:**\n${summary}` : '',
     claim: params.claim,
   });
