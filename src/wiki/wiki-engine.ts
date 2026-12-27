@@ -33,6 +33,7 @@ import { formatTaskUsage, snapshotTaskUsage, taskUsageSince } from '../core/llm-
 import { TEXTS } from '../texts';
 import { renderTemplate } from '../core/template-renderer';
 import { slugify, filterRedundantAliases, resolveMinAliasLength } from '../core/slug';
+import { wrapUntrustedBlock } from '../core/prompt-fence';
 import { shapeRelatedLists, kindOf, nameKey } from '../core/related-shaping';
 import { addCoCitationPage, buildCoCitationGraph, coCitationCandidates, type CoCitationGraph } from '../core/co-citation';
 import { withAbortSignal } from '../core/llm-abort';
@@ -2707,7 +2708,7 @@ export class WikiEngine {
       // The window starts at the body: the note's frontmatter carries the very
       // tags the seed above already decided about, and shown raw it was copied
       // back into `tags:` verbatim (4 of 5 vocabulary violations on one vault).
-      content: extractBody(content).substring(0, 500),
+      content: wrapUntrustedBlock('source-document', extractBody(content).substring(0, 500)),
       analysis: JSON.stringify(analysis),
       created_pages_list: createdPagesList || '(none)',
       date: ingestDate,

@@ -8,16 +8,18 @@ import type { LLMClient } from '../../types';
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 
 describe('Wave 2A (#1231): prompt caching & batched complementary appends', () => {
-  it('wires cacheSystem with minimum threshold in Anthropic SDK client and QueryView', () => {
+  it('keeps cacheSystem in the Anthropic client but does not cache the per-question QueryView prompt', () => {
     const anthropic = read('src/llm-sdk/anthropic-sdk-client.ts');
     expect(anthropic).toContain('buildSystemParam');
     expect(anthropic).toContain('MIN_SYSTEM_CACHE_CHARS');
     expect(anthropic).toContain("cacheControl: { type: 'ephemeral'");
     expect(anthropic).toContain('providerCache');
 
+    // #1236 review: wikiContext embeds pages retrieved for this question, so
+    // a cache breakpoint on the query system prompt only pays the write cost.
     const qv = read('src/ui/query/QueryView-class.ts');
-    const cacheHits = qv.match(/cacheSystem:\s*true/g) ?? [];
-    expect(cacheHits.length).toBeGreaterThanOrEqual(3);
+    expect(qv).not.toMatch(/cacheSystem:\s*true/);
+    expect(read('src/types/llm.ts')).toContain('cacheSystem?: boolean');
   });
 
   it('batches 2+ complementary section appends into a single structured LLM call', async () => {
@@ -49,6 +51,13 @@ describe('Wave 2A (#1231): prompt caching & batched complementary appends', () =
     expect(createMessage).toHaveBeenCalledTimes(1);
     expect(out).toContain('New description fact.');
     expect(out).toContain('- New app scenario.');
+
+    // #1236 review: the batched prompt must keep the duplicate and tone rules
+    // from the per-section prompt, or the model invents duplicate facts.
+    const batchedPrompt = (createMessage.mock.calls[0][0] as { messages: Array<{ content: string }> })
+      .messages[0].content;
+    expect(batchedPrompt).toContain('- If the new facts are already present in the existing section content, output exactly "NO_NEW_CONTENT" for that section.');
+    expect(batchedPrompt).toContain('- Match the tone and style of the existing section.');
   });
 
   it('falls back to per-section calls when batched JSON is malformed', async () => {
