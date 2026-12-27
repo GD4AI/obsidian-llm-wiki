@@ -45,8 +45,11 @@ const DOT_CLASS = 'llm-wiki-turn-dot';
 const ACTIVE_CLASS = 'llm-wiki-turn-dot-active';
 const TURN_ATTR = 'data-turn';
 
-/** Vertical pitch between adjacent dots: dot height 6 + gap 8 = 14px. */
-const DOT_PITCH = 14;
+/** Vertical pitch between adjacent ticks: bar height 2 + gap 6 = 8px (Gemini hairline rhythm). */
+const DOT_PITCH = 8;
+
+/** Half of a wrapper/tick box height (2px / 2) for centre-aligned translation math. */
+const DOT_HALF = 1;
 
 /**
  * Vertical offset that shifts the whole dot stack upward so the
@@ -119,6 +122,61 @@ export function findTurnElements(historyContainer: HTMLElement): HTMLElement[] {
  * it stretches to match the history container; the per-dot translateY
  * is applied lazily by `updateIndicatorTranslation()`.
  */
+function scrollActiveItemIntoPopover(popover: HTMLElement | null, activeItem: HTMLElement | undefined): void {
+  if (!popover || !activeItem) return;
+  const viewTop = popover.scrollTop;
+  const viewHeight = popover.clientHeight;
+  if (viewHeight <= 0) return;
+  const itemTop = activeItem.offsetTop;
+  const itemBottom = itemTop + activeItem.offsetHeight;
+  if (itemTop < viewTop) {
+    popover.scrollTop = Math.max(0, itemTop - 6);
+  } else if (itemBottom > viewTop + viewHeight) {
+    popover.scrollTop = itemBottom - viewHeight + 6;
+  }
+}
+
+/** Attach Gemini-style hover/focus open-close timers and Escape dismissal to the indicator popover. */
+function wirePopoverHover(
+  indicator: HTMLElement,
+  popover: HTMLElement,
+  popoverItems: readonly HTMLButtonElement[],
+  setHovered: (idx: number | null) => void,
+): void {
+  let closeTimer: number | null = null;
+  const openPopover = () => {
+    if (closeTimer !== null) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    indicator.classList.add('is-popover-open');
+    const activeItem = popoverItems.find(item => item.classList.contains('is-active'));
+    scrollActiveItemIntoPopover(popover, activeItem);
+  };
+  const scheduleClosePopover = () => {
+    if (closeTimer !== null) window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => {
+      closeTimer = null;
+      if (!indicator.isConnected) return;
+      indicator.classList.remove('is-popover-open');
+      setHovered(null);
+    }, 140);
+  };
+  indicator.addEventListener('pointerenter', openPopover);
+  indicator.addEventListener('pointerleave', scheduleClosePopover);
+  indicator.addEventListener('focusin', openPopover);
+  indicator.addEventListener('focusout', (ev: FocusEvent) => {
+    const next = ev.relatedTarget as Node | null;
+    if (!next || !indicator.contains(next)) scheduleClosePopover();
+  });
+  indicator.addEventListener('keydown', (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') {
+      indicator.classList.remove('is-popover-open');
+      setHovered(null);
+    }
+  });
+}
+
 export function buildTurnIndicator(
   historyContainer: HTMLElement,
   activeTurn: number,
@@ -130,13 +188,35 @@ export function buildTurnIndicator(
 
   const indicator = historyContainer.createDiv();
   indicator.className = INDICATOR_CLASS;
-  // Resolve top/bottom percentages to px so the window stays
-  // proportional to the history container's visible region
-  // regardless of panel size. CSS keeps the % fallback for the
-  // very first paint before this runs.
+  indicator.setAttribute('role', 'navigation');
+  indicator.setAttribute('aria-label', 'Conversation turns');
   syncIndicatorWindowPx(indicator, historyContainer);
 
   const turns = findTurnElements(historyContainer);
+  const buttons: HTMLButtonElement[] = [];
+  const popoverItems: HTMLButtonElement[] = [];
+
+  const popoverWrap = historyContainer.createDiv();
+  popoverWrap.className = 'llm-wiki-turn-popover-wrap';
+  const popover = historyContainer.createDiv();
+  popover.className = 'llm-wiki-turn-popover';
+  popover.setAttribute('role', 'list');
+  popoverWrap.appendChild(popover);
+
+  const setHovered = (hoverIdx: number | null) => {
+    buttons.forEach((b, i) => {
+      b.classList.toggle('is-hovered', hoverIdx === i);
+      b.classList.toggle('is-near-hovered', hoverIdx !== null && Math.abs(hoverIdx - i) === 1);
+    });
+    popoverItems.forEach((item, i) => item.classList.toggle('is-hovered', hoverIdx === i));
+  };
+
+  const selectTurn = (idx: number) => {
+    updateActiveDot(indicator, idx);
+    indicator.classList.remove('is-popover-open');
+    setHovered(null);
+    onDotClick(idx);
+  };
 
   turns.forEach((_, idx) => {
     const wrapper = historyContainer.createDiv();
@@ -146,20 +226,58 @@ export function buildTurnIndicator(
     const label = turnLabels[idx]?.trim();
     const ariaLabel = label || `Turn ${idx + 1}`;
     const dot = historyContainer.createEl('button', {
-      cls: DOT_CLASS,
+      cls: `${DOT_CLASS} clickable-icon`,
       attr: { type: 'button', 'aria-label': ariaLabel },
     });
-    if (idx === activeTurn) dot.classList.add(ACTIVE_CLASS);
-    dot.addEventListener('click', () => onDotClick(idx));
+    if (idx === activeTurn) {
+      dot.classList.add(ACTIVE_CLASS);
+      dot.setAttribute('aria-current', 'location');
+    }
+    dot.addEventListener('click', () => selectTurn(idx));
+    dot.addEventListener('pointerenter', () => setHovered(idx));
+    dot.addEventListener('keydown', (ev: KeyboardEvent) => {
+      let targetIdx: number | null = null;
+      if (ev.key === 'ArrowDown') targetIdx = Math.min(buttons.length - 1, idx + 1);
+      else if (ev.key === 'ArrowUp') targetIdx = Math.max(0, idx - 1);
+      else if (ev.key === 'Home') targetIdx = 0;
+      else if (ev.key === 'End') targetIdx = buttons.length - 1;
+      if (targetIdx !== null) {
+        ev.preventDefault();
+        buttons[targetIdx]?.focus();
+        setHovered(targetIdx);
+      }
+    });
+    buttons.push(dot);
     wrapper.appendChild(dot);
 
     const tip = historyContainer.createDiv();
     tip.className = 'llm-wiki-turn-dot-tooltip';
+    tip.dataset.turnNumber = String(idx + 1);
     tip.textContent = ariaLabel;
     wrapper.appendChild(tip);
-
     indicator.appendChild(wrapper);
+
+    // Gemini-style floating question list item synced with rail ticks.
+    const item = historyContainer.createEl('button', {
+      cls: 'llm-wiki-turn-popover-item clickable-icon',
+      attr: { type: 'button', 'aria-label': ariaLabel },
+    });
+    item.dataset.turnIdx = String(idx);
+    if (idx === activeTurn) {
+      item.classList.add('is-active');
+      item.setAttribute('aria-current', 'location');
+    }
+    const itemText = historyContainer.createSpan({ cls: 'llm-wiki-turn-popover-text' });
+    itemText.textContent = ariaLabel;
+    item.appendChild(itemText);
+    item.addEventListener('pointerenter', () => setHovered(idx));
+    item.addEventListener('click', () => selectTurn(idx));
+    popoverItems.push(item);
+    popover.appendChild(item);
   });
+
+  indicator.appendChild(popoverWrap);
+  wirePopoverHover(indicator, popover, popoverItems, setHovered);
 
   historyContainer.appendChild(indicator);
   // Initial translation so the active dot lands at the indicator centre.
@@ -192,7 +310,7 @@ export function updateIndicatorTranslation(
   // update — the caller will re-invoke us once the layout pass runs.
   if (indicatorHeight === 0) return;
 
-  const dotHalf = 3; // dot height / 2
+  const dotHalf = DOT_HALF; // tick height / 2
   // Translate the dot stack so the active dot lands slightly above the
   // indicator centre (ACTIVE_DOT_VERTICAL_BIAS pulls it up).
   const translateY = indicatorHeight / 2
@@ -203,9 +321,8 @@ export function updateIndicatorTranslation(
   // Apply via CSS custom property so we only touch one style (cheap).
   indicator.style.setProperty('--llm-wiki-translate-y', `${translateY}px`);
 
-  // Fade dots near the top/bottom of the indicator. The "fade zone"
-  // is the top/bottom 14px — same as the original mask-image fade.
-  const FADE_ZONE = 14;
+  // Fade ticks near the top/bottom edges across a 16px zone (2 ticks).
+  const FADE_ZONE = 16;
   const centreY = indicatorHeight / 2;
   const dotCentre = activeTurn * DOT_PITCH + dotHalf;
   wrappers.forEach((w, idx) => {
@@ -250,8 +367,22 @@ export function updateActiveDot(indicator: HTMLElement, activeTurn: number): voi
     if (!dot) return;
     if (idx === activeTurn) {
       dot.classList.add(ACTIVE_CLASS);
+      dot.setAttribute('aria-current', 'location');
     } else {
       dot.classList.remove(ACTIVE_CLASS);
+      dot.removeAttribute('aria-current');
+    }
+  });
+  const popoverItems = Array.from(
+    indicator.querySelectorAll<HTMLElement>('.llm-wiki-turn-popover-item'),
+  );
+  popoverItems.forEach((item, idx) => {
+    if (idx === activeTurn) {
+      item.classList.add('is-active');
+      item.setAttribute('aria-current', 'location');
+    } else {
+      item.classList.remove('is-active');
+      item.removeAttribute('aria-current');
     }
   });
   updateIndicatorTranslation(indicator, activeTurn);

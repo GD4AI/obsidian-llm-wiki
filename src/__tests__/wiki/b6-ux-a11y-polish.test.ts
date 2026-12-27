@@ -36,4 +36,25 @@ describe('B6 (#1232) — WCAG button semantics, Label-in-Name, localized blur va
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('padding-inline-end: 12px');
   });
+
+  it('resets native <button> chrome on .llm-wiki-turn-dot and builds a Gemini-style popover list', () => {
+    const css = readFileSync(join(root, 'styles.css'), 'utf8');
+    expect(css).toContain('.llm-wiki-turn-indicator button.llm-wiki-turn-dot');
+    expect(css).toContain('.llm-wiki-turn-popover-wrap');
+    expect(css).toContain('.llm-wiki-turn-popover button.llm-wiki-turn-popover-item');
+    expect(css).toMatch(/button\.llm-wiki-turn-dot\.clickable-icon\s*\{[^}]*appearance:\s*none;/);
+    expect(css).toMatch(/button\.llm-wiki-turn-dot\.clickable-icon\s*\{[^}]*box-shadow:\s*none;/);
+    expect(css).toMatch(/button\.llm-wiki-turn-dot\.clickable-icon\s*\{[^}]*background-color:\s*transparent;/);
+    expect(css).toContain('button.llm-wiki-turn-dot::before');
+    expect(css).toMatch(/button\.llm-wiki-turn-popover-item\.clickable-icon\s*\{[^}]*flex:\s*0 0 auto;/);
+    expect(css).toMatch(/button\.llm-wiki-turn-popover-item\.clickable-icon\s*\{[^}]*overflow:\s*hidden;/);
+    expect(css).toMatch(/\.llm-wiki-turn-indicator\s*\{[^}]*gap:\s*6px;/);
+    expect(css).toMatch(/\.llm-wiki-turn-dot-wrapper\s*\{[^}]*height:\s*2px;/);
+
+    const turnInd = readFileSync(join(root, 'src/wiki/turn-indicator.ts'), 'utf8');
+    expect(turnInd).toContain('clickable-icon');
+    expect(turnInd).toContain('aria-current');
+    expect(turnInd).toContain('llm-wiki-turn-popover');
+    expect(turnInd).toContain("ev.key === 'ArrowDown'");
+  });
 });

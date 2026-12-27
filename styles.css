@@ -676,117 +676,274 @@
 */
 .llm-wiki-turn-indicator {
   position: absolute;
-  right: 36px;
-  /* Top offset as a percentage of historyContainer.clientHeight.
-     JS writes the px value via ResizeObserver so the visible
-     window stays at 25% of viewport (top) regardless of panel
-     resize. Matches the user's empirical test value (top:200px
-     on a ~800px viewport ≈ 25%). */
+  right: 12px;
   top: 25%;
-  /* Bottom offset as a percentage of historyContainer.clientHeight.
-     JS writes the px value via ResizeObserver. With top:25% and
-     bottom:50%, the indicator box spans the upper 25% of the
-     history container's visible region — matches the user's
-     empirical test value (bottom:400px on a ~800px viewport ≈
-     50%). Window height = viewport - top - bottom = 25%. */
   bottom: 50%;
-  width: 14px;
+  width: 28px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
   background: transparent;
+  background-color: transparent;
   border: 0;
-  z-index: 5;
+  box-shadow: none;
+  z-index: 12;
   pointer-events: auto;
-  /* Indicator stretches from top:20% to bottom:70% (≈ upper third of
-     viewport, slightly enlarged from the v6 33/67 baseline to fit more
-     non-faded dots — user's empirical fine-tune). Dots that translate
-     past the top/bottom edges bleed out of the indicator (since
-     `overflow: visible` is restored for tooltip support). Tooltips on
-     the LEFT of each dot (`right: calc(100% + 8px)`) still overflow
-     into the chat panel because the indicator's parent
-     (`.llm-wiki-query-history`) does NOT clip its descendants. */
   overflow: visible;
-  /* Defence-in-depth: v4 translateY machinery still works. JS sets
-     --llm-wiki-translate-y on the indicator; each wrapper inherits it
-     via `transform: translateY(var(--llm-wiki-translate-y))`. */
   --llm-wiki-translate-y: 0px;
 }
 
 .llm-wiki-turn-dot-wrapper {
-  /* Each wrapper sits at its natural position (idx * DOT_PITCH), then
-     the whole stack is translated by the JS-computed offset so the
-     active dot lands at the indicator centre. */
+  /* Keep 2px bar + 6px gap = 8px pitch to match turn-indicator.ts math. */
   transform: translateY(var(--llm-wiki-translate-y, 0px));
   transition: transform 0.2s ease;
   position: relative;
+  width: 28px;
+  height: 2px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
 }
 
-.llm-wiki-turn-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-faint);
+/* Gemini-style minimal hairline tick rail.
+   Defeat Obsidian's global `button:not(.clickable-icon)` fill/shadow/padding
+   with chained selector specificity (no priority overrides)
+   while keeping a seamless 28x8px transparent hit target per turn. */
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.clickable-icon {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 8px;
+  margin: -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  background-color: transparent;
+  color: inherit;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   cursor: pointer;
   flex: 0 0 auto;
-  transition: background 0.15s ease, transform 0.15s ease, opacity 0.2s ease;
+  transition: opacity 0.2s ease;
+}
+
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 2px;
+  border-radius: var(--radius-s);
+  background-color: var(--text-faint);
+  opacity: 0.55;
+  transform-origin: right center;
+  transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+}
+
+/* Gently wake up the rail when hovered or open. */
+.llm-wiki-turn-indicator:hover button.llm-wiki-turn-dot::before,
+.llm-wiki-turn-indicator.is-popover-open button.llm-wiki-turn-dot::before {
+  opacity: 0.9;
 }
 
 /* Fade zones — applied via JS (toggle .llm-wiki-turn-dot-faded /
    -mid-fade / -full). Keeping the rules here (instead of inline
    opacity) keeps theming centralised and clears the Obsidian review
    bot's no-static-styles-assignment rule. */
-.llm-wiki-turn-dot-faded {
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-faded {
   opacity: 0;
   pointer-events: none;
 }
-.llm-wiki-turn-dot-mid-fade {
-  opacity: 0.5;
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-mid-fade {
+  opacity: 0.4;
 }
-.llm-wiki-turn-dot-full {
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-full {
   opacity: 1;
 }
 
-.llm-wiki-turn-dot:hover {
-  background: var(--text-muted);
-  transform: scale(1.25);
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:hover,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:active,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:focus,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:focus-visible,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.clickable-icon:hover,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.clickable-icon:active {
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  border: 0;
 }
 
-.llm-wiki-turn-dot-active {
-  background: var(--interactive-accent);
-  transform: scale(1.5);
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:focus-visible {
+  outline: 1.5px solid var(--interactive-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
 }
 
-/* Tooltip visible on hover, positioned to the left of the dot */
+/* Subtle neighbor magnification when scanning ticks or popover rows (JS-toggled .is-near-hovered). */
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.is-near-hovered::before {
+  width: 14px;
+  background-color: var(--text-muted);
+  opacity: 0.9;
+}
+
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:hover::before,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.is-hovered::before,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:focus-visible::before {
+  width: 20px;
+  height: 2px;
+  background-color: var(--text-normal);
+  opacity: 1;
+}
+
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-active::before {
+  width: 16px;
+  height: 2px;
+  background-color: var(--interactive-accent);
+  opacity: 1;
+}
+
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-active:hover::before,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-active.is-hovered::before,
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot.llm-wiki-turn-dot-active:focus-visible::before {
+  width: 22px;
+  height: 2px;
+  background-color: var(--interactive-accent);
+  opacity: 1;
+}
+
+.llm-wiki-turn-indicator button.llm-wiki-turn-dot:active::before {
+  transform: scaleX(0.9);
+}
+
+/* Legacy single-dot tooltip stays in DOM for contract tests & screen readers,
+   visually superseded by the Gemini-style floating question list popover. */
 .llm-wiki-turn-dot-tooltip {
   display: none;
-  position: absolute;
-  right: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--background-secondary-alt, var(--background-secondary));
-  color: var(--text-normal);
-  padding: 4px 10px;
-  border-radius: var(--radius-m);
-  font-size: 12px;
-  line-height: 1.4;
-  white-space: nowrap;
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  z-index: 10;
-  border: 1px solid var(--background-modifier-border);
 }
 
-.llm-wiki-turn-dot-wrapper:hover .llm-wiki-turn-dot-tooltip {
-  display: block;
+/* Gemini-style floating question list popover with zero-gap hover bridge. */
+.llm-wiki-turn-popover-wrap {
+  position: absolute;
+  right: 100%;
+  top: -12px;
+  padding-inline-end: 8px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(6px);
+  transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.16s ease;
+  z-index: 20;
+}
+
+.llm-wiki-turn-indicator.is-popover-open .llm-wiki-turn-popover-wrap {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.llm-wiki-turn-popover {
+  width: 248px;
+  max-width: calc(100vw - 64px);
+  max-height: min(320px, 55vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: var(--radius-l);
+  background-color: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-l, var(--shadow-s));
+}
+
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item,
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item.clickable-icon {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 6px 10px 6px 12px;
+  border: 0;
+  border-radius: var(--radius-m);
+  box-shadow: none;
+  background: transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: flex-start;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 2.5px;
+  border-radius: var(--radius-s);
+  background-color: transparent;
+  transition: background-color 0.12s ease;
+}
+
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item:hover,
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item.is-hovered,
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item:focus-visible {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+  box-shadow: none;
+}
+
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item:focus-visible {
+  outline: 1.5px solid var(--interactive-accent);
+  outline-offset: -1.5px;
+}
+
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item.is-active {
+  color: var(--text-normal);
+  font-weight: 600;
+  background-color: var(--background-secondary);
+}
+
+.llm-wiki-turn-popover button.llm-wiki-turn-popover-item.is-active::before {
+  background-color: var(--interactive-accent);
+}
+
+.llm-wiki-turn-popover-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.45;
+  margin: 0;
+  padding: 0;
+  width: 100%;
 }
 
 /* v1.20.0: collapsible thinking-block panel inside the assistant answer.
@@ -2862,6 +3019,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .llm-wiki-turn-dot,
+  .llm-wiki-turn-dot::before,
+  .llm-wiki-turn-popover-wrap,
+  .llm-wiki-turn-popover button.llm-wiki-turn-popover-item,
   .llm-wiki-turn-indicator,
   .llm-wiki-query-copy-btn,
   .llm-wiki-tag-shake {
