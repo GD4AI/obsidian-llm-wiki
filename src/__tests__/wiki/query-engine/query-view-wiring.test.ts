@@ -148,7 +148,8 @@ describe('production wiring — QueryView', () => {
     // this can catch is the failure a refactor causes — a third call site, or
     // a handler that gets dropped from one of the two.
     const callSites = src.match(/void this\.sendMessage\([^;]*;/g) ?? [];
-    expect(callSites.length, 'sendMessage must be called from the two handlers').toBe(2);
+    // Two composer handlers (Enter / Send button) plus inline Retry button (#1232).
+    expect(callSites.length, 'sendMessage must be called from the three handlers').toBe(3);
     for (const site of callSites) {
       expect(site, `call site without a rejection handler: ${site}`).toMatch(/\.catch\(/);
     }

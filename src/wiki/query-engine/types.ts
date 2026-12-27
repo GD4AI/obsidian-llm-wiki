@@ -44,6 +44,12 @@ export interface RetrievalLabelData {
   count: number;
   /** Top-N page paths for inline detail list (max 5). */
   topPaths: string[];
+  /** Number of candidate pages dropped by token budget (#880/#1232). */
+  droppedCount?: number;
+  /** Number of attached query images sent with this turn (#1172/#1232). */
+  attachedImages?: number;
+  /** True when the provider rejected image input and fell back to text-only (#1172/#1232). */
+  visionFallback?: boolean;
 }
 
 /**

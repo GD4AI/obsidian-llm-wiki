@@ -1031,6 +1031,21 @@
   margin: 4px 0;
 }
 
+.llm-wiki-query-retry-btn {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.llm-wiki-query-retry-btn:hover {
+  background: var(--background-modifier-hover);
+}
+
 .llm-wiki-query-truncation-hint {
   color: var(--text-warning);
   background: var(--background-secondary);

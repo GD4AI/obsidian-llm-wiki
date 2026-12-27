@@ -57,6 +57,9 @@ export interface RetrievalLabelInput {
   readonly sourceCount?: number;
   readonly expansionWords?: number;
   readonly historyRounds?: number;
+  readonly droppedCount?: number;
+  readonly attachedImages?: number;
+  readonly visionFallback?: boolean;
 }
 
 export interface RetrievalLabel {
@@ -74,6 +77,15 @@ export function buildRetrievalLabel(input: RetrievalLabelInput): RetrievalLabel 
   if (sourceCount > 0) {
     text += ' · 📚 ' + String(sourceCount) + ' ' + sourceWord;
   }
+  if (input.attachedImages && input.attachedImages > 0) {
+    text += ' · 🖼️ ' + String(input.attachedImages);
+  }
+  if (input.droppedCount && input.droppedCount > 0) {
+    text += ' · ⚠️ ' + String(input.droppedCount) + ' dropped';
+  }
+  if (input.visionFallback) {
+    text += ' · ⚠️ text-only fallback';
+  }
 
   const detailParts: string[] = ['lexical: BM25F'];
   if (/ppr/i.test(input.arm)) detailParts.push('graph: PPR');
@@ -85,6 +97,15 @@ export function buildRetrievalLabel(input: RetrievalLabelInput): RetrievalLabel 
   }
   detailParts.push('fusion: maxFuse');
   detailParts.push('assembly: ' + String(sourceCount) + ' ' + sourceWord);
+  if (input.droppedCount && input.droppedCount > 0) {
+    detailParts.push('budget dropped: ' + String(input.droppedCount));
+  }
+  if (input.attachedImages && input.attachedImages > 0) {
+    detailParts.push('attached images: ' + String(input.attachedImages));
+  }
+  if (input.visionFallback) {
+    detailParts.push('vision fallback: text-only');
+  }
 
   return { text, detail: detailParts.join('\n') };
 }

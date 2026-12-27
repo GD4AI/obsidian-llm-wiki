@@ -870,7 +870,7 @@ export class QueryView extends ItemView {
     );
   }
 
-  /** Render an inline error message and clean up the failed turn (#1158). */
+  /** Render an inline error message, Retry action, and clean up the failed turn (#1158/#1232). */
   private renderQueryError(
     contentDiv: HTMLElement,
     streamTextDiv: HTMLElement,
@@ -881,9 +881,23 @@ export class QueryView extends ItemView {
   ): void {
     streamTextDiv.remove();
     const errMsg = err instanceof Error ? err.message : String(err);
+    const texts = TEXTS[this.plugin.settings.language];
     contentDiv.createEl('p', {
       text: errorPrefix + errMsg,
       cls: 'llm-wiki-query-error',
+    });
+    const retryBtn = contentDiv.createEl('button', {
+      text: texts.queryRetryBtn,
+      cls: 'llm-wiki-query-retry-btn clickable-icon',
+      attr: { type: 'button', 'aria-label': texts.queryRetryBtn },
+    });
+    retryBtn.addEventListener('click', () => {
+      if (this.isStreaming) return;
+      if (this.pendingInput === userMessage) this.pendingInput = '';
+      if (this.inputArea.value === userMessage) this.inputArea.value = '';
+      void this.sendMessage(userMessage).catch((error: unknown) => {
+        this.reportQueryFailure(error);
+      });
     });
     this.handleFailedTurn(userMessage, messageDiv);
   }
@@ -1616,6 +1630,7 @@ export class QueryView extends ItemView {
         this._lastRetrieval = {
           ...this._lastRetrieval,
           count: budget.keptCount,
+          droppedCount: budget.dropped > 0 ? budget.dropped : undefined,
           // The budget works on BODIES, and the loader skips a page it cannot
           // read — so `budget.keptIndexes` indexes `loadedPagesForQuery`, which
           // is the list the bodies came from. That is why the pairing exists.
@@ -1661,6 +1676,12 @@ export class QueryView extends ItemView {
           false,
         );
         this._pendingTurnImages = implicit.attached;
+      }
+      if (this._lastRetrieval && this._pendingTurnImages.length > 0) {
+        this._lastRetrieval = {
+          ...this._lastRetrieval,
+          attachedImages: this._pendingTurnImages.length,
+        };
       }
 
       console.debug('[Step 4] Context length:', wikiContext.length);
@@ -1859,6 +1880,9 @@ export class QueryView extends ItemView {
     return stream({ ...params, messages: outboundMessages }).catch((streamErr: unknown) => {
       if (attachedImages.length > 0 && isVisionInputRejected(streamErr)) {
         this.visionCapabilityCache?.markUnsupported(this.plugin.settings.provider, params.model);
+        if (this._lastRetrieval) {
+          this._lastRetrieval = { ...this._lastRetrieval, attachedImages: 0, visionFallback: true };
+        }
         console.warn('[QueryView] model rejected image input; retrying stream as text-only:', streamErr);
         return stream({ ...params, messages: conversationMessages });
       }
