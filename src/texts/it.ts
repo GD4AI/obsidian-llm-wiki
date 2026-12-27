@@ -802,6 +802,7 @@ export const IT_TEXTS = {
     lintMergeConfirmBody: "Unire {count} coppia/e di pagine duplicate? I contenuti verranno combinati e le pagine ridondanti unite alla destinazione.",
     lintFixAllConfirmBody: "Eseguire la correzione intelligente su {count} problema/i? Verranno modificate le pagine del wiki e rigenerato l’indice.",
     queryRetryBtn: "Riprova",
+    openSettingsAction: "Apri impostazioni",
     lintModalLinkOrphans: 'Collega pagine orfane ({count})',
     lintModalAnalyzeSchema: 'Analizza schema',
     lintModalMergeDuplicates: 'Unisci duplicati ({count})',

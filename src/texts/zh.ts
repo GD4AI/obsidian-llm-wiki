@@ -704,6 +704,7 @@ export const ZH_TEXTS = {
     lintMergeConfirmBody: "确认合并 {count} 组重复页面？重复内容会被整合，多余页面将合并到目标页面。",
     lintFixAllConfirmBody: "确认对检测到的 {count} 个问题执行一键智能修复？此操作将修改 Wiki 页面并重新生成索引。",
     queryRetryBtn: "重试",
+    openSettingsAction: "打开设置",
     lintModalLinkOrphans: '链接孤立页面（{count}）',
     lintModalAnalyzeSchema: '分析 Schema',
     lintModalMergeDuplicates: '合并重复页面（{count}）',

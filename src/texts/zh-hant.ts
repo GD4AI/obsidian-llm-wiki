@@ -697,6 +697,7 @@ export const ZH_HANT_TEXTS = {
     lintMergeConfirmBody: "確認合併 {count} 組重複頁面？重複內容會被整合，多餘頁面將合併至目標頁面。",
     lintFixAllConfirmBody: "確認對偵測到的 {count} 個問題執行一鍵智慧修復？此操作將修改 Wiki 頁面並重新產生索引。",
     queryRetryBtn: "重試",
+    openSettingsAction: "開啟設定",
     lintModalLinkOrphans: '連結孤立頁面（{count}）',
     lintModalAnalyzeSchema: '分析 Schema',
     lintModalMergeDuplicates: '合併重複頁面（{count}）',

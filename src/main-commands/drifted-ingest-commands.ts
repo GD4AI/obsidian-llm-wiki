@@ -144,32 +144,51 @@ export async function runReingestDriftedNotes(host: DriftedIngestHost): Promise<
 
   const lang = host.settings.language;
   const label = getText(lang, 'driftedIngestLabel', { count: String(drifted.length) });
+  const runForSelection = (selectedPaths: string[] | null) => {
+    if (selectedPaths === null || selectedPaths.length === 0) return;
+    if (isIngestBusy(host)) {
+      new Notice(getText(lang, 'ingestionStatusBar'), NOTICE_NORMAL);
+      return;
+    }
+    const allowed = new Set(selectedPaths);
+    const selectedFiles = drifted.filter(f => allowed.has(f.path));
+    if (selectedFiles.length === 0) return;
+    const selectedSlugs = new Map<string, string>();
+    for (const f of selectedFiles) {
+      const slug = sourceSlugByPath.get(f.path);
+      if (slug) selectedSlugs.set(f.path, slug);
+    }
+    const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
+    const options = selectedSlugs.size > 0
+      ? { skipExisting: false, sourceSlugByPath: selectedSlugs }
+      : { skipExisting: false };
+    const runLabel = getText(lang, 'driftedIngestLabel', { count: String(selectedFiles.length) });
+    void host.runBatchIngest(selectedFiles, [], runLabel, run, options).then(() => {
+      if (host.wikiEngine.wasCancelled) return;
+      new Notice(
+        getText(lang, 'reindexSummary', {
+          replaced: String(run.replaced),
+          merged: String(run.merged),
+          skipped: String(run.skippedReviewed),
+        }),
+        12000,
+      );
+    });
+  };
   new ConfirmModal(host.app, {
     title: getText(lang, 'cmdReingestDriftedNotes'),
     body: getText(lang, 'driftedIngestConfirmBody', { count: String(drifted.length) }),
     confirmText: getText(lang, 'reindexConfirmYes'),
     cancelText: getText(lang, 'reindexConfirmCancel'),
+    items: drifted.map(f => ({ id: f.path, label: f.path, checked: true })),
+    selectAllText: getText(lang, 'multiFileSelectAll'),
+    deselectAllText: getText(lang, 'multiFileDeselectAll'),
     onChoice: (confirmed) => {
-      if (!confirmed) return;
-      if (isIngestBusy(host)) {
-        new Notice(getText(lang, 'ingestionStatusBar'), NOTICE_NORMAL);
-        return;
-      }
-      const run: ReindexRunState = { replace: true, replaced: 0, merged: 0, skippedReviewed: 0 };
-      const options = sourceSlugByPath.size > 0
-        ? { skipExisting: false, sourceSlugByPath }
-        : { skipExisting: false };
-      void host.runBatchIngest(drifted, [], label, run, options).then(() => {
-        if (host.wikiEngine.wasCancelled) return;
-        new Notice(
-          getText(lang, 'reindexSummary', {
-            replaced: String(run.replaced),
-            merged: String(run.merged),
-            skipped: String(run.skippedReviewed),
-          }),
-          12000,
-        );
-      });
+      runForSelection(confirmed ? drifted.map(f => f.path) : null);
+    },
+    onSelectChoice: (selectedIds) => {
+      runForSelection(selectedIds);
     },
   }).open();
+  void label;
 }

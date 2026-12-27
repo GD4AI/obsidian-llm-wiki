@@ -3050,3 +3050,57 @@
   text-decoration: underline dotted var(--text-faint);
   cursor: help;
 }
+
+.llm-wiki-confirm-checklist-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 4px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.llm-wiki-confirm-checklist {
+  max-height: min(260px, 45vh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  margin-bottom: 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+}
+
+.llm-wiki-confirm-checklist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.llm-wiki-confirm-checklist-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.llm-wiki-confirm-checklist-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.llm-wiki-notice-settings-link {
+  margin-inline-start: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}

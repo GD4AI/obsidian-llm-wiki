@@ -227,9 +227,15 @@ export class LintReportModal extends Modal {
             onClick: () => {
               const onMerge = this.fixCallbacks.onMergeDuplicates;
               if (!onMerge) return;
+              const dupSection = this.report.sections.find(s => s.id === 'duplicates');
+              const previewLines = dupSection
+                ? dupSection.markdown.split('\n').map(l => l.trim()).filter(l => l.startsWith('-') || l.startsWith('*')).slice(0, 10)
+                : [];
+              const baseBody = t.lintMergeConfirmBody.replace('{count}', String(this.counts.duplicates));
+              const body = previewLines.length > 0 ? `${baseBody}\n\n${previewLines.join('\n')}` : baseBody;
               new ConfirmModal(this.app, {
                 title: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
-                body: t.lintMergeConfirmBody.replace('{count}', String(this.counts.duplicates)),
+                body,
                 confirmText: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
                 cancelText: t.cancelButton,
                 onChoice: (confirmed) => {

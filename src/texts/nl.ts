@@ -767,6 +767,7 @@ export const NL_TEXTS = {
     lintMergeConfirmBody: "{count} dubbele paginapa(a)r(en) samenvoegen? Inhoud wordt gecombineerd en overtollige pagina’s worden in het doel samengevoegd.",
     lintFixAllConfirmBody: "Slimme reparatie uitvoeren op {count} gevonden probleem/problemen? Dit wijzigt wikipagina’s en bouwt de index opnieuw op.",
     queryRetryBtn: "Opnieuw proberen",
+    openSettingsAction: "Instellingen openen",
     lintModalLinkOrphans: 'Verweesde pagina\'s koppelen ({count})',
     lintModalAnalyzeSchema: 'Schema bekijken',
     lintModalMergeDuplicates: 'Dubbele pagina\'s samenvoegen ({count})',

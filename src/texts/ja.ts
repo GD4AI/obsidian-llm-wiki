@@ -704,6 +704,7 @@ export const JA_TEXTS = {
     lintMergeConfirmBody: "{count} 組の重複ページをマージしますか？内容は統合され、重複ページは対象ページにまとめられます。",
     lintFixAllConfirmBody: "検出された {count} 件の問題にスマート一括修復を実行しますか？Wiki ページが変更され、インデックスが再生成されます。",
     queryRetryBtn: "再試行",
+    openSettingsAction: "設定を開く",
     lintModalLinkOrphans: '孤立ページにリンク（{count}件）',
     lintModalAnalyzeSchema: 'スキーマを分析',
     lintModalMergeDuplicates: '重複をマージ（{count}件）',

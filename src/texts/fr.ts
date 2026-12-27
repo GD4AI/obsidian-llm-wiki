@@ -708,6 +708,7 @@ export const FR_TEXTS = {
     lintMergeConfirmBody: "Fusionner {count} paire(s) de pages en double ? Le contenu sera combiné et les pages redondantes fusionnées vers leur cible.",
     lintFixAllConfirmBody: "Lancer la correction intelligente sur {count} problème(s) ? Cela modifiera les pages du wiki et régénérera l’index.",
     queryRetryBtn: "Réessayer",
+    openSettingsAction: "Ouvrir les paramètres",
     lintModalLinkOrphans: 'Lier les pages orphelines ({count})',
     lintModalAnalyzeSchema: 'Analyser le schéma',
     lintModalMergeDuplicates: 'Fusionner les doublons ({count})',

@@ -769,6 +769,7 @@ export const EN_TEXTS = {
     lintMergeConfirmBody: "Merge {count} duplicate page pair(s)? Duplicate content will be combined and redundant pages merged into their targets.",
     lintFixAllConfirmBody: "Run Smart Fix across {count} detected issue(s)? This will modify wiki pages and regenerate the index.",
     queryRetryBtn: "Retry",
+    openSettingsAction: "Open Settings",
     lintModalLinkOrphans: 'Link orphan pages ({count})',
     lintModalAnalyzeSchema: 'Analyze schema',
     lintModalMergeDuplicates: 'Merge duplicates ({count})',

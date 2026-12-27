@@ -794,6 +794,7 @@ export const DE_TEXTS = {
     lintMergeConfirmBody: "{count} doppelte(s) Seitenpaar(e) zusammenführen? Inhalte werden kombiniert und doppelte Seiten in ihre Zielseiten integriert.",
     lintFixAllConfirmBody: "Smart Fix für {count} erkannte(s) Problem(e) ausführen? Dadurch werden Wiki-Seiten geändert und der Index neu erstellt.",
     queryRetryBtn: "Erneut versuchen",
+    openSettingsAction: "Einstellungen öffnen",
     lintModalLinkOrphans: 'Verwaiste Seiten verlinken ({count})',
     lintModalAnalyzeSchema: 'Schema analysieren',
     lintModalMergeDuplicates: 'Duplikate zusammenführen ({count})',

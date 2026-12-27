@@ -767,6 +767,7 @@ export const PL_TEXTS = {
     lintMergeConfirmBody: "Scalić {count} par(y) zduplikowanych stron? Treść zostanie połączona ze stronami docelowymi.",
     lintFixAllConfirmBody: "Uruchomić inteligentną naprawę dla {count} problemów? Strony wiki zostaną zmodyfikowane, a indeks odbudowany.",
     queryRetryBtn: "Ponów",
+    openSettingsAction: "Otwórz ustawienia",
     lintModalLinkOrphans: 'Podlinkuj osierocone strony ({count})',
     lintModalAnalyzeSchema: 'Przeanalizuj schemat',
     lintModalMergeDuplicates: 'Scal duplikaty ({count})',

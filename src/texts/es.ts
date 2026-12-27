@@ -792,6 +792,7 @@ export const ES_TEXTS = {
     lintMergeConfirmBody: "¿Fusionar {count} par(es) de páginas duplicadas? El contenido se combinará y las páginas redundantes se integrarán en su destino.",
     lintFixAllConfirmBody: "¿Ejecutar reparación inteligente en {count} problema(s)? Esto modificará páginas del wiki y regenerará el índice.",
     queryRetryBtn: "Reintentar",
+    openSettingsAction: "Abrir ajustes",
     lintModalLinkOrphans: 'Enlazar páginas huérfanas ({count})',
     lintModalAnalyzeSchema: 'Analizar esquema',
     lintModalMergeDuplicates: 'Fusionar duplicados ({count})',

@@ -795,6 +795,7 @@ export const KO_TEXTS = {
     lintMergeConfirmBody: "중복 페이지 {count}쌍을 병합할까요? 내용이 통합되고 중복 페이지가 대상 페이지로 병합됩니다.",
     lintFixAllConfirmBody: "감지된 {count}개 문제에 스마트 일괄 수정을 실행할까요? 위키 페이지가 수정되고 인덱스가 재생성됩니다.",
     queryRetryBtn: "다시 시도",
+    openSettingsAction: "설정 열기",
     lintModalLinkOrphans: '고아 페이지 링크 ({count})',
     lintModalAnalyzeSchema: '스키마 분석',
     lintModalMergeDuplicates: '중복 병합 ({count})',

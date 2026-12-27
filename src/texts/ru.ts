@@ -743,6 +743,7 @@ export const RU_TEXTS = {
     lintMergeConfirmBody: "Объединить {count} пар(у) дублирующихся страниц? Содержимое будет объединено в целевые страницы.",
     lintFixAllConfirmBody: "Запустить умное исправление для {count} проблем(ы)? Страницы вики будут изменены, а индекс пересоздан.",
     queryRetryBtn: "Повторить",
+    openSettingsAction: "Открыть настройки",
     lintModalLinkOrphans: 'Привязать висячие страницы ({count})',
     lintModalAnalyzeSchema: 'Анализ схемы',
     lintModalMergeDuplicates: 'Объединить дубликаты ({count})',

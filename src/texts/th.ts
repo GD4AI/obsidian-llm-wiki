@@ -767,6 +767,7 @@ export const TH_TEXTS = {
     lintMergeConfirmBody: "รวมคู่หน้าที่ซ้ำกัน {count} คู่หรือไม่ เนื้อหาที่ซ้ำจะถูกรวมเข้ากับหน้าเป้าหมาย",
     lintFixAllConfirmBody: "เรียกใช้การแก้ไขอัจฉริยะกับปัญหาที่พบ {count} รายการหรือไม่? หน้าวิกิจะถูกแก้ไขและสร้างดัชนีใหม่",
     queryRetryBtn: "ลองอีกครั้ง",
+    openSettingsAction: "เปิดการตั้งค่า",
     lintModalLinkOrphans: 'ใส่ลิงก์ให้หน้าที่ไม่มีใครลิงก์ถึง ({count})',
     lintModalAnalyzeSchema: 'วิเคราะห์สคีมา',
     lintModalMergeDuplicates: 'รวมหน้าซ้ำ ({count})',
