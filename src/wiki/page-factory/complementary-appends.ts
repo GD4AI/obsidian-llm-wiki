@@ -319,6 +319,8 @@ async function callBatchedSectionAppends(
     `**Rules:**`,
     `- Output JSON strictly in the form: {"sections": {"<exact Target Section name>": "<1-3 lines of new markdown to append, or NO_NEW_CONTENT>"}}`,
     `- Do NOT include section headings or repeat existing content.`,
+    `- If the new facts are already present in the existing section content, output exactly "NO_NEW_CONTENT" for that section.`,
+    `- Match the tone and style of the existing section.`,
     `- Include every Target Section listed above.`,
   ].join('\n');
 

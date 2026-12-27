@@ -285,7 +285,7 @@ CRITICAL RULES:
 
     const summaryPrompt = renderTemplate(PROMPTS.generateSummaryPage, {
       source_title: parsed.source_title,
-      content: conversationText.substring(0, 500),
+      content: wrapUntrustedBlock('source-document', conversationText.substring(0, 500)),
       analysis: JSON.stringify(parsed),
       created_pages_list: createdPagesList,
       date: actualDate,
