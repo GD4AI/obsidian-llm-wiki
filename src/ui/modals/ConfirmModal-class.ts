@@ -24,6 +24,10 @@ export class ConfirmModal extends Modal {
     private opts: {
       title: string;
       body: string;
+      /** Optional row list rendered under the body (e.g. duplicate pairs). */
+      previewItems?: readonly string[];
+      /** Optional muted note under the list, e.g. when the list is capped. */
+      previewNote?: string;
       confirmText: string;
       cancelText: string;
       destructive?: boolean;
@@ -43,6 +47,16 @@ export class ConfirmModal extends Modal {
   onOpen() {
     this.contentEl.createEl('h2', { text: this.opts.title });
     this.contentEl.createEl('p', { text: this.opts.body });
+    if (this.opts.previewItems && this.opts.previewItems.length > 0) {
+      const list = this.contentEl.createEl('ul', { cls: 'llm-wiki-confirm-preview' });
+      for (const item of this.opts.previewItems) list.createEl('li', { text: item });
+    }
+    if (this.opts.previewNote) {
+      this.contentEl.createEl('p', {
+        cls: 'llm-wiki-confirm-preview-note',
+        text: this.opts.previewNote,
+      });
+    }
     let confirmBtn: HTMLButtonElement | null = null;
     const syncConfirmDisabled = () => {
       if (confirmBtn && this.opts.items && this.opts.items.length > 0) {

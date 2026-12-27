@@ -695,6 +695,7 @@ export const ZH_HANT_TEXTS = {
     lintDeleteConfirmBody: '這將從 Wiki 中永久刪除 {count} 個空洞頁面。指向這些頁面的連結將盡可能恢復為純文字。',
     lintDeleteConfirmYes: '刪除',
     lintMergeConfirmBody: "確認合併 {count} 組重複頁面？重複內容會被整合，多餘頁面將合併至目標頁面。",
+    lintMergePreviewMore: "僅顯示 {total} 對重複頁面中的前 {shown} 對。完整列表見 lint 報告。",
     lintFixAllConfirmBody: "確認對偵測到的 {count} 個問題執行一鍵智慧修復？此操作將修改 Wiki 頁面並重新產生索引。",
     queryRetryBtn: "重試",
     openSettingsAction: "開啟設定",

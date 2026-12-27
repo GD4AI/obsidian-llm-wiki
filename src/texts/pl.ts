@@ -765,6 +765,7 @@ export const PL_TEXTS = {
     lintDeleteConfirmBody: 'Spowoduje to trwałe usunięcie {count} pustych stron zastępczych z wiki. Linki wskazujące na nie zostaną w miarę możliwości przywrócone jako zwykły tekst.',
     lintDeleteConfirmYes: 'Usuń',
     lintMergeConfirmBody: "Scalić {count} par(y) zduplikowanych stron? Treść zostanie połączona ze stronami docelowymi.",
+    lintMergePreviewMore: "Wyświetlono pierwsze {shown} z {total} par duplikatów. Pełna lista znajduje się w raporcie lint.",
     lintFixAllConfirmBody: "Uruchomić inteligentną naprawę dla {count} problemów? Strony wiki zostaną zmodyfikowane, a indeks odbudowany.",
     queryRetryBtn: "Ponów",
     openSettingsAction: "Otwórz ustawienia",

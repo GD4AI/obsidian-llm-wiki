@@ -790,6 +790,7 @@ export const ES_TEXTS = {
     lintDeleteConfirmBody: 'Esto eliminará permanentemente {count} página(s) vacía(s) de tu wiki. Los enlaces que apunten a ellas se restaurarán a texto plano cuando sea posible.',
     lintDeleteConfirmYes: 'Eliminar',
     lintMergeConfirmBody: "¿Fusionar {count} par(es) de páginas duplicadas? El contenido se combinará y las páginas redundantes se integrarán en su destino.",
+    lintMergePreviewMore: "Se muestran los primeros {shown} de {total} pares duplicados. La lista completa está en el informe de lint.",
     lintFixAllConfirmBody: "¿Ejecutar reparación inteligente en {count} problema(s)? Esto modificará páginas del wiki y regenerará el índice.",
     queryRetryBtn: "Reintentar",
     openSettingsAction: "Abrir ajustes",

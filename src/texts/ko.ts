@@ -793,6 +793,7 @@ export const KO_TEXTS = {
     lintDeleteConfirmBody: '위키에서 빈 스텁 페이지 {count}개를 영구적으로 삭제합니다. 해당 페이지를 가리키는 링크는 가능한 경우 일반 텍스트로 복원됩니다.',
     lintDeleteConfirmYes: '삭제',
     lintMergeConfirmBody: "중복 페이지 {count}쌍을 병합할까요? 내용이 통합되고 중복 페이지가 대상 페이지로 병합됩니다.",
+    lintMergePreviewMore: "중복 페이지 {total}쌍 중 처음 {shown}쌍만 표시합니다. 전체 목록은 lint 보고서에 있습니다.",
     lintFixAllConfirmBody: "감지된 {count}개 문제에 스마트 일괄 수정을 실행할까요? 위키 페이지가 수정되고 인덱스가 재생성됩니다.",
     queryRetryBtn: "다시 시도",
     openSettingsAction: "설정 열기",

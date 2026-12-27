@@ -143,7 +143,6 @@ export async function runReingestDriftedNotes(host: DriftedIngestHost): Promise<
   }
 
   const lang = host.settings.language;
-  const label = getText(lang, 'driftedIngestLabel', { count: String(drifted.length) });
   const runForSelection = (selectedPaths: string[] | null) => {
     if (selectedPaths === null || selectedPaths.length === 0) return;
     if (isIngestBusy(host)) {
@@ -190,5 +189,4 @@ export async function runReingestDriftedNotes(host: DriftedIngestHost): Promise<
       runForSelection(selectedIds);
     },
   }).open();
-  void label;
 }

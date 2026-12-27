@@ -706,6 +706,7 @@ export const FR_TEXTS = {
     lintDeleteConfirmBody: 'Cela supprimera définitivement {count} page(s) vide(s) du wiki. Les liens pointant vers elles seront restaurés en texte brut lorsque possible.',
     lintDeleteConfirmYes: 'Supprimer',
     lintMergeConfirmBody: "Fusionner {count} paire(s) de pages en double ? Le contenu sera combiné et les pages redondantes fusionnées vers leur cible.",
+    lintMergePreviewMore: "Affichage des {shown} premiers couples en double sur {total}. La liste complète figure dans le rapport lint.",
     lintFixAllConfirmBody: "Lancer la correction intelligente sur {count} problème(s) ? Cela modifiera les pages du wiki et régénérera l’index.",
     queryRetryBtn: "Réessayer",
     openSettingsAction: "Ouvrir les paramètres",

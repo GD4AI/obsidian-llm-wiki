@@ -767,6 +767,7 @@ export const EN_TEXTS = {
     lintDeleteConfirmBody: 'This will permanently delete {count} empty stub page(s) from your wiki. Links pointing to them will be restored to plain text where possible.',
     lintDeleteConfirmYes: 'Delete',
     lintMergeConfirmBody: "Merge {count} duplicate page pair(s)? Duplicate content will be combined and redundant pages merged into their targets.",
+    lintMergePreviewMore: "Showing {shown} of {total} pairs. The full list is in the lint report.",
     lintFixAllConfirmBody: "Run Smart Fix across {count} detected issue(s)? This will modify wiki pages and regenerate the index.",
     queryRetryBtn: "Retry",
     openSettingsAction: "Open Settings",

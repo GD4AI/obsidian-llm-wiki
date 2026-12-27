@@ -702,6 +702,7 @@ export const JA_TEXTS = {
     lintDeleteConfirmBody: 'Wiki から {count} 件の空のスタブページを完全に削除します。それらへのリンクは可能な限りプレーンテキストに戻されます。',
     lintDeleteConfirmYes: '削除',
     lintMergeConfirmBody: "{count} 組の重複ページをマージしますか？内容は統合され、重複ページは対象ページにまとめられます。",
+    lintMergePreviewMore: "重複ページ {total} 組のうち最初の {shown} 組を表示します。完全なリストは lint レポートにあります。",
     lintFixAllConfirmBody: "検出された {count} 件の問題にスマート一括修復を実行しますか？Wiki ページが変更され、インデックスが再生成されます。",
     queryRetryBtn: "再試行",
     openSettingsAction: "設定を開く",

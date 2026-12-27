@@ -702,6 +702,7 @@ export const ZH_TEXTS = {
     lintDeleteConfirmBody: '这将从 Wiki 中永久删除 {count} 个空洞页面。指向这些页面的链接将尽可能恢复为纯文本。',
     lintDeleteConfirmYes: '删除',
     lintMergeConfirmBody: "确认合并 {count} 组重复页面？重复内容会被整合，多余页面将合并到目标页面。",
+    lintMergePreviewMore: "仅显示 {total} 对重复页面中的前 {shown} 对。完整列表见 lint 报告。",
     lintFixAllConfirmBody: "确认对检测到的 {count} 个问题执行一键智能修复？此操作将修改 Wiki 页面并重新生成索引。",
     queryRetryBtn: "重试",
     openSettingsAction: "打开设置",

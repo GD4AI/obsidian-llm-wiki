@@ -536,6 +536,10 @@ export class QueryView extends ItemView {
     if (!this.plugin.llmClient) { new Notice(texts.errorNoApiKey); return; }
     if (!this.plugin.settings.llmReady) { new Notice(texts.llmNotReady, NOTICE_ERROR); return; }
 
+    // A failed turn leaves its error bubble and Retry button in the DOM. Drop
+    // them now, so a stale Retry cannot resend an old question later (#1237).
+    this.clearFailedTurns();
+
     this.history.messages.push({
       role: 'user',
       content: userMessage,
@@ -556,8 +560,11 @@ export class QueryView extends ItemView {
     this.activeAbortController?.abort();
     const abortController = new AbortController();
     this.activeAbortController = abortController;
+    // Keep a draft the user edited before clicking Retry: only consume the
+    // composer when it holds the question that is being sent (#1237).
+    const composerDraft = this.inputArea.value;
     this.pendingInput = '';
-    this.inputArea.value = '';
+    if (composerDraft === userMessage) this.inputArea.value = '';
     applyComposerMode(this.sendBtn, 'stop', texts.queryModalStopButton, 'Ctrl+Enter');
 
     // ChatGPT-style flat layout: full-width message div
@@ -706,6 +713,10 @@ export class QueryView extends ItemView {
             logCustomInstructionsInjectionContext('non-stream-fallback', userMessage, this.plugin.settings.customQueryInstructions);
             try {
               const fallbackMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
+              // This path sends text only, so the label must not claim images (#1237).
+              if (this._lastRetrieval) {
+                this._lastRetrieval = { ...this._lastRetrieval, attachedImages: 0 };
+              }
               fullResponse = await this.plugin.llmClient.createMessage({
                 model: queryModel,
                 abortSignal: abortController.signal,
@@ -766,6 +777,10 @@ export class QueryView extends ItemView {
         const queryModel = resolveModelForTask(this.plugin.settings, 'query');
         console.debug('[QueryView] non-stream-main chat model:', queryModel);
         const mainMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
+        // The non-streaming path sends no images (#1237).
+        if (this._lastRetrieval) {
+          this._lastRetrieval = { ...this._lastRetrieval, attachedImages: 0 };
+        }
         const response = await this.plugin.llmClient.createMessage({
           model: queryModel,
           abortSignal: abortController.signal,
@@ -893,8 +908,6 @@ export class QueryView extends ItemView {
     });
     retryBtn.addEventListener('click', () => {
       if (this.isStreaming) return;
-      if (this.pendingInput === userMessage) this.pendingInput = '';
-      if (this.inputArea.value === userMessage) this.inputArea.value = '';
       void this.sendMessage(userMessage).catch((error: unknown) => {
         this.reportQueryFailure(error);
       });
@@ -947,11 +960,19 @@ export class QueryView extends ItemView {
     if (messageDiv) {
       messageDiv.removeClass('llm-wiki-query-response-live');
       messageDiv.removeAttribute('data-turn');
+      messageDiv.addClass('llm-wiki-query-failed-turn');
       const prev = messageDiv.previousElementSibling;
       if (prev?.classList.contains('llm-wiki-query-message-user')) {
         prev.removeAttribute('data-turn');
+        prev.classList.add('llm-wiki-query-failed-turn');
       }
     }
+  }
+
+  /** Remove failed turn bubbles and their Retry buttons before a new send. */
+  private clearFailedTurns(): void {
+    this.historyContainer.querySelectorAll('.llm-wiki-query-failed-turn')
+      .forEach(el => el.remove());
   }
 
   private finishGeneration(texts: Record<string, string>) {

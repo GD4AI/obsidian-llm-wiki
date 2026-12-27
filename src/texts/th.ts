@@ -765,6 +765,7 @@ export const TH_TEXTS = {
     lintDeleteConfirmBody: 'การดำเนินการนี้จะลบหน้าว่าง {count} หน้าออกจากวิกิอย่างถาวร ลิงก์ที่ชี้ไปยังหน้าเหล่านั้นจะถูกกู้คืนเป็นข้อความธรรมดาเท่าที่ทำได้',
     lintDeleteConfirmYes: 'ลบ',
     lintMergeConfirmBody: "รวมคู่หน้าที่ซ้ำกัน {count} คู่หรือไม่ เนื้อหาที่ซ้ำจะถูกรวมเข้ากับหน้าเป้าหมาย",
+    lintMergePreviewMore: "แสดงคู่หน้าเพจซ้ำ {shown} จาก {total} คู่ รายการทั้งหมดอยู่ในรายงาน lint",
     lintFixAllConfirmBody: "เรียกใช้การแก้ไขอัจฉริยะกับปัญหาที่พบ {count} รายการหรือไม่? หน้าวิกิจะถูกแก้ไขและสร้างดัชนีใหม่",
     queryRetryBtn: "ลองอีกครั้ง",
     openSettingsAction: "เปิดการตั้งค่า",

@@ -792,6 +792,7 @@ export const DE_TEXTS = {
     lintDeleteConfirmBody: 'Dadurch werden {count} leere Platzhalterseite(n) dauerhaft aus dem Wiki gelöscht. Links darauf werden nach Möglichkeit als Klartext wiederhergestellt.',
     lintDeleteConfirmYes: 'Löschen',
     lintMergeConfirmBody: "{count} doppelte(s) Seitenpaar(e) zusammenführen? Inhalte werden kombiniert und doppelte Seiten in ihre Zielseiten integriert.",
+    lintMergePreviewMore: "{shown} von {total} doppelten Seitenpaaren werden angezeigt. Die vollständige Liste steht im Lint-Bericht.",
     lintFixAllConfirmBody: "Smart Fix für {count} erkannte(s) Problem(e) ausführen? Dadurch werden Wiki-Seiten geändert und der Index neu erstellt.",
     queryRetryBtn: "Erneut versuchen",
     openSettingsAction: "Einstellungen öffnen",

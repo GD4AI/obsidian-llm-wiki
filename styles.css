@@ -1092,6 +1092,25 @@
   margin-left: 8px;
 }
 
+/* Duplicate-pair preview list in ConfirmModal (#1237) */
+.llm-wiki-confirm-preview {
+  margin: 8px 0 4px;
+  padding-inline-start: 20px;
+  max-height: min(220px, 40vh);
+  overflow-y: auto;
+}
+
+.llm-wiki-confirm-preview li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.llm-wiki-confirm-preview-note {
+  margin-top: 4px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
 /* Responsive settings row hiding (#1159 — avoids forcing inline display: flex) */
 .llm-wiki-setting-hidden {
   display: none;

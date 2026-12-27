@@ -20,6 +20,7 @@
 
 import { App, Modal, MarkdownRenderer, Component, TFile } from 'obsidian';
 import { TEXTS } from '../../texts';
+import { buildDuplicatePreview } from './duplicate-preview';
 import type { LintFixCallbacks, LintCounts } from './types';
 import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
 import {
@@ -228,14 +229,18 @@ export class LintReportModal extends Modal {
               const onMerge = this.fixCallbacks.onMergeDuplicates;
               if (!onMerge) return;
               const dupSection = this.report.sections.find(s => s.id === 'duplicates');
-              const previewLines = dupSection
-                ? dupSection.markdown.split('\n').map(l => l.trim()).filter(l => l.startsWith('-') || l.startsWith('*')).slice(0, 10)
-                : [];
+              const preview = buildDuplicatePreview(dupSection?.markdown, this.counts.duplicates);
               const baseBody = t.lintMergeConfirmBody.replace('{count}', String(this.counts.duplicates));
-              const body = previewLines.length > 0 ? `${baseBody}\n\n${previewLines.join('\n')}` : baseBody;
+              const previewNote = preview.hidden > 0
+                ? t.lintMergePreviewMore
+                  .replace('{shown}', String(preview.items.length))
+                  .replace('{total}', String(this.counts.duplicates))
+                : undefined;
               new ConfirmModal(this.app, {
                 title: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
-                body,
+                body: baseBody,
+                previewItems: preview.items,
+                previewNote,
                 confirmText: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
                 cancelText: t.cancelButton,
                 onChoice: (confirmed) => {

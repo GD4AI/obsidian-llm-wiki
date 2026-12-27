@@ -741,6 +741,7 @@ export const RU_TEXTS = {
     lintDeleteConfirmBody: 'Это безвозвратно удалит {count} пустых страниц-заглушек из вашей вики. Ссылки на них будут по возможности восстановлены как обычный текст.',
     lintDeleteConfirmYes: 'Удалить',
     lintMergeConfirmBody: "Объединить {count} пар(у) дублирующихся страниц? Содержимое будет объединено в целевые страницы.",
+    lintMergePreviewMore: "Показаны первые {shown} из {total} пар дубликатов. Полный список — в отчёте lint.",
     lintFixAllConfirmBody: "Запустить умное исправление для {count} проблем(ы)? Страницы вики будут изменены, а индекс пересоздан.",
     queryRetryBtn: "Повторить",
     openSettingsAction: "Открыть настройки",

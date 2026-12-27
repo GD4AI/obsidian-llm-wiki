@@ -800,6 +800,7 @@ export const IT_TEXTS = {
     lintDeleteConfirmBody: 'Questa azione eliminerà definitivamente {count} pagina/e vuota/e dal wiki. I link che puntano a esse verranno ripristinati in testo semplice dove possibile.',
     lintDeleteConfirmYes: 'Elimina',
     lintMergeConfirmBody: "Unire {count} coppia/e di pagine duplicate? I contenuti verranno combinati e le pagine ridondanti unite alla destinazione.",
+    lintMergePreviewMore: "Visualizzazione dei primi {shown} di {total} coppie duplicate. L'elenco completo è nel report lint.",
     lintFixAllConfirmBody: "Eseguire la correzione intelligente su {count} problema/i? Verranno modificate le pagine del wiki e rigenerato l’indice.",
     queryRetryBtn: "Riprova",
     openSettingsAction: "Apri impostazioni",

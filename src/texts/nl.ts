@@ -765,6 +765,7 @@ export const NL_TEXTS = {
     lintDeleteConfirmBody: 'Hiermee worden {count} lege stub-pagina(\'s) permanent uit je wiki verwijderd. Links ernaar worden waar mogelijk hersteld naar platte tekst.',
     lintDeleteConfirmYes: 'Verwijderen',
     lintMergeConfirmBody: "{count} dubbele paginapa(a)r(en) samenvoegen? Inhoud wordt gecombineerd en overtollige pagina’s worden in het doel samengevoegd.",
+    lintMergePreviewMore: "De eerste {shown} van {total} dubbele paren worden weergegeven. De volledige lijst staat in het lint-rapport.",
     lintFixAllConfirmBody: "Slimme reparatie uitvoeren op {count} gevonden probleem/problemen? Dit wijzigt wikipagina’s en bouwt de index opnieuw op.",
     queryRetryBtn: "Opnieuw proberen",
     openSettingsAction: "Instellingen openen",
