@@ -30,6 +30,7 @@ import { fitPagesToBudget, estimateTokens, estimateTokensUnbiased, resolveQueryC
 import { attachSpilloverEvidenceToBudget, extractRequestedImageNumbers } from '../../core/embedded-image-evidence';
 import {
   QUERY_IMAGE_IMPLICIT_BUDGET_SHARE,
+  QUERY_IMAGE_LONG_EDGE_CAP,
   buildOutboundMultimodalMessages,
   collectQueryImageCandidates,
   createImageDimensionCache,
@@ -40,7 +41,7 @@ import {
   type AttachedQueryImage,
   type QueryImageCandidate,
 } from '../../core/query-images';
-import { gifFirstFrameToPng, readEmbeddedImagePart } from '../../core/embedded-image-resolver';
+import { downscaleImageBytesToLongEdge, gifFirstFrameToPng, readEmbeddedImagePart } from '../../core/embedded-image-resolver';
 import { isVisionInputRejected } from '../../wiki/source-image-analyzer';
 import type { LLMMessage } from '../../types';
 import { getSectionLabels } from '../../wiki/system-prompts';
@@ -1704,9 +1705,11 @@ export class QueryView extends ItemView {
     if (candidates.length === 0) return { attached: [], estimatedTokens: 0 };
 
     // Phase 1: check the bounded session dimension cache (keyed by path, size, mtime)
-    // before reading binary bytes, and never retain raw buffers across all candidates.
-    // Phase 2 reads bytes strictly for the selected images (at most 8).
+    // before reading binary bytes. When a cache miss reads bytes to parse dimensions,
+    // keep them in a turn-local `prefetchedBytes` map so selected images are not read
+    // twice from disk; unselected buffers are dropped right after selection (#1229).
     const uncalibratedByPath = new Map<string, number>();
+    const prefetchedBytes = new Map<string, Uint8Array>();
     const readAndEstimate = async (
       candidate: QueryImageCandidate,
       info: { size: number; mtime?: number },
@@ -1718,6 +1721,7 @@ export class QueryView extends ItemView {
           const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
           dims = parseImageDimensions(bytes, candidate.mediaType);
           this.imageDimensionCache.set(candidate.path, info, dims);
+          prefetchedBytes.set(candidate.path, bytes);
         }
         const uncalibratedTokens = this.imageTokenCalibrator.estimateBase(dims);
         const estimated = this.imageTokenCalibrator.estimate(provider, queryModel, dims);
@@ -1734,34 +1738,51 @@ export class QueryView extends ItemView {
       (path) => this.app.vault.adapter.stat(path),
       { tokenBudget, estimateTokensForCandidate: readAndEstimate },
     );
+    const selectedPaths = new Set(selected.map(s => s.path));
+    for (const cachedPath of Array.from(prefetchedBytes.keys())) {
+      if (!selectedPaths.has(cachedPath)) prefetchedBytes.delete(cachedPath);
+    }
     const attached: AttachedQueryImage[] = [];
-    for (const img of selected) {
-      try {
-        const part = await readEmbeddedImagePart(
-          {
-            index: img.imageIndex,
-            path: img.path,
-            mediaType: img.mediaType,
-            byteLength: img.byteLength,
-            sourceOffset: 0,
-            contextBefore: '',
-            contextAfter: '',
-          },
-          {
-            readBinary: (path) => this.app.vault.adapter.readBinary(path),
-            gifFirstFrame: gifFirstFrameToPng,
-          },
-        );
-        attached.push({
-          pagePath: img.pagePath,
-          imageIndex: img.imageIndex,
-          part,
-          estimatedTokens: img.estimatedTokens,
-          uncalibratedTokens: uncalibratedByPath.get(img.path),
-        });
-      } catch (err) {
-        console.warn('[QueryView] skipped unreadable query image:', img.path, err);
+    try {
+      for (const img of selected) {
+        try {
+          const part = await readEmbeddedImagePart(
+            {
+              index: img.imageIndex,
+              path: img.path,
+              mediaType: img.mediaType,
+              byteLength: img.byteLength,
+              sourceOffset: 0,
+              contextBefore: '',
+              contextAfter: '',
+            },
+            {
+              readBinary: (path) => {
+                const hit = prefetchedBytes.get(path);
+                if (hit) {
+                  prefetchedBytes.delete(path);
+                  return Promise.resolve(hit);
+                }
+                return this.app.vault.adapter.readBinary(path);
+              },
+              gifFirstFrame: gifFirstFrameToPng,
+              downscale: downscaleImageBytesToLongEdge,
+              downscaleMaxLongEdge: QUERY_IMAGE_LONG_EDGE_CAP,
+            },
+          );
+          attached.push({
+            pagePath: img.pagePath,
+            imageIndex: img.imageIndex,
+            part,
+            estimatedTokens: img.estimatedTokens,
+            uncalibratedTokens: uncalibratedByPath.get(img.path),
+          });
+        } catch (err) {
+          console.warn('[QueryView] skipped unreadable query image:', img.path, err);
+        }
       }
+    } finally {
+      prefetchedBytes.clear();
     }
     return { attached, estimatedTokens: totalEstimatedTokens };
   }

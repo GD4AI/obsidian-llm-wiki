@@ -96,16 +96,17 @@ export async function loadRelevantPagesForQueryWithPaths(
   const pages: LoadedPageForQuery[] = [];
   const wikiPrefix = wikiFolder + '/';
 
-  // The matched-paragraph budget is shared across the whole retrieval. One page
-  // carrying `MAX_PAGE_CONTENT_CHARS / 3` of added prose times RETRIEVAL_BUDGET
-  // pages is more context than `TOKENS_QUERY_ANSWER` allows, so the addition
-  // gets its own total and every page takes a share of it.
-  const matchedPerPage = Math.floor(
-    MATCHED_PARAGRAPHS_TOTAL_CHARS / Math.max(1, pageTitles.length),
-  );
-  const matchedEvidencePerPage = Math.floor(
-    MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS / Math.max(1, pageTitles.length),
-  );
+  // Phase 1: read all candidate pages and keep readable records before slicing
+  // the matched-paragraph budget so unreadable/skipped pages do not starve
+  // the pages that actually loaded (#1229).
+  interface ReadablePageRecord {
+    normalizedTitle: string;
+    rawContent: string;
+    content: string;
+    displayTitle: string;
+    pageTypeHint: 'entity' | 'concept' | null;
+  }
+  const readable: ReadablePageRecord[] = [];
 
   for (const title of pageTitles) {
     // Strip wiki folder prefix if path has it (e.g. "wiki/entities/xxx" → "entities/xxx").
@@ -137,21 +138,29 @@ export async function loadRelevantPagesForQueryWithPaths(
     // page prose keeps the full 12,800-char cap, then select compact matched
     // figure blocks under a dedicated budget inside the #1114 trust fence.
     const content = stripEmbeddedImageEvidenceSection(rawContent);
-    const visualEvidence = selectEmbeddedImageEvidenceForQuery(rawContent, {
-      queryTerms,
-      userQuery,
-      maxMatchedChars: matchedEvidencePerPage,
-    });
-
     const displayTitle = `${wikiFolder}/${normalizedTitle}`;
-
-    // Determine the page type from path: "entities/xxx" → entity, "concepts/xxx" → concept, else source.
     const pathSegment = normalizedTitle.split('/')[0];
     const pageTypeHint = pathSegment === 'entities'
       ? 'entity'
       : pathSegment === 'concepts'
         ? 'concept'
         : null;
+    readable.push({ normalizedTitle, rawContent, content, displayTitle, pageTypeHint });
+  }
+
+  // Phase 2: share the matched-paragraph and visual-evidence budgets across
+  // the pages that actually loaded (not pre-skip candidate count).
+  const keptCount = Math.max(1, readable.length);
+  const matchedPerPage = Math.floor(MATCHED_PARAGRAPHS_TOTAL_CHARS / keptCount);
+  const matchedEvidencePerPage = Math.floor(MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS / keptCount);
+
+  for (const rec of readable) {
+    const { normalizedTitle, rawContent, content, displayTitle, pageTypeHint } = rec;
+    const visualEvidence = selectEmbeddedImageEvidenceForQuery(rawContent, {
+      queryTerms,
+      userQuery,
+      maxMatchedChars: matchedEvidencePerPage,
+    });
 
     let body: string;
 
