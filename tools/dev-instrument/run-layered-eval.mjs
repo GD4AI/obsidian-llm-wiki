@@ -19,7 +19,7 @@
 //      questions, so the interval reflects how much of the number is one page
 //      repeating itself.
 //
-// Usage: npx tsx run-layered-eval.mjs <vaultDir> [--out file]
+// Usage: npx tsx run-layered-eval.mjs <vaultDir> [--out file] [--exclude-asker] [--dump-arm name]
 
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, basename } from 'node:path';
@@ -30,6 +30,7 @@ import {
 import { pprCascade, lexMatch } from '../../src/core/ppr-cascade.ts';
 import { maxFuse, assembleWithCoverage, rrfFuse } from '../../src/core/assembly.ts';
 import { RETRIEVAL_BUDGET } from '../../src/constants.ts';
+import { createProductionSeedSelector } from './layered-eval-production-seeds.mjs';
 
 const BUDGET = 20;
 
@@ -135,7 +136,9 @@ async function main() {
   const vaultDir = args.find(a => !a.startsWith('--'));
   const outIdx = args.indexOf('--out');
   const outFile = outIdx >= 0 ? args[outIdx + 1] : null;
-  if (!vaultDir) { console.error('usage: run-layered-eval.mjs <vaultDir> [--out file] [--exclude-asker]'); process.exit(1); }
+  const dumpArmIdx = args.indexOf('--dump-arm');
+  const dumpArm = dumpArmIdx >= 0 ? args[dumpArmIdx + 1] : null;
+  if (!vaultDir) { console.error('usage: run-layered-eval.mjs <vaultDir> [--out file] [--exclude-asker] [--dump-arm name]'); process.exit(1); }
 
   const pages = await loadVault(vaultDir);
   const byName = new Map();
@@ -205,18 +208,10 @@ async function main() {
   // with the asker in and 0.400 with it out. Half the number was the question
   // answering itself. Pass the flag whenever a figure is going to be quoted.
   const EXCLUDE_ASKER = process.argv.includes('--exclude-asker');
-  const productionSeeds = (q) => {
-    const scored = pages.map(p => ({
-      key: p.key,
-      score: q.queryTerms.reduce((acc, t) => {
-        const tl = (p.title ?? '').toLowerCase();
-        const al = (p.aliases ?? []).map(a => a.toLowerCase());
-        return acc + (tl.includes(t) ? 3 : al.some(a => a.includes(t)) ? 2 : 0);
-      }, 0),
-    })).filter(x => x.score > 0 && (!EXCLUDE_ASKER || x.key !== q.from));
-    scored.sort((a, b) => (b.score - a.score) || (a.key < b.key ? -1 : 1));
-    return scored.slice(0, 3).map(x => x.key);
-  };
+  // Seeds the way Stage 1 derives them: BM25F over title+aliases, top
+  // LEX_FALLBACK_TOP_K. A substring scorer with three seeds was a different
+  // ranking, not the production one (#1245 review).
+  const productionSeeds = createProductionSeedSelector(pages);
   const pprWith = (opts) => (q) => {
     const g = q.withoutEdge ? graphWithoutTruthEdge(graph, q.from, q.truth) : graph;
     // Match production: the answer path passes body text and the prebuilt
@@ -225,7 +220,7 @@ async function main() {
       path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
       ...(p.body ? { text: p.body } : {}),
     }));
-    const seeds = productionSeeds(q);
+    const seeds = productionSeeds(q.queryTerms, { from: q.from, excludeAsker: EXCLUDE_ASKER });
     const m = pprCascade(q.queryTerms.join(' '), pprPages, {
       graph: g, topN: RETRIEVAL_BUDGET, pprOptions: opts,
       tables: { terms: withBody.pts, corpus: withBody.corpus },
@@ -257,9 +252,14 @@ async function main() {
       path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
       ...(p.body ? { text: p.body } : {}),
     }));
+    // The reverse channel is a graph experiment, not a production
+    // configuration. It gets the same production seeds and tables as the
+    // forward arm so the graph direction is the only difference (#1245 review).
+    const seeds = productionSeeds(q.queryTerms, { from: q.from, excludeAsker: EXCLUDE_ASKER });
     const m = pprCascade(q.queryTerms.join(' '), pprPages, {
       graph: g, topN: 200, pprOptions: opts,
       tables: { terms: withBody.pts, corpus: withBody.corpus },
+      ...(seeds.length > 0 ? { seeds } : {}),
     });
     return m.map(x => ({ item: { key: x.page.path, sourceSlug: byName.get(x.page.path)?.sourceSlug }, score: x.score }));
   };
@@ -373,6 +373,15 @@ async function main() {
   }
 
   const report = lines.join('\n');
+  if (dumpArm) {
+    const arm = arms.find(a => a.name === dumpArm);
+    if (!arm) { console.error(`unknown --dump-arm: ${dumpArm}`); process.exit(1); }
+    for (const q of bridgeQs) {
+      const noEdge = { ...q, withoutEdge: true };
+      const r = assembleWithCoverage(arm.run(noEdge), BUDGET, {});
+      console.log(`RANK ${JSON.stringify({ arm: arm.name, from: q.from, truth: q.truth, query: q.queryTerms.join(' '), ranked: r.picked.map(x => x.item.key) })}`);
+    }
+  }
   if (outFile) writeFileSync(outFile, report + '\n');
   console.log(report);
 }
