@@ -20,6 +20,7 @@
 
 import { App, Modal, MarkdownRenderer, Component, TFile } from 'obsidian';
 import { TEXTS } from '../../texts';
+import { buildDuplicatePreview } from './duplicate-preview';
 import type { LintFixCallbacks, LintCounts } from './types';
 import type { LintReportModel, LintReportSection } from '../../wiki/lint/report-builder';
 import {
@@ -220,8 +221,37 @@ export class LintReportModal extends Modal {
     // dead links before the orphans they create, and the empty pages last
     // because the earlier fixes can empty a page.
     const fixes = [
-      action(t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
-        '🔀', this.counts.duplicates > 0 ? this.fixCallbacks.onMergeDuplicates : undefined),
+      this.counts.duplicates > 0 && this.fixCallbacks.onMergeDuplicates !== undefined
+        ? {
+            label: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
+            icon: '🔀',
+            onClick: () => {
+              const onMerge = this.fixCallbacks.onMergeDuplicates;
+              if (!onMerge) return;
+              const dupSection = this.report.sections.find(s => s.id === 'duplicates');
+              const preview = buildDuplicatePreview(dupSection?.markdown, this.counts.duplicates);
+              const baseBody = t.lintMergeConfirmBody.replace('{count}', String(this.counts.duplicates));
+              const previewNote = preview.hidden > 0
+                ? t.lintMergePreviewMore
+                  .replace('{shown}', String(preview.items.length))
+                  .replace('{total}', String(this.counts.duplicates))
+                : undefined;
+              new ConfirmModal(this.app, {
+                title: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
+                body: baseBody,
+                previewItems: preview.items,
+                previewNote,
+                confirmText: t.lintModalMergeDuplicates.replace('{count}', String(this.counts.duplicates)),
+                cancelText: t.cancelButton,
+                onChoice: (confirmed) => {
+                  if (!confirmed) return;
+                  onMerge();
+                  this.close();
+                },
+              }).open();
+            },
+          }
+        : null,
       action(t.lintModalFixDeadLinks.replace('{count}', String(this.counts.deadLinks)),
         '🔗', this.counts.deadLinks > 0 ? this.fixCallbacks.onFixDeadLinks : undefined),
       action(t.lintModalLinkOrphans.replace('{count}', String(this.counts.orphans)),
@@ -259,8 +289,28 @@ export class LintReportModal extends Modal {
     // own bulk repair, and the analysis that says whether the bulk repair is
     // worth running.
     const bulk = [
-      action(t.lintModalFixAll.replace('{count}', String(totalFixable)),
-        '⚡', totalFixable > 0 ? this.fixCallbacks.onFixAll : undefined, { primary: true }),
+      totalFixable > 0 && this.fixCallbacks.onFixAll !== undefined
+        ? {
+            label: t.lintModalFixAll.replace('{count}', String(totalFixable)),
+            icon: '⚡',
+            primary: true,
+            onClick: () => {
+              const onFixAll = this.fixCallbacks.onFixAll;
+              if (!onFixAll) return;
+              new ConfirmModal(this.app, {
+                title: t.lintModalFixAll.replace('{count}', String(totalFixable)),
+                body: t.lintFixAllConfirmBody.replace('{count}', String(totalFixable)),
+                confirmText: t.lintModalFixAll.replace('{count}', String(totalFixable)),
+                cancelText: t.cancelButton,
+                onChoice: (confirmed) => {
+                  if (!confirmed) return;
+                  onFixAll();
+                  this.close();
+                },
+              }).open();
+            },
+          }
+        : null,
       action(t.lintModalAnalyzeSchema, '🔬', this.fixCallbacks.onAnalyzeSchema),
     ];
 

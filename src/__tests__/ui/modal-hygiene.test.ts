@@ -131,6 +131,31 @@ describe('#1159 modal and visibility hygiene', () => {
     expect(buttons[1].classList.contains('mod-cta')).toBe(true);
   });
 
+  it('ConfirmModal renders previewItems as a list and shows the preview note', () => {
+    const modal = new ConfirmModal({} as App, {
+      title: 'Merge duplicates?',
+      body: 'Duplicate content will be combined.',
+      previewItems: ['[[a]] and [[b]] — same concept', '[[c]] and [[d]] — same concept'],
+      previewNote: 'Showing 2 of 5 pairs.',
+      cancelText: 'Cancel',
+      confirmText: 'Merge',
+      onChoice: vi.fn(),
+    });
+    const contentEl = new FakeEl('div');
+    modal.contentEl = contentEl as unknown as HTMLElement;
+    modal.modalEl = new FakeEl('div') as unknown as HTMLElement;
+    modal.onOpen();
+
+    const list = contentEl.findAll(el => el.classList.contains('llm-wiki-confirm-preview'))[0];
+    expect(list.tag).toBe('ul');
+    expect(list.findAll(el => el.tag === 'li').map(el => el.textContent)).toEqual([
+      '[[a]] and [[b]] — same concept',
+      '[[c]] and [[d]] — same concept',
+    ]);
+    const note = contentEl.findAll(el => el.classList.contains('llm-wiki-confirm-preview-note'))[0];
+    expect(note.textContent).toBe('Showing 2 of 5 pairs.');
+  });
+
   it('SchemaDiffModal surfaces a user-visible Notice when onApply rejects', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {

@@ -43,6 +43,12 @@ export interface EmbeddedImageDiscoveryContext {
 export interface ImagePartReadContext {
   readBinary: (path: string) => Promise<ArrayBuffer | Uint8Array>;
   gifFirstFrame?: (bytes: Uint8Array) => Promise<Uint8Array>;
+  downscale?: (
+    bytes: Uint8Array,
+    mediaType: ImageContentPart['mediaType'],
+    maxLongEdge: number,
+  ) => Promise<{ bytes: Uint8Array; mediaType: ImageContentPart['mediaType'] }>;
+  downscaleMaxLongEdge?: number;
 }
 
 function imageTargets(markdown: string): Array<{ sourceOffset: number; endOffset: number; target: string }> {
@@ -179,7 +185,72 @@ export async function readEmbeddedImagePart(candidate: EmbeddedImageCandidate, c
     bytes = await ctx.gifFirstFrame(bytes);
     mediaType = 'image/png';
   }
+  if (ctx.downscale && ctx.downscaleMaxLongEdge && ctx.downscaleMaxLongEdge > 0) {
+    const scaled = await ctx.downscale(bytes, mediaType, ctx.downscaleMaxLongEdge);
+    bytes = scaled.bytes;
+    mediaType = scaled.mediaType;
+  }
   return { type: 'image', image: bytesToBase64(bytes), mediaType };
+}
+
+/**
+ * Browser-only image downscaler capped at `maxLongEdge` px (#1229).
+ * Falls back cleanly to the original bytes in headless / no-canvas runtimes
+ * or when decoding fails so queries never break over a missing canvas API.
+ */
+export async function downscaleImageBytesToLongEdge(
+  bytes: Uint8Array,
+  mediaType: ImageContentPart['mediaType'],
+  maxLongEdge: number = 1568,
+): Promise<{ bytes: Uint8Array; mediaType: ImageContentPart['mediaType'] }> {
+  if (
+    maxLongEdge <= 0
+    || typeof document === 'undefined'
+    || typeof Blob === 'undefined'
+    || typeof URL === 'undefined'
+    || typeof URL.createObjectURL !== 'function'
+  ) {
+    return { bytes, mediaType };
+  }
+  const blob = new Blob([bytes.slice().buffer], { type: mediaType });
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = createActiveElement('img');
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Unable to decode image for downscaling'));
+      image.src = url;
+    });
+    const w = image.naturalWidth;
+    const h = image.naturalHeight;
+    const longEdge = Math.max(w, h);
+    if (!longEdge || longEdge <= maxLongEdge) return { bytes, mediaType };
+    const scale = maxLongEdge / longEdge;
+    const targetW = Math.max(1, Math.round(w * scale));
+    const targetH = Math.max(1, Math.round(h * scale));
+    const canvas = createActiveElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const context = canvas.getContext('2d');
+    if (!context) return { bytes, mediaType };
+    context.drawImage(image, 0, 0, targetW, targetH);
+    const outType: ImageContentPart['mediaType'] = mediaType === 'image/jpeg'
+      ? 'image/jpeg'
+      : mediaType === 'image/webp'
+        ? 'image/webp'
+        : 'image/png';
+    const quality = outType === 'image/jpeg' || outType === 'image/webp' ? 0.85 : undefined;
+    const encoded = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((value) => resolve(value), outType, quality);
+    });
+    if (!encoded) return { bytes, mediaType };
+    const outBytes = new Uint8Array(await encoded.arrayBuffer());
+    return outBytes.byteLength > 0 ? { bytes: outBytes, mediaType: outType } : { bytes, mediaType };
+  } catch {
+    return { bytes, mediaType };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 /** Browser-only GIF first-frame conversion. Object URLs are always released. */

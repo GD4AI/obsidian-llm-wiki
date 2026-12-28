@@ -30,6 +30,7 @@ import { fitPagesToBudget, estimateTokens, estimateTokensUnbiased, resolveQueryC
 import { attachSpilloverEvidenceToBudget, extractRequestedImageNumbers } from '../../core/embedded-image-evidence';
 import {
   QUERY_IMAGE_IMPLICIT_BUDGET_SHARE,
+  QUERY_IMAGE_LONG_EDGE_CAP,
   buildOutboundMultimodalMessages,
   collectQueryImageCandidates,
   createImageDimensionCache,
@@ -40,7 +41,7 @@ import {
   type AttachedQueryImage,
   type QueryImageCandidate,
 } from '../../core/query-images';
-import { gifFirstFrameToPng, readEmbeddedImagePart } from '../../core/embedded-image-resolver';
+import { downscaleImageBytesToLongEdge, gifFirstFrameToPng, readEmbeddedImagePart } from '../../core/embedded-image-resolver';
 import { isVisionInputRejected } from '../../wiki/source-image-analyzer';
 import type { LLMMessage } from '../../types';
 import { getSectionLabels } from '../../wiki/system-prompts';
@@ -535,6 +536,10 @@ export class QueryView extends ItemView {
     if (!this.plugin.llmClient) { new Notice(texts.errorNoApiKey); return; }
     if (!this.plugin.settings.llmReady) { new Notice(texts.llmNotReady, NOTICE_ERROR); return; }
 
+    // A failed turn leaves its error bubble and Retry button in the DOM. Drop
+    // them now, so a stale Retry cannot resend an old question later (#1237).
+    this.clearFailedTurns();
+
     this.history.messages.push({
       role: 'user',
       content: userMessage,
@@ -555,8 +560,11 @@ export class QueryView extends ItemView {
     this.activeAbortController?.abort();
     const abortController = new AbortController();
     this.activeAbortController = abortController;
+    // Keep a draft the user edited before clicking Retry: only consume the
+    // composer when it holds the question that is being sent (#1237).
+    const composerDraft = this.inputArea.value;
     this.pendingInput = '';
-    this.inputArea.value = '';
+    if (composerDraft === userMessage) this.inputArea.value = '';
     applyComposerMode(this.sendBtn, 'stop', texts.queryModalStopButton, 'Ctrl+Enter');
 
     // ChatGPT-style flat layout: full-width message div
@@ -705,6 +713,10 @@ export class QueryView extends ItemView {
             logCustomInstructionsInjectionContext('non-stream-fallback', userMessage, this.plugin.settings.customQueryInstructions);
             try {
               const fallbackMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
+              // This path sends text only, so the label must not claim images (#1237).
+              if (this._lastRetrieval) {
+                this._lastRetrieval = { ...this._lastRetrieval, attachedImages: 0 };
+              }
               fullResponse = await this.plugin.llmClient.createMessage({
                 model: queryModel,
                 abortSignal: abortController.signal,
@@ -765,6 +777,10 @@ export class QueryView extends ItemView {
         const queryModel = resolveModelForTask(this.plugin.settings, 'query');
         console.debug('[QueryView] non-stream-main chat model:', queryModel);
         const mainMaxTokens = capMaxTokens(TOKENS_QUERY_ANSWER, this.plugin.settings);
+        // The non-streaming path sends no images (#1237).
+        if (this._lastRetrieval) {
+          this._lastRetrieval = { ...this._lastRetrieval, attachedImages: 0 };
+        }
         const response = await this.plugin.llmClient.createMessage({
           model: queryModel,
           abortSignal: abortController.signal,
@@ -869,7 +885,7 @@ export class QueryView extends ItemView {
     );
   }
 
-  /** Render an inline error message and clean up the failed turn (#1158). */
+  /** Render an inline error message, Retry action, and clean up the failed turn (#1158/#1232). */
   private renderQueryError(
     contentDiv: HTMLElement,
     streamTextDiv: HTMLElement,
@@ -880,9 +896,21 @@ export class QueryView extends ItemView {
   ): void {
     streamTextDiv.remove();
     const errMsg = err instanceof Error ? err.message : String(err);
+    const texts = TEXTS[this.plugin.settings.language];
     contentDiv.createEl('p', {
       text: errorPrefix + errMsg,
       cls: 'llm-wiki-query-error',
+    });
+    const retryBtn = contentDiv.createEl('button', {
+      text: texts.queryRetryBtn,
+      cls: 'llm-wiki-query-retry-btn clickable-icon',
+      attr: { type: 'button', 'aria-label': texts.queryRetryBtn },
+    });
+    retryBtn.addEventListener('click', () => {
+      if (this.isStreaming) return;
+      void this.sendMessage(userMessage).catch((error: unknown) => {
+        this.reportQueryFailure(error);
+      });
     });
     this.handleFailedTurn(userMessage, messageDiv);
   }
@@ -932,11 +960,19 @@ export class QueryView extends ItemView {
     if (messageDiv) {
       messageDiv.removeClass('llm-wiki-query-response-live');
       messageDiv.removeAttribute('data-turn');
+      messageDiv.addClass('llm-wiki-query-failed-turn');
       const prev = messageDiv.previousElementSibling;
       if (prev?.classList.contains('llm-wiki-query-message-user')) {
         prev.removeAttribute('data-turn');
+        prev.classList.add('llm-wiki-query-failed-turn');
       }
     }
+  }
+
+  /** Remove failed turn bubbles and their Retry buttons before a new send. */
+  private clearFailedTurns(): void {
+    this.historyContainer.querySelectorAll('.llm-wiki-query-failed-turn')
+      .forEach(el => el.remove());
   }
 
   private finishGeneration(texts: Record<string, string>) {
@@ -1615,6 +1651,7 @@ export class QueryView extends ItemView {
         this._lastRetrieval = {
           ...this._lastRetrieval,
           count: budget.keptCount,
+          droppedCount: budget.dropped > 0 ? budget.dropped : undefined,
           // The budget works on BODIES, and the loader skips a page it cannot
           // read — so `budget.keptIndexes` indexes `loadedPagesForQuery`, which
           // is the list the bodies came from. That is why the pairing exists.
@@ -1661,6 +1698,12 @@ export class QueryView extends ItemView {
         );
         this._pendingTurnImages = implicit.attached;
       }
+      if (this._lastRetrieval && this._pendingTurnImages.length > 0) {
+        this._lastRetrieval = {
+          ...this._lastRetrieval,
+          attachedImages: this._pendingTurnImages.length,
+        };
+      }
 
       console.debug('[Step 4] Context length:', wikiContext.length);
       return wikiContext;
@@ -1704,9 +1747,11 @@ export class QueryView extends ItemView {
     if (candidates.length === 0) return { attached: [], estimatedTokens: 0 };
 
     // Phase 1: check the bounded session dimension cache (keyed by path, size, mtime)
-    // before reading binary bytes, and never retain raw buffers across all candidates.
-    // Phase 2 reads bytes strictly for the selected images (at most 8).
+    // before reading binary bytes. When a cache miss reads bytes to parse dimensions,
+    // keep them in a turn-local `prefetchedBytes` map so selected images are not read
+    // twice from disk; unselected buffers are dropped right after selection (#1229).
     const uncalibratedByPath = new Map<string, number>();
+    const prefetchedBytes = new Map<string, Uint8Array>();
     const readAndEstimate = async (
       candidate: QueryImageCandidate,
       info: { size: number; mtime?: number },
@@ -1718,6 +1763,7 @@ export class QueryView extends ItemView {
           const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
           dims = parseImageDimensions(bytes, candidate.mediaType);
           this.imageDimensionCache.set(candidate.path, info, dims);
+          prefetchedBytes.set(candidate.path, bytes);
         }
         const uncalibratedTokens = this.imageTokenCalibrator.estimateBase(dims);
         const estimated = this.imageTokenCalibrator.estimate(provider, queryModel, dims);
@@ -1734,34 +1780,51 @@ export class QueryView extends ItemView {
       (path) => this.app.vault.adapter.stat(path),
       { tokenBudget, estimateTokensForCandidate: readAndEstimate },
     );
+    const selectedPaths = new Set(selected.map(s => s.path));
+    for (const cachedPath of Array.from(prefetchedBytes.keys())) {
+      if (!selectedPaths.has(cachedPath)) prefetchedBytes.delete(cachedPath);
+    }
     const attached: AttachedQueryImage[] = [];
-    for (const img of selected) {
-      try {
-        const part = await readEmbeddedImagePart(
-          {
-            index: img.imageIndex,
-            path: img.path,
-            mediaType: img.mediaType,
-            byteLength: img.byteLength,
-            sourceOffset: 0,
-            contextBefore: '',
-            contextAfter: '',
-          },
-          {
-            readBinary: (path) => this.app.vault.adapter.readBinary(path),
-            gifFirstFrame: gifFirstFrameToPng,
-          },
-        );
-        attached.push({
-          pagePath: img.pagePath,
-          imageIndex: img.imageIndex,
-          part,
-          estimatedTokens: img.estimatedTokens,
-          uncalibratedTokens: uncalibratedByPath.get(img.path),
-        });
-      } catch (err) {
-        console.warn('[QueryView] skipped unreadable query image:', img.path, err);
+    try {
+      for (const img of selected) {
+        try {
+          const part = await readEmbeddedImagePart(
+            {
+              index: img.imageIndex,
+              path: img.path,
+              mediaType: img.mediaType,
+              byteLength: img.byteLength,
+              sourceOffset: 0,
+              contextBefore: '',
+              contextAfter: '',
+            },
+            {
+              readBinary: (path) => {
+                const hit = prefetchedBytes.get(path);
+                if (hit) {
+                  prefetchedBytes.delete(path);
+                  return Promise.resolve(hit);
+                }
+                return this.app.vault.adapter.readBinary(path);
+              },
+              gifFirstFrame: gifFirstFrameToPng,
+              downscale: downscaleImageBytesToLongEdge,
+              downscaleMaxLongEdge: QUERY_IMAGE_LONG_EDGE_CAP,
+            },
+          );
+          attached.push({
+            pagePath: img.pagePath,
+            imageIndex: img.imageIndex,
+            part,
+            estimatedTokens: img.estimatedTokens,
+            uncalibratedTokens: uncalibratedByPath.get(img.path),
+          });
+        } catch (err) {
+          console.warn('[QueryView] skipped unreadable query image:', img.path, err);
+        }
       }
+    } finally {
+      prefetchedBytes.clear();
     }
     return { attached, estimatedTokens: totalEstimatedTokens };
   }
@@ -1838,6 +1901,9 @@ export class QueryView extends ItemView {
     return stream({ ...params, messages: outboundMessages }).catch((streamErr: unknown) => {
       if (attachedImages.length > 0 && isVisionInputRejected(streamErr)) {
         this.visionCapabilityCache?.markUnsupported(this.plugin.settings.provider, params.model);
+        if (this._lastRetrieval) {
+          this._lastRetrieval = { ...this._lastRetrieval, attachedImages: 0, visionFallback: true };
+        }
         console.warn('[QueryView] model rejected image input; retrying stream as text-only:', streamErr);
         return stream({ ...params, messages: conversationMessages });
       }

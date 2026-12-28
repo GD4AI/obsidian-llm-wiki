@@ -44,7 +44,7 @@ export interface ConnectionCommandsHost {
   codexAuthManager: CodexAuthManager | null;
   /** #425 Bedrock Stage 2 — plugin-owned credential orchestrator. */
   bedrockAuthManager: import('../llm-sdk/bedrock-sso/credential-manager').BedrockAuthManager | null;
-  manifest: { version: string };
+  manifest: { version: string; id?: string };
   initializeLLMClient(): void;
   saveSettings(): Promise<void>;
   isWikiInitialized(): Promise<boolean>;
@@ -218,7 +218,28 @@ export const connectionCommands = {
 
   requireLLMReady(this: ConnectionCommandsHost): boolean {
     if (this.settings.llmReady) return true;
-    new Notice(getText(this.settings.language, 'llmNotReady'), NOTICE_ERROR);
+    const message = getText(this.settings.language, 'llmNotReady');
+    const settingApi = (this.app as unknown as {
+      setting?: { open?: () => void; openTabById?: (id: string) => void };
+    }).setting;
+    if (typeof createFragment === 'function' && settingApi?.open) {
+      const frag = createFragment();
+      frag.appendText(`${message} `);
+      const link = frag.createEl('button', {
+        cls: 'llm-wiki-notice-settings-link',
+        text: getText(this.settings.language, 'openSettingsAction'),
+        attr: { type: 'button' },
+      });
+      link.addEventListener('click', () => {
+        settingApi.open?.();
+        if (this.manifest.id && settingApi.openTabById) {
+          settingApi.openTabById(this.manifest.id);
+        }
+      });
+      new Notice(frag, NOTICE_ERROR);
+      return false;
+    }
+    new Notice(message, NOTICE_ERROR);
     return false;
   },
 
