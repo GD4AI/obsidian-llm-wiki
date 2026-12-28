@@ -34,6 +34,7 @@ import {
   type ExpansionOptions,
 } from '../../../core/query-expansion';
 import type { PageRef } from '../../../core/ppr-cascade';
+import type { WeightedTerm } from '../../../core/term-index';
 
 /** The slice of a page the expansion's page model scores. */
 export interface ExpansionPageView {
@@ -92,8 +93,14 @@ export interface RetrievalPlanInput {
 export interface RetrievalPlan {
   /** History + question. What the scorer and the walk read before expansion. */
   retrievalQuery: string;
-  /** History + question + the expansion's words. What `selectPprSeeds` scores. */
+  /** History + question + the expansion's words, joined for logs and string APIs. */
   expandedQuery: string;
+  /**
+   * The same expanded query as WEIGHTED terms (#1228). Pass this to the
+   * scorers. `expandedQuery` is for logs and callers that still need a string;
+   * joining and re-tokenizing loses the history weight and one-character terms.
+   */
+  expandedTerms: WeightedTerm[];
   /** The question as typed. What the LLM stages read. */
   llmQuery: string;
   /** History + question, un-expanded. What the escalation gate reads. */
@@ -117,6 +124,7 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
     return {
       retrievalQuery,
       expandedQuery: retrievalQuery,
+      expandedTerms: expansionTerms,
       llmQuery,
       gateQuery,
       matchTerms,
@@ -138,11 +146,12 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
     terms,
     index,
   );
-  const expandedQuery = expanded.join(' ');
+  const expandedQuery = expanded.map(t => t.term).join(' ');
 
   return {
     retrievalQuery,
     expandedQuery,
+    expandedTerms: expanded,
     llmQuery,
     gateQuery,
     matchTerms: retrievalQueryTerms(expandedQuery),

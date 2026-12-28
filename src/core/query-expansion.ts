@@ -26,6 +26,11 @@ import { contentSignature } from './term-index-cache';
  *  pre-filter and the "already said" set all count occurrences, not weights. */
 const termText = (t: string | WeightedTerm): string => (typeof t === 'string' ? t : t.term);
 
+/** Normalize a plain string to weight 1 so callers that pass strings keep
+ *  the same scoring behaviour as a weighted caller. */
+const asWeightedTerm = (t: string | WeightedTerm): WeightedTerm =>
+  (typeof t === 'string' ? { term: t, weight: 1 } : t);
+
 export interface ExpansionPage {
   key: string;
   title: string;
@@ -53,7 +58,11 @@ export const DEFAULT_EXPANSION: ExpansionOptions = { k1: 5, m1: 10, k2: 5, m2: 1
  * the head of the list as the user's intent still reads the user's intent.
  *
  * Returns the input unchanged when there is no neighbourhood to read — an
- * empty corpus, a query matching nothing, or a `k2` of 0 for a one-shot call.
+ * empty corpus or a query matching nothing. A `k2` of 0 gives a one-shot call.
+ *
+ * The result is a WEIGHTED term list. A caller that joins it into a string and
+ * re-tokenizes loses the history weight and any one-character term; pass the
+ * list straight to the BM25F scorer instead (#1228).
  */
 export function twoStageExpand(
   queryTerms: readonly (string | WeightedTerm)[],
@@ -80,20 +89,27 @@ export function twoStageExpand(
    * full-scan result.
    */
   prefilterN?: number,
-): string[] {
-  if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(termText);
+): WeightedTerm[] {
+  if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(asWeightedTerm);
   const pts: PageTerms[] = prebuilt ? [...prebuilt] : buildExpansionTerms(pages);
 
-  // The WEIGHTS score; they do not travel. What comes back is a term list, and
-  // `QueryView` joins it into the query string — a `WeightedTerm` reaching that
-  // join would serialise as "[object Object]". So the history is down-weighted
-  // for the scoring and flattened for the output.
-  const first: Array<string | WeightedTerm> = [...queryTerms, ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)];
-  if (opts.k2 <= 0 || opts.m2 <= 0) return first.map(termText);
+  // The weights travel with the terms through both passes. Expansion words are
+  // new evidence at full weight; the caller's history weight stays attached to
+  // the words it came from (#1228).
+  const first: WeightedTerm[] = [
+    ...queryTerms.map(asWeightedTerm),
+    ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
+      .map(term => ({ term, weight: 1 })),
+  ];
+  if (opts.k2 <= 0 || opts.m2 <= 0) return first;
 
   const reranked = scoredIndices(first, pts, corpus, opts.k2, index, prefilterN);
-  const second: Array<string | WeightedTerm> = [...first, ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)];
-  return second.map(termText);
+  const second: WeightedTerm[] = [
+    ...first,
+    ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
+      .map(term => ({ term, weight: 1 })),
+  ];
+  return second;
 }
 
 /**

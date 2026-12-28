@@ -94,6 +94,13 @@ describe('production wiring — QueryView', () => {
     expect(call(src, 'selectPprSeeds')).toMatch(/\n\s*plan\.expandedQuery,\s*\n/);
   });
 
+  it('hands the scorer the weighted expanded terms (#1228)', () => {
+    // Joining the terms into a string and re-tokenizing drops the history
+    // weight and any one-character term. The string stays for logs; the
+    // weighted list must reach the seed selection.
+    expect(call(src, 'selectPprSeeds')).toContain('plan.expandedTerms');
+  });
+
   it('passes the BM25F tables into the answer path', () => {
     // #855 fix 5. `pprCascade` called `lexMatch(query, pages)` with no tables,
     // so the BM25F branch had no production caller and the hand-tuned weight

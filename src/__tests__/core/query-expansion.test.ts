@@ -22,30 +22,31 @@ import {
 
 const corpusOf = (pages: ReturnType<typeof buildExpansionTerms>): CorpusTerms => buildCorpusTerms(pages);
 const emptyCorpus = (): CorpusTerms => buildCorpusTerms([]);
+const words = (terms: ReadonlyArray<{ term: string }>) => terms.map(t => t.term);
 
 describe('twoStageExpand — what the corpus supplies', () => {
   it('adds nothing when no term is distinctive (the pages share every word)', () => {
     const terms = buildExpansionTerms(twoPagesSharingAllTerms);
     const out = twoStageExpand(['shared-one'], twoPagesSharingAllTerms, corpusOf(terms), DEFAULT_EXPANSION, terms);
-    expect(out).toEqual(['shared-one']);
+    expect(words(out)).toEqual(['shared-one']);
   });
 
   it('adds the neighbourhood\'s distinctive terms when the vocabularies differ', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const out = twoStageExpand(['alpha-one'], pagesWithDistinctVocabularies, corpusOf(terms), DEFAULT_EXPANSION, terms);
-    expect(out).toContain('alpha-one');
+    expect(words(out)).toContain('alpha-one');
     expect(out.length).toBeGreaterThan(1);
   });
 
   it('filters by rarity: the rare term appears, the shared ones do not', () => {
     const terms = buildExpansionTerms(pageWithRareTerm);
     const out = twoStageExpand(['common-one'], pageWithRareTerm, corpusOf(terms), DEFAULT_EXPANSION, terms);
-    expect(out).toContain('common-one');
-    expect(out).not.toContain('rare-xyz');
+    expect(words(out)).toContain('common-one');
+    expect(words(out)).not.toContain('rare-xyz');
   });
 
   it('returns the query unchanged when the corpus is empty', () => {
-    expect(twoStageExpand(['anything'], [], emptyCorpus())).toEqual(['anything']);
+    expect(twoStageExpand(['anything'], [], emptyCorpus())).toEqual([{ term: 'anything', weight: 1 }]);
   });
 
   it('returns the query unchanged when the query has no terms', () => {
@@ -56,8 +57,8 @@ describe('twoStageExpand — what the corpus supplies', () => {
   it('keeps the original terms first and in order', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const out = twoStageExpand(['alpha-one', 'alpha-two'], pagesWithDistinctVocabularies, corpusOf(terms), DEFAULT_EXPANSION, terms);
-    expect(out[0]).toBe('alpha-one');
-    expect(out[1]).toBe('alpha-two');
+    expect(out[0]).toEqual({ term: 'alpha-one', weight: 1 });
+    expect(out[1]).toEqual({ term: 'alpha-two', weight: 1 });
   });
 
   it('stops after the first pass when k2 is 0 (a one-shot call)', () => {
@@ -70,8 +71,8 @@ describe('twoStageExpand — what the corpus supplies', () => {
   it('adds no word the query already says', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const out = twoStageExpand(['alpha-one', 'alpha-two'], pagesWithDistinctVocabularies, corpusOf(terms), DEFAULT_EXPANSION, terms);
-    expect(out.filter(t => t === 'alpha-one')).toHaveLength(1);
-    expect(out.filter(t => t === 'alpha-two')).toHaveLength(1);
+    expect(out.filter(t => t.term === 'alpha-one')).toHaveLength(1);
+    expect(out.filter(t => t.term === 'alpha-two')).toHaveLength(1);
   });
 });
 
@@ -80,13 +81,13 @@ describe('twoStageExpand — the join and the no-neighbourhood case', () => {
     const pages = pagesWithDistinctVocabularies;
     const terms = buildExpansionTerms(pages);
     const out = twoStageExpand(['alpha-one', 'alpha-two'], pages, corpusOf(terms), DEFAULT_EXPANSION, terms);
-    const outTerms = new Set(out);
+    const outTerms = new Set(words(out));
     expect(outTerms.has('alpha-one')).toBe(true);
     expect(outTerms.has('alpha-two')).toBe(true);
     expect(outTerms.size).toBeGreaterThan(2);
   });
 
   it('returns the input unchanged when there is no neighbourhood', () => {
-    expect(twoStageExpand(['anything'], [], emptyCorpus())).toEqual(['anything']);
+    expect(twoStageExpand(['anything'], [], emptyCorpus())).toEqual([{ term: 'anything', weight: 1 }]);
   });
 });

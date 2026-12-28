@@ -63,6 +63,7 @@ import {
   buildCorpusTerms,
   nameTierCoverage,
   LEX_COVERAGE_MIN,
+  type WeightedTerm,
 } from '../../../core/term-index';
 
 export interface SeedSelectionResult {
@@ -119,6 +120,13 @@ export async function selectPprSeeds(
   gateQuery?: string,
   /** Query Stop signal so LLM seed augmentation aborts promptly (#1222). */
   abortSignal?: AbortSignal,
+  /**
+   * The expanded query as weighted terms (#1228). `query` keeps the joined
+   * string for logs, LLM stages and the gate; the lexical scorer and the
+   * cascade's lexical channel use this list so the history weight and
+   * one-character terms survive. Omitted callers keep the old string path.
+   */
+  expandedTerms?: readonly (string | WeightedTerm)[],
 ): Promise<SeedSelectionResult> {
   if (abortSignal?.aborted) {
     throw new DOMException('Query cancelled by user', 'AbortError');
@@ -140,6 +148,7 @@ export async function selectPprSeeds(
   const lexHits = lexMatchByTitleAndAliases(query, pageRefs, {
     corpus: corpusTerms,
     pageTerms: nameTierTerms,
+    ...(expandedTerms && expandedTerms.length > 0 ? { queryTerms: expandedTerms } : {}),
     ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
   });
 
@@ -288,8 +297,9 @@ export async function selectPprSeeds(
         // its lexical channel stops falling back to the weight table. Sourced
         // from the same prebuilt cache Stage 1 reads, so this is not a second
         // build per query. Honor settings.legacyScorer (#1224).
-        ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
-      });
+      ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
+      ...(expandedTerms && expandedTerms.length > 0 ? { queryTerms: expandedTerms } : {}),
+    });
 
   const relevantPages = finalMatches.map(m => m.page.path);
   const pageNames = relevantPages.map(p => p.split('/').pop() || p).join(', ');

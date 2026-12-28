@@ -380,6 +380,7 @@ async function rank(plan) {
     { cache: termCache, indexContent },
     plan.llmQuery,
     plan.gateQuery,
+    plan.expandedTerms,
   );
   return out.matches.map(m => m.page.path);
 }
