@@ -120,12 +120,7 @@ export async function selectPprSeeds(
   gateQuery?: string,
   /** Query Stop signal so LLM seed augmentation aborts promptly (#1222). */
   abortSignal?: AbortSignal,
-  /**
-   * The expanded query as weighted terms (#1228). `query` keeps the joined
-   * string for logs, LLM stages and the gate; the lexical scorer and the
-   * cascade's lexical channel use this list so the history weight and
-   * one-character terms survive. Omitted callers keep the old string path.
-   */
+  /** Weighted expanded terms (#1228). See retrieval-plan.ts. */
   expandedTerms?: readonly (string | WeightedTerm)[],
 ): Promise<SeedSelectionResult> {
   if (abortSignal?.aborted) {
@@ -177,12 +172,7 @@ export async function selectPprSeeds(
   // matched stop word. See `term-index.ts`.
   const queryTerms = tokens.flatMap(t => segment(t));
   const topPageTerms = lexCount > 0
-    ? buildPageTerms({
-        title: gateHits[0].page.title,
-        aliases: gateHits[0].page.aliases,
-        summary: '',
-        text: '',
-      })
+    ? buildPageTerms({ title: gateHits[0].page.title, aliases: gateHits[0].page.aliases, summary: '', text: '' })
     : null;
   const coverage = topPageTerms ? nameTierCoverage(queryTerms, topPageTerms, corpusTerms) : 0;
   console.debug(
