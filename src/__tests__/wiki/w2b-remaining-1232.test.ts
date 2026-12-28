@@ -45,6 +45,10 @@ describe('Wave 2B-2 (#1232 remaining) — drifted checklist, duplicate preview, 
     const css = readFileSync(join(root, 'styles.css'), 'utf8');
     expect(css).toContain('.llm-wiki-confirm-preview');
     expect(css).toContain('.llm-wiki-confirm-preview-note');
+    // The list holds at most 10 pairs. Raise the cap so the rows stay visible,
+    // and frame the list so a shorter viewport still shows a scrollable area.
+    expect(css).toMatch(/\.llm-wiki-confirm-preview\s*\{[^}]*max-height:\s*min\(440px, 60vh\)/);
+    expect(css).toMatch(/\.llm-wiki-confirm-preview\s*\{[^}]*border:\s*1px solid var\(--background-modifier-border\)/);
   });
 
   it('adds an actionable Open Settings button to requireLLMReady() Notices', () => {
