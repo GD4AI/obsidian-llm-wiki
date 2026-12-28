@@ -13,10 +13,10 @@ import { LEX_FALLBACK_TOP_K } from '../../src/constants.ts';
 /** Build a selector from the same pages the tool ranks. */
 export function createProductionSeedSelector(pages) {
   const seedPages = pages.map(p => ({
-    path: p.key, title: p.title, aliases: [], summary: '', text: '',
+    path: p.key, title: p.title, aliases: p.aliases ?? [], summary: '', text: '',
   }));
   const seedTerms = seedPages.map(p => buildPageTerms({
-    title: p.title, aliases: [], summary: '', text: '',
+    title: p.title, aliases: p.aliases, summary: '', text: '',
   }));
   const seedCorpus = buildCorpusTerms(seedTerms);
   return (queryTerms, { from = null, excludeAsker = false } = {}) =>

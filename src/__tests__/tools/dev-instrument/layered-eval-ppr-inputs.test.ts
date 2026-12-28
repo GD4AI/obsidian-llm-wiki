@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { selectPprSeeds } from '../../../wiki/query-engine/pipeline/select-seeds';
 import { TermIndexCache } from '../../../core/term-index-cache';
+import { parseFrontmatter } from '../../../core/frontmatter';
 import type { PageRef } from '../../../core/ppr-cascade';
 
 const SCRIPT = resolve(__dirname, '../../../../tools/dev-instrument/run-layered-eval.mjs');
@@ -64,17 +65,21 @@ function outlinks(text: string): string[] {
   return [...s];
 }
 
-interface FixturePage { path: string; name: string; title: string; summary: string; body: string; links: string[] }
+interface FixturePage { path: string; name: string; title: string; aliases: string[]; summary: string; body: string; links: string[] }
 
 function loadFixturePages(files: Record<string, string>): FixturePage[] {
-  return Object.entries(files).map(([rel, text]) => ({
-    path: rel.replace(/\.md$/, ''),
-    name: rel.split('/').pop()!.replace(/\.md$/, ''),
-    title: (/^#\s+(.+)$/m.exec(text)?.[1] ?? '').trim(),
-    summary: summaryOf(text),
-    body: bodyOf(text),
-    links: outlinks(text),
-  })).sort((a, b) => (a.path < b.path ? -1 : 1));
+  return Object.entries(files).map(([rel, text]) => {
+    const fm = parseFrontmatter(text);
+    return {
+      path: rel.replace(/\.md$/, ''),
+      name: rel.split('/').pop()!.replace(/\.md$/, ''),
+      title: (/^#\s+(.+)$/m.exec(text)?.[1] ?? '').trim(),
+      aliases: Array.isArray(fm?.aliases) ? fm.aliases.map(String) : [],
+      summary: summaryOf(text),
+      body: bodyOf(text),
+      links: outlinks(text),
+    };
+  }).sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
 /** The production ranking for one dumped question, rebuilt from the same files. */
@@ -83,7 +88,7 @@ async function productionRanking(files: Record<string, string>, q: { from: strin
   const byName = new Map<string, FixturePage>();
   for (const p of pages) { if (!byName.has(p.name)) byName.set(p.name, p); byName.set(p.path, p); }
   const refs: PageRef[] = pages.map(p => ({
-    path: p.path, title: p.title, aliases: [], summary: p.summary, text: p.body,
+    path: p.path, title: p.title, aliases: p.aliases, summary: p.summary, text: p.body,
   }));
   const edges = new Map<string, string[]>(pages.map(p => [
     p.path, [...p.links].map(t => byName.get(t)?.path).filter((t): t is string => Boolean(t)),
@@ -120,6 +125,14 @@ const seedsFixture: Record<string, string> = {
   'concepts/p5.md': '---\ntype: concept\n---\n# epsilon\n\nTruth page\n\nSee [[concepts/truth]].\n',
 };
 
+// A page that can only be reached by its alias. Dropping aliases in any of the
+// seed, table or page-ref paths changes the ranking.
+const aliasesFixture: Record<string, string> = {
+  'concepts/asker.md': '---\ntype: concept\n---\n# Asker page\n\nfoo\n\nSee [[concepts/truth]].\n',
+  'concepts/truth.md': '---\ntype: concept\n---\n# Truth page\n\nnothing here\n',
+  'concepts/alias-page.md': '---\ntype: concept\naliases:\n  - foo\n---\n# Alias page\n\nunrelated\n',
+};
+
 describe('run-layered-eval PPR parity (#1245 review)', () => {
   it('lets the no-edge PPR arm find a body-only match', () => {
     const out = runToolOnVault({
@@ -146,5 +159,13 @@ describe('run-layered-eval PPR parity (#1245 review)', () => {
     expect(dumps).toHaveLength(1);
     expect(dumps[0].ranked).toContain('concepts/truth');
     expect(dumps[0].ranked).toEqual(await productionRanking(seedsFixture, dumps[0]));
+  });
+
+  it('reads frontmatter aliases like the query path does', async () => {
+    const out = runToolOnVault(aliasesFixture, ['--dump-arm', 'ppr 0.30/10']);
+    const dumps = dumpRankings(out);
+    expect(dumps).toHaveLength(1);
+    expect(dumps[0].ranked).toContain('concepts/alias-page');
+    expect(dumps[0].ranked).toEqual(await productionRanking(aliasesFixture, dumps[0]));
   });
 });
