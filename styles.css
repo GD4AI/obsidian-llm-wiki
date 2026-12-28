@@ -1095,13 +1095,17 @@
 /* Duplicate-pair preview list in ConfirmModal (#1237) */
 .llm-wiki-confirm-preview {
   margin: 8px 0 4px;
-  padding-inline-start: 20px;
-  max-height: min(220px, 40vh);
+  padding: 6px 8px;
+  padding-inline: 24px 8px;
+  max-height: min(440px, 60vh);
   overflow-y: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
 }
 
 .llm-wiki-confirm-preview li {
-  margin: 4px 0;
+  margin: 2px 0;
   overflow-wrap: anywhere;
 }
 
