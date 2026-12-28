@@ -1,8 +1,5 @@
 export const JA_TEXTS = {
     // Plugin Info
-    pluginTitle: 'Karpathy LLM Wiki 設定',
-    pluginIntro: '本プラグインはObsidian用に{{link}}の概念を実装しています。ノートを読み込み、AIでエンティティと概念を抽出し、Vault内に構造化された相互リンクWikiを構築します。',
-    karpathyLinkText: 'Andrej KarpathyのLLM Wiki',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const JA_TEXTS = {
     usageGuideFooter: 'ページは {{folder}} の sources・entities・concepts に書き込まれます。元のノートは変更されません。',
 
     // Features Section
-    featuresTitle: '仕組み',
-    workflow1Title: '1. 取り込み',
-    workflow1Desc: 'ノートを選択 — AIがエンティティ、概念、関係を抽出してWikiページにまとめます。',
-    workflow2Title: '2. 問い合わせ',
-    workflow2Desc: 'Wikiとチャット — 回答は取り込んだ知識に基づいています。',
-    workflow3Title: '3. 維持管理',
     workflow3Desc: '自動生成のインデックス、相互リンク、LintチェックでWikiの健全性を保ちます。',
 
     // Language Switcher
     languageTitle: 'インターフェース言語',
     languageDesc: '設定パネルの表示言語を選択してください。言語変更をコマンドパレットに適用するには、プラグインを再起動してください。',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'LLM Client の状態',
     llmWikiStatusSection: 'LLM-Wiki 状態',
     statusInitialized: '初期化済み',
     statusReady: 'LLM 準備完了',
     statusNotReady: 'LLM 未設定 — 上記の設定と接続テストを完了してください',
     statusNotInitialized: '未初期化',
-    currentProvider: '現在のプロバイダー',
 
     // Provider Configuration
     providerSection: 'LLM 設定',
@@ -129,9 +112,6 @@ export const JA_TEXTS = {
     canonicalFoldersName: 'wiki が譲るノート',
     canonicalFoldersDesc: 'wiki と同じ主題について自分で書いたノートのフォルダーです。抽出結果がそのうちの一つを名指しした場合、wiki は二つ目のページを書かずにあなたのノートへリンクします。ノートのファイル名と別名の両方が照合されます。空のままにすると、以前と同様にすべての主題のページを書きます。',
     canonicalFoldersPlaceholder: 'notes/人物, notes/企業',
-    canonicalFoldersAdd: 'フォルダーを追加',
-    canonicalFoldersEmpty: 'フォルダーがありません。wiki はすべての主題について自分のページを書きます。',
-    canonicalFoldersRemove: '削除',
     canonicalFoldersInvalid: 'この保管庫のフォルダーではありません：{{path}}',
     canonicalFoldersCollision: '二つのノートが同じ名前を主張しています：{{key}} — {{paths}}。パスの辞書順で先のものが優先されます。',
     slugCaseName: 'ファイル名の大文字小文字',
@@ -151,24 +131,17 @@ export const JA_TEXTS = {
     fetchingModels: '取得中...',
     fetchSuccess: '取得成功！{}件のモデルが利用可能です',
     fetchFailed: '取得に失敗したかリストが空です。モデル名を手動で入力してください',
-    fetchNotSupported: 'このプロバイダーはモデル一覧の取得に対応していません',
     fetchErrorAuth: '認証に失敗しました（HTTP 401/403）。API キーを確認するか、モデル ID を直接入力して「テスト接続」をクリックして検証してください。',
-    fetchErrorEndpoint: 'エンドポイントが見つかりません（HTTP 404）。BaseURL を確認するか、モデル ID を直接入力して「テスト接続」をクリックして検証してください。',
-    fetchErrorServer: 'プロバイダーサーバーエラー（HTTP 5xx）。後でもう一度お試しいただくか、モデル ID を直接入力して「テスト接続」をクリックして検証してください。',
     fetchErrorEmpty: 'このエンドポイントはモデル一覧を提供していません。モデル ID を直接入力して「テスト接続」をクリックして検証してください。',
     fetchErrorNetwork: 'ネットワークリクエストが失敗しました。インターネット接続、BaseURL、プロキシ設定、または API Key を確認してください。モデル ID を直接入力して「テスト接続」をクリックして検証することもできます。',
 
     selectModelName: 'モデルを選択',
     selectModelDesc: '{}件の利用可能なモデルから選択',
     customInputOption: 'カスタム入力...',
-    customInputHint: '他のモデルを使用するには「カスタム入力...」を選択してください',
 
     modelName: 'モデル名',
-    modelDescCustom: 'カスタムモデルを使用中（上のボタンをクリックして一覧を再取得）',
-    modelDescFetchFailed: 'モデル一覧の取得に失敗しました。API キーとエンドポイント URL を確認するか、モデル ID を直接入力して「テスト接続」をクリックして検証してください。',
     modelInputPlaceholder: 'モデル ID を入力してテスト接続',
 
-    switchToDropdown: 'ドロップダウン選択に切り替え',
     useDropdownButton: 'ドロップダウンを使用',
 
     // v1.24.0 #208: per-task model picker
@@ -189,13 +162,10 @@ export const JA_TEXTS = {
     testButton: '接続テスト',
     testing: 'テスト中...',
 
-    saveSettingsName: '設定を保存',
-    saveSettingsDesc: '現在の設定を保存します',
     saveButton: '設定を保存',
     testConnectionSuccessful: '接続成功',
     baseUrlUpdated: 'Base URL を {url} に更新しました',
     testConnectionFailed: '接続失敗',
-    testConnectionProvider: 'プロバイダー：',
     codexAuthRequired: '接続をテストする前にChatGPTプランへサインインしてください。',
     bedrockSsoRequired: '接続をテストする前に、設定 → LLM 設定 → Bedrock で AWS SSO サインインを実行してください。',
     bedrockIamRequired: '接続をテストする前に、設定 → LLM 設定 → Bedrock で IAM アクセスキーを入力してください。',
@@ -244,9 +214,6 @@ export const JA_TEXTS = {
     instructionsCleared: 'カスタム Query 命令をクリアしました。',
 
     // Issue #137: LLM フォールバック通知
-    fallbackThinkingDialect: '思考制御：「{dialect}」方言に切り替えました（このプロバイダーは別の思考制御フィールド形式を使用します）。出力は変わりません。',
-    fallbackThinkingNone: 'このプロバイダーでは思考制御を完全に無効化しました。推論コンテンツが引き続き表示される場合があります。その場合は別のモデルを試してください。',
-    fallbackParamStripped: 'パラメータ「{field}」はこのプロバイダーでサポートされていません。リクエストから削除されました。動作は設定と異なる場合があります。',
 
     // Wiki Folder
     wikiSection: 'Wiki設定',
@@ -259,10 +226,8 @@ export const JA_TEXTS = {
     errorNoApiKey: 'まずAPI Keyを設定してください',
     errorNoModel: 'まずモデルを選択してください — 「モデルを取得」をクリック、または Model ID を手動入力',
     llmNotReady: 'LLMが設定されていません。設定 → Karpathy LLM Wiki でプロバイダーを設定し、モデルを取得して接続テストに合格してください。',
-    errorFetchFailed: '失敗：{}',
 
     // Query Settings
-    querySectionTitle: 'Wiki 問い合わせ設定',
     // v1.24.0: 「会話履歴の最大数」から「会話の関連記憶ラウンド数」に改名
     // 意味をより正確に表現。1 = 各ターンが独立（前文を参照しない）。
     // 設定はドロップダウンなので、プリセット値を説明に列挙する必要なし。
@@ -270,7 +235,6 @@ export const JA_TEXTS = {
     // 推奨文を desc に統合しました。
     maxConversationHistoryName: '会話の関連記憶ラウンド数',
     maxConversationHistoryDesc: 'LLM が新しい会話で参照できる過去のラウンド数（記憶として）。1 = 各ターンが独立（前文を参照しない）；値が大きいほど、モデルがセッション前半のラウンドを覚えています。推奨：ワンショット Q&A は 1、継続的な調査は 10〜50。',
-    numberRangeValidation: '1〜50の数値を入力してください',
     numberRangeClamped: '値が範囲外です（1-500）、自動的に {} に設定されました',
     // Query Modal UI
     queryModalTitle: 'Query Wiki - 対話型問い合わせ',
@@ -283,8 +247,6 @@ export const JA_TEXTS = {
     queryModalSaveButton: 'Wikiに保存',
     queryModalClearButton: '履歴をクリア',
     queryModalHistoryCount: '会話履歴：{}/{} ラウンド',
-    queryModalStreaming: 'ストリーミング中...',
-    queryModalFallbackStreaming: 'ストリーミングに対応していないため、非ストリーミングに切り替えました。お待ちください...',
     queryPhaseSearching: 'Wikiインデックスを分析し、関連ページを選別中...',
     queryPhaseFoundPages: '{count}件見つかりました：{pages}',
     queryPhaseLoadingPages: 'ページコンテンツを読み込み中...',
@@ -300,15 +262,10 @@ export const JA_TEXTS = {
     queryThinkingSteps: 'ステップ',
 
     // Error Messages
-    errorLLMClientNotInit: 'LLM Clientが初期化されていません。設定を保存してください。',
     errorIngestFailed: '取り込み失敗：',
-    errorQueryFailed: '問い合わせ失敗：',
     fileWriteFailed: 'ファイルを作成または更新できません：{path}',
 
     // Success Messages
-    ingestSuccess: '取り込み成功：{}ページ作成、{}ページ更新',
-    querySuccess: '問い合わせ完了',
-    lintSuccess: 'Wiki Lint完了',
     lintReadingPages: '{count}件のWikiページを読み込み中...',
     lintReadingPagesProgress: 'Wikiページ読み込み中：{current}/{total}...',
     lintScanningLinks: 'リンク切れをスキャン中...',
@@ -317,7 +274,6 @@ export const JA_TEXTS = {
     lintCheckingDuplicatesProgress: '重複ページを検証中：バッチ {current} ...',
     lintFixingPolluted: '汚染ページを修正中 {current}/{total}：{title} → {newTitle}',
     lintModalFixPolluted: '汚染ページを修正（{count}）',
-    lintDuplicateCheckFailed: '重複検出に失敗しました — コンソールで詳細を確認してください',
     lintDuplicateCheckFailedDetail: '重複チェックが{step}で失敗：{error}',
     lintMergeItemFailed: 'マージ失敗：{source} → {target} — {error}',
     lintAliasesMissing: '別名未設定：{count}件のページに別名がありません',
@@ -336,31 +292,18 @@ export const JA_TEXTS = {
     lintAliasesFillFailed: '別名生成に失敗：{page} — {error}',
     lintFixItemFailed: '修復失敗：[[{target}]] — {error}',
     lintLinkItemFailed: 'リンク設定失敗：{page} — {error}',
-    lintRetrying: 'エラー後再試行中（{attempt}/{max}）...',
     lintAnalyzingLLM: 'LLMがWikiの健全性を分析中...',
     saveToWikiSuccess: '会話をWikiに保存しました！',
     querySaveAlreadyExists: '注意：何も書き込まれませんでした（ナレッジは既にWikiに存在します）：',
     saveSummary: '{entities} エンティティ, {concepts} コンセプト, {pages} ページ',
-    aliasAdded: 'ページ「{page}」に別名「{alias}」を追加しました',
 
     // Status Messages
-    ingestingSources: 'ソースファイルを取り込み中...',
-    queryingWiki: 'Wikiに問い合わせ中...',
-    lintingWiki: 'WikiをLint中...',
     savingToWiki: '会話をWikiに保存中...',
-    clearingHistory: '会話履歴をクリア中...',
 
     // Buttons
-    ingestButton: '取り込み',
-    queryButton: '問い合わせ',
-    lintButton: 'Lint',
     cancelButton: 'キャンセル',
 
     // Links
-    karpathyGistLink: 'KarpathyのLLM Wiki Gist',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS リージョン',
@@ -368,15 +311,11 @@ export const JA_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle は 18 リージョンで利用可能。モデル対応はリージョンごとに異なります。',
 
     // Other
-    availableModelsLoading: '利用可能なモデルを読み込み中...',
-    noModelsAvailable: '利用可能なモデルがありません',
 
     // LLM Language Hint
-    llmLanguageHint: '日本語で回答してください。',
 
     // Schema Configuration
     schemaSection: 'スキーマ設定',
-    enableSchemaName: 'スキーマを有効化',
     enableSchemaDesc: 'schema/config.mdを生成し、すべてのLLMプロンプトに注入して構造化されたWiki出力を実現します',
     viewSchemaButton: 'スキーマの閲覧 / 編集',
     regenerateSchemaButton: 'デフォルトスキーマを再生成',
@@ -407,7 +346,6 @@ export const JA_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: '知識抽出',
     granularityScopeName: '抽出粒度の適用範囲',
     granularityScopeDesc: 'すべての取り込みで同じ粒度を使うか、タスクごとに選ぶかを決めます。フォルダーの取り込みは多数のファイルをまとめて扱うため、意図して選んだ単一ファイルより粗い粒度が通常は適切です。',
     granularityScopeUniform: 'すべての取り込みで同じ粒度を使う',
@@ -453,7 +391,6 @@ export const JA_TEXTS = {
     contentRequirementsPlaceholder: '例：各節の冒頭に一文で要約を置く。1節は150語以内に収める',
 
     // Ingestion Acceleration
-    accelerationSectionTitle: '取り込み高速化',
     pageGenerationConcurrencyName: 'LLM 並列度',
     pageGenerationConcurrencyDesc: '取り込みおよびLint操作中の並列LLM呼び出し数。値を高くすると処理が高速化されますが、APIコストの増加やレートリミットのトリガーに注意してください。',
     concurrencyValueSingular: '現在の並列度：{}（直列 — 最も安全）',
@@ -522,9 +459,7 @@ export const JA_TEXTS = {
     autoIngestLevelDesc: '自動取り込み完了時の通知方法。「通知」は一時的に表示され操作を妨げません。「モーダル」は完全なレポートを開きます。Watch モードが「通知のみ」の場合は無効です。',
     autoIngestLevelNotice: '通知（非ブロッキング）',
     autoIngestLevelModal: 'モーダル（完全レポート）',
-    startupCheckName: '起動時にクイック修正を実行',
     startupCheckDesc: 'プラグイン読み込み時に低レベル書式の問題（sources フィールド、二重 wikilink）を自動修正し、Wiki ディレクトリ構造を検証します。デフォルトで有効。',
-    suggestSchemaCommand: 'スキーマ更新を提案',
     autoMaintainCostWarning: '⚠️ コストのお知らせ：自動メンテナンス機能はAPIトークンを消費します。「自動取り込み」はソースファイルの変更ごとにLLM呼び出しをトリガーします。「定期Lint」はスケジュールに従ってLLMヘルスチェックを実行します（ソースの変更が検出された場合のみ）。想定外の課金を避けるため、慎重に設定してください。',
 
     // Notices
@@ -562,7 +497,6 @@ export const JA_TEXTS = {
     schemaDiffRegenerateBtn: '再生成',
     schemaDiffOpenFileBtn: 'ファイルを開く',
     schemaDiffApplyBtn: '適用',
-    schemaDiffApplied: 'Schema を更新しました。バックアップ：{path}',
     schemaDiffEmptyTitle: 'LLM は変更不要と判断',
     schemaDiffFailed: 'Schema の適用に失敗：{reason}',
     schemaDiffRestoreHint: '{path} にバックアップしました。復元するには、ファイルエクスプローラーでそのファイルを "wiki/schema/config.md" にリネームしてください。最近3件のバックアップが保持されます。',
@@ -573,14 +507,12 @@ export const JA_TEXTS = {
     batchIngestAllIngested: 'このフォルダー内の{total}件はすべて取り込み済みです。',
     batchIngestStarting: '「{folder}」から{count}件を取り込み中 — 数分かかる場合があります。完了後にレポートが表示されます。',
     batchIngestComplete: 'バッチ取り込み完了：成功 {success}/{total}件、失敗 {fail}件',
-    batchIngestFailedFiles: '失敗したファイル：',
     batchSourceFolder: '{folder} の {count} 件のファイル',
     batchSourceManual: '選択した {count} 件のファイル',
     historyTruncated: '履歴を直近の{max}ラウンドに切り捨てました',
     historyCleared: '履歴をクリアしました',
 
     // User Feedback Loop
-    reviewedPagePreserved: 'ユーザーレビュー済みのコンテンツを保持：{}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Wikiに保存しますか？',
@@ -593,7 +525,6 @@ export const JA_TEXTS = {
     querySuggestSaveNo: '閉じる',
 
     // Ingestion Report
-    ingestReportElapsedTime: '経過時間',
     ingestReportSkippedFiles: 'スキップ済み（取り込み済み）',
     ingestReportRejectedFiles: 'スキップ',
     rejectionReasonEmpty: '空',
@@ -611,12 +542,10 @@ export const JA_TEXTS = {
     cmdQueryWiki: 'Wikiに問い合わせ',
     cmdLintWiki: 'WikiのLint',
     cmdRegenerateIndex: 'インデックスの再生成',
-    cmdSuggestSchema: 'スキーマ更新の提案',
     cmdCancelIngestion: '現在の取り込みをキャンセル',
     cmdIngestActiveFile: '現在のファイルを取り込む',
     cmdViewHistory: '取り込み履歴を表示',
     noActiveFile: '現在開いているファイルはありません',
-    mdOnlyFile: 'Markdownファイルのみ取り込み可能です',
     ingestSingleFileStart: '取り込み中：{filename}',
     ingestCheckingExisting: '既に取り込み済みのファイルを確認中...',
     lintFindingsSummary: '{total} 件の指摘',
@@ -624,8 +553,6 @@ export const JA_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: '取り込み中... クリックでキャンセル',
     lintStatusBar: 'チェック中... クリックでキャンセル',
-    ingestStatusAnalyzing: '取り込み中… (クリックでキャンセル)',
-    lintStatusAnalyzing: 'チェック中… (クリックでキャンセル)',
     ingestStageAnalyze: 'ソースを解析中',
     ingestStageSummary: '要約を生成中',
     ingestStageEntity: 'エンティティを作成中',
@@ -638,7 +565,6 @@ export const JA_TEXTS = {
     pdfStageSidecar: 'サイドカーを書き出し中',
     lintStagePrep: 'ページを読み取り中',
     lintStageProgrammatic: 'リンクをスキャン中',
-    lintStageAnalyzing: 'LLM分析を実行中',
     lintStageDedup: '重複を検出中',
     lintStageContradiction: '矛盾を検出中',
     ingestionCancelling: 'キャンセル中 — 現在のバッチ完了後に停止します',
@@ -722,7 +648,6 @@ export const JA_TEXTS = {
     lintQuoteGroundingSection: '根拠のない引用（検出）[{count} 件]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: 「{quote}」',
     lintDeadLinkItem: '- [[{source}]] → **{target}**（ページが存在しません）{dupFlag}',
-    lintDeadLinkMore: '- ... 他{count}件のリンク切れ',
     lintEmptyPageItem: '- [[{page}]] — 実質的なコンテンツが50文字未満',
     lintOrphanItem: '- [[{page}]] — 他のWikiページからリンクされていません{dupFlag}',
     lintPollutedSection: '汚染ページ（検出）[{count} 件]',
@@ -742,7 +667,6 @@ export const JA_TEXTS = {
     lintHubLinkDensityKeep: '✅ 保持',
     lintHubLinkDensitySummary: '要約：削除推奨 {strip} ページ、確認推奨 {review} ページ。',
     lintHubLinkDensityIntro: 'この節はハブの外向きリンクを見ます。リンク先が隣接ページで既にカバーされているかどうかです。結晶化したハブ候補は別の性質を見ます。隣接ページ同士がリンクしているかどうかです。二つの一覧は別のページを挙げることがあり、一方が他方を含みません。',
-    lintHubLinkDensityNoRelated: ' （## Related セクションが見つかりません）',
     lintContradictionOpen: '未解決の矛盾：{count}件',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: '検出済み',
@@ -770,7 +694,6 @@ export const JA_TEXTS = {
     lintFixPhasesLabel: 'フェーズが変更',
 
     // Lint Report Modal
-    lintModalActionsTitle: '修復提案（LLMトークンを消費）：',
     lintLogReference: '完全なレポートが log.md に保存されました',
     lintModalFixDeadLinks: 'リンク切れを修復（{count}件）',
     lintModalExpandEmpty: '空ページを拡充（{count}件）',
@@ -819,12 +742,8 @@ export const JA_TEXTS = {
     reportStatusFailed: '失敗',
     reportMetricContradictions: '矛盾',
     reportMetricFailed: '失敗',
-    ingestReportContradictions: '矛盾を発見',
     ingestReportFailedTitle: '取り込み失敗',
-    ingestReportErrorDetail: 'エラー詳細',
     ingestReportClose: '閉じる',
-    ingestReportCreatedPages: '作成ページ：{count}',
-    ingestReportUpdatedPages: '更新ページ：{count}',
     ingestReportEmbeddedImages: '埋め込み画像: {discovered} 枚を検出、{queued} 枚を待機列へ、{sent} 枚を送信、{analyzed} 枚を分析。{packages} パッケージ、GIF先頭フレーム変換 {gifs} 枚、失敗 {failed} パッケージ',
     ingestReportEmbeddedEvidenceSaved: '視覚的証拠をソースページに保存しました',
     ingestReportAssetsDropped: '保存されなかった画像',
@@ -842,7 +761,6 @@ export const JA_TEXTS = {
     ingestionNoticeHistoryHint: '詳細は操作履歴を表示',
     ingestReportEntitiesCount: '{count}件のエンティティ',
     ingestReportConceptsCount: '{count}件の概念',
-    ingestReportContradictionsFound: '矛盾を発見：{count}件',
     ingestReportEntityType: 'エンティティ',
     ingestReportConceptType: '概念',
     timeMinutes: '分',
@@ -850,7 +768,6 @@ export const JA_TEXTS = {
 
     // レートリミット警告
     rateLimitDetected: '⚠️ レートリミットを検出：{count}ページが429エラーで失敗しました。対処法：(1) 並列度を{suggestedConcurrency}または1（直列）に下げる、(2) バッチ遅延を{suggestedDelay}msに増やす、(3) より高いレートリミットを持つプロバイダーに切り替える。',
-    rateLimitDetectedShort: '⚠️ レートリミット発生 — 設定→取り込み加速で並列度を下げるかバッチ遅延を増やすことを推奨。',
 
     sourceRejectedEmpty: '⏭️ 「{filename}」には取り込む内容がないためスキップしました。空のノートやフロントマターのみのノートはWikiページを生成しません。',
     sourceRejectedType: '⏭️ 「{filename}」はサポートされていないファイル形式のためスキップしました。取り込めるのはテキストノート（.md、.txt など）のみです。',
@@ -899,7 +816,6 @@ export const JA_TEXTS = {
     mineruSizeLimitRejected: '{filename} は MinerU の {limit} MB サイズ上限を超えています',
     writePdfMarkdownToVaultDesc: 'デフォルトはオフ。オンの場合、各 PDF 変換結果は元の PDF の隣に「<basename>.pdf.md」ファイルとして書き込まれます。オフの場合（キャッシュ専用アーキテクチャ）、結果はプラグインのキャッシュ内のみに存在し、Vault に実装アーティファクトを残しません。',
 
-    ingestRejectedSummary: '{count} 個のファイルをスキップしました（空・重複・非対応形式）。',
     reingestConfirmTitle: 'このファイルを再取り込みしますか？',
     reingestConfirmBody: '「{filename}」の内容はすでにWikiに存在します。それでも再取り込みしますか？',
     reingestConfirmYes: '再取り込み',
@@ -939,7 +855,6 @@ export const JA_TEXTS = {
     // このバッチのみを回復する。
     llmRetryRecoveredToast: 'LLM タスク：{count} 件のバッチがプロバイダの一時的な応答問題により再試行を必要としました（自動回復済み）。詳細はコンソールを参照してください。頻繁に発生する場合は、Provider 設定の Page Generation Concurrency を下げてください。',
     longSourceNotice: '"📄 「{filename}」は{lines}行（{size}）です。長文は複数パスの反復抽出が必要で、LLMが全文書を分析するため数分かかる場合があります。しばらくお待ちください。"',
-    longSourceNoticeShort: '"📄 大きなファイル（{lines}行）を検出しました。取り込みに時間がかかることがあります。"',
 
     // 取り込み履歴パネル (#122) — UI テキスト
     historyButton: '操作履歴',
@@ -1041,20 +956,15 @@ export const JA_TEXTS = {
     historyCustomRangeApply: '適用',
     historyCustomRangeClear: 'クリア',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki：vault が空です。最初のソースノートを作成して Ingest を実行してください。',
-    welcomeNoteTierBNotice: 'Karpathy Wiki：Welcome note を作成しました。開いてドメインを宣言し、2-3 個のソースノートを選んでリンクグラフのシードとしてください。',
     welcomeNoteRecreateCommand: 'Wiki Welcome note を再作成',
-    welcomeNoteRecreateCommandTooltip: '現在のドメインシードと LLM 設定テストで <wikiFolder>/Welcome.md に Welcome note を再作成します。既存ファイルは上書きされます。',
     welcomeNoteSettingsToggle: '初回実行時に Wiki Welcome note を作成',
     welcomeNoteSettingsToggleDesc: '初回起動時（wiki フォルダーが空のとき）に、<wikiFolder>/Welcome.md に1枚の入門ノートを自動作成します。LLM-Wiki の説明、ドメインフォーカスの宣言方法、最初の 2-3 個のソースノートの取り込み方を案内します。ノートはデフォルトで英語で書かれ、LLM が設定されていればあなたの wiki 言語で書かれます。プラグインの使い方を既に理解していて、入門ノートが不要ならオフにできます。',
-    welcomeNoteRunConfigTest: 'Welcome note は英語で書き込まれました。次回の再作成時にローカライズするには、設定 → LLM Provider → Test Connection を開いてください。',
     welcomeNoteRecreated: '{path} に Wiki Welcome note を再作成しました',
     welcomeNoteNotRecreated: 'Welcome note は再作成されませんでした。LLM 設定を確認してください。',
     welcomeNoteGenerating: 'Wiki Welcome note をバックグラウンドで生成中 — 完了時に通知が表示されます。',
     welcomeNoteGenerationFailed: 'Wiki Welcome note の生成に失敗しました：{error}',
     startupCheckWelcomePending: 'Welcome note：バックグラウンドで生成中（完了時に通知が表示されます）。',
     welcomeNoteFileName: 'Karpathy LLM Wiki へようこそ',
-    startupCheckWelcomeCreated: '{path} に Welcome note を作成しました',
     // v1.23.0 Phase 5.1.5: 複数ファイル取り込みモーダルの「すべてキャンセル」ボタン。
     // キュー内のすべての pending + running ジョブを一度にキャンセルします。
     // 完了済みと失敗のジョブは表示用に保持されます。

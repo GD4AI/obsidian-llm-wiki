@@ -60,7 +60,7 @@ import { classifyMergeNeed, isSourceOwnPageLemma, type ComplementaryItem, type M
 import { assembleFinalContent } from './mentions-integration';
 import { applyComplementaryAppends } from './complementary-appends';
 import { firstQuotesForPrompt, isConversationSource, mergeError } from './contextualize';
-import { wrapSourceQuotesForPrompt } from '../../core/prompt-fence';
+import { wrapSourceQuotesForPrompt, wrapUntrustedBlock } from '../../core/prompt-fence';
 import { buildNoteExcerpt, renderNoteExcerptBlock } from './note-window';
 import { localDateStamp } from '../../core/format';
 import type { WikiPageRef } from '../../types';
@@ -204,7 +204,7 @@ function buildBodyPrompt(args: {
     ? (pageType === 'entity' ? PROMPTS.generateEntityPage : PROMPTS.generateConceptPage)
     : (pageType === 'entity' ? PROMPTS.mergeEntityPage : PROMPTS.mergeConceptPage);
   const prompt = renderTemplate(template, {
-    existing_body: existingBody,
+    existing_body: wrapUntrustedBlock('existing-wiki-page', existingBody),
     new_source: sourceFile.basename,
     entity_summary: info.summary,
     concept_summary: info.summary,
@@ -631,7 +631,7 @@ export async function appendToReviewedPage(
         })
       : '';
     const prompt = renderTemplate(PROMPTS.appendToReviewedPage, {
-      existing_body: existingBody,
+      existing_body: wrapUntrustedBlock('existing-wiki-page', existingBody),
       new_source: sourceFile.basename,
       entity_summary: info.summary,
       key_details: wrapSourceQuotesForPrompt(firstQuotesForPrompt(info)),

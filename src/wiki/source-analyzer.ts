@@ -17,6 +17,7 @@ import { PROMPTS } from '../prompts';
 import type { ExtractionGranularity } from '../constants';
 import { parseJsonResponse, parseJsonResult } from '../core/json';
 import { wrapEvidenceForPrompt } from '../core/embedded-image-evidence';
+import { wrapUntrustedBlock } from '../core/prompt-fence';
 import { startCeilingFor, rememberCeiling } from '../core/output-ceiling-cache';
 import { isCrossLanguage, normalizeSourceLanguage, getWikiLanguageName } from '../core/source-language';
 import { renderTemplate } from '../core/template-renderer';
@@ -355,8 +356,9 @@ export class SourceAnalyzer {
    * lines per ingest came to hide the warnings that matter.
    */
   private preparePromptShell(state: AnalysisRunState, extractionContent: string): void {
+    const fencedContent = wrapUntrustedBlock('source-document', extractionContent);
     const templateUntouched = renderTemplate(PROMPTS.analyzeSource, {
-      content: extractionContent,
+      content: fencedContent,
       source_path: state.file.path,
       domain_context: buildDomainContext(
         domainVocabulary(this.ctx.app, this.ctx.settings),

@@ -1,8 +1,5 @@
 export const ZH_HANT_TEXTS = {
     // 插件信息
-    pluginTitle: 'Karpathy LLM Wiki 設定',
-    pluginIntro: '本外掛為 Obsidian 實現了 {{link}} 概念。它讀取你的筆記，用 AI 提取實體和概念，在 Vault 中構建結構化、互聯的知識庫。',
-    karpathyLinkText: 'Andrej Karpathy 的 LLM Wiki',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const ZH_HANT_TEXTS = {
     usageGuideFooter: '頁面寫入 {{folder}} 下的 sources、entities、concepts；原筆記不會被修改。',
 
     // 功能部分
-    featuresTitle: '使用方式',
-    workflow1Title: '1. 攝入 (Ingest)',
-    workflow1Desc: '選擇筆記 → AI 提取實體、概念、關係 → 生成 Wiki 頁面。',
-    workflow2Title: '2. 查詢 (Query)',
-    workflow2Desc: '與 Wiki 對話，答案基於你已攝入的知識，而非通用知識。',
-    workflow3Title: '3. 維護 (Maintain)',
     workflow3Desc: '自動生成索引、交叉連結、健康檢查，保持 Wiki 整潔。',
 
     // 语言切换
     languageTitle: '介面語言',
     languageDesc: '選擇設定面板的顯示語言。重啟外掛以將語言更改應用到命令面板。',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // 状态
-    statusTitle: 'LLM Client 狀態',
     llmWikiStatusSection: 'LLM-Wiki 狀態',
     statusInitialized: '已初始化',
     statusReady: 'LLM 已就緒',
     statusNotReady: 'LLM 未配置 — 請完成上方設定並透過連線測試',
     statusNotInitialized: '未初始化',
-    currentProvider: '當前提供商',
 
     // Provider 设置
     providerSection: 'LLM 配置',
@@ -129,9 +112,6 @@ export const ZH_HANT_TEXTS = {
     canonicalFoldersName: 'wiki 應讓位的筆記',
     canonicalFoldersDesc: '存放你自己所寫筆記的資料夾。當抽取結果提到其中之一時，wiki 連接到你的筆記，而不再寫第二個頁面。筆記的檔名與別名都會被比對。留空則與先前一樣，為每個主題寫頁面。',
     canonicalFoldersPlaceholder: 'notes/人員, notes/公司',
-    canonicalFoldersAdd: '新增資料夾',
-    canonicalFoldersEmpty: '未新增資料夾。wiki 會為每個主題寫自己的頁面。',
-    canonicalFoldersRemove: '移除',
     canonicalFoldersInvalid: '不是此儲存庫中的資料夾：{{path}}',
     canonicalFoldersCollision: '兩則筆記宣告了同一名稱：{{key}} — {{paths}}。路徑字典序在前者生效。',
     slugCaseName: '檔名大小寫',
@@ -151,24 +131,17 @@ export const ZH_HANT_TEXTS = {
     fetchingModels: '獲取中...',
     fetchSuccess: '獲取成功！共 {} 個可用模型',
     fetchFailed: '獲取失敗或列表為空，請手動輸入模型名稱',
-    fetchNotSupported: '該 Provider 不支援模型列表查詢',
     fetchErrorAuth: '認證失敗（HTTP 401/403）。請檢查 API Key 是否正確，或直接輸入模型 ID 後點選測試連線進行驗證。',
-    fetchErrorEndpoint: '接入點未找到（HTTP 404）。請檢查 BaseURL 是否正確，或直接輸入模型 ID 後點選測試連線。',
-    fetchErrorServer: 'Provider 服務端錯誤（HTTP 5xx）。稍後重試，或直接輸入模型 ID 後點選測試連線。',
     fetchErrorEmpty: '該接入點不支援列出模型列表。請直接輸入模型 ID 後點選測試連線進行驗證。',
     fetchErrorNetwork: '網路請求失敗。請檢查網路連線、BaseURL、代理設定或 API Key。您也可以直接輸入模型 ID 後點選測試連線進行驗證。',
 
     selectModelName: '選擇模型',
     selectModelDesc: '從 {} 個可用模型中選擇',
     customInputOption: '自定義輸入...',
-    customInputHint: '如需使用其他模型，請選擇"自定義輸入..."',
 
     modelName: '模型名稱',
-    modelDescCustom: '當前使用自定義模型（可重新獲取列表）',
-    modelDescFetchFailed: '模型列表獲取失敗。請檢查 API Key 和接入點 URL，或直接輸入模型 ID 後點選測試連線進行驗證。',
     modelInputPlaceholder: '輸入模型 ID，然後點選測試連線',
 
-    switchToDropdown: '切換到下拉選擇',
     useDropdownButton: '使用下拉選擇',
 
     // v1.24.0 #208: per-task model picker
@@ -189,13 +162,10 @@ export const ZH_HANT_TEXTS = {
     testButton: '測試連線',
     testing: '測試中...',
 
-    saveSettingsName: '儲存設定',
-    saveSettingsDesc: '儲存當前配置',
     saveButton: '儲存設定',
     testConnectionSuccessful: '連線成功',
     baseUrlUpdated: 'Base URL 已更新為 {url}',
     testConnectionFailed: '連線失敗',
-    testConnectionProvider: '提供商：',
     codexAuthRequired: '測試連線前，請先登入 ChatGPT 方案。',
     bedrockSsoRequired: '測試連線前，請先在 設定 → LLM 配置 → Bedrock 中完成 AWS SSO 登入。',
     bedrockIamRequired: '測試連線前，請先在 設定 → LLM 配置 → Bedrock 中輸入您的 IAM 存取金鑰。',
@@ -244,9 +214,6 @@ export const ZH_HANT_TEXTS = {
     instructionsCleared: '自訂 Query 指令已清除。',
 
     // Issue #137: LLM 回退通知（请求中触发 thinking-dialect 回退或字段剥离时显示）
-    fallbackThinkingDialect: '思考控制：已切換至 "{dialect}" 方言（該提供商使用不同的思考控制欄位格式）。輸出內容不受影響。',
-    fallbackThinkingNone: '該提供商已完全關閉思考控制。模型仍可能產生推理內容；若出現，請嘗試其他模型。',
-    fallbackParamStripped: '引數 "{field}" 不被該提供商支援。已從請求中移除；行為可能與配置不同。',
 
     // Wiki 文件夹
     wikiSection: 'Wiki 配置',
@@ -259,16 +226,13 @@ export const ZH_HANT_TEXTS = {
     errorNoApiKey: '請先配置 API Key',
     errorNoModel: '請先選擇模型 — 點擊「獲取模型列表」，或手動輸入 Model ID',
     llmNotReady: 'LLM 尚未配置。請前往 設定 → Karpathy LLM Wiki 完成 Provider 配置、獲取模型列表並透過連線測試。',
-    errorFetchFailed: '獲取失敗：{}',
 
     // Query 设置
-    querySectionTitle: 'Wiki 查詢配置',
     // v1.24.0: 將「對話歷史上限」重命名為「對話關聯記憶輪數」，更貼切語義
     // 1 = 每輪對話獨立（不關聯前文）。設定為下拉選單，無需列出預設值。
     // v1.24.0: maxConversationHistoryHint 為死 i18n key（UI 無引用），推薦文案已併入 desc。
     maxConversationHistoryName: '對話關聯記憶輪數',
     maxConversationHistoryDesc: 'LLM 在新對話中可見的過往輪次數（作為記憶）。1 = 每輪對話獨立（不關聯前文）；數值越高，模型能記住會話中越早的輪次。推薦：一次性問答選 1；持續性研究選 10–50。',
-    numberRangeValidation: '請輸入1-50之間的數字',
     numberRangeClamped: '數值超出範圍（1-500），已自動設定為 {}',
 
     // Query Modal UI
@@ -282,8 +246,6 @@ export const ZH_HANT_TEXTS = {
     queryModalSaveButton: '儲存到Wiki',
     queryModalClearButton: '清空歷史',
     queryModalHistoryCount: '對話歷史: {}/{} 輪',
-    queryModalStreaming: '流式生成中...',
-    queryModalFallbackStreaming: '端點不支援流式傳輸，已回退至非流式模式，請耐心等待...',
     queryPhaseSearching: '正在分析 Wiki 索引，查詢相關資料...',
     queryPhaseFoundPages: '找到 {count} 個資料：{pages}',
     queryPhaseLoadingPages: '正在載入頁面內容...',
@@ -299,15 +261,10 @@ export const ZH_HANT_TEXTS = {
     queryThinkingSteps: '步',
 
     // 错误消息
-    errorLLMClientNotInit: 'LLM Client 未初始化。請儲存設定。',
     errorIngestFailed: '攝入失敗：',
-    errorQueryFailed: '查詢失敗：',
     fileWriteFailed: '無法建立或更新檔案：{path}',
 
     // 成功消息
-    ingestSuccess: '攝入成功：建立{}頁，更新{}頁',
-    querySuccess: '查詢完成',
-    lintSuccess: 'Wiki 維護完成',
     lintReadingPages: '正在讀取 {count} 個 Wiki 頁面...',
     lintReadingPagesProgress: '正在讀取 Wiki 頁面：{current}/{total}...',
     lintScanningLinks: '正在掃描斷鏈...',
@@ -316,7 +273,6 @@ export const ZH_HANT_TEXTS = {
     lintCheckingDuplicatesProgress: '正在校驗重複項：批次 {current} ...',
     lintFixingPolluted: '正在修復汙染頁面 {current}/{total}：{title} → {newTitle}',
     lintModalFixPolluted: '修復汙染頁面（{count}）',
-    lintDuplicateCheckFailed: '重複檢測失敗 — 詳見控制檯',
     lintDuplicateCheckFailedDetail: '重複檢測在{step}失敗：{error}',
     lintMergeItemFailed: '合併失敗：{source} → {target} — {error}',
     lintAliasesMissing: '檢測到 {count} 個頁面缺少別名',
@@ -335,31 +291,18 @@ export const ZH_HANT_TEXTS = {
     lintAliasesFillFailed: '別名生成失敗：{page} — {error}',
     lintFixItemFailed: '修復失敗：[[{target}]] — {error}',
     lintLinkItemFailed: '連結失敗：{page} — {error}',
-    lintRetrying: '出錯後重試中（{attempt}/{max}）...',
     lintAnalyzingLLM: 'LLM 正在分析 Wiki 健康狀態...',
     saveToWikiSuccess: '對話已儲存到Wiki！',
     querySaveAlreadyExists: '提示：未寫入任何內容（該知識已存在於 Wiki 中）：',
     saveSummary: '{entities} 個實體, {concepts} 個概念, {pages} 個頁面',
-    aliasAdded: '已為頁面\'{page}\'新增別名\'{alias}\'',
 
     // 状态消息
-    ingestingSources: '正在攝入原始檔...',
-    queryingWiki: '正在查詢 Wiki...',
-    lintingWiki: '正在維護 Wiki...',
     savingToWiki: '正在儲存對話到Wiki...',
-    clearingHistory: '清空對話歷史...',
 
     // 按钮
-    ingestButton: '攝入',
-    queryButton: '查詢',
-    lintButton: '維護',
     cancelButton: '取消',
 
     // 链接
-    karpathyGistLink: 'Karpathy\'s LLM Wiki Gist',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS 區域',
@@ -367,15 +310,11 @@ export const ZH_HANT_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle 在 18 個區域可用；各區域模型覆蓋範圍不同。',
 
     // 其他
-    availableModelsLoading: '載入可用模型...',
-    noModelsAvailable: '無可用模型',
 
     // LLM 语言提示
-    llmLanguageHint: '請用中文回答。',
 
     // Schema 配置
     schemaSection: 'Schema 配置',
-    enableSchemaName: '啟用 Schema',
     enableSchemaDesc: '生成 schema/config.md 並注入到所有 LLM 提示詞中，指導 Wiki 結構化輸出',
     viewSchemaButton: '檢視 / 編輯 Schema',
     regenerateSchemaButton: '重新生成預設 Schema',
@@ -406,7 +345,6 @@ export const ZH_HANT_TEXTS = {
     },
 
     // 知识提取
-    extractionSectionTitle: '知識提取',
     granularityScopeName: '提取粒度作用範圍',
     granularityScopeDesc: '所有攝入使用同一粒度，或單檔案與資料夾攝入各用一套。資料夾攝入一次處理很多檔案，通常比手動挑出的單檔案需要更粗的粒度。',
     granularityScopeUniform: '所有攝入使用同一粒度',
@@ -452,7 +390,6 @@ export const ZH_HANT_TEXTS = {
     contentRequirementsPlaceholder: '例如：每節開頭先用一句話小結；每節不超過 150 字',
 
     // 摄入加速
-    accelerationSectionTitle: '攝入加速',
     pageGenerationConcurrencyName: 'LLM 併發度',
     pageGenerationConcurrencyDesc: '攝入和 Lint 操作中的並行 LLM 呼叫數。數值越高處理越快，但會增加 API 消耗並可能觸發限流。',
     concurrencyValueSingular: '當前併發度：{}（序列 — 最安全）',
@@ -522,9 +459,7 @@ export const ZH_HANT_TEXTS = {
     autoIngestLevelDesc: '自動攝入完成時的通知方式。「通知」短暫顯示不阻斷操作。「詳細報告」開啟完整報告彈窗。Watch 模式為「僅通知」時此選項無效。',
     autoIngestLevelNotice: '通知（不阻斷）',
     autoIngestLevelModal: '詳細報告（彈窗）',
-    startupCheckName: '啟動時執行快速修復',
     startupCheckDesc: '外掛載入時自動修復低階格式問題（sources 欄位、雙層 wikilink），並驗證 Wiki 目錄結構。預設開啟。',
-    suggestSchemaCommand: '建議 Schema 更新',
     autoMaintainCostWarning: '⚠️ 費用提醒：自動維護功能會消耗 API Token。"自動攝入"模式在每次原始檔變更時觸發 LLM 呼叫。"定時維護"定期執行 LLM 健康檢查（僅在有新變更時執行）。請謹慎配置以避免意外費用。',
 
     // 通知
@@ -562,7 +497,6 @@ export const ZH_HANT_TEXTS = {
     schemaDiffRegenerateBtn: '重新生成',
     schemaDiffOpenFileBtn: '開啟檔案',
     schemaDiffApplyBtn: '套用',
-    schemaDiffApplied: 'Schema 已更新。備份：{path}',
     schemaDiffEmptyTitle: 'LLM 建議無需修改',
     schemaDiffFailed: 'Schema 套用失敗：{reason}',
     schemaDiffRestoreHint: '已備份到 {path}。若需恢復，請在檔案總管中將該檔案重新命名為 "wiki/schema/config.md"。系統會保留最近 3 個備份。',
@@ -573,14 +507,12 @@ export const ZH_HANT_TEXTS = {
     batchIngestAllIngested: '該資料夾中的所有 {total} 個檔案均已攝入。',
     batchIngestStarting: '正在從 "{folder}" 攝入 {count} 個檔案 — 可能需要數分鐘。完成後會顯示報告。',
     batchIngestComplete: '批次攝入完成: 成功 {success}/{total}, 失敗 {fail}',
-    batchIngestFailedFiles: '失敗的檔案:',
     batchSourceFolder: '來自 {folder} 的 {count} 個檔案',
     batchSourceManual: '已選的 {count} 個檔案',
     historyTruncated: '歷史已截斷至最近 {max} 輪對話',
     historyCleared: '歷史已清空',
 
     // 用户反馈闭环
-    reviewedPagePreserved: '已保留使用者審閱內容: {}',
 
     // Query 回流
     querySuggestSaveTitle: '儲存到 Wiki？',
@@ -593,7 +525,6 @@ export const ZH_HANT_TEXTS = {
     querySuggestSaveNo: '忽略',
 
     // 摄入报告
-    ingestReportElapsedTime: '耗時',
     ingestReportSkippedFiles: '跳過（已攝入）',
     ingestReportRejectedFiles: '已跳過',
     rejectionReasonEmpty: '空內容',
@@ -611,12 +542,10 @@ export const ZH_HANT_TEXTS = {
     cmdQueryWiki: '查詢 Wiki',
     cmdLintWiki: '維護 Wiki',
     cmdRegenerateIndex: '重新生成索引',
-    cmdSuggestSchema: '建議 Schema 更新',
     cmdCancelIngestion: '取消當前提取',
     cmdIngestActiveFile: '攝入當前檔案',
     cmdViewHistory: '檢視攝入歷史',
     noActiveFile: '當前沒有開啟的檔案',
-    mdOnlyFile: '僅支援攝入 Markdown 檔案',
     ingestSingleFileStart: '正在攝入：{filename}',
     ingestCheckingExisting: '正在檢查已攝入的檔案...',
     lintFindingsSummary: '共 {total} 處發現',
@@ -624,8 +553,6 @@ export const ZH_HANT_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: '提取中... 點選取消',
     lintStatusBar: '維護中... 點選取消',
-    ingestStatusAnalyzing: '提取中… (點選取消)',
-    lintStatusAnalyzing: '維護中… (點選取消)',
     ingestStageAnalyze: '正在分析來源',
     ingestStageSummary: '正在產生摘要',
     ingestStageEntity: '正在建立實體',
@@ -638,7 +565,6 @@ export const ZH_HANT_TEXTS = {
     pdfStageSidecar: '正在寫入側車檔案',
     lintStagePrep: '正在讀取頁面',
     lintStageProgrammatic: '正在掃描連結',
-    lintStageAnalyzing: '正在執行 LLM 分析',
     lintStageDedup: '正在偵測重複',
     lintStageContradiction: '正在偵測衝突',
     ingestionCancelling: '正在取消 — 當前批次完成後將停止',
@@ -711,7 +637,6 @@ export const ZH_HANT_TEXTS = {
     lintOrphanSection: '孤立頁面（程式檢測）[共 {count} 個]',
     lintContradictionSection: '矛盾（程式檢測）',
     lintDeadLinkItem: '- [[{source}]] → **{target}**（頁面不存在）{dupFlag}',
-    lintDeadLinkMore: '- ... 共 {count} 處斷鏈',
     lintEmptyPageItem: '- [[{page}]] — 內容不足 50 字元',
     lintOrphanItem: '- [[{page}]] — 無其他 Wiki 頁面連結至此{dupFlag}',
     lintDeadLinkAffectedByDup: ' （⚠️ 涉及重複頁面）',
@@ -726,7 +651,6 @@ export const ZH_HANT_TEXTS = {
     lintHubLinkDensityKeep: '✅ 保留',
     lintHubLinkDensitySummary: '摘要：{strip} 個頁面建議剝離，{review} 個頁面建議覆核。',
     lintHubLinkDensityIntro: '本段看這個樞紐的出鏈：它指向的頁面，鄰居是否已經覆蓋。結晶化樞紐候選看的是另一件事：鄰居之間是否互相連結。兩份清單可能列出不同頁面，互不包含。',
-    lintHubLinkDensityNoRelated: ' （未找到 ## Related 區塊）',
     lintNoIssuesFound: '未檢測到重複、斷鏈、空洞、孤立頁面或無來源引證。',
     lintSourceDriftSection: '匯入後已變更的來源筆記 [共 {count} 個]',
     lintSourceDriftItem: '- [[{page}]] — 原始筆記 [[{note}]] 在匯入後被編輯，頁面內容可能已過時',
@@ -763,7 +687,6 @@ export const ZH_HANT_TEXTS = {
     lintFixPhasesLabel: '個階段已修改',
 
     // 维护报告弹窗
-    lintModalActionsTitle: '修復建議（需消耗LLM Token）：',
     lintLogReference: '完整報告已儲存至 log.md',
     lintModalFixDeadLinks: '修復斷鏈（{count}）',
     lintModalExpandEmpty: '擴充空洞頁面（{count}）',
@@ -818,12 +741,8 @@ export const ZH_HANT_TEXTS = {
     reportStatusFailed: '失敗',
     reportMetricContradictions: '矛盾',
     reportMetricFailed: '失敗',
-    ingestReportContradictions: '發現矛盾',
     ingestReportFailedTitle: '未能攝入',
-    ingestReportErrorDetail: '錯誤詳情',
     ingestReportClose: '關閉',
-    ingestReportCreatedPages: '建立頁面：{count}',
-    ingestReportUpdatedPages: '更新頁面：{count}',
     ingestReportEmbeddedImages: '內嵌圖片：發現 {discovered} 張，排隊 {queued} 張，傳送 {sent} 張，成功分析 {analyzed} 張；共 {packages} 包，GIF 首幀轉換 {gifs} 張，失敗 {failed} 包',
     ingestReportEmbeddedEvidenceSaved: '圖片視覺證據已儲存到來源頁',
     ingestReportAssetsDropped: '未能儲存的圖片',
@@ -841,7 +760,6 @@ export const ZH_HANT_TEXTS = {
     ingestionNoticeHistoryHint: '檢視操作歷史以了解詳情',
     ingestReportEntitiesCount: '{count} 個實體',
     ingestReportConceptsCount: '{count} 個概念',
-    ingestReportContradictionsFound: '發現矛盾：{count}',
     ingestReportEntityType: '實體',
     ingestReportConceptType: '概念',
     timeMinutes: '分',
@@ -849,7 +767,6 @@ export const ZH_HANT_TEXTS = {
 
     // 速率限制警告
     rateLimitDetected: '⚠️ 檢測到速率限制：{count} 個頁面因 429 錯誤失敗。建議：(1) 降低併發度至 {suggestedConcurrency} 或 1（序列），(2) 增大批次延遲至 {suggestedDelay}ms，(3) 切換到速率限制更高的提供商。',
-    rateLimitDetectedShort: '⚠️ 觸發速率限制 — 建議在設定 → 攝入加速中降低併發度或增大批次延遲。',
 
     // 长文本摄入提示
     sourceRejectedEmpty: '⏭️ "{filename}" 沒有可提取的內容，已跳過。空筆記或僅含 frontmatter 的筆記不會生成 Wiki 頁面。',
@@ -899,7 +816,6 @@ export const ZH_HANT_TEXTS = {
     mineruSizeLimitRejected: '{filename} 超過 MinerU 的 {limit} MB 大小上限',
     writePdfMarkdownToVaultDesc: '預設關閉。開啟後，每次 PDF 轉換的結果會寫入源 PDF 旁邊的「<原名>.pdf.md」檔案。關閉時，轉換結果僅儲存在插件快取，不在你的 Vault 中留下實作產物。',
 
-    ingestRejectedSummary: '已跳過 {count} 個檔案（空檔案、重複或不支援的型別）。',
     reingestConfirmTitle: '重新提取該檔案？',
     reingestConfirmBody: '"{filename}" 的內容已存在於 Wiki 中。仍要重新提取嗎？',
     reingestConfirmYes: '重新提取',
@@ -939,7 +855,6 @@ export const ZH_HANT_TEXTS = {
     // 的其他批次可能仍在進行中。
     llmRetryRecoveredToast: 'LLM 任務：{count} 個批次因 provider 臨時回應問題觸發重試（已自動恢復）。詳見主控台。若頻繁出現，請考慮在 Provider 設定中降低 Page Generation Concurrency。',
     longSourceNotice: '📄 "{filename}" 包含 {lines} 行（{size}）。長文字需要多輪迭代提取，LLM 將完整讀取文件進行多次分析，耗時可能較長，請耐心等待。',
-    longSourceNoticeShort: '📄 檢測到大檔案（{lines} 行），攝入可能需要較長時間。',
 
     // 摄入历史面板 (#122) — UI 文案
     historyButton: '操作歷史',
@@ -1041,20 +956,15 @@ export const ZH_HANT_TEXTS = {
     historyCustomRangeApply: '應用',
     historyCustomRangeClear: '清除',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki：vault 為空。請建立你的第一個 source note 並執行 Ingest 以開始使用。',
-    welcomeNoteTierBNotice: 'Karpathy Wiki：已建立 Welcome note。開啟它以宣告你的領域並選擇 2-3 個 source note 來為連結圖提供種子。',
     welcomeNoteRecreateCommand: '重建 Wiki Welcome note',
-    welcomeNoteRecreateCommandTooltip: '使用目前的 domain seed 和 LLM 配置測試在 <wikiFolder>/Welcome.md 重新建立 Welcome note。已存在的檔案將被覆蓋。',
     welcomeNoteSettingsToggle: '首次執行時建立 Wiki Welcome note',
     welcomeNoteSettingsToggleDesc: '首次執行（wiki 資料夾為空時），自動在 <wikiFolder>/Welcome.md 建立一頁入門筆記。它會說明 LLM-Wiki 是什麼、引導你宣告領域聚焦，並教你擷取前 2-3 條來源筆記。筆記預設用英文寫入，若 LLM 已設定則用你的 wiki 語言。如果已經熟悉外掛用法不想多這一頁，可以關掉。',
-    welcomeNoteRunConfigTest: 'Welcome note 已用英文寫入。開啟 設定 → LLM Provider → Test Connection 以便下次重建時本地化。',
     welcomeNoteRecreated: '已重新建立 Wiki Welcome note 於 {path}',
     welcomeNoteNotRecreated: 'Welcome note 未重新建立。請檢查 LLM 設定。',
     welcomeNoteGenerating: 'Wiki Welcome note 正在背景產生中 — 完成後會顯示通知。',
     welcomeNoteGenerationFailed: 'Wiki Welcome note 產生失敗：{error}',
     startupCheckWelcomePending: 'Welcome note：正在背景產生中（完成後會顯示通知）。',
     welcomeNoteFileName: '歡迎使用 Karpathy LLM Wiki',
-    startupCheckWelcomeCreated: 'Welcome note 已建立於 {path}',
     // v1.23.0 Phase 5.1.5: 多檔案攝入 Modal 的「全部取消」按鈕。一次取消
     // 佇列中所有 pending + running 任務。Completed / failed 保留可見。
     cancelAllQueueJobs: '全部取消',

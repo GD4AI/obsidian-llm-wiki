@@ -176,6 +176,8 @@ export interface LLMClient {
      * does not expose cache hooks for those providers). See Issue #449 + Issue #468.
      */
     cacheBreakpoint?: number;
+    /** Opt-in ephemeral prompt caching for large system prompts (e.g. multi-turn Query wikiContext, #1231). */
+    cacheSystem?: boolean;
     /**
      * Which step of the pipeline is asking. Purely for accounting: an ingest is
      * ten different call sites with different shapes — some write prose and are
@@ -328,6 +330,8 @@ export interface LLMClient {
      * stream paths; other providers ignore it. See Issue #449 + Issue #468.
      */
     cacheBreakpoint?: number;
+    /** Opt-in ephemeral prompt caching for large system prompts (e.g. multi-turn Query wikiContext, #1231). */
+    cacheSystem?: boolean;
     /** Step label for per-task LLM accounting (Issue #469) — same contract as createMessage. */
     /** Aborts the request (#646) — see `createMessage`. */
     abortSignal?: AbortSignal;

@@ -153,10 +153,10 @@ describe('turn-indicator helpers', () => {
       const indicator = buildTurnIndicator(container, 0, Array(20).fill('q'), () => {});
       Object.defineProperty(indicator, 'clientHeight', { configurable: true, get: () => 200 });
       updateIndicatorTranslation(indicator, 5);
-      // dotPitch = 14, activeIdx = 5, dotHalf = 3, indicatorHeight = 200,
-      // ACTIVE_DOT_VERTICAL_BIAS = 30.
-      // translateY = 200/2 - 5*14 - 3 - 30 = 100 - 70 - 3 - 30 = -3
-      expect(indicator.style.getPropertyValue('--llm-wiki-translate-y')).toBe('-3px');
+      // dotPitch = 8 (2px bar + 6px gap), activeIdx = 5, dotHalf = 1,
+      // indicatorHeight = 200, ACTIVE_DOT_VERTICAL_BIAS = 30.
+      // translateY = 200/2 - 5*8 - 1 - 30 = 100 - 40 - 1 - 30 = 29
+      expect(indicator.style.getPropertyValue('--llm-wiki-translate-y')).toBe('29px');
     });
 
     it('no-op when indicator has zero dots', () => {

@@ -168,3 +168,38 @@ describe('Issue #468: cache_control on the wire for createMessageStream', () => 
     expect(blocks[1]).toMatchObject({ text: SUFFIX });
   });
 });
+
+describe('Wave 2A (#1231): cacheSystem on the wire', () => {
+  async function captureSystemWireBody(system: string, cacheSystem?: boolean) {
+    let captured: Record<string, unknown> | undefined;
+    const stubFetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      captured = JSON.parse(String(init?.body));
+      return anthropicOk();
+    }) as unknown as typeof fetch;
+    const client = new AnthropicSdkClient({ apiKey: 'test-key', fetch: stubFetch as never });
+    await client.createMessage({
+      model: 'claude-sonnet-4-5',
+      max_tokens: 16,
+      system,
+      messages: [{ role: 'user', content: 'hi' }],
+      ...(cacheSystem === undefined ? {} : { cacheSystem }),
+    } as never);
+    if (!captured) throw new Error('stub fetch was never called');
+    return captured as { system?: Array<Record<string, unknown>> };
+  }
+
+  it('emits cache_control on system block when cacheSystem is true and length >= 2048', async () => {
+    const longSys = 'K'.repeat(2200);
+    const body = await captureSystemWireBody(longSys, true);
+    expect(Array.isArray(body.system)).toBe(true);
+    expect(body.system?.[0]).toMatchObject({ type: 'text', text: longSys, cache_control: { type: 'ephemeral' } });
+  });
+
+  it('omits cache_control when system is below the minimum threshold or cacheSystem is omitted', async () => {
+    const shortBody = await captureSystemWireBody('short system prompt', true);
+    expect(JSON.stringify(shortBody)).not.toContain('cache_control');
+
+    const offBody = await captureSystemWireBody('K'.repeat(2200), false);
+    expect(JSON.stringify(offBody)).not.toContain('cache_control');
+  });
+});

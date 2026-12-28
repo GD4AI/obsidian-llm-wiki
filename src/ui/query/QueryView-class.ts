@@ -670,6 +670,9 @@ export class QueryView extends ItemView {
             });
           },
           system: streamSystem,
+          // No system-prompt cache: `wikiContext` embeds pages retrieved for
+          // this question, so the prompt differs on every turn. A cache
+          // breakpoint here would only pay the 1.25x write cost (#1236).
           onChunk: (chunk: string) => {
             if (this.aborted) return;
             this.accumulatedResponse += chunk;
@@ -1018,7 +1021,13 @@ export class QueryView extends ItemView {
     // sentence; the bibliography is the list. `citeAnswer` replaces each
     // `[[link]]` with its number in order of first appearance and collects
     // the bibliography, which is appended after the body.
-    const cited = citeAnswer(normalizedContent);
+    const metadataCache = this.app?.metadataCache;
+    const cited = citeAnswer(
+      normalizedContent,
+      metadataCache && typeof metadataCache.getFirstLinkpathDest === 'function'
+        ? { resolveTarget: (path: string) => metadataCache.getFirstLinkpathDest(path, sourcePath) !== null }
+        : undefined,
+    );
     // The LLM often writes its own "参考文献" / "References" section. Adding a
     // second one duplicates it (#756 follow-up). Only append when the answer
     // does not already carry one.

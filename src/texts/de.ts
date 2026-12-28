@@ -1,8 +1,5 @@
 export const DE_TEXTS = {
     // Plugin Info
-    pluginTitle: 'Karpathy LLM-Wiki-Einstellungen',
-    pluginIntro: 'Dieses Plugin setzt das {{link}}-Konzept für Obsidian um. Es liest Ihre Notizen, nutzt KI, um Entitäten, Konzepte und Zusammenhänge zu extrahieren, und erstellt ein strukturiertes, vernetztes Wiki in Ihrem Vault.',
-    karpathyLinkText: 'Andrej Karpathys LLM-Wiki',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const DE_TEXTS = {
     usageGuideFooter: 'Seiten landen in sources, entities und concepts unter {{folder}}. Ihre Originalnotizen werden nie verändert.',
 
     // Features Section
-    featuresTitle: 'Funktionsweise',
-    workflow1Title: '1. Aufnehmen',
-    workflow1Desc: 'Wählen Sie eine Notiz — KI extrahiert Entitäten, Konzepte und Zusammenhänge in Wiki-Seiten.',
-    workflow2Title: '2. Anfragen',
-    workflow2Desc: 'Chatten Sie mit Ihrem Wiki — Antworten basieren auf Ihrem aufgenommenen Wissen.',
-    workflow3Title: '3. Pflegen',
     workflow3Desc: 'Automatisch generierte Indizes, Querverweise und Lint-Prüfungen halten das Wiki gesund.',
 
     // Language Switcher
     languageTitle: 'Oberflächensprache',
     languageDesc: 'Wählen Sie Ihre bevorzugte Sprache für das Einstellungsfenster. Plugin neu starten, um die Sprachänderungen auf die Befehlspalette anzuwenden.',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'LLM-Client-Status',
     llmWikiStatusSection: 'LLM-Wiki-Status',
     statusInitialized: 'Initialisiert',
     statusReady: 'LLM bereit',
     statusNotReady: 'LLM nicht konfiguriert — Einrichtung oben abschließen und Verbindungstest bestehen',
     statusNotInitialized: 'Nicht initialisiert',
-    currentProvider: 'Aktueller Anbieter',
 
     // Provider Configuration
     providerSection: 'LLM-Konfiguration',
@@ -129,9 +112,6 @@ export const DE_TEXTS = {
     canonicalFoldersName: 'Notizen, denen das Wiki folgt',
     canonicalFoldersDesc: 'Ordner mit eigenen Notizen zu Themen, die auch das Wiki schreibt. Nennt eine Extraktion eine davon, verlinkt das Wiki auf die eigene Notiz, statt eine zweite Seite zu schreiben. Dateiname und Aliase der Notiz werden beide abgeglichen. Leer lassen, um wie bisher für jedes Thema eine Seite zu schreiben.',
     canonicalFoldersPlaceholder: 'notes/Personen, notes/Firmen',
-    canonicalFoldersAdd: 'Ordner hinzufügen',
-    canonicalFoldersEmpty: 'Kein Ordner hinzugefügt. Das Wiki schreibt für jedes Thema eine eigene Seite.',
-    canonicalFoldersRemove: 'Entfernen',
     canonicalFoldersInvalid: 'Kein Ordner in diesem Vault: {{path}}',
     canonicalFoldersCollision: 'Zwei Notizen beanspruchen denselben Namen: {{key}} — {{paths}}. Der lexikalisch erste Pfad gewinnt.',
     slugCaseName: 'Dateinamen-Schreibweise',
@@ -151,24 +131,17 @@ export const DE_TEXTS = {
     fetchingModels: 'Wird abgerufen...',
     fetchSuccess: 'Erfolg! {} Modelle verfügbar',
     fetchFailed: 'Abruf fehlgeschlagen oder leere Liste, bitte Modellnamen manuell eingeben',
-    fetchNotSupported: 'Anbieter unterstützt keine Modelllistenabfrage',
     fetchErrorAuth: 'Authentifizierung fehlgeschlagen (HTTP 401/403). Überprüfen Sie den API-Schlüssel, oder geben Sie eine Modell-ID ein und klicken Sie auf Verbindung testen.',
-    fetchErrorEndpoint: 'Endpunkt nicht gefunden (HTTP 404). Überprüfen Sie die Endpunkt-URL, oder geben Sie eine Modell-ID ein und klicken Sie auf Verbindung testen.',
-    fetchErrorServer: 'Anbieter-Serverfehler (HTTP 5xx). Versuchen Sie es später erneut, oder geben Sie eine Modell-ID ein und klicken Sie auf Verbindung testen.',
     fetchErrorEmpty: 'Dieser Endpunkt stellt keine Modellliste bereit. Geben Sie eine Modell-ID ein und klicken Sie auf Verbindung testen.',
     fetchErrorNetwork: 'Netzwerkanfrage fehlgeschlagen. Überprüfen Sie Internetverbindung, Endpunkt-URL, Proxy-Einstellungen oder API Key. Sie können auch eine Modell-ID eingeben und auf Verbindung testen klicken.',
 
     selectModelName: 'Modell auswählen',
     selectModelDesc: 'Aus {} verfügbaren Modellen wählen',
     customInputOption: 'Benutzerdefinierte Eingabe...',
-    customInputHint: 'Um andere Modelle zu verwenden, wählen Sie "Benutzerdefinierte Eingabe..."',
 
     modelName: 'Modellname',
-    modelDescCustom: 'Benutzerdefiniertes Modell wird verwendet (Schaltfläche oben klicken, um Liste erneut abzurufen)',
-    modelDescFetchFailed: 'Abruf der Modellliste fehlgeschlagen. Überprüfen Sie API-Schlüssel und Endpunkt-URL, oder geben Sie eine Modell-ID ein und klicken Sie auf Verbindung testen.',
     modelInputPlaceholder: 'Modell-ID eingeben, dann Verbindung testen',
 
-    switchToDropdown: 'Zur Dropdown-Auswahl wechseln',
     useDropdownButton: 'Dropdown verwenden',
 
     // v1.24.0 #208: per-task model picker
@@ -189,13 +162,10 @@ export const DE_TEXTS = {
     testButton: 'Verbindung testen',
     testing: 'Wird getestet...',
 
-    saveSettingsName: 'Einstellungen speichern',
-    saveSettingsDesc: 'Aktuelle Konfiguration speichern',
     saveButton: 'Speichern',
     testConnectionSuccessful: 'Verbindung erfolgreich',
     baseUrlUpdated: 'Base URL auf {url} aktualisiert',
     testConnectionFailed: 'Verbindung fehlgeschlagen',
-    testConnectionProvider: 'Anbieter: ',
     codexAuthRequired: 'Melden Sie sich vor dem Verbindungstest bei ChatGPT Plan an.',
     bedrockSsoRequired: 'Führen Sie vor dem Verbindungstest die AWS-SSO-Anmeldung durch (Einstellungen → LLM-Konfiguration → Bedrock).',
     bedrockIamRequired: 'Geben Sie vor dem Verbindungstest Ihre IAM-Zugriffsschlüssel ein (Einstellungen → LLM-Konfiguration → Bedrock).',
@@ -244,9 +214,6 @@ export const DE_TEXTS = {
     instructionsCleared: 'Benutzerdefinierte Query-Anweisungen gelöscht.',
 
     // Issue #137: LLM-Fallback-Hinweise
-    fallbackThinkingDialect: 'Denksteuerung: Zum Dialekt "{dialect}" gewechselt (dieser Anbieter verwendet ein anderes Format für die Denksteuerung). Ausgabe unverändert.',
-    fallbackThinkingNone: 'Denksteuerung für diesen Anbieter vollständig deaktiviert. Es können weiterhin Reasoning-Inhalte erscheinen; falls ja, versuchen Sie ein anderes Modell.',
-    fallbackParamStripped: 'Parameter "{field}" wird von diesem Anbieter nicht unterstützt. Aus der Anfrage entfernt; Verhalten kann von der Konfiguration abweichen.',
 
     // Wiki Folder
     wikiSection: 'Wiki-Konfiguration',
@@ -260,10 +227,8 @@ export const DE_TEXTS = {
     errorNoApiKey: 'Bitte zunächst API-Schlüssel konfigurieren',
     errorNoModel: 'Bitte zunächst ein Modell auswählen — „Modelle abrufen“ klicken oder Model-ID manuell eingeben',
     llmNotReady: 'LLM ist nicht konfiguriert. Gehen Sie zu Einstellungen → Karpathy LLM Wiki, um Ihren Anbieter zu konfigurieren und den Verbindungstest zu bestehen.',
-    errorFetchFailed: 'Fehlgeschlagen: {}',
 
     // Query Settings
-    querySectionTitle: 'Wiki-Anfrage-Konfiguration',
     // v1.24.0: Umbenannt von „Maximaler Konversationsverlauf" zu
     // „Konversations-Gedächtnis-Runden", um die Semantik klarer zu machen.
     // 1 = jede Runde unabhängig (kein vorgangsübergreifendes Gedächtnis).
@@ -272,7 +237,6 @@ export const DE_TEXTS = {
     // der Empfehlungstext ist jetzt in der Beschreibung integriert.
     maxConversationHistoryName: 'Konversations-Gedächtnis-Runden',
     maxConversationHistoryDesc: 'Wie viele vergangene Konversationsrunden das LLM als Gedächtnis sieht. 1 = jede Runde unabhängig (kein vorgangsübergreifendes Gedächtnis); höhere Werte lassen das Modell sich an frühere Runden in der Sitzung erinnern. Empfehlung: 1 für einmalige Q&A, 10–50 für laufende Recherche.',
-    numberRangeValidation: 'Bitte eine Zahl zwischen 1 und 50 eingeben',
     numberRangeClamped: 'Wert außerhalb des Bereichs (1-500), automatisch auf {} gesetzt',
     // Query Modal UI
     queryModalTitle: 'Wiki-Anfrage — Konversationelle Abfrage',
@@ -285,8 +249,6 @@ export const DE_TEXTS = {
     queryModalSaveButton: 'Im Wiki speichern',
     queryModalClearButton: 'Verlauf löschen',
     queryModalHistoryCount: 'Konversationsverlauf: {}/{} Runden',
-    queryModalStreaming: 'Streaming...',
-    queryModalFallbackStreaming: 'Streaming nicht unterstützt, Wechsel zu Nicht-Streaming. Bitte warten...',
     queryPhaseSearching: 'Wiki-Index wird analysiert, relevante Seiten werden ausgewählt...',
     queryPhaseFoundPages: '{count} Seite(n) gefunden: {pages}',
     queryPhaseLoadingPages: 'Seiteninhalt wird geladen...',
@@ -302,15 +264,10 @@ export const DE_TEXTS = {
     queryThinkingSteps: 'Schritte',
 
     // Error Messages
-    errorLLMClientNotInit: 'LLM-Client nicht initialisiert. Bitte Einstellungen speichern.',
     errorIngestFailed: 'Aufnahme fehlgeschlagen: ',
-    errorQueryFailed: 'Anfrage fehlgeschlagen: ',
     fileWriteFailed: 'Datei konnte nicht erstellt oder aktualisiert werden: {path}',
 
     // Success Messages
-    ingestSuccess: 'Aufnahme erfolgreich: {} Seiten erstellt, {} Seiten aktualisiert',
-    querySuccess: 'Anfrage abgeschlossen',
-    lintSuccess: 'Wiki-Lint abgeschlossen',
     lintReadingPages: '{count} Wiki-Seiten werden gelesen...',
     lintReadingPagesProgress: 'Wiki-Seiten werden gelesen: {current}/{total}...',
     lintScanningLinks: 'Defekte Links werden geprüft...',
@@ -319,7 +276,6 @@ export const DE_TEXTS = {
     lintCheckingDuplicatesProgress: 'Duplikate werden überprüft: Stapel {current} ...',
     lintFixingPolluted: 'Fehlerhafte Seite wird korrigiert {current}/{total}: {title} → {newTitle}',
     lintModalFixPolluted: 'Fehlerhafte Seiten korrigieren ({count})',
-    lintDuplicateCheckFailed: 'Duplikaterkennung fehlgeschlagen — Details in der Konsole',
     lintDuplicateCheckFailedDetail: 'Duplikatprüfung fehlgeschlagen bei {step}: {error}',
     lintMergeItemFailed: 'Zusammenführung fehlgeschlagen: {source} → {target} — {error}',
     lintAliasesMissing: 'Fehlende Aliase: {count} Seite(n) ohne Aliase',
@@ -338,31 +294,18 @@ export const DE_TEXTS = {
     lintAliasesFillFailed: 'Alias-Generierung fehlgeschlagen: {page} — {error}',
     lintFixItemFailed: 'Behebung fehlgeschlagen: [[{target}]] — {error}',
     lintLinkItemFailed: 'Verlinkung fehlgeschlagen: {page} — {error}',
-    lintRetrying: 'Wiederholung ({attempt}/{max}) nach Fehler...',
     lintAnalyzingLLM: 'LLM analysiert Wiki-Gesundheit...',
     saveToWikiSuccess: 'Konversation im Wiki gespeichert!',
     querySaveAlreadyExists: 'Hinweis: Es wurde nichts geschrieben (Wissen ist bereits im Wiki vorhanden):',
     saveSummary: '{entities} Entitäten, {concepts} Konzepte, {pages} Seiten',
-    aliasAdded: 'Alias \'{alias}\' zur Seite \'{page}\' hinzugefügt',
 
     // Status Messages
-    ingestingSources: 'Quellen werden aufgenommen...',
-    queryingWiki: 'Wiki wird angefragt...',
-    lintingWiki: 'Wiki wird geprüft...',
     savingToWiki: 'Konversation wird im Wiki gespeichert...',
-    clearingHistory: 'Konversationsverlauf wird gelöscht...',
 
     // Buttons
-    ingestButton: 'Aufnehmen',
-    queryButton: 'Anfragen',
-    lintButton: 'Prüfen',
     cancelButton: 'Abbrechen',
 
     // Links
-    karpathyGistLink: 'Karpathys LLM-Wiki Gist',
-    obsidianPluginAPI: 'Obsidian-Plugin-API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS-Region',
@@ -370,15 +313,11 @@ export const DE_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle ist in 18 Regionen verfügbar; die Modellabdeckung variiert je nach Region.',
 
     // Other
-    availableModelsLoading: 'Verfügbare Modelle werden geladen...',
-    noModelsAvailable: 'Keine Modelle verfügbar',
 
     // LLM Language Hint
-    llmLanguageHint: 'Bitte antworten Sie auf Deutsch.',
 
     // Schema Configuration
     schemaSection: 'Schema-Konfiguration',
-    enableSchemaName: 'Schema aktivieren',
     enableSchemaDesc: 'Schema/config.md generieren und in alle LLM-Prompts einfügen, um strukturierte Wiki-Ausgabe zu ermöglichen',
     viewSchemaButton: 'Schema ansehen / bearbeiten',
     regenerateSchemaButton: 'Standard-Schema neu generieren',
@@ -409,7 +348,6 @@ export const DE_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: 'Extraktion',
     granularityScopeName: 'Granularitätsumfang',
     granularityScopeDesc: 'Eine Granularität für alle Importe oder eine je Aufgabe. Ein Ordnerimport umfasst viele Dateien auf einmal und braucht meist eine gröbere Stufe als eine einzelne Datei, die Sie bewusst gewählt haben.',
     granularityScopeUniform: 'Eine Granularität für alle Importe',
@@ -455,7 +393,6 @@ export const DE_TEXTS = {
     contentRequirementsPlaceholder: 'z. B. jeden Abschnitt mit einer Ein-Satz-Zusammenfassung beginnen; Abschnitte unter 150 Wörtern',
 
     // Ingestion Acceleration
-    accelerationSectionTitle: 'Aufnahmen-Beschleunigung',
     pageGenerationConcurrencyName: 'LLM-Parallelität',
     pageGenerationConcurrencyDesc: 'Anzahl paralleler LLM-Aufrufe während Aufnahme und Lint-Operationen. Höhere Werte beschleunigen die Verarbeitung, erhöhen aber API-Kosten und können Ratenbegrenzungen auslösen.',
     concurrencyValueSingular: 'Aktuelle Parallelität: {} (seriell — am sichersten)',
@@ -524,9 +461,7 @@ export const DE_TEXTS = {
     autoIngestLevelDesc: 'Wie nach Abschluss des automatischen Imports benachrichtigt wird. "Hinweis" (transient) ist nicht blockierend. "Modal" öffnet den vollständigen Bericht. Deaktiviert, wenn der Watch-Modus auf "Nur benachrichtigen" gesetzt ist.',
     autoIngestLevelNotice: 'Hinweis (nicht blockierend)',
     autoIngestLevelModal: 'Modal (vollständiger Bericht)',
-    startupCheckName: 'Schnellkorrekturen beim Start ausführen',
     startupCheckDesc: 'Beim Laden des Plugins einfache Formatprobleme (sources-Feld, doppelt verschachtelte Wikilinks) automatisch korrigieren und Wiki-Ordnerstruktur überprüfen. Standardmäßig aktiviert.',
-    suggestSchemaCommand: 'Schema-Aktualisierungen vorschlagen',
     autoMaintainCostWarning: '⚠️ Kostenhinweis: Funktionen zur automatischen Wartung verbrauchen API-Tokens. "Automatisch aufnehmen" löst bei jeder Quelldatei-Änderung LLM-Aufrufe aus. "Periodische Prüfung" führt zeitgesteuerte LLM-Gesundheitsprüfungen durch (nur bei erkannten Quelländerungen). Sorgfältig konfigurieren, um unerwartete Kosten zu vermeiden.',
 
     // Notices
@@ -564,7 +499,6 @@ export const DE_TEXTS = {
     schemaDiffRegenerateBtn: 'Neu generieren',
     schemaDiffOpenFileBtn: 'Datei öffnen',
     schemaDiffApplyBtn: 'Anwenden',
-    schemaDiffApplied: 'Schema aktualisiert. Sicherung: {path}',
     schemaDiffEmptyTitle: 'LLM empfiehlt keine Änderungen',
     schemaDiffFailed: 'Schema-Anwendung fehlgeschlagen: {reason}',
     schemaDiffRestoreHint: 'Backup gespeichert unter {path}. Zum Wiederherstellen benennen Sie diese Datei im Datei-Explorer in "wiki/schema/config.md" um. Die neuesten 3 Backups werden aufbewahrt.',
@@ -575,14 +509,12 @@ export const DE_TEXTS = {
     batchIngestAllIngested: 'Alle {total} Dateien in diesem Ordner wurden bereits aufgenommen.',
     batchIngestStarting: '{count} Datei(en) aus "{folder}" werden aufgenommen — dies kann mehrere Minuten dauern. Ein Bericht erscheint bei Abschluss.',
     batchIngestComplete: 'Batch-Aufnahme abgeschlossen: {success}/{total} erfolgreich, {fail} fehlgeschlagen',
-    batchIngestFailedFiles: 'Fehlgeschlagene Dateien:',
     batchSourceFolder: '{count} Dateien aus {folder}',
     batchSourceManual: '{count} ausgewählte Dateien',
     historyTruncated: 'Verlauf auf letzte {max} Runden gekürzt',
     historyCleared: 'Verlauf gelöscht',
 
     // User Feedback Loop
-    reviewedPagePreserved: 'Benutzergeprüfte Inhalte werden beibehalten für: {}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Im Wiki speichern?',
@@ -595,7 +527,6 @@ export const DE_TEXTS = {
     querySuggestSaveNo: 'Verwerfen',
 
     // Ingestion Report
-    ingestReportElapsedTime: 'Verstrichene Zeit',
     ingestReportSkippedFiles: 'Übersprungen (bereits aufgenommen)',
     ingestReportRejectedFiles: 'Übersprungen',
     rejectionReasonEmpty: 'leer',
@@ -651,7 +582,6 @@ export const DE_TEXTS = {
     mineruSizeLimitRejected: '{filename} überschreitet das Größenlimit von {limit} MB bei MinerU',
     writePdfMarkdownToVaultDesc: 'Standardmäßig aus. Wenn aktiv, wird das Ergebnis jeder PDF-Konvertierung in eine „<basename>.pdf.md"-Datei neben dem Quell-PDF geschrieben. Wenn aus (nur-Cache-Architektur), bleiben Ergebnisse nur im Plugin-Cache und hinterlassen keine Artefakte in Ihrem Vault.',
 
-    ingestRejectedSummary: '{count} Datei(en) übersprungen (leer, doppelt oder nicht unterstützter Typ).',
     reingestConfirmTitle: 'Diese Datei erneut einlesen?',
     reingestConfirmBody: 'Der Inhalt von „{filename}" ist bereits im Wiki. Trotzdem erneut einlesen?',
     reingestConfirmYes: 'Erneut einlesen',
@@ -700,12 +630,10 @@ export const DE_TEXTS = {
     cmdQueryWiki: 'Wiki anfragen',
     cmdLintWiki: 'Wiki prüfen',
     cmdRegenerateIndex: 'Index neu generieren',
-    cmdSuggestSchema: 'Schema-Aktualisierungen vorschlagen',
     cmdCancelIngestion: 'Aktuelle Aufnahme abbrechen',
     cmdIngestActiveFile: 'Aktuelle Datei aufnehmen',
     cmdViewHistory: 'Ingestionsverlauf anzeigen',
     noActiveFile: 'Keine Datei geöffnet',
-    mdOnlyFile: 'Nur Markdown-Dateien können aufgenommen werden',
     ingestSingleFileStart: 'Verarbeite: {filename}',
     ingestCheckingExisting: 'Prüfe bereits verarbeitete Dateien...',
     lintFindingsSummary: '{total} Befunde',
@@ -713,8 +641,6 @@ export const DE_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: 'Aufnahme... Klick bricht ab',
     lintStatusBar: 'Prüfung... Klick bricht ab',
-    ingestStatusAnalyzing: 'Aufnahme läuft... (zum Abbrechen klicken)',
-    lintStatusAnalyzing: 'Prüfung läuft... (zum Abbrechen klicken)',
     ingestStageAnalyze: 'Quelle wird analysiert',
     ingestStageSummary: 'Zusammenfassung wird erstellt',
     ingestStageEntity: 'Entität wird erstellt',
@@ -727,7 +653,6 @@ export const DE_TEXTS = {
     pdfStageSidecar: 'Sidecar schreiben',
     lintStagePrep: 'Seiten lesen',
     lintStageProgrammatic: 'Links prüfen',
-    lintStageAnalyzing: 'LLM-Analyse läuft',
     lintStageDedup: 'Duplikate erkennen',
     lintStageContradiction: 'Widersprüche erkennen',
     ingestionCancelling: 'Wird abgebrochen — Stopp nach aktuellem Batch',
@@ -813,7 +738,6 @@ export const DE_TEXTS = {
     lintQuoteGroundingSection: 'Unbelegte Zitate (erkannt) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (Seite existiert nicht){dupFlag}',
-    lintDeadLinkMore: '- ... {count} weitere tote Links',
     lintEmptyPageItem: '- [[{page}]] — weniger als 50 Zeichen substanziellen Inhalts',
     lintOrphanItem: '- [[{page}]] — keine anderen Wiki-Seiten verweisen hierher{dupFlag}',
     lintPollutedSection: 'Fehlerhafte Seiten (erkannt) [{count}]',
@@ -833,7 +757,6 @@ export const DE_TEXTS = {
     lintHubLinkDensityKeep: '✅ behalten',
     lintHubLinkDensitySummary: 'Zusammenfassung: {strip} Seite(n) zum Entfernen empfohlen, {review} Seite(n) zur Prüfung.',
     lintHubLinkDensityIntro: 'Dieser Abschnitt prüft die ausgehenden Links des Hubs: Zeigen sie auf Seiten, die seine Nachbarn bereits abdecken? Kristallisierte Hub-Kandidaten prüfen etwas anderes: ob die Nachbarn einander verlinken. Die beiden Listen können verschiedene Seiten nennen, und keine schließt die andere ein.',
-    lintHubLinkDensityNoRelated: ' (kein ## Related-Abschnitt gefunden)',
     lintContradictionOpen: 'Offene Widersprüche: {count}',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: 'Erkannt',
@@ -861,7 +784,6 @@ export const DE_TEXTS = {
     lintFixPhasesLabel: 'Phasen geändert',
 
     // Lint Report Modal
-    lintModalActionsTitle: 'Behebungsvorschläge (benötigt LLM-Tokens):',
     lintLogReference: 'Vollständiger Bericht in log.md gespeichert',
     lintModalFixDeadLinks: 'Defekte Links beheben ({count})',
     lintModalExpandEmpty: 'Leere Seiten erweitern ({count})',
@@ -910,12 +832,8 @@ export const DE_TEXTS = {
     reportStatusFailed: 'Fehlgeschlagen',
     reportMetricContradictions: 'Widersprüche',
     reportMetricFailed: 'Fehlgeschlagen',
-    ingestReportContradictions: 'Widersprüche gefunden',
     ingestReportFailedTitle: 'Aufnahme fehlgeschlagen',
-    ingestReportErrorDetail: 'Fehlerdetail',
     ingestReportClose: 'Schließen',
-    ingestReportCreatedPages: 'Erstellte Seiten: {count}',
-    ingestReportUpdatedPages: 'Aktualisierte Seiten: {count}',
     ingestReportEmbeddedImages: 'Eingebettete Bilder: {discovered} gefunden, {queued} vorgemerkt, {sent} gesendet, {analyzed} analysiert; {packages} Paket(e), {gifs} GIF-Erstbild(er) konvertiert, {failed} Paket(e) fehlgeschlagen',
     ingestReportEmbeddedEvidenceSaved: 'Visuelle Evidenz auf der Quellseite gespeichert',
     ingestReportAssetsDropped: 'Nicht gespeicherte Bilder',
@@ -933,7 +851,6 @@ export const DE_TEXTS = {
     ingestionNoticeHistoryHint: 'Details im Betriebsverlauf anzeigen',
     ingestReportEntitiesCount: '{count} Entitäten',
     ingestReportConceptsCount: '{count} Konzepte',
-    ingestReportContradictionsFound: 'Gefundene Widersprüche: {count}',
     ingestReportEntityType: 'Entität',
     ingestReportConceptType: 'Konzept',
     timeMinutes: 'Min',
@@ -941,10 +858,8 @@ export const DE_TEXTS = {
 
     // Ratenbegrenzungs-Warnungen
     rateLimitDetected: '⚠️ Ratenbegrenzung erkannt: {count} Seite(n) mit 429-Fehlern fehlgeschlagen. Empfehlungen: (1) Parallelität auf {suggestedConcurrency} oder 1 (seriell) reduzieren, (2) Batch-Verzögerung auf {suggestedDelay}ms erhöhen, (3) Zu einem Anbieter mit höheren Ratenbegrenzungen wechseln.',
-    rateLimitDetectedShort: '⚠️ Ratenbegrenzung erreicht — Reduzieren Sie die Parallelität oder erhöhen Sie die Batch-Verzögerung in Einstellungen → Aufnahmebeschleunigung.',
 
     longSourceNotice: '📄 "{filename}" hat {lines} Zeilen ({size}). Lange Texte erfordern iterative Stapel-Extraktion — das LLM liest das gesamte Dokument in mehreren Durchläufen. Dies kann einige Minuten dauern. Bitte haben Sie Geduld.',
-    longSourceNoticeShort: '📄 Große Datei erkannt ({lines} Zeilen). Die Ingestion kann einige Zeit dauern.',
 
     // Ingestionsverlauf-Panel (#122) — UI-Texte
     historyButton: 'Operationsverlauf',
@@ -1046,20 +961,15 @@ export const DE_TEXTS = {
     historyCustomRangeApply: 'Anwenden',
     historyCustomRangeClear: 'Zurücksetzen',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: Vault ist leer. Erstellen Sie Ihre erste Quellennotiz und führen Sie Ingest aus, um zu beginnen.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: Eine Welcome-Notiz wurde erstellt. Öffnen Sie sie, um Ihre Themenbereiche zu deklarieren und 2-3 Quellnotizen als Seed für den Link-Graphen auszuwählen.',
     welcomeNoteRecreateCommand: 'Wiki-Willkommen-Notiz neu erstellen',
-    welcomeNoteRecreateCommandTooltip: 'Erstellt die Welcome-Notiz unter <wikiFolder>/Welcome.md mit aktuellen Themen-Seeds und LLM-Konfigurationstest neu. Existierende Datei wird überschrieben.',
     welcomeNoteSettingsToggle: 'Wiki-Willkommen-Notiz beim ersten Start erstellen',
     welcomeNoteSettingsToggleDesc: 'Erstellt beim ersten Start (wenn der Wiki-Ordner leer ist) eine einseitige Einstiegsnotiz unter <wikiFolder>/Welcome.md. Sie erklärt, was LLM-Wiki tut, fordert zur Angabe Ihres Domain-Fokus auf und führt durch die ersten 2-3 Quellnotizen. Die Notiz wird standardmäßig auf Englisch geschrieben; wenn ein LLM konfiguriert ist, in Ihrer Wiki-Sprache. Deaktivieren Sie dies, wenn Sie das Plugin bereits kennen und keine Einführungsnotiz wünschen.',
-    welcomeNoteRunConfigTest: 'Wiki-Willkommen-Notiz wurde auf Englisch geschrieben. Öffnen Sie Einstellungen → LLM-Konfiguration → Verbindung testen, um sie beim nächsten Erstellen zu lokalisieren.',
     welcomeNoteRecreated: 'Wiki-Willkommen-Notiz neu erstellt unter {path}',
     welcomeNoteNotRecreated: 'Willkommen-Notiz wurde nicht neu erstellt. LLM-Konfiguration prüfen.',
     welcomeNoteGenerating: 'Wiki-Willkommen-Notiz wird im Hintergrund erstellt — Benachrichtigung erscheint, wenn fertig.',
     welcomeNoteGenerationFailed: 'Wiki-Willkommen-Notiz-Erstellung fehlgeschlagen: {error}',
     startupCheckWelcomePending: 'Willkommen-Notiz: wird im Hintergrund erstellt (Benachrichtigung erscheint, wenn fertig).',
     welcomeNoteFileName: 'Willkommen bei Karpathy LLM Wiki',
-    startupCheckWelcomeCreated: 'Willkommen-Notiz erstellt unter {path}',
     // v1.23.0 Phase 5.1.5: Schaltfläche "Alle abbrechen" im Multi-Datei-Auswahl-Modal.
     // Bricht alle ausstehenden und laufenden Jobs in der Warteschlange ab.
     // Abgeschlossene und fehlgeschlagene Jobs bleiben zur Ansicht erhalten.

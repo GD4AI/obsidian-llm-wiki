@@ -26,6 +26,8 @@ import { TOKENS_COMPLEMENTARY_APPEND } from '../../constants';
 import { resolveModelForTask } from '../../core/model-resolver';
 import { captureFinish } from '../../llm-sdk/finish-reason';
 import { stripThinkingBlocks } from '../../core/markdown';
+import { parseJsonResponse } from '../../core/json';
+import { wrapUntrustedBlock } from '../../core/prompt-fence';
 import { snapHeaderToCanonical } from '../../core/section-header-canonicalizer';
 import { getSectionLabels } from '../system-prompts';
 import { escapeRegex } from '../lint/utils';
@@ -226,10 +228,10 @@ export async function callPerSectionAppend(
     `**Source:** ${sourceBasename}`,
     ``,
     `**Existing section content (DO NOT DELETE OR REWRITE):**`,
-    existingSection,
+    wrapUntrustedBlock('existing-section', existingSection),
     ``,
     `**New facts to append at the end of this section:**`,
-    newFacts,
+    wrapUntrustedBlock('source-facts', newFacts),
     ``,
     `**Rules:**`,
     `- Output ONLY the new paragraphs to append (1-3 lines of markdown).`,
@@ -285,18 +287,81 @@ export async function callPerSectionAppend(
 }
 
 /**
+ * Batch 2+ section appends into one structured JSON LLM call (#1231).
+ * Returns a map of `target_section -> cleaned text | 'NO_NEW_CONTENT'` for every
+ * valid entry parsed; missing/failed entries fall back to `callPerSectionAppend`.
+ */
+async function callBatchedSectionAppends(
+  ctx: ComplementaryContext,
+  entries: Array<{ targetSection: string; sectionContent: SectionAnchor | null; items: ComplementaryItem[] }>,
+  pageName: string,
+  sourceBasename: string,
+  client: LLMClient,
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const blocks = entries.map(({ targetSection, sectionContent, items }) => {
+    const newFacts = items.map(i => `- ${i.content}${i.reason ? ` (${i.reason})` : ''}`).join('\n');
+    const existingSection = sectionContent?.content ?? '[[section not found in body]]';
+    return [
+      `### Target Section: ${targetSection}`,
+      wrapUntrustedBlock('existing-section', existingSection),
+      wrapUntrustedBlock('source-facts', newFacts),
+    ].join('\n');
+  });
+
+  const prompt = [
+    `You are appending new facts to multiple sections of a single wiki page. Return JSON only.`,
+    `**Page Name:** ${pageName}`,
+    `**Source:** ${sourceBasename}`,
+    ``,
+    ...blocks,
+    ``,
+    `**Rules:**`,
+    `- Output JSON strictly in the form: {"sections": {"<exact Target Section name>": "<1-3 lines of new markdown to append, or NO_NEW_CONTENT>"}}`,
+    `- Do NOT include section headings or repeat existing content.`,
+    `- If the new facts are already present in the existing section content, output exactly "NO_NEW_CONTENT" for that section.`,
+    `- Match the tone and style of the existing section.`,
+    `- Include every Target Section listed above.`,
+  ].join('\n');
+
+  try {
+    const finish = captureFinish();
+    const response = await client.createMessage({
+      task: 'complementary',
+      model: resolveModelForTask(ctx.settings, 'ingest'),
+      max_tokens: TOKENS_COMPLEMENTARY_APPEND * Math.min(entries.length, 4),
+      system: await ctx.buildSystemPrompt('merge'),
+      messages: [{ role: 'user', content: prompt }],
+      response_format: { type: 'json_object' },
+      onFinish: finish.onFinish,
+      enableThinking: false as const,
+      allowEmptyResponse: true,
+    });
+    if (finish.truncated) return out;
+    const cleaned = stripThinkingBlocks(response ?? '').trim();
+    if (!cleaned) return out;
+    const parsed = await parseJsonResponse(cleaned) as { sections?: Record<string, unknown> } | null;
+    if (!parsed || typeof parsed.sections !== 'object' || parsed.sections === null) return out;
+    for (const { targetSection } of entries) {
+      const val = parsed.sections[targetSection];
+      if (typeof val === 'string') {
+        const text = stripThinkingBlocks(val).trim();
+        out.set(targetSection, text === '' || text === 'NO_NEW_CONTENT' ? 'NO_NEW_CONTENT' : text);
+      }
+    }
+  } catch {
+    console.warn('[mergePage] batched complementary append failed — falling back per section');
+  }
+  return out;
+}
+
+/**
  * Orchestrator. Apply complementary items to the existing body by:
  *   1. Group items by target_section.
- *   2. For each group, resolve anchor → call per-section LLM → splice
- *      result into the body OR mark as failed.
+ *   2. When 2+ groups exist, batch into one structured JSON call and fall back
+ *      per section only for missing/malformed entries (#1231).
  *   3. Coalesce all failed groups into a "## New Information ({{source}})"
  *      fallback section at EOF.
- *
- * Returns the original body unchanged when:
- *   - items is empty
- *   - no LLM client is configured
- *   - every group ended in NO_NEW_CONTENT and there were no failed groups
- *     (no-op to avoid an empty New Information section).
  */
 export async function applyComplementaryAppends(
   ctx: ComplementaryContext,
@@ -321,57 +386,40 @@ export async function applyComplementaryAppends(
     groups.set(item.target_section, existing);
   }
 
-  // 2. For each group, resolve anchor → call per-section LLM.
+  // 2. Pre-resolve anchors and optionally batch 2+ groups into one call.
   let resultBody = existingBody;
   const failedGroups: string[] = [];
+  const entries = [...groups.entries()].map(([targetSection, sectionItems]) => ({
+    targetSection,
+    sectionContent: resolveSectionAnchor(targetSection, resultBody, canonicalLabels),
+    items: sectionItems,
+  }));
+  const batched = entries.length >= 2
+    ? await callBatchedSectionAppends(ctx, entries, info.name, sourceFile.basename, client)
+    : new Map<string, string>();
 
-  for (const [targetSection, sectionItems] of groups) {
+  for (const { targetSection, items: sectionItems } of entries) {
     const sectionContent = resolveSectionAnchor(targetSection, resultBody, canonicalLabels);
-
-    const appendContent = await callPerSectionAppend(
-      ctx,
-      sectionContent,
-      sectionItems,
-      info.name,
-      sourceFile.basename,
-      client,
-    );
+    const appendContent = batched.has(targetSection)
+      ? batched.get(targetSection)!
+      : await callPerSectionAppend(ctx, sectionContent, sectionItems, info.name, sourceFile.basename, client);
 
     if (appendContent === 'NO_NEW_CONTENT') {
-      if (sectionContent !== null) {
-        // Per-section LLM judged that the new info is already present
-        // in the section body. Skip this group — do NOT create a New
-        // Information fallback for it, since the info exists.
-        continue;
-      }
-      // Anchor not found AND LLM couldn't place it: fall back to
-      // "## New Information" section at EOF.
+      if (sectionContent !== null) continue;
       failedGroups.push(targetSection);
       continue;
     }
 
     if (sectionContent !== null) {
-      const sectionIsList = isListSection(sectionContent.content);
-      resultBody = spliceAfterSection(
-        resultBody,
-        sectionContent.anchorEnd,
-        appendContent,
-        sectionIsList,
-      );
+      resultBody = spliceAfterSection(resultBody, sectionContent.anchorEnd, appendContent, isListSection(sectionContent.content));
     } else {
-      // Anchor not found and append succeeded (unusual): treat as fallback.
       failedGroups.push(targetSection);
     }
   }
 
   // 3. Handle failed groups.
   if (failedGroups.length > 0) {
-    const newInfoSection = makeFallbackNewInfoSection(
-      failedGroups,
-      items,
-      sourceFile.basename,
-      labels.new_information,
-    );
+    const newInfoSection = makeFallbackNewInfoSection(failedGroups, items, sourceFile.basename, labels.new_information);
     resultBody = `${resultBody}\n\n${newInfoSection}`;
   }
 

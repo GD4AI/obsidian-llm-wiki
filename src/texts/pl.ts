@@ -1,8 +1,5 @@
 export const PL_TEXTS = {
     // Plugin Info
-    pluginTitle: 'Ustawienia Karpathy LLM Wiki',
-    pluginIntro: 'Ta wtyczka wprowadza do Obsidiana koncepcję {{link}}. Czyta twoje notatki, za pomocą AI wyodrębnia encje i pojęcia, a następnie buduje w twoim skarbcu uporządkowaną wiki z odsyłaczami.',
-    karpathyLinkText: 'LLM Wiki Andreja Karpathy\'ego',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const PL_TEXTS = {
     usageGuideFooter: 'Strony trafiają do sources, entities i concepts w {{folder}}. Oryginalne notatki nigdy nie są zmieniane.',
 
     // Features Section
-    featuresTitle: 'Jak to działa',
-    workflow1Title: '1. Wczytywanie',
-    workflow1Desc: 'Wybierz notatkę. AI wyodrębnia z niej encje, pojęcia i zależności i zapisuje je na stronach wiki.',
-    workflow2Title: '2. Pytania',
-    workflow2Desc: 'Zadawaj pytania swojej wiki. Odpowiedzi opierają się na tym, co już wczytano.',
-    workflow3Title: '3. Utrzymanie',
     workflow3Desc: 'Automatyczny indeks, wzajemne odsyłacze i kontrole lint utrzymują wiki w dobrej kondycji.',
 
     // Language Switcher
     languageTitle: 'Język interfejsu',
     languageDesc: 'Wybierz język panelu ustawień. Uruchom wtyczkę ponownie, aby zmiana objęła także paletę poleceń.',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // Status
-    statusTitle: 'Stan klienta LLM',
     llmWikiStatusSection: 'Stan LLM Wiki',
     statusInitialized: 'Uruchomione',
     statusNotInitialized: 'Nie uruchomiono',
     statusReady: 'LLM gotowy',
     statusNotReady: 'LLM nieskonfigurowany — dokończ konfigurację i przejdź test połączenia',
-    currentProvider: 'Obecny dostawca',
 
     // Provider Configuration
     providerSection: 'Konfiguracja LLM',
@@ -127,9 +110,6 @@ export const PL_TEXTS = {
     canonicalFoldersName: 'Notatki, którym wiki ustępuje',
     canonicalFoldersDesc: 'Foldery z Twoimi notatkami o tematach, o których pisze też wiki. Gdy ekstrakcja wskaże jedną z nich, wiki linkuje do Twojej notatki zamiast pisać drugą stronę. Porównywana jest nazwa pliku i aliasy notatki. Pozostaw puste, aby jak wcześniej pisać stronę dla każdego tematu.',
     canonicalFoldersPlaceholder: 'notes/osoby, notes/firmy',
-    canonicalFoldersAdd: 'Dodaj folder',
-    canonicalFoldersEmpty: 'Brak folderów. Wiki pisze własną stronę dla każdego tematu.',
-    canonicalFoldersRemove: 'Usuń',
     canonicalFoldersInvalid: 'To nie jest folder w tym sejfie: {{path}}',
     canonicalFoldersCollision: 'Dwie notatki roszczą sobie tę samą nazwę: {{key}} — {{paths}}. Wygrywa pierwsza ścieżka.',
     slugCaseName: 'Wielkość liter w nazwach plików',
@@ -149,24 +129,17 @@ export const PL_TEXTS = {
     fetchingModels: 'Pobieranie...',
     fetchSuccess: 'Udało się! Dostępnych modeli: {}',
     fetchFailed: 'Lista jest pusta lub pobranie się nie udało; wpisz nazwę modelu ręcznie',
-    fetchNotSupported: 'Ten dostawca nie udostępnia listy modeli',
     fetchErrorAuth: 'Uwierzytelnianie nie powiodło się (HTTP 401/403). Sprawdź klucz API albo wpisz identyfikator modelu poniżej i kliknij Test połączenia.',
-    fetchErrorEndpoint: 'Nie znaleziono adresu (HTTP 404). Sprawdź bazowy adres, albo wpisz identyfikator modelu i kliknij Test połączenia.',
-    fetchErrorServer: 'Serwer dostawcy zwrócił błąd (HTTP 5xx). Spróbuj później albo wpisz identyfikator modelu i kliknij Test połączenia.',
     fetchErrorEmpty: 'Ten dostawca nie ma adresu z listą modeli. Wpisz identyfikator modelu poniżej i kliknij Test połączenia.',
     fetchErrorNetwork: 'Żądanie sieciowe nie powiodło się. Sprawdź połączenie z internetem, bazowy adres, ustawienia serwera proxy i klucz API. Możesz też wpisać identyfikator modelu poniżej i kliknąć Test połączenia.',
 
     selectModelName: 'Wybierz model',
     selectModelDesc: 'Wybierz spośród {} dostępnych modeli',
     customInputOption: 'Wpisz własny...',
-    customInputHint: 'Aby użyć innego modelu, wybierz "Wpisz własny..."',
 
     modelName: 'Nazwa modelu',
-    modelDescCustom: 'Używasz własnego modelu (kliknij przycisk powyżej, aby pobrać listę ponownie)',
-    modelDescFetchFailed: 'Nie udało się pobrać listy modeli. Sprawdź klucz API i adres usługi, albo wpisz identyfikator modelu poniżej i kliknij Test połączenia.',
     modelInputPlaceholder: 'Wpisz identyfikator modelu, potem przetestuj połączenie',
 
-    switchToDropdown: 'Wróć do listy wyboru',
     useDropdownButton: 'Użyj listy wyboru',
 
     // v1.24.0 #208: per-task model picker
@@ -187,8 +160,6 @@ export const PL_TEXTS = {
     testButton: 'Test połączenia',
     testing: 'Testowanie...',
 
-    saveSettingsName: 'Zapisz ustawienia',
-    saveSettingsDesc: 'Zapisz obecną konfigurację',
     saveButton: 'Zapisz ustawienia',
     savedNotice: 'Ustawienia zapisane!',
 
@@ -211,7 +182,6 @@ export const PL_TEXTS = {
     testConnectionSuccessful: 'Połączenie działa',
     baseUrlUpdated: 'Bazowy adres ustawiony na {url}',
     testConnectionFailed: 'Połączenie nie powiodło się',
-    testConnectionProvider: 'Dostawca: ',
     codexAuthRequired: 'Zaloguj się na plan ChatGPT, zanim przetestujesz połączenie.',
     bedrockSsoRequired: 'Najpierw zaloguj się przez AWS SSO (Ustawienia → Konfiguracja LLM → Bedrock), potem przetestuj połączenie.',
     bedrockIamRequired: 'Najpierw wpisz klucze IAM (Ustawienia → Konfiguracja LLM → Bedrock), potem przetestuj połączenie.',
@@ -247,9 +217,6 @@ export const PL_TEXTS = {
 
     // Issue #137: LLM fallback notices (shown when thinking-dialect
     // fallback or param-stripping happens during a request).
-    fallbackThinkingDialect: 'Sterowanie rozumowaniem: przełączono na wariant "{dialect}" (ten dostawca używa innego formatu tego sterowania). Odpowiedź się nie zmienia.',
-    fallbackThinkingNone: 'Rozumowanie zostało dla tego dostawcy całkowicie wyłączone. W odpowiedzi nadal może pojawić się tekst rozumowania; w takim razie spróbuj innego modelu.',
-    fallbackParamStripped: 'Ten dostawca nie obsługuje parametru "{field}". Parametr został usunięty z żądania; zachowanie może różnić się od konfiguracji.',
 
     // Wiki Init Status
     wikiInitStatusReady: 'Wiki utworzona',
@@ -268,10 +235,8 @@ export const PL_TEXTS = {
     errorNoApiKey: 'Najpierw ustaw klucz API',
     errorNoModel: 'Najpierw wybierz model — kliknij Pobierz modele albo wpisz identyfikator modelu ręcznie',
     llmNotReady: 'LLM nie jest skonfigurowany. Przejdź do Ustawienia → Karpathy LLM Wiki, ustaw dostawcę, pobierz dostępne modele i przejdź test połączenia.',
-    errorFetchFailed: 'Niepowodzenie: {}',
 
     // Query Settings
-    querySectionTitle: 'Konfiguracja pytań do wiki',
     // v1.24.0: renamed from "Max Conversation History" to clarify the
     // semantics — this is a memory-window cap, not a hard storage limit
     // (history is itself a rolling buffer). 1 = each turn independent
@@ -282,7 +247,6 @@ export const PL_TEXTS = {
     // in the desc.
     maxConversationHistoryName: 'Rundy pamięci rozmowy',
     maxConversationHistoryDesc: 'Ile poprzednich rund rozmowy model widzi jako pamięć. 1 oznacza, że każda tura jest osobna, bez pamięci między turami; wyższe wartości pozwalają modelowi pamiętać wcześniejsze tury. Zalecane: 1 przy pojedynczych pytaniach, 10–50 przy dłuższym badaniu tematu.',
-    numberRangeValidation: 'Wpisz liczbę od 1 do 50',
     numberRangeClamped: 'Wartość poza zakresem (1-500), ustawiono automatycznie na {}',
 
     // Query Modal UI
@@ -296,8 +260,6 @@ export const PL_TEXTS = {
     queryModalSaveButton: 'Zapisz do wiki',
     queryModalClearButton: 'Wyczyść historię',
     queryModalHistoryCount: 'Historia rozmowy: {}/{} rund',
-    queryModalStreaming: 'Strumieniowanie...',
-    queryModalFallbackStreaming: 'Ten dostawca nie obsługuje strumieniowania; przełączono na czekanie na całą odpowiedź. Chwilę cierpliwości...',
     queryPhaseSearching: 'Analiza indeksu wiki i wybór odpowiednich stron...',
     queryPhaseFoundPages: 'Znaleziono strony: {count} — {pages}',
     queryPhaseLoadingPages: 'Wczytywanie treści stron...',
@@ -313,15 +275,10 @@ export const PL_TEXTS = {
     queryThinkingSteps: 'kroki',
 
     // Error Messages
-    errorLLMClientNotInit: 'Klient LLM nie został uruchomiony. Najpierw zapisz ustawienia.',
     errorIngestFailed: 'Wczytywanie nie powiodło się: ',
-    errorQueryFailed: 'Pytanie nie powiodło się: ',
     fileWriteFailed: 'Nie udało się utworzyć lub zaktualizować pliku: {path}',
 
     // Success Messages
-    ingestSuccess: 'Wczytano: utworzono {} stron, zaktualizowano {} stron',
-    querySuccess: 'Pytanie zakończone',
-    lintSuccess: 'Kontrola lint zakończona',
     lintReadingPages: 'Wczytywanie stron wiki: {count}...',
     lintReadingPagesProgress: 'Wczytywanie stron wiki: {current}/{total}...',
     lintScanningLinks: 'Szukanie martwych odsyłaczy...',
@@ -330,7 +287,6 @@ export const PL_TEXTS = {
     lintCheckingDuplicatesProgress: 'Sprawdzanie duplikatów: runda {current} ...',
     lintFixingPolluted: 'Naprawianie zanieczyszczonej strony {current}/{total}: {title} → {newTitle}',
     lintModalFixPolluted: 'Napraw zanieczyszczone strony ({count})',
-    lintDuplicateCheckFailed: 'Wykrywanie duplikatów nie powiodło się — szczegóły w konsoli',
     lintDuplicateCheckFailedDetail: 'Sprawdzanie duplikatów nie powiodło się na etapie {step}: {error}',
     lintMergeItemFailed: 'Scalanie nie powiodło się: {source} → {target} — {error}',
     lintAliasesMissing: 'Brakujące aliasy: {count} stron bez aliasów',
@@ -350,31 +306,18 @@ export const PL_TEXTS = {
     lintTagViolationRetagBtn: 'Otaguj ponownie {count} stron za pomocą modelu',
     lintFixItemFailed: 'Naprawa nie powiodła się: [[{target}]] — {error}',
     lintLinkItemFailed: 'Podlinkowanie nie powiodło się: {page} — {error}',
-    lintRetrying: 'Ponowna próba ({attempt}/{max}) po błędzie...',
     lintAnalyzingLLM: 'Model sprawdza kondycję wiki...',
     saveToWikiSuccess: 'Rozmowa zapisana do wiki!',
     querySaveAlreadyExists: 'Uwaga: nic nie zapisano (ta wiedza jest już w wiki):',
     saveSummary: '{entities} encji, {concepts} pojęć, {pages} stron',
-    aliasAdded: 'Dodano alias \'{alias}\' do strony \'{page}\'',
 
     // Status Messages
-    ingestingSources: 'Wczytywanie źródeł...',
-    queryingWiki: 'Zadawanie pytań do wiki...',
-    lintingWiki: 'Kontrola wiki...',
     savingToWiki: 'Zapisywanie rozmowy do wiki...',
-    clearingHistory: 'Czyszczenie historii rozmowy...',
 
     // Buttons
-    ingestButton: 'Wczytaj',
-    queryButton: 'Pytaj',
-    lintButton: 'Lint',
     cancelButton: 'Anuluj',
 
     // Links
-    karpathyGistLink: 'Gist Karpathy\'ego o LLM Wiki',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'Region AWS',
@@ -382,15 +325,11 @@ export const PL_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle jest dostępny w 18 regionach; zestaw modeli różni się w zależności od regionu.',
 
     // Other
-    availableModelsLoading: 'Wczytywanie dostępnych modeli...',
-    noModelsAvailable: 'Brak dostępnych modeli',
 
     // LLM Language Hint
-    llmLanguageHint: 'Odpowiadaj po polsku.',
 
     // Schema Configuration
     schemaSection: 'Konfiguracja schematu',
-    enableSchemaName: 'Używaj schematu',
     enableSchemaDesc: 'Twórz plik schema/config.md i dołączaj go do każdego promptu, aby wiki miała stałą strukturę',
     viewSchemaButton: 'Pokaż lub edytuj schemat',
     regenerateSchemaButton: 'Utwórz schemat domyślny ponownie',
@@ -423,7 +362,6 @@ export const PL_TEXTS = {
     },
 
     // Extraction Settings
-    extractionSectionTitle: 'Wyodrębnianie',
     granularityScopeName: 'Zakres szczegółowości',
     granularityScopeDesc: 'Jedna szczegółowość dla wszystkich importów lub osobna dla każdego zadania. Import folderu obejmuje wiele plików naraz, więc zwykle wymaga grubszego poziomu niż plik wybrany celowo.',
     granularityScopeUniform: 'Jedna szczegółowość dla wszystkich importów',
@@ -472,7 +410,6 @@ export const PL_TEXTS = {
     contentRequirementsDesc: 'Dowolny tekst z wymaganiami stosowanymi **w obrębie sekcji, które strona już ma**: nacisk, zakres i kolejność. Nowa sekcja nie powstaje; o tym, co przetrwa zapis, decyduje lista sekcji wtyczki. Zasady cytowania i przeciwdziałania zmyślaniu treści pozostają po stronie systemu. Puste pole oznacza wyłączone. Maksymalnie 4000 znaków.',
     contentRequirementsPlaceholder: 'np. zaczynaj każdą sekcję jednym zdaniem podsumowania; trzymaj sekcje poniżej 150 słów',
     // Ingestion Acceleration
-    accelerationSectionTitle: 'Przyspieszanie wczytywania',
     pageGenerationConcurrencyName: 'Równoległe wywołania modelu',
     pageGenerationConcurrencyDesc: 'Ile wywołań modelu działa naraz podczas wczytywania i lint. Wyższe wartości są szybsze, kosztują więcej i mogą trafić na limit dostawcy.',
     concurrencyValueSingular: 'Obecna równoległość: {} (po kolei — najbezpieczniej)',
@@ -542,13 +479,11 @@ export const PL_TEXTS = {
     autoIngestLevelDesc: 'Jak informować o zakończeniu automatycznego wczytywania. "Powiadomienie" jest krótkie i niczego nie blokuje. "Okno" otwiera pełny raport. Wyłączone, gdy tryb obserwowania to "Tylko powiadamiaj".',
     autoIngestLevelNotice: 'Powiadomienie (nie blokuje)',
     autoIngestLevelModal: 'Okno (pełny raport)',
-    startupCheckName: 'Szybkie naprawy przy starcie',
     startupCheckDesc: 'Przy wczytaniu wtyczki naprawia drobne błędy formatu (źródła, podwójnie zagnieżdżone odsyłacze) i sprawdza strukturę folderów wiki. Domyślnie włączone.',
     startupCheckNoticeLevelName: 'Pokazuj wynik szybkich napraw',
     startupCheckNoticeLevelDesc: 'Szybkie naprawy działają zawsze przy starcie (notatka powitalna, struktura folderów, porządkowanie źródeł, niekompletne strony, nagłówek dziennika). Wybierz, czy po starcie ma się pojawić powiadomienie. W trybie cichym wynik trafia tylko do konsoli i do panelu historii.',
     startupCheckNoticeVisible: 'Widoczne (pokazuj powiadomienie)',
     startupCheckNoticeSilent: 'Cicho (bez powiadomienia)',
-    suggestSchemaCommand: 'Propozycje zmian w schemacie',
     autoMaintainCostWarning: '⚠️ Uwaga o kosztach: automatyczne utrzymanie zużywa tokeny API. "Wczytuj automatycznie" wywołuje model przy każdej zmianie pliku źródłowego. "Lint według harmonogramu" uruchamia kontrolę według harmonogramu, ale tylko gdy wykryje zmiany w źródłach. Ustaw to rozważnie, aby uniknąć nieoczekiwanych opłat.',
 
     // Notices
@@ -586,7 +521,6 @@ export const PL_TEXTS = {
     schemaDiffRegenerateBtn: 'Utwórz ponownie',
     schemaDiffOpenFileBtn: 'Otwórz plik',
     schemaDiffApplyBtn: 'Zastosuj',
-    schemaDiffApplied: 'Schemat zaktualizowany. Kopia zapasowa: {path}',
     schemaDiffEmptyTitle: 'Nie proponuje się żadnych zmian',
     schemaDiffFailed: 'Zastosowanie schematu nie powiodło się: {reason}',
     schemaDiffRestoreHint: 'Kopia zapasowa jest w {path}. Aby wrócić, zmień w menedżerze plików nazwę tego pliku na "wiki/schema/config.md". Zachowywane są 3 najnowsze kopie.',
@@ -597,14 +531,12 @@ export const PL_TEXTS = {
     batchIngestAllIngested: 'Wszystkie {total} plików w tym folderze zostały już wczytane.',
     batchIngestStarting: 'Wczytywanie {count} plików z "{folder}" — to może potrwać kilka minut. Po zakończeniu pojawi się raport.',
     batchIngestComplete: 'Wczytywanie zbiorcze zakończone: {success}/{total} udanych, {fail} nieudanych',
-    batchIngestFailedFiles: 'Pliki, które się nie udały:',
     batchSourceFolder: '{count} plików z {folder}',
     batchSourceManual: '{count} wybranych plików',
     historyTruncated: 'Historię skrócono do ostatnich {max} rund',
     historyCleared: 'Historia wyczyszczona',
 
     // User Feedback Loop
-    reviewedPagePreserved: 'Treść sprawdzona przez ciebie zostaje zachowana dla: {}',
 
     // Query-to-Wiki feedback
     querySuggestSaveTitle: 'Zapisać do wiki?',
@@ -617,7 +549,6 @@ export const PL_TEXTS = {
     querySuggestSaveNo: 'Nie teraz',
 
     // Ingestion Report
-    ingestReportElapsedTime: 'Upłynęło',
     ingestReportSkippedFiles: 'Pominięte (już wczytane)',
     ingestReportRejectedFiles: 'Pominięte',
     rejectionReasonEmpty: 'pusty plik',
@@ -635,12 +566,10 @@ export const PL_TEXTS = {
     cmdQueryWiki: 'Zadaj pytanie do wiki',
     cmdLintWiki: 'Skontroluj wiki',
     cmdRegenerateIndex: 'Utwórz indeks ponownie',
-    cmdSuggestSchema: 'Propozycje zmian w schemacie',
     cmdCancelIngestion: 'Zatrzymaj wczytywanie',
     cmdIngestActiveFile: 'Wczytaj bieżący plik',
     cmdViewHistory: 'Historia operacji',
     noActiveFile: 'Żaden plik nie jest otwarty',
-    mdOnlyFile: 'Wczytywać można tylko pliki Markdown',
 
     // v1.26.3 PATCH (B2.5 follow-up): single-file ingest + batch-check
     // Toasts. These feed showProgressFor → persistent Notice (Toast), which
@@ -656,8 +585,6 @@ export const PL_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: 'Wczytywanie... kliknij, aby zatrzymać',
     lintStatusBar: 'Kontrola... kliknij, aby zatrzymać',
-    ingestStatusAnalyzing: 'Wczytywanie… (kliknij, aby zatrzymać)',
-    lintStatusAnalyzing: 'Kontrola… (kliknij, aby zatrzymać)',
     // v1.25.11 PATCH #169 — fine-grained stage hints for the status bar.
     // These labels are ADD-only emission sandwiched between the page name
     // and the always-visible base label (e.g. "My Note · Generating summary ·
@@ -675,7 +602,6 @@ export const PL_TEXTS = {
     pdfStageSidecar: 'Zapisywanie pliku towarzyszącego',
     lintStagePrep: 'Wczytywanie stron',
     lintStageProgrammatic: 'Sprawdzanie odsyłaczy',
-    lintStageAnalyzing: 'Model analizuje wiki',
     lintStageDedup: 'Wykrywanie duplikatów',
     lintStageContradiction: 'Wykrywanie sprzeczności',
     ingestionCancelling: 'Zatrzymywanie — bieżąca runda zostanie dokończona',
@@ -789,7 +715,6 @@ export const PL_TEXTS = {
     lintQuoteGroundingSection: 'Cytaty bez pokrycia w tekście (wykryte) [{count}]',
     lintQuoteGroundingItem: '- [[{page}]]{sourceHint}: "{quote}"',
     lintDeadLinkItem: '- [[{source}]] → **{target}** (taka strona nie istnieje){dupFlag}',
-    lintDeadLinkMore: '- ... jeszcze {count} odsyłaczy do nieistniejących stron',
     lintEmptyPageItem: '- [[{page}]] — mniej niż 50 znaków treści',
     lintOrphanItem: '- [[{page}]] — żadna inna strona wiki tu nie prowadzi{dupFlag}',
     lintDuplicateItem: '- [[{target}]] i [[{source}]] — {reason}',
@@ -805,7 +730,6 @@ export const PL_TEXTS = {
     lintHubLinkDensityKeep: '✅ zostaw',
     lintHubLinkDensitySummary: 'Podsumowanie: przy {strip} stronach zaleca się usunięcie, przy {review} stronach przegląd.',
     lintHubLinkDensityIntro: 'To mierzy odsyłacze wychodzące węzła: czy prowadzą do stron, które jego sąsiedzi już pokrywają. Lista wykrystalizowanych węzłów mierzy coś innego — czy sąsiedzi wskazują na siebie. Obie listy mogą wskazywać różne strony i żadna nie wynika z drugiej.',
-    lintHubLinkDensityNoRelated: ' (nie znaleziono sekcji ## Related)',
     lintContradictionOpen: 'Otwarte sprzeczności: {count}',
     lintContradictionItem: '- [{status}] [[{page}]] — {claim}',
     lintContradictionStatusDetected: 'Wykryto',
@@ -833,7 +757,6 @@ export const PL_TEXTS = {
     operationFailed: 'Niepowodzenie: ',
 
     // Lint Report Modal
-    lintModalActionsTitle: 'Proponowane naprawy (zużywa tokeny modelu):',
     lintLogReference: 'Pełny raport zapisano w log.md',
     lintModalFixDeadLinks: 'Napraw odsyłacze do nieistniejących stron ({count})',
     lintModalExpandEmpty: 'Uzupełnij puste strony ({count})',
@@ -882,12 +805,8 @@ export const PL_TEXTS = {
     reportStatusFailed: 'Niepowodzenie',
     reportMetricContradictions: 'Sprzeczności',
     reportMetricFailed: 'Błędy',
-    ingestReportContradictions: 'Znalezione sprzeczności',
     ingestReportFailedTitle: 'Wczytywanie nie powiodło się',
-    ingestReportErrorDetail: 'Szczegóły błędu',
     ingestReportClose: 'Zamknij',
-    ingestReportCreatedPages: 'Utworzone strony: {count}',
-    ingestReportUpdatedPages: 'Zaktualizowane strony: {count}',
     ingestReportEmbeddedImages: 'Obrazy w notatce: przejrzano {analyzed}/{discovered}; wysłano {sent} z {queued} w kolejce, w {packages} pakietach; przekonwertowano {gifs} pierwszych klatek GIF; nieudane pakiety: {failed}',
     ingestReportEmbeddedEvidenceSaved: 'Materiał obrazowy zapisano na stronie źródłowej',
     ingestReportAssetsDropped: 'Niezapisane obrazy',
@@ -906,7 +825,6 @@ export const PL_TEXTS = {
     ingestionNoticeHistoryHint: 'Szczegóły znajdziesz w historii operacji.',
     ingestReportEntitiesCount: 'encje: {count}',
     ingestReportConceptsCount: 'pojęcia: {count}',
-    ingestReportContradictionsFound: 'Znalezione sprzeczności: {count}',
     ingestReportEntityType: 'Encja',
     ingestReportConceptType: 'Pojęcie',
     timeMinutes: 'min',
@@ -914,7 +832,6 @@ export const PL_TEXTS = {
 
     // Rate Limit Warnings
     rateLimitDetected: '⚠️ Osiągnięto limit dostawcy: {count} stron nie powiodło się z błędem 429. Spróbuj tak: (1) zmniejsz równoległość do {suggestedConcurrency} lub do 1 (po kolei), (2) zwiększ przerwę między rundami do {suggestedDelay} ms, (3) przejdź na dostawcę z większymi limitami.',
-    rateLimitDetectedShort: '⚠️ Osiągnięto limit dostawcy — zmniejsz równoległość albo zwiększ przerwę między rundami w Ustawienia → Przyspieszanie wczytywania.',
 
     // Long source warning
     sourceRejectedEmpty: '⏭️ "{filename}" nie ma treści do wczytania i został pominięty. Puste notatki lub notatki z samym frontmatter nie tworzą stron wiki.',
@@ -964,7 +881,6 @@ export const PL_TEXTS = {
     markdownConversionCompleteSaved: 'Konwersja zakończona — zapisano w {path}: {filename}',
     mineruPageLimitRejected: '{filename} przekracza limit stron MinerU ({limit}) — podziel plik i spróbuj ponownie',
     mineruSizeLimitRejected: '{filename} przekracza limit rozmiaru MinerU ({limit} MB)',
-    ingestRejectedSummary: 'Pominięto {count} plików (puste, już wczytane lub nieobsługiwany typ).',
     reingestConfirmTitle: 'Wczytać ten plik ponownie?',
     reingestConfirmBody: 'Treść pliku "{filename}" jest już w wiki. Wczytać go ponownie?',
     reingestConfirmYes: 'Wczytaj ponownie',
@@ -1022,7 +938,6 @@ export const PL_TEXTS = {
     // status claim. Operators reading the console see the truth.
     llmRetryRecoveredToast: 'Zadanie modelu: {count} rund wymagało ponowienia z powodu chwilowego problemu z odpowiedzią dostawcy. Szczegóły w konsoli. Jeśli to się powtarza, zmniejsz równoległość w ustawieniach dostawcy.',
     longSourceNotice: '📄 "{filename}" ma {lines} wierszy ({size}). Długie teksty są wyodrębniane etapami: model czyta cały dokument w kilku przejściach. To może potrwać kilka minut. Prosimy o cierpliwość.',
-    longSourceNoticeShort: '📄 Wykryto duży plik ({lines} wierszy). Wczytywanie może chwilę potrwać.',
 
     // Ingestion History Panel (#122) — UI keys
     historyButton: 'Historia operacji',
@@ -1127,20 +1042,15 @@ export const PL_TEXTS = {
     historyCustomRangeApply: 'Zastosuj',
     historyCustomRangeClear: 'Wyczyść',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki: skarbiec jest pusty. Utwórz pierwszą notatkę źródłową i wybierz Wczytaj, aby zacząć.',
-    welcomeNoteTierBNotice: 'Karpathy Wiki: utworzono notatkę powitalną. Otwórz ją, aby wskazać swoje dziedziny i wybrać 2-3 notatki źródłowe, które zaczną budowę sieci odsyłaczy.',
     welcomeNoteRecreateCommand: 'Utwórz notatkę powitalną ponownie',
-    welcomeNoteRecreateCommandTooltip: 'Tworzy notatkę powitalną ponownie jako <wikiFolder>/Welcome.md, z obecnymi dziedzinami i testem konfiguracji modelu. Istniejący plik zostanie nadpisany.',
     welcomeNoteSettingsToggle: 'Twórz notatkę powitalną przy pierwszym uruchomieniu',
     welcomeNoteSettingsToggleDesc: 'Przy pierwszym uruchomieniu, gdy folder wiki jest pusty, tworzy jedną stronę na start: <wikiFolder>/Welcome.md. Wyjaśnia, co robi LLM Wiki, prosi o wskazanie dziedziny i prowadzi przez wczytanie pierwszych 2-3 notatek źródłowych. Domyślnie notatka jest pisana po angielsku, a w języku wiki, gdy model jest skonfigurowany. Wyłącz to, jeśli znasz już działanie wtyczki i nie chcesz tej notatki w skarbcu.',
-    welcomeNoteRunConfigTest: 'Notatka powitalna została napisana po angielsku. Przejdź do Ustawienia → Dostawca LLM → Test połączenia, aby przy kolejnym utworzeniu była w twoim języku.',
     welcomeNoteRecreated: 'Notatka powitalna utworzona ponownie w {path}',
     welcomeNoteNotRecreated: 'Notatka powitalna nie została utworzona ponownie. Sprawdź konfigurację modelu.',
     welcomeNoteGenerating: 'Notatka powitalna: tworzenie w tle — dostaniesz powiadomienie, gdy będzie gotowa.',
     welcomeNoteGenerationFailed: 'Tworzenie notatki powitalnej nie powiodło się: {error}',
     welcomeNoteFileName: 'Witaj w Karpathy LLM Wiki',
     startupCheckWelcomePending: 'Notatka powitalna: tworzenie w tle (dostaniesz powiadomienie, gdy będzie gotowa).',
-    startupCheckWelcomeCreated: 'Notatka powitalna utworzona w {path}',
     // v1.23.0 Phase 5.1.5: Multi-File Suggest modal (cmdIngestMultipleFiles).
     // The modal's title, hint, search placeholder, action buttons,
     // status labels and queue-empty placeholder all live here. Status

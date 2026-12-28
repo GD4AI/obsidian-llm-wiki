@@ -193,10 +193,14 @@ describe('applyComplementaryAppends — i18n-aware target resolution', () => {
     expect(result).toContain('Existing description.');
   });
 
-  it('groups items by target_section: 3 items → 2 sections → 2 LLM calls (not 3)', async () => {
+  it('batches items across 2+ sections into 1 structured LLM call (#1231)', async () => {
     const { factory, getCallCount } = setup([
-      'first section appended text',
-      'second section appended text',
+      JSON.stringify({
+        sections: {
+          Description: 'first section appended text',
+          'Key Characteristics': 'second section appended text',
+        },
+      }),
     ]);
     const existingBody = [
       '## Description',
@@ -204,7 +208,7 @@ describe('applyComplementaryAppends — i18n-aware target resolution', () => {
       '## Key Characteristics',
       'B',
     ].join('\n');
-    await (factory as unknown as HelperAccess).applyComplementaryAppends(
+    const out = await (factory as unknown as HelperAccess).applyComplementaryAppends(
       [
         { kind: 'complementary', content: 'fact1', target_section: 'Description' },
         { kind: 'complementary', content: 'fact2', target_section: 'Description' },
@@ -214,7 +218,9 @@ describe('applyComplementaryAppends — i18n-aware target resolution', () => {
       entityForMerge(),
       createMockFile('src.md'),
     );
-    expect(getCallCount()).toBe(2);
+    expect(getCallCount()).toBe(1);
+    expect(out).toContain('first section appended text');
+    expect(out).toContain('second section appended text');
   });
 
   it('preserves the original body verbatim — only inserts new paragraphs', async () => {

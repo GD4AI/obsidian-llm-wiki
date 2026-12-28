@@ -1,8 +1,5 @@
 export const ZH_TEXTS = {
     // 插件信息
-    pluginTitle: 'Karpathy LLM Wiki 设置',
-    pluginIntro: '本插件为 Obsidian 实现了 {{link}} 概念。它读取你的笔记，用 AI 提取实体和概念，在 Vault 中构建结构化、互联的知识库。',
-    karpathyLinkText: 'Andrej Karpathy 的 LLM Wiki',
 
     // Issue #668: the three settings tabs, named after the three things
     // the plugin holds — the model, the wiki it builds, and the knobs behind both.
@@ -37,37 +34,23 @@ export const ZH_TEXTS = {
     usageGuideFooter: '页面写入 {{folder}} 下的 sources、entities、concepts；原笔记不会被修改。',
 
     // 功能部分
-    featuresTitle: '使用方式',
-    workflow1Title: '1. 摄入 (Ingest)',
-    workflow1Desc: '选择笔记 → AI 提取实体、概念、关系 → 生成 Wiki 页面。',
-    workflow2Title: '2. 查询 (Query)',
-    workflow2Desc: '与 Wiki 对话，答案基于你已摄入的知识，而非通用知识。',
-    workflow3Title: '3. 维护 (Maintain)',
     workflow3Desc: '自动生成索引、交叉链接、健康检查，保持 Wiki 整洁。',
 
     // 语言切换
     languageTitle: '界面语言',
     languageDesc: '选择设置面板的显示语言。重启插件以将语言更改应用到命令面板。',
-    languageEn: 'English',
     languageZh: '中文',
     languageZhHant: '繁體中文',
     languageJa: '日本語',
-    languageKo: '한국어',
-    languageDe: 'Deutsch',
-    languageFr: 'Français',
-    languageEs: 'Español',
-    languagePt: 'Português',
     languageIt: 'Italiano',
     languageRu: 'Русский',
 
     // 状态
-    statusTitle: 'LLM Client 状态',
     llmWikiStatusSection: 'LLM-Wiki 状态',
     statusInitialized: '已初始化',
     statusReady: 'LLM 已就绪',
     statusNotReady: 'LLM 未配置 — 请完成上方设置并通过连接测试',
     statusNotInitialized: '未初始化',
-    currentProvider: '当前提供商',
 
     // Provider 设置
     providerSection: 'LLM 配置',
@@ -129,9 +112,6 @@ export const ZH_TEXTS = {
     canonicalFoldersName: 'wiki 应让位的笔记',
     canonicalFoldersDesc: '存放你自己所写笔记的文件夹。当抽取结果提到其中之一时，wiki 链接到你的笔记，而不再写第二个页面。笔记的文件名与别名都会被匹配。留空则与以前一样，为每个主题写页面。',
     canonicalFoldersPlaceholder: 'notes/人员, notes/公司',
-    canonicalFoldersAdd: '添加文件夹',
-    canonicalFoldersEmpty: '未添加文件夹。wiki 会为每个主题写自己的页面。',
-    canonicalFoldersRemove: '移除',
     canonicalFoldersInvalid: '不是此仓库中的文件夹：{{path}}',
     canonicalFoldersCollision: '两条笔记声明了同一名称：{{key}} — {{paths}}。路径字典序在前者生效。',
     slugCaseName: '文件名大小写',
@@ -151,24 +131,17 @@ export const ZH_TEXTS = {
     fetchingModels: '获取中...',
     fetchSuccess: '获取成功！共 {} 个可用模型',
     fetchFailed: '获取失败或列表为空，请手动输入模型名称',
-    fetchNotSupported: '该 Provider 不支持模型列表查询',
     fetchErrorAuth: '认证失败（HTTP 401/403）。请检查 API Key 是否正确，或直接输入模型 ID 后点击测试连接进行验证。',
-    fetchErrorEndpoint: '接入点未找到（HTTP 404）。请检查 BaseURL 是否正确，或直接输入模型 ID 后点击测试连接。',
-    fetchErrorServer: 'Provider 服务端错误（HTTP 5xx）。稍后重试，或直接输入模型 ID 后点击测试连接。',
     fetchErrorEmpty: '该接入点不支持列出模型列表。请直接输入模型 ID 后点击测试连接进行验证。',
     fetchErrorNetwork: '网络请求失败。请检查网络连接、BaseURL、代理设置或 API Key。您也可以直接输入模型 ID 后点击测试连接进行验证。',
 
     selectModelName: '选择模型',
     selectModelDesc: '从 {} 个可用模型中选择',
     customInputOption: '自定义输入...',
-    customInputHint: '如需使用其他模型，请选择"自定义输入..."',
 
     modelName: '模型名称',
-    modelDescCustom: '当前使用自定义模型（可重新获取列表）',
-    modelDescFetchFailed: '模型列表获取失败。请检查 API Key 和接入点 URL，或直接输入模型 ID 后点击测试连接进行验证。',
     modelInputPlaceholder: '输入模型 ID，然后点击测试连接',
 
-    switchToDropdown: '切换到下拉选择',
     useDropdownButton: '使用下拉选择',
 
     // v1.24.0 #208: per-task model picker
@@ -189,13 +162,10 @@ export const ZH_TEXTS = {
     testButton: '测试连接',
     testing: '测试中...',
 
-    saveSettingsName: '保存设置',
-    saveSettingsDesc: '保存当前配置',
     saveButton: '保存设置',
     testConnectionSuccessful: '连接成功',
     baseUrlUpdated: 'Base URL 已更新为 {url}',
     testConnectionFailed: '连接失败',
-    testConnectionProvider: '提供商：',
     codexAuthRequired: '测试连接前，请先登录 ChatGPT 套餐。',
     bedrockSsoRequired: '测试连接前，请先在 设置 → LLM 配置 → Bedrock 中完成 AWS SSO 登录。',
     bedrockIamRequired: '测试连接前，请先在 设置 → LLM 配置 → Bedrock 中输入您的 IAM 访问密钥。',
@@ -244,9 +214,6 @@ export const ZH_TEXTS = {
     instructionsCleared: '自定义 Query 指令已清除。',
 
     // Issue #137: LLM 回退通知（请求中触发 thinking-dialect 回退或字段剥离时显示）
-    fallbackThinkingDialect: '思考控制：已切换至 "{dialect}" 方言（该提供商使用不同的思考控制字段格式）。输出内容不受影响。',
-    fallbackThinkingNone: '该提供商已完全关闭思考控制。模型仍可能产生推理内容；若出现，请尝试其他模型。',
-    fallbackParamStripped: '参数 "{field}" 不被该提供商支持。已从请求中移除；行为可能与配置不同。',
 
     // Wiki 文件夹
     wikiSection: 'Wiki 配置',
@@ -259,10 +226,8 @@ export const ZH_TEXTS = {
     errorNoApiKey: '请先配置 API Key',
     errorNoModel: '请先选择模型 — 点击"获取模型列表"，或手动输入 Model ID',
     llmNotReady: 'LLM 尚未配置。请前往 设置 → Karpathy LLM Wiki 完成 Provider 配置、获取模型列表并通过连接测试。',
-    errorFetchFailed: '获取失败：{}',
 
     // Query 设置
-    querySectionTitle: 'Wiki 查询配置',
     // v1.24.0: 由"对话历史上限"重命名为"对话关联记忆轮数"，更准确地表达语义
     // ——这是 LLM 的记忆窗口，不是硬性存储上限（历史记录本身就是滚动更新）。
     // 1 = 每轮对话独立（不关联）。设置项为下拉框，无需在描述中列出预设值。
@@ -270,7 +235,6 @@ export const ZH_TEXTS = {
     // 推荐文案已合并入 desc。
     maxConversationHistoryName: '对话关联记忆轮数',
     maxConversationHistoryDesc: 'LLM 在新对话中可见的过往轮次数（作为记忆）。1 = 每轮对话独立（不关联前文）；数值越高，模型能记住会话中越早的轮次。推荐：一次性问答选 1；持续性研究选 10–50。',
-    numberRangeValidation: '请输入1-50之间的数字',
     numberRangeClamped: '数值超出范围（1-500），已自动设定为 {}',
 
     // Query Modal UI
@@ -284,8 +248,6 @@ export const ZH_TEXTS = {
     queryModalSaveButton: '保存到Wiki',
     queryModalClearButton: '清空历史',
     queryModalHistoryCount: '对话历史: {}/{} 轮',
-    queryModalStreaming: '流式生成中...',
-    queryModalFallbackStreaming: '端点不支持流式传输，已回退至非流式模式，请耐心等待...',
     queryPhaseSearching: '正在分析 Wiki 索引，查找相关资料...',
     queryPhaseFoundPages: '找到 {count} 个资料：{pages}',
     queryPhaseLoadingPages: '正在加载页面内容...',
@@ -301,15 +263,10 @@ export const ZH_TEXTS = {
     queryThinkingSteps: '步',
 
     // 错误消息
-    errorLLMClientNotInit: 'LLM Client 未初始化。请保存设置。',
     errorIngestFailed: '摄入失败：',
-    errorQueryFailed: '查询失败：',
     fileWriteFailed: '无法创建或更新文件：{path}',
 
     // 成功消息
-    ingestSuccess: '摄入成功：创建{}页，更新{}页',
-    querySuccess: '查询完成',
-    lintSuccess: 'Wiki 维护完成',
     lintReadingPages: '正在读取 {count} 个 Wiki 页面...',
     lintReadingPagesProgress: '正在读取 Wiki 页面：{current}/{total}...',
     lintScanningLinks: '正在扫描断链...',
@@ -318,7 +275,6 @@ export const ZH_TEXTS = {
     lintCheckingDuplicatesProgress: '正在校验重复项：批次 {current} ...',
     lintFixingPolluted: '正在修复污染页面 {current}/{total}：{title} → {newTitle}',
     lintModalFixPolluted: '修复污染页面（{count}）',
-    lintDuplicateCheckFailed: '重复检测失败 — 详见控制台',
     lintDuplicateCheckFailedDetail: '重复检测在{step}失败：{error}',
     lintMergeItemFailed: '合并失败：{source} → {target} — {error}',
     lintAliasesMissing: '检测到 {count} 个页面缺少别名',
@@ -337,31 +293,18 @@ export const ZH_TEXTS = {
     lintAliasesFillFailed: '别名生成失败：{page} — {error}',
     lintFixItemFailed: '修复失败：[[{target}]] — {error}',
     lintLinkItemFailed: '链接失败：{page} — {error}',
-    lintRetrying: '出错后重试中（{attempt}/{max}）...',
     lintAnalyzingLLM: 'LLM 正在分析 Wiki 健康状态...',
     saveToWikiSuccess: '对话已保存到Wiki！',
     querySaveAlreadyExists: '提示：未写入任何内容（该知识已存在于 Wiki 中）：',
     saveSummary: '{entities} 个实体, {concepts} 个概念, {pages} 个页面',
-    aliasAdded: '已为页面\'{page}\'添加别名\'{alias}\'',
 
     // 状态消息
-    ingestingSources: '正在摄入源文件...',
-    queryingWiki: '正在查询 Wiki...',
-    lintingWiki: '正在维护 Wiki...',
     savingToWiki: '正在保存对话到Wiki...',
-    clearingHistory: '清空对话历史...',
 
     // 按钮
-    ingestButton: '摄入',
-    queryButton: '查询',
-    lintButton: '维护',
     cancelButton: '取消',
 
     // 链接
-    karpathyGistLink: 'Karpathy\'s LLM Wiki Gist',
-    obsidianPluginAPI: 'Obsidian Plugin API',
-    anthropicSDK: 'Anthropic SDK',
-    openaiSDK: 'OpenAI SDK',
 
     // v1.24.1 PATCH Bedrock Stage 1
     bedrockRegionName: 'AWS 区域',
@@ -369,15 +312,11 @@ export const ZH_TEXTS = {
     bedrockRegionHint: 'bedrock-mantle 在 18 个区域可用；各区域模型覆盖范围不同。',
 
     // 其他
-    availableModelsLoading: '加载可用模型...',
-    noModelsAvailable: '无可用模型',
 
     // LLM 语言提示
-    llmLanguageHint: '请用中文回答。',
 
     // Schema 配置
     schemaSection: 'Schema 配置',
-    enableSchemaName: '启用 Schema',
     enableSchemaDesc: '生成 schema/config.md 并注入到所有 LLM 提示词中，指导 Wiki 结构化输出',
     viewSchemaButton: '查看 / 编辑 Schema',
     regenerateSchemaButton: '重新生成默认 Schema',
@@ -408,7 +347,6 @@ export const ZH_TEXTS = {
     },
 
     // 知识提取
-    extractionSectionTitle: '知识提取',
     granularityScopeName: '提取粒度作用范围',
     granularityScopeDesc: '所有摄入使用同一粒度，或单文件与文件夹摄入各用一套。文件夹摄入一次处理很多文件，通常比手动挑出的单文件需要更粗的粒度。',
     granularityScopeUniform: '所有摄入使用同一粒度',
@@ -453,7 +391,6 @@ export const ZH_TEXTS = {
     contentRequirementsDesc: '追加到页面生成阶段、**只在页面已有的节内**生效的自由文本：控制重点、覆盖范围与顺序。不会新增节 —— 哪些节能保留由插件的节清单决定。引用、合并与防幻觉规则由系统固定，不会被覆盖。留空 = 关闭。上限 4000 字。',
     contentRequirementsPlaceholder: '例如：每节开头先用一句话小结；每节不超过 150 字',
     // 摄入加速
-    accelerationSectionTitle: '摄入加速',
     pageGenerationConcurrencyName: 'LLM 并发度',
     pageGenerationConcurrencyDesc: '摄入和 Lint 操作中的并行 LLM 调用数。数值越高处理越快，但会增加 API 消耗并可能触发限流。',
     concurrencyValueSingular: '当前并发度：{}（串行 — 最安全）',
@@ -523,9 +460,7 @@ export const ZH_TEXTS = {
     autoIngestLevelDesc: '自动摄入完成时的通知方式。"通知"短暂显示不阻断操作。"详细报告"打开完整报告弹窗。Watch 模式为"仅通知"时此选项无效。',
     autoIngestLevelNotice: '通知（不阻断）',
     autoIngestLevelModal: '详细报告（弹窗）',
-    startupCheckName: '启动时执行快速修复',
     startupCheckDesc: '插件加载时自动修复低级格式问题（sources 字段、双层 wikilink），并验证 Wiki 目录结构。默认开启。',
-    suggestSchemaCommand: '建议 Schema 更新',
     autoMaintainCostWarning: '⚠️ 费用提醒：自动维护功能会消耗 API Token。"自动摄入"模式在每次源文件变更时触发 LLM 调用。"定时维护"定期运行 LLM 健康检查（仅在有新变更时执行）。请谨慎配置以避免意外费用。',
 
     // 通知
@@ -563,7 +498,6 @@ export const ZH_TEXTS = {
     schemaDiffRegenerateBtn: '重新生成',
     schemaDiffOpenFileBtn: '打开文件',
     schemaDiffApplyBtn: '应用',
-    schemaDiffApplied: 'Schema 已更新。备份：{path}',
     schemaDiffEmptyTitle: 'LLM 建议无需修改',
     schemaDiffFailed: 'Schema 应用失败：{reason}',
     schemaDiffRestoreHint: '已备份到 {path}。若需恢复，请在文件管理器中将该文件重命名为 "wiki/schema/config.md"。系统会保留最近 3 个备份。',
@@ -574,14 +508,12 @@ export const ZH_TEXTS = {
     batchIngestAllIngested: '该文件夹中的所有 {total} 个文件均已摄入。',
     batchIngestStarting: '正在从 "{folder}" 摄入 {count} 个文件 — 可能需要数分钟。完成后会显示报告。',
     batchIngestComplete: '批量摄入完成: 成功 {success}/{total}, 失败 {fail}',
-    batchIngestFailedFiles: '失败的文件:',
     batchSourceFolder: '来自 {folder} 的 {count} 个文件',
     batchSourceManual: '已选的 {count} 个文件',
     historyTruncated: '历史已截断至最近 {max} 轮对话',
     historyCleared: '历史已清空',
 
     // 用户反馈闭环
-    reviewedPagePreserved: '已保留用户审阅内容: {}',
 
     // Query 回流
     querySuggestSaveTitle: '保存到 Wiki？',
@@ -594,7 +526,6 @@ export const ZH_TEXTS = {
     querySuggestSaveNo: '忽略',
 
     // 摄入报告
-    ingestReportElapsedTime: '耗时',
     ingestReportSkippedFiles: '跳过（已摄入）',
     ingestReportRejectedFiles: '已跳过',
     rejectionReasonEmpty: '空内容',
@@ -612,12 +543,10 @@ export const ZH_TEXTS = {
     cmdQueryWiki: '查询 Wiki',
     cmdLintWiki: '维护 Wiki',
     cmdRegenerateIndex: '重新生成索引',
-    cmdSuggestSchema: '建议 Schema 更新',
     cmdCancelIngestion: '取消当前提取',
     cmdIngestActiveFile: '摄入当前文件',
     cmdViewHistory: '查看摄入历史',
     noActiveFile: '当前没有打开的文件',
-    mdOnlyFile: '仅支持摄入 Markdown 文件',
     ingestSingleFileStart: '正在摄入：{filename}',
     ingestCheckingExisting: '正在检查已摄入的文件...',
     lintFindingsSummary: '共 {total} 处发现',
@@ -625,8 +554,6 @@ export const ZH_TEXTS = {
     // Ingestion status bar
     ingestionStatusBar: '提取中... 点击取消',
     lintStatusBar: '维护中... 点击取消',
-    ingestStatusAnalyzing: '提取中… (点击取消)',
-    lintStatusAnalyzing: '维护中… (点击取消)',
     // v1.25.11 PATCH #169 — fine-grained stage hints for the status bar.
     // These labels are ADD-only emission sandwiched between the page name
     // and the always-visible base label (e.g. "My Note · Generating summary ·
@@ -644,7 +571,6 @@ export const ZH_TEXTS = {
     pdfStageSidecar: '正在写入附属文件',
     lintStagePrep: '正在读取页面',
     lintStageProgrammatic: '正在扫描链接',
-    lintStageAnalyzing: '正在运行 LLM 分析',
     lintStageDedup: '正在检测重复',
     lintStageContradiction: '正在检测矛盾',
     ingestionCancelling: '正在取消 — 当前批次完成后将停止',
@@ -718,7 +644,6 @@ export const ZH_TEXTS = {
     lintOrphanSection: '孤立页面（程序检测）[共 {count} 个]',
     lintContradictionSection: '矛盾（程序检测）',
     lintDeadLinkItem: '- [[{source}]] → **{target}**（页面不存在）{dupFlag}',
-    lintDeadLinkMore: '- ... 共 {count} 处断链',
     lintEmptyPageItem: '- [[{page}]] — 内容不足 50 字符',
     lintOrphanItem: '- [[{page}]] — 无其他 Wiki 页面链接至此{dupFlag}',
     lintDeadLinkAffectedByDup: ' （⚠️ 涉及重复页面）',
@@ -733,7 +658,6 @@ export const ZH_TEXTS = {
     lintHubLinkDensityKeep: '✅ 保留',
     lintHubLinkDensitySummary: '摘要：{strip} 个页面建议剥离，{review} 个页面建议复核。',
     lintHubLinkDensityIntro: '本段看这个枢纽的出链：它指向的页面，邻居是否已经覆盖。结晶化枢纽候选看的是另一件事：邻居之间是否互相链接。两份清单可能列出不同页面，互不包含。',
-    lintHubLinkDensityNoRelated: ' （未找到 ## Related 区块）',
     lintNoIssuesFound: '未检测到重复、断链、空洞、孤立页面或无来源引证。',
     lintSourceDriftSection: '导入后已变更的来源笔记 [共 {count} 个]',
     lintSourceDriftItem: '- [[{page}]] — 原始笔记 [[{note}]] 在导入后被编辑，页面内容可能已过时',
@@ -770,7 +694,6 @@ export const ZH_TEXTS = {
     lintFixPhasesLabel: '个阶段已修改',
 
     // 维护报告弹窗
-    lintModalActionsTitle: '修复建议（需消耗LLM Token）：',
     lintLogReference: '完整报告已保存至 log.md',
     lintModalFixDeadLinks: '修复断链（{count}）',
     lintModalExpandEmpty: '扩充空洞页面（{count}）',
@@ -825,12 +748,8 @@ export const ZH_TEXTS = {
     reportStatusFailed: '失败',
     reportMetricContradictions: '矛盾',
     reportMetricFailed: '失败',
-    ingestReportContradictions: '发现矛盾',
     ingestReportFailedTitle: '未能摄入',
-    ingestReportErrorDetail: '错误详情',
     ingestReportClose: '关闭',
-    ingestReportCreatedPages: '创建页面：{count}',
-    ingestReportUpdatedPages: '更新页面：{count}',
     ingestReportEmbeddedImages: '内嵌图片：发现 {discovered} 张，排队 {queued} 张，发送 {sent} 张，成功分析 {analyzed} 张；共 {packages} 包，GIF 首帧转换 {gifs} 张，失败 {failed} 包',
     ingestReportEmbeddedEvidenceSaved: '图片视觉证据已保存到来源页',
     ingestReportAssetsDropped: '未能保存的图片',
@@ -848,7 +767,6 @@ export const ZH_TEXTS = {
     ingestionNoticeHistoryHint: '查看操作历史了解详情',
     ingestReportEntitiesCount: '{count} 个实体',
     ingestReportConceptsCount: '{count} 个概念',
-    ingestReportContradictionsFound: '发现矛盾：{count}',
     ingestReportEntityType: '实体',
     ingestReportConceptType: '概念',
     timeMinutes: '分',
@@ -856,7 +774,6 @@ export const ZH_TEXTS = {
 
     // 速率限制警告
     rateLimitDetected: '⚠️ 检测到速率限制：{count} 个页面因 429 错误失败。建议：(1) 降低并发度至 {suggestedConcurrency} 或 1（串行），(2) 增大批次延迟至 {suggestedDelay}ms，(3) 切换到速率限制更高的提供商。',
-    rateLimitDetectedShort: '⚠️ 触发速率限制 — 建议在设置 → 摄入加速中降低并发度或增大批次延迟。',
 
     // 长文本摄入提示
     sourceRejectedEmpty: '⏭️ "{filename}" 没有可提取的内容，已跳过。空笔记或仅含 frontmatter 的笔记不会生成 Wiki 页面。',
@@ -906,7 +823,6 @@ export const ZH_TEXTS = {
     mineruPageLimitRejected: '{filename} 超过 MinerU 的 {limit} 页上限，请拆分文件后重试',
     mineruSizeLimitRejected: '{filename} 超过 MinerU 的 {limit} MB 大小上限',
 
-    ingestRejectedSummary: '已跳过 {count} 个文件（空文件、重复或不支持的类型）。',
     reingestConfirmTitle: '重新提取该文件？',
     reingestConfirmBody: '"{filename}" 的内容已存在于 Wiki 中。仍要重新提取吗？',
     reingestConfirmYes: '重新提取',
@@ -947,7 +863,6 @@ export const ZH_TEXTS = {
     // 恢复本批次，同一扫描的其他批次可能仍在进行中。
     llmRetryRecoveredToast: 'LLM 任务：{count} 个批次因 provider 临时响应问题触发重试（已自动恢复）。详见控制台。若频繁出现，请考虑在 Provider 设置中降低 Page Generation Concurrency。',
     longSourceNotice: '📄 "{filename}" 包含 {lines} 行（{size}）。长文本需要多轮迭代提取，LLM 将完整读取文档进行多次分析，耗时可能较长，请耐心等待。',
-    longSourceNoticeShort: '📄 检测到大文件（{lines} 行），摄入可能需要较长时间。',
 
     // 摄入历史面板 (#122) — UI 文案
     historyButton: '操作历史',
@@ -1049,20 +964,15 @@ export const ZH_TEXTS = {
     historyCustomRangeApply: '应用',
     historyCustomRangeClear: '清除',
     // v1.23.0 — first-run welcome note (Phase 5.1.5)
-    welcomeNoteTierANotice: 'Karpathy Wiki：vault 为空。请创建你的第一个 source note 并运行 Ingest 以开始使用。',
-    welcomeNoteTierBNotice: 'Karpathy Wiki：已创建 Welcome note。打开它以声明你的领域并选择 2-3 个 source note 来为链接图提供种子。',
     welcomeNoteRecreateCommand: '重建 Wiki Welcome note',
-    welcomeNoteRecreateCommandTooltip: '使用当前的 domain seed 和 LLM 配置测试在 <wikiFolder>/Welcome.md 重新创建 Welcome note。已存在的文件将被覆盖。',
     welcomeNoteSettingsToggle: '首次运行时创建 Wiki Welcome note',
     welcomeNoteSettingsToggleDesc: '首次运行（wiki 文件夹为空时），自动在 <wikiFolder>/Welcome.md 创建一页入门笔记。它会说明 LLM-Wiki 是什么、引导你声明领域聚焦，并教你摄入前 2-3 条源笔记。笔记默认用英文写入，若 LLM 已配置则用你的 wiki 语言。如果已经熟悉插件用法不想多这一页，可以关掉。',
-    welcomeNoteRunConfigTest: 'Welcome note 已用英文写入。打开 设置 → LLM Provider → Test Connection 以便下次重建时本地化。',
     welcomeNoteRecreated: '已重新创建 Wiki Welcome note 于 {path}',
     welcomeNoteNotRecreated: 'Welcome note 未重新创建。请检查 LLM 配置。',
     welcomeNoteGenerating: 'Wiki Welcome note 正在后台生成 — 完成后会显示通知。',
     welcomeNoteGenerationFailed: 'Wiki Welcome note 生成失败：{error}',
     startupCheckWelcomePending: 'Welcome note：正在后台生成（完成后会显示通知）。',
     welcomeNoteFileName: '欢迎使用 Karpathy LLM Wiki',
-    startupCheckWelcomeCreated: 'Welcome note 已创建于 {path}',
     // v1.23.0 Phase 5.1.5: 多文件摄入 Modal 的"取消全部"按钮。一次取消
     // 队列中所有 pending + running 任务。Completed / failed 保留可见。
     cancelAllQueueJobs: '全部取消',
