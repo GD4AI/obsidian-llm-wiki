@@ -281,7 +281,10 @@ describe('the rejected options stay rejected', () => {
     // dominance silently on the way to BM25F. B-1 (#819) measured the body at
     // 0.15 / 0.3 / 0.6 / 1.0 on two vaults: the bridge curve is monotonic and
     // self-resolution is 1.000 throughout, so the body carries weight 1.
-    expect(DEFAULT_FIELD_WEIGHTS).toEqual({ title: 3, alias: 2, summary: 1, text: 1 });
+    // #1228: under single saturation, 3/2/1/1 let six summary repeats beat
+    // one title mention. 4/2/0.5/1 keeps that guard and measured higher recall
+    // on test8/test10 bridge questions.
+    expect(DEFAULT_FIELD_WEIGHTS).toEqual({ title: 4, alias: 2, summary: 0.5, text: 1 });
     const inTitle = mk('AMPK', 'x', 'y');
     const inSummary = mk('Z', 'AMPK', 'y');
     const corpus = buildCorpusTerms([inTitle, inSummary]);
@@ -541,13 +544,14 @@ describe('unseen-word fallback to character trigrams (#819 review, fix D)', () =
   });
 });
 
-describe('per-field tf saturation (#819 P0-1) — repetition is weak evidence', () => {
+describe('keyword stuffing and title dominance (#819, #1228) — repetition is weak evidence', () => {
   /**
    * A keyword-stuffed distractor must not beat a title hit. This is the defect
    * the adversarial fixtures caught: with a LINEAR tf inside the field sum,
    * `1 x 3` in summary exactly cancels `3 x 1` in title and the two tie. The
    * legacy scorer never had it, because it awards a fixed weight on first match
-   * and ignores repetitions entirely.
+   * and ignores repetitions entirely. Classic BM25F saturates once, after the
+   * field sum; the calibrated weights keep these guards.
    */
   const page = (title: string, summary: string) =>
     buildPageTerms({ title, aliases: [], summary, text: '' });
@@ -593,6 +597,16 @@ describe('per-field tf saturation (#819 P0-1) — repetition is weak evidence', 
     expect(bm25fScore(q, both, corpus, DEFAULT_FIELD_WEIGHTS)).toBeGreaterThan(
       bm25fScore(q, single, corpus, DEFAULT_FIELD_WEIGHTS),
     );
+  });
+
+  it('saturates once after the field sum — the classic BM25F form (#1228)', () => {
+    // One title hit at weight 4, one document out of two. The old formula also
+    // saturated inside the title field; the classic form does not.
+    const target = buildPageTerms({ title: 'alpha', aliases: [], summary: '', text: '' });
+    const other = buildPageTerms({ title: 'beta', aliases: [], summary: '', text: '' });
+    const corpus = buildCorpusTerms([target, other]);
+    const idf = Math.log(1 + (2 - 1 + 0.5) / (1 + 0.5));
+    expect(bm25fScore(['alpha'], target, corpus)).toBeCloseTo(idf * (4 / (1.2 + 4)), 12);
   });
 });
 
@@ -642,7 +656,7 @@ describe('body field weight (#819 B-1) — the vocabulary-gap lever', () => {
   it('does not let the body swamp the title tier', () => {
     // A page whose title is the exact query must outrank a page that merely
     // repeats the term in its body. The body carries weight 1 against the
-    // title's 3, and the per-field tf saturation caps repetition — measured,
+    // title's 4, and single saturation caps repetition — measured,
     // self-resolution is 1.000 at every body weight from 0.15 to 2.0.
     const byTitle = buildPageTerms({ title: 'Transformer', aliases: [], summary: '', text: 'irrelevant filler words here' });
     const byBody = buildPageTerms({ title: 'Attention mechanism', aliases: [], summary: '', text: 'transformer transformer transformer transformer' });

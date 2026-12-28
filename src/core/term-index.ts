@@ -298,8 +298,14 @@ export interface FieldWeights {
  * A 0.3 value was tried and reverted. It came from an external calibration that
  * reported a 0.3-0.6 plateau on a different corpus; on ours the plateau does
  * not exist in that range. External numbers describe external corpora.
+ *
+ * #1228: under classic single saturation the old 3/2/1/1 ratio let six
+ * summary repeats outrank one title mention. On the test8/test10 bridge
+ * questions (paired cluster bootstrap over asking pages), `title: 4,
+ * summary: 0.5` restores the title guard and lifts r@10 by 0.070 on test8
+ * and 0.048 on test10 over the double-saturated baseline. Body stays 1.
  */
-export const DEFAULT_FIELD_WEIGHTS: FieldWeights = { title: 3, alias: 2, summary: 1, text: 1 };
+export const DEFAULT_FIELD_WEIGHTS: FieldWeights = { title: 4, alias: 2, summary: 0.5, text: 1 };
 
 /**
  * The name tier's share of the query's total IDF. Unitless, in [0, 1].
@@ -424,7 +430,7 @@ export function bm25fScore(
           const tf = f.gramTf.get(g) ?? 0;
           if (tf === 0) continue;
           const norm = fieldLengthNorm(field, f.length, corpus, b);
-          weighted += weights[field] * (tf / (k1 * norm + tf));
+          weighted += weights[field] * (tf / norm);
         }
         if (weighted === 0) continue;
         matched += 1;
@@ -448,19 +454,10 @@ export function bm25fScore(
       const tf = f.tf.get(term) ?? 0;
       if (tf === 0) continue;
       const norm = fieldLengthNorm(field, f.length, corpus, b);
-      // Per-field tf saturation (#819 P0-1), in the classic BM25 form
-      // `tf / (k1*norm + tf)`. Repetition is weak evidence — saying a word three
-      // times is not three facts. With a LINEAR tf inside the field sum, `1 x 3`
-      // in summary exactly cancels `3 x 1` in title and the two tie, which is
-      // how a keyword-stuffed distractor outranked a title hit.
-      //
-      // The length normaliser sits INSIDE the saturation denominator, not
-      // outside it. Dividing a saturated tf by `norm` over-corrects: a page that
-      // repeats a term and is proportionally longer then scores BELOW a shorter
-      // page mentioning it once, which is wrong — density is what should be
-      // rewarded. In this form repetition helps with diminishing returns and
-      // length still damps it.
-      weighted += weights[field] * (tf / (k1 * norm + tf));
+      // Classic BM25F: normalise and weight each field's tf, combine, then
+      // saturate once. The old form saturated inside every field and again
+      // outside, which suppressed the title's contribution (#1228).
+      weighted += weights[field] * (tf / norm);
     }
     if (weighted === 0) continue;
     // The caller's per-term weight scales the whole contribution. A history

@@ -260,16 +260,16 @@ describe('the legacy scorer switch (#819 step 7) — the two scorers must really
     ({ path: `p/${title}`, title, aliases, summary, score: 0 });
 
   it('ranks differently under legacy, which is why the switch exists', () => {
-    // `learning` sits in two titles, so its IDF is low and BM25F discounts it.
-    // `reward` sits in one summary, so its IDF is high. Legacy is a fixed linear
-    // weight and rates title 3 against summary 1, so it prefers the title page.
-    // The two orders must differ — that is what the switch is for.
+    // `alpha` sits in two pages, so its IDF is lower than `beta`'s. BM25F puts
+    // the `beta` title page first; legacy is a fixed linear weight and ties the
+    // two title pages, then breaks the tie on path. The two orders must differ —
+    // that is what the switch is for.
     const pages = [
-      mk('Learning', [], 'A survey'),
-      mk('Learning theory', [], 'Bounds and risk'),
-      mk('Alignment', [], 'Shaped by reward'),
+      mk('Alpha', [], 'A survey'),
+      mk('Beta', [], 'Bounds and risk'),
+      mk('Delta', [], 'Alpha in prose'),
     ];
-    const query = 'learning reward';
+    const query = 'alpha beta';
     const modern = lexMatchBm25(query, pages.map(p => ({ ...p })), {});
     const legacy = lexMatchBm25(query, pages.map(p => ({ ...p })), { scorer: 'legacy' });
     expect(modern.length).toBeGreaterThan(0);
