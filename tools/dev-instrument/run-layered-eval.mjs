@@ -219,10 +219,16 @@ async function main() {
   };
   const pprWith = (opts) => (q) => {
     const g = q.withoutEdge ? graphWithoutTruthEdge(graph, q.from, q.truth) : graph;
-    const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
+    // Match production: the answer path passes body text and the prebuilt
+    // BM25F tables. A summary-only page set measured a different lexical arm.
+    const pprPages = pages.map(p => ({
+      path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
+      ...(p.body ? { text: p.body } : {}),
+    }));
     const seeds = productionSeeds(q);
     const m = pprCascade(q.queryTerms.join(' '), pprPages, {
       graph: g, topN: RETRIEVAL_BUDGET, pprOptions: opts,
+      tables: { terms: withBody.pts, corpus: withBody.corpus },
       ...(seeds.length > 0 ? { seeds } : {}),
     });
     return m.map(x => ({ item: { key: x.page.path, sourceSlug: byName.get(x.page.path)?.sourceSlug }, score: x.score }));
@@ -247,8 +253,14 @@ async function main() {
   const revGraph = { nodes: graph.nodes, edges: revEdges };
   const pprRevWith = (opts) => (q) => {
     const g = q.withoutEdge ? graphWithoutTruthEdge(revGraph, q.from, q.truth) : revGraph;
-    const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-    const m = pprCascade(q.queryTerms.join(' '), pprPages, { graph: g, topN: 200, pprOptions: opts });
+    const pprPages = pages.map(p => ({
+      path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
+      ...(p.body ? { text: p.body } : {}),
+    }));
+    const m = pprCascade(q.queryTerms.join(' '), pprPages, {
+      graph: g, topN: 200, pprOptions: opts,
+      tables: { terms: withBody.pts, corpus: withBody.corpus },
+    });
     return m.map(x => ({ item: { key: x.page.path, sourceSlug: byName.get(x.page.path)?.sourceSlug }, score: x.score }));
   };
   const pprRev = pprRevWith({ damping: 0.30, maxSteps: 10 });
@@ -267,17 +279,19 @@ async function main() {
   // `lex + body` above is BM25F via `bm25fScore`, which is what Stage 1's seed
   // ranking runs. They are DIFFERENT scorers and the tool printed only one of
   // them while calling it "lex". Both are now named for what they are.
-  const lexProdWith = (idx) => (q) => {
+  const lexProdWith = (idx, withText) => (q) => {
     const pprPages = pages.map((p, j) => ({
       path: p.key, title: p.title, aliases: [], summary: p.summary,
-      ...(idx.withText && p.body ? { text: p.body } : {}),
+      ...(withText && p.body ? { text: p.body } : {}),
     }));
-    return lexMatch(q.queryTerms.join(' '), pprPages).map(x => ({
+    return lexMatch(q.queryTerms.join(' '), pprPages, {
+      terms: idx.pts, corpus: idx.corpus,
+    }).map(x => ({
       item: { key: x.path, sourceSlug: byName.get(x.path)?.sourceSlug }, score: 1,
     }));
   };
-  const lexProd = lexProdWith({ withText: true });
-  const lexProdNoBody = lexProdWith({ withText: false });
+  const lexProd = lexProdWith(withBody, true);
+  const lexProdNoBody = lexProdWith(noBody, false);
 
   const arms = [
     { name: 'lex', run: (q) => fuseMax([lex(q)]) },
