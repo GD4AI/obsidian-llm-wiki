@@ -43,7 +43,55 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     expect(plan.expandedTerms.slice(0, inputs.expansionTerms.length)).toEqual(inputs.expansionTerms);
     expect(plan.expandedTerms.map(t => t.term).join(' ')).toBe(plan.expandedQuery);
     expect(plan.expandedTerms.length).toBe(inputs.expansionTerms.length + plan.addedTerms);
-    expect(plan.expandedTerms.some(t => t.weight === 0.3)).toBe(true);
+    expect(plan.expandedTerms.some(t => t.weight === 0.6)).toBe(true);
+    expect(plan.expandedTerms.slice(inputs.expansionTerms.length).every(t => t.weight === 0.3)).toBe(true);
+  });
+
+  it('keeps the topic page #1 on a contentless follow-up and favors the new topic on a topic change (#1246)', async () => {
+    const followUpPages: PageRef[] = [
+      { path: 'topic-a', title: 'alpha', aliases: [], summary: 'alpha topic', text: 'alpha unique mechanism detail' },
+      { path: 'distractor-why', title: 'why', aliases: [], summary: 'why question', text: 'why is that general filler' },
+      { path: 'topic-b', title: 'beta', aliases: [], summary: 'beta topic', text: 'beta separate domain concept' },
+    ];
+    const followUpPlan = planRetrieval({
+      current: 'why is that',
+      history: [{ role: 'user', content: 'alpha' }],
+      historyRounds: 5,
+      retrievalRefs: followUpPages,
+      indexContent: 'followup-idx',
+      expansionCache: new ExpansionTermsCache(),
+      opts: DEFAULT_EXPANSION,
+    });
+    const followUpRes = await selectPprSeeds(
+      followUpPlan.retrievalQuery, followUpPages, graphOf(followUpPages.map(p => p.path)),
+      undefined, { model: 'm' }, TEXTS, undefined,
+      { cache: new TermIndexCache(), indexContent: 'followup-idx' },
+      undefined, undefined, undefined, followUpPlan.expandedTerms,
+    );
+    // Provenance invariant: current (1.0) > history (0.6) > expansion (0.3).
+    const historyTerm = followUpPlan.expandedTerms.find(t => t.term === 'alpha');
+    expect(historyTerm?.weight).toBe(0.6);
+    expect(followUpRes.matches.map(m => m.page.path)).toContain('topic-a');
+
+    const switchPlan = planRetrieval({
+      current: 'beta',
+      history: [
+        { role: 'user', content: 'alpha' },
+        { role: 'user', content: 'alpha' },
+      ],
+      historyRounds: 5,
+      retrievalRefs: followUpPages,
+      indexContent: 'switch-idx',
+      expansionCache: new ExpansionTermsCache(),
+      opts: DEFAULT_EXPANSION,
+    });
+    const switchRes = await selectPprSeeds(
+      switchPlan.retrievalQuery, followUpPages, graphOf(followUpPages.map(p => p.path)),
+      undefined, { model: 'm' }, TEXTS, undefined,
+      { cache: new TermIndexCache(), indexContent: 'switch-idx' },
+      undefined, undefined, undefined, switchPlan.expandedTerms,
+    );
+    expect(switchRes.matches[0].page.path).toBe('topic-b');
   });
 });
 

@@ -53,6 +53,15 @@ export interface ExpansionOptions {
 export const DEFAULT_EXPANSION: ExpansionOptions = { k1: 5, m1: 10, k2: 5, m2: 10 };
 
 /**
+ * Default weight for synthetic Rocchio expansion terms (#1246).
+ * Keeps provenance ordering strictly monotonic:
+ * current question (1.0) > history turns (0.6) > expansion words (0.3).
+ * Giving expansion words weight 1.0 drowned out the topic on contentless
+ * follow-ups ("Why is that?") by 3.3×.
+ */
+export const DEFAULT_EXPANSION_WEIGHT = 0.3;
+
+/**
  * Expand `queryTerms` with the distinctive words of its own neighbourhood,
  * twice. The original terms stay first and in order, so a caller that treats
  * the head of the list as the user's intent still reads the user's intent.
@@ -93,13 +102,14 @@ export function twoStageExpand(
   if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(asWeightedTerm);
   const pts: PageTerms[] = prebuilt ? [...prebuilt] : buildExpansionTerms(pages);
 
-  // The weights travel with the terms through both passes. Expansion words are
-  // new evidence at full weight; the caller's history weight stays attached to
-  // the words it came from (#1228).
+  // The weights travel with the terms through both passes. Synthetic expansion
+  // words carry DEFAULT_EXPANSION_WEIGHT (0.3), strictly below history (0.6)
+  // and current question (1.0), so inferred words cannot drown out the topic
+  // on contentless follow-ups (#1246).
   const first: WeightedTerm[] = [
     ...queryTerms.map(asWeightedTerm),
     ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
-      .map(term => ({ term, weight: 1 })),
+      .map(term => ({ term, weight: DEFAULT_EXPANSION_WEIGHT })),
   ];
   if (opts.k2 <= 0 || opts.m2 <= 0) return first;
 
@@ -107,7 +117,7 @@ export function twoStageExpand(
   const second: WeightedTerm[] = [
     ...first,
     ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
-      .map(term => ({ term, weight: 1 })),
+      .map(term => ({ term, weight: DEFAULT_EXPANSION_WEIGHT })),
   ];
   return second;
 }

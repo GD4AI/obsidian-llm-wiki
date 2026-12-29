@@ -81,11 +81,8 @@ export interface RetrievalPlanInput {
   opts?: ExpansionOptions;
   /**
    * The weight the history's words carry against the question's. Defaults to
-   * the production value (0.3). It is an argument rather than a constant
-   * because the weight is a measurement question — 0.3 was chosen from a
-   * corpus measurement, and a corpus measurement cannot say whether 0.3 is
-   * the right value for a given vault. A weight that cannot be varied cannot
-   * be checked.
+   * `DEFAULT_HISTORY_WEIGHT` (0.6), keeping provenance ordering strictly
+   * monotonic: current (1.0) > history (0.6) > expansion (0.3) (#1246).
    */
   historyWeight?: number;
 }

@@ -160,11 +160,17 @@ export function buildRetrievalQuery(
  * stay distinguishable. The scorer sees one weighted list and does not know
  * which words came from where.
  */
+/**
+ * Default weight for prior user turns (#1246).
+ * Preserves provenance ordering: current (1.0) > history (0.6) > expansion (0.3).
+ */
+export const DEFAULT_HISTORY_WEIGHT = 0.6;
+
 export function buildWeightedRetrievalQuery(
   current: string,
   history: ReadonlyArray<{ role: string; content: string }>,
   maxRounds: number,
-  historyWeight = 0.3,
+  historyWeight = DEFAULT_HISTORY_WEIGHT,
 ): Array<{ term: string; weight: number }> {
   const currentTerms = segment(current).map(term => ({ term, weight: 1 }));
   if (maxRounds <= 0 || history.length === 0) return currentTerms;

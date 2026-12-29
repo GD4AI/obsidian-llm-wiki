@@ -12,19 +12,19 @@ import { pagesWithDistinctVocabularies } from '../__support__/expansion-fixtures
 const weighted = (terms: WeightedTerm[]) => terms;
 
 describe('twoStageExpand returns weighted terms', () => {
-  it('keeps the input weight and gives expansion terms weight 1', () => {
+  it('keeps the input weight and gives expansion terms the discounted expansion weight (0.3)', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const corpus = buildCorpusTerms(terms);
     const out = twoStageExpand(
-      [{ term: 'alpha-one', weight: 0.3 }],
+      [{ term: 'alpha-one', weight: 0.6 }],
       pagesWithDistinctVocabularies,
       corpus,
       DEFAULT_EXPANSION,
       terms,
     );
-    expect(out[0]).toEqual({ term: 'alpha-one', weight: 0.3 });
+    expect(out[0]).toEqual({ term: 'alpha-one', weight: 0.6 });
     expect(out.length).toBeGreaterThan(1);
-    expect(out.slice(1).every(t => t.weight === 1)).toBe(true);
+    expect(out.slice(1).every(t => t.weight === 0.3)).toBe(true);
   });
 
   it('returns a normalized weighted list when the corpus is empty', () => {
