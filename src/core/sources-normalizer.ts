@@ -34,6 +34,7 @@ import { isInFolderScope } from './folder-scope';
 interface VaultLike {
   getMarkdownFiles: () => TFile[];
   read: (file: TFile) => Promise<string>;
+  cachedRead?: (file: TFile) => Promise<string>;
   // `fn` returns `string`, matching Obsidian's own signature. A `string |
   // Promise<string>` return made this type wider than the real vault, which
   // `strictFunctionTypes` rejects (#816).
@@ -247,16 +248,26 @@ export async function normalizeSourcesInFolder(
   try {
     const wikiFiles = app.vault.getMarkdownFiles()
       .filter(f => isInFolderScope(f.path, wikiFolder, false));
+    const cachedRead = typeof app.vault.cachedRead === 'function' ? app.vault.cachedRead.bind(app.vault) : null;
+    const readFile = cachedRead ?? ((f: TFile) => app.vault.read(f));
     let polluted = 0;
-    for (const file of wikiFiles) {
-      const content = await app.vault.read(file);
-      if (!scanPollutedSources(content, wikiFolder, preserveCase)) continue;
-      polluted += 1;
-      const { fixed, content: fixedContent } = fixPollutedSources(content, wikiFolder, preserveCase);
-      if (fixed > 0) {
-        await app.vault.process(file, () => fixedContent);
-        filesCleaned += 1;
-        entriesCleaned += fixed;
+    // Batch cached reads (cap 24, matching graphLoader) instead of reading
+    // every wiki page sequentially on startup (#1227).
+    const READ_CONCURRENCY = 24;
+    for (let i = 0; i < wikiFiles.length; i += READ_CONCURRENCY) {
+      const chunk = wikiFiles.slice(i, i + READ_CONCURRENCY);
+      const loaded = await Promise.all(
+        chunk.map(async (file) => ({ file, content: await readFile(file) })),
+      );
+      for (const { file, content } of loaded) {
+        if (!scanPollutedSources(content, wikiFolder, preserveCase)) continue;
+        polluted += 1;
+        const { fixed, content: fixedContent } = fixPollutedSources(content, wikiFolder, preserveCase);
+        if (fixed > 0) {
+          await app.vault.process(file, () => fixedContent);
+          filesCleaned += 1;
+          entriesCleaned += fixed;
+        }
       }
     }
     console.debug(`[QuickFixes] Phase 2 complete: ${wikiFiles.length} scanned, ${polluted} polluted, ${filesCleaned} fixed (${entriesCleaned} entries)`);

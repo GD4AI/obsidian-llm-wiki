@@ -4,6 +4,7 @@ import { NOTICE_SHORT, NOTICE_WATCHER } from '../constants';
 import { App, EventRef, TAbstractFile, TFile, Notice, Plugin } from 'obsidian';
 import { LLMWikiSettings } from '../types';
 import { WikiEngine } from '../wiki/wiki-engine';
+import { isIndexableWikiPath } from '../wiki/lint/get-existing-pages';
 import { TEXTS } from '../texts';
 
 function isTransientOrConnectionFailure(error: unknown): boolean {
@@ -678,16 +679,18 @@ export class AutoMaintainManager {
       console.warn('[QuickFixes] Phase 3 failed:', e);
     }
 
-    // ---- Phase 4: Health summary (existing) ----
-    const pages = await this.wikiEngine.getExistingWikiPages();
-    const entities = pages.filter(p => p.path.includes('/entities/')).length;
-    const concepts = pages.filter(p => p.path.includes('/concepts/')).length;
-    const sources = pages.filter(p => p.path.includes('/sources/')).length;
+    // ---- Phase 4: Health summary (zero disk reads — metadata only, #1227) ----
+    const wikiFiles = this.app.vault
+      .getMarkdownFiles()
+      .filter(f => isIndexableWikiPath(f.path, wikiFolder));
+    const entities = wikiFiles.filter(f => f.path.includes('/entities/')).length;
+    const concepts = wikiFiles.filter(f => f.path.includes('/concepts/')).length;
+    const sources = wikiFiles.filter(f => f.path.includes('/sources/')).length;
 
     const indexPath = `${wikiFolder}/index.md`;
-    const hasIndex = await this.wikiEngine.tryReadFile(indexPath);
+    const hasIndex = this.app.vault.getAbstractFileByPath(indexPath) !== null;
     const indexStatus = hasIndex ? '' : ' — index.md missing';
-    console.debug(`[QuickFixes] Phase 4: Wiki health — ${pages.length} pages (entities=${entities}, concepts=${concepts}, sources=${sources})${indexStatus}`);
+    console.debug(`[QuickFixes] Phase 4: Wiki health — ${wikiFiles.length} pages (entities=${entities}, concepts=${concepts}, sources=${sources})${indexStatus}`);
 
     // ---- Phase 4.5: log.md old-format auto-migration (v1.22.2) ----
     // Non-destructive: replaces the legacy single-line header with the
@@ -757,7 +760,7 @@ export class AutoMaintainManager {
       lines.push(texts.startupCheckWelcomePending ?? 'Welcome note: generating in background (you will get a Notice when it finishes).');
     }
     lines.push(texts.startupCheckSummary
-      .replace('{pages}', String(pages.length))
+      .replace('{pages}', String(wikiFiles.length))
       .replace('{entities}', String(entities))
       .replace('{concepts}', String(concepts))
       .replace('{sources}', String(sources)));
