@@ -365,7 +365,25 @@ export class WikiEngine {
       }
       return out;
     };
-    this.graphCache = new GraphCache({ wikiFolder: this.settings.wikiFolder, loadPages: graphLoader });
+    this.graphCache = new GraphCache({
+      wikiFolder: this.settings.wikiFolder,
+      loadPages: graphLoader,
+      getFingerprint: (allPaths: Set<string>) => {
+        const prefix = `${this.settings.wikiFolder}/`;
+        const parts: string[] = [];
+        for (const path of Array.from(allPaths).sort()) {
+          const vaultPath = path.startsWith(prefix) ? path : `${prefix}${path}`;
+          const fullPath = vaultPath.endsWith('.md') ? vaultPath : `${vaultPath}.md`;
+          const file = this.app.vault.getAbstractFileByPath(fullPath);
+          if (file instanceof TFile) {
+            parts.push(`${path}:${file.stat.mtime}:${file.stat.size}`);
+          } else {
+            parts.push(`${path}:missing`);
+          }
+        }
+        return parts.join('|');
+      },
+    });
     // The wiki folder is read through a closure: `updateSettings` can change it,
     // and the index must follow the current one rather than the one at construction.
     this.pageIndex = new WikiPageIndex(this.app, () => this.settings.wikiFolder);
