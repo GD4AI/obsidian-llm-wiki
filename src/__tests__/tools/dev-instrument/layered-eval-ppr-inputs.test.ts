@@ -125,12 +125,24 @@ const seedsFixture: Record<string, string> = {
   'concepts/p5.md': '---\ntype: concept\n---\n# epsilon\n\nTruth page\n\nSee [[concepts/truth]].\n',
 };
 
-// A page that can only be reached by its alias. Dropping aliases in any of the
-// seed, table or page-ref paths changes the ranking.
+// A page that can only be reached by its alias. When the seed selector finds
+// nothing, `pprCascade` falls back to lexical seeds, so this fixture catches
+// missing aliases in the BM25F tables (not in the seed selector alone).
 const aliasesFixture: Record<string, string> = {
   'concepts/asker.md': '---\ntype: concept\n---\n# Asker page\n\nfoo\n\nSee [[concepts/truth]].\n',
   'concepts/truth.md': '---\ntype: concept\n---\n# Truth page\n\nnothing here\n',
   'concepts/alias-page.md': '---\ntype: concept\naliases:\n  - foo\n---\n# Alias page\n\nunrelated\n',
+};
+
+// With a valid title-match seed (`concepts/bar`), `pprCascade` never triggers
+// its empty-seed fallback — so removing aliases from the seed selector drops
+// `concepts/alias-page` from the seeds and fails to reach `concepts/reached`.
+const aliasSeedFixture: Record<string, string> = {
+  'concepts/asker.md': '---\ntype: concept\n---\n# Asker page\n\nfoo bar\n\nSee [[concepts/truth]].\n',
+  'concepts/truth.md': '---\ntype: concept\n---\n# Truth page\n\nnothing here\n',
+  'concepts/bar.md': '---\ntype: concept\n---\n# bar\n\nplain\n\nSee [[concepts/asker]].\n',
+  'concepts/alias-page.md': '---\ntype: concept\naliases:\n  - foo\n---\n# Alias page\n\nunrelated\n\nSee [[concepts/reached]].\n',
+  'concepts/reached.md': '---\ntype: concept\n---\n# Reached page\n\nsomething else\n',
 };
 
 describe('run-layered-eval PPR parity (#1245 review)', () => {
@@ -167,5 +179,14 @@ describe('run-layered-eval PPR parity (#1245 review)', () => {
     expect(dumps).toHaveLength(1);
     expect(dumps[0].ranked).toContain('concepts/alias-page');
     expect(dumps[0].ranked).toEqual(await productionRanking(aliasesFixture, dumps[0]));
+  });
+
+  it('seeds from frontmatter aliases like the query path does', async () => {
+    const out = runToolOnVault(aliasSeedFixture, ['--dump-arm', 'ppr 0.30/10']);
+    const dumps = dumpRankings(out);
+    const q = dumps.find(d => d.from === 'concepts/asker');
+    expect(q).toBeDefined();
+    expect(q!.ranked).toContain('concepts/reached');
+    expect(q!.ranked).toEqual(await productionRanking(aliasSeedFixture, q!));
   });
 });
