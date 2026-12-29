@@ -279,11 +279,10 @@ describe('the rejected options stay rejected', () => {
   it('the default field weights keep the title on top and the body at full weight', () => {
     // The harness moves these. What must not happen is losing the title's
     // dominance silently on the way to BM25F. B-1 (#819) measured the body at
-    // 0.15 / 0.3 / 0.6 / 1.0 on two vaults: the bridge curve is monotonic and
-    // self-resolution is 1.000 throughout, so the body carries weight 1.
-    // #1228: under single saturation, 3/2/1/1 let six summary repeats beat
-    // one title mention. 4/2/0.5/1 keeps that guard and measured higher recall
-    // on test8/test10 bridge questions.
+    // 0.15 / 0.3 / 0.6 / 1.0 on two vaults under the prior double-saturated
+    // formula. #1228: under single saturation, 3/2/1/1 let six summary repeats
+    // beat one title mention; 4/2/0.5/1 keeps the title/summary guard, and
+    // body saturation before combining keeps repeated body hits below title.
     expect(DEFAULT_FIELD_WEIGHTS).toEqual({ title: 4, alias: 2, summary: 0.5, text: 1 });
     const inTitle = mk('AMPK', 'x', 'y');
     const inSummary = mk('Z', 'AMPK', 'y');
@@ -654,14 +653,23 @@ describe('body field weight (#819 B-1) — the vocabulary-gap lever', () => {
   });
 
   it('does not let the body swamp the title tier', () => {
-    // A page whose title is the exact query must outrank a page that merely
-    // repeats the term in its body. The body carries weight 1 against the
-    // title's 4, and single saturation caps repetition — measured,
-    // self-resolution is 1.000 at every body weight from 0.15 to 2.0.
+    // A page whose title is the exact query must outrank a page that repeats
+    // the term many times in its body. Because `text` is not length-normalised,
+    // `text` saturates sublinearly before combining (bounded at k1 + 1 = 2.2),
+    // which stays strictly below `weights.title` (4) even at 50 repeats (#1247).
     const byTitle = buildPageTerms({ title: 'Transformer', aliases: [], summary: '', text: 'irrelevant filler words here' });
-    const byBody = buildPageTerms({ title: 'Attention mechanism', aliases: [], summary: '', text: 'transformer transformer transformer transformer' });
+    const byBody = buildPageTerms({ title: 'Attention mechanism', aliases: [], summary: '', text: 'transformer '.repeat(50).trim() });
     const corpus = buildCorpusTerms([byTitle, byBody]);
     const query = ['transformer'];
+    expect(bm25fScore(query, byTitle, corpus, DEFAULT_FIELD_WEIGHTS))
+      .toBeGreaterThan(bm25fScore(query, byBody, corpus, DEFAULT_FIELD_WEIGHTS));
+  });
+
+  it('does not let repeated body hits swamp the title tier on unseen-word trigram fallback', () => {
+    const byTitle = buildPageTerms({ title: 'Neuroplasticity', aliases: [], summary: '', text: 'unrelated words' });
+    const byBody = buildPageTerms({ title: 'Overview', aliases: [], summary: '', text: 'neuroplasticity '.repeat(50).trim() });
+    const corpus = buildCorpusTerms([byTitle, byBody]);
+    const query = ['neuroplasticitys'];
     expect(bm25fScore(query, byTitle, corpus, DEFAULT_FIELD_WEIGHTS))
       .toBeGreaterThan(bm25fScore(query, byBody, corpus, DEFAULT_FIELD_WEIGHTS));
   });

@@ -391,6 +391,18 @@ function asWeighted(terms: readonly (string | WeightedTerm)[]): WeightedTerm[] {
   return terms.map(t => (typeof t === 'string' ? { term: t, weight: 1 } : t));
 }
 
+/**
+ * Normalize one field's term frequency. `text` has no length normaliser (see
+ * `fieldLengthNorm`), so it saturates on its own first — bounded at `k1 + 1`
+ * (2.2 at default k1=1.2), strictly below `DEFAULT_FIELD_WEIGHTS.title` (4).
+ * That keeps repeated body mentions from swamping an exact title match while
+ * leaving classic single saturation intact on title, alias, and summary (#1247).
+ */
+function saturatedFieldTf(field: FieldName, tf: number, norm: number, k1: number): number {
+  const normalized = tf / norm;
+  return field === 'text' ? ((k1 + 1) * normalized) / (k1 + normalized) : normalized;
+}
+
 export function bm25fScore(
   queryTerms: readonly (string | WeightedTerm)[],
   page: PageTerms,
@@ -430,7 +442,7 @@ export function bm25fScore(
           const tf = f.gramTf.get(g) ?? 0;
           if (tf === 0) continue;
           const norm = fieldLengthNorm(field, f.length, corpus, b);
-          weighted += weights[field] * (tf / norm);
+          weighted += weights[field] * saturatedFieldTf(field, tf, norm, k1);
         }
         if (weighted === 0) continue;
         matched += 1;
@@ -454,10 +466,10 @@ export function bm25fScore(
       const tf = f.tf.get(term) ?? 0;
       if (tf === 0) continue;
       const norm = fieldLengthNorm(field, f.length, corpus, b);
-      // Classic BM25F: normalise and weight each field's tf, combine, then
-      // saturate once. The old form saturated inside every field and again
-      // outside, which suppressed the title's contribution (#1228).
-      weighted += weights[field] * (tf / norm);
+      // Classic BM25F for length-normalised fields (`title`, `alias`, `summary`),
+      // plus sublinear pre-saturation on `text` because `text` disables length
+      // normalisation (#1228, #1247).
+      weighted += weights[field] * saturatedFieldTf(field, tf, norm, k1);
     }
     if (weighted === 0) continue;
     // The caller's per-term weight scales the whole contribution. A history
