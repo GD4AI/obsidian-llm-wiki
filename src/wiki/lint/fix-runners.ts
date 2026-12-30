@@ -411,7 +411,7 @@ export async function runOrphanFixes(
  * sharing any page run sequentially without lost updates (#1228). Also drops
  * unordered symmetric pairs (`A->B` + `B->A`).
  */
-export function clusterDuplicateMerges<T extends { target: string; source: string; reason?: string }>(
+export function clusterDuplicateMerges<T extends { target: string; source: string }>(
   pairs: readonly T[],
 ): T[][] {
   const deduped: T[] = [];
@@ -454,51 +454,7 @@ export function clusterDuplicateMerges<T extends { target: string; source: strin
     if (list) list.push(p);
     else groups.set(root, [p]);
   }
-
-  // Elect one canonical survivor per connected component so chains (C->B, B->A)
-  // and conflicting stars (A->B, A->C) never delete an intermediate node before
-  // a later pair in the same cluster tries to read it (#1228).
-  const canonicalPlans: T[][] = [];
-  for (const cluster of groups.values()) {
-    const displayPath = new Map<string, string>();
-    const targetVotes = new Map<string, number>();
-    const reasons = new Map<string, string | undefined>();
-    for (const p of cluster) {
-      const tk = canonicalPagePath(p.target);
-      const sk = canonicalPagePath(p.source);
-      if (!displayPath.has(tk)) displayPath.set(tk, p.target);
-      if (!displayPath.has(sk)) displayPath.set(sk, p.source);
-      targetVotes.set(tk, (targetVotes.get(tk) ?? 0) + 1);
-      if (!targetVotes.has(sk)) targetVotes.set(sk, 0);
-      if (!reasons.has(sk)) reasons.set(sk, p.reason);
-      if (!reasons.has(tk)) reasons.set(tk, p.reason);
-    }
-
-    const members = [...displayPath.keys()];
-    if (members.length <= 2) {
-      canonicalPlans.push(cluster);
-      continue;
-    }
-
-    members.sort((a, b) =>
-      (targetVotes.get(b) ?? 0) - (targetVotes.get(a) ?? 0)
-      || (a < b ? -1 : a > b ? 1 : 0),
-    );
-    const survivorKey = members[0];
-    const survivorPath = displayPath.get(survivorKey)!;
-    const starPlan: T[] = [];
-    for (let i = 1; i < members.length; i += 1) {
-      const srcKey = members[i];
-      const srcPath = displayPath.get(srcKey)!;
-      starPlan.push({
-        target: survivorPath,
-        source: srcPath,
-        ...(reasons.get(srcKey) !== undefined ? { reason: reasons.get(srcKey) } : {}),
-      } as T);
-    }
-    canonicalPlans.push(starPlan);
-  }
-  return canonicalPlans;
+  return [...groups.values()];
 }
 
 export async function runDuplicateMerges(
@@ -528,10 +484,39 @@ export async function runDuplicateMerges(
       checkCancelled(signal);
       const wave = clusters.slice(i, i + concurrency);
       const waveResults = await Promise.allSettled(wave.map(async (cluster) => {
-        const clusterOutcomes: Array<{ d: typeof mergeable[number]; result?: string; error?: unknown }> = [];
-        for (const d of cluster) {
+        const clusterOutcomes: Array<{ d: typeof mergeable[number]; result?: string; error?: unknown; skipped?: string }> = [];
+        // Follow user-confirmed merge directions within each cluster so chains
+        // (Mango->Apfel, Apfel->Zitrone in either order) keep the final target
+        // and conflicting sources (K->K1, K->K2) never invent unconfirmed merges.
+        const mergedInto = new Map<string, string>();
+        const follow = (path: string): string => {
+          let cur = path;
+          const seen = new Set<string>();
+          while (mergedInto.has(canonicalPagePath(cur))) {
+            const key = canonicalPagePath(cur);
+            if (seen.has(key)) break;
+            seen.add(key);
+            cur = mergedInto.get(key)!;
+          }
+          return cur;
+        };
+        for (const pair of cluster) {
           checkCancelled(signal);
           const currentIdx = ++processed;
+          const srcKey = canonicalPagePath(pair.source);
+          if (mergedInto.has(srcKey)) {
+            const priorTarget = mergedInto.get(srcKey)!;
+            console.warn(`[DuplicateMerge] Skipped ${pair.source} → ${pair.target} — source already merged into ${priorTarget}`);
+            clusterOutcomes.push({ d: pair, skipped: `skipped (source already merged into ${priorTarget})` });
+            continue;
+          }
+          const resolvedTarget = follow(pair.target);
+          if (canonicalPagePath(resolvedTarget) === srcKey) {
+            console.warn(`[DuplicateMerge] Skipped ${pair.source} → ${pair.target} — resolves to self after prior merge`);
+            clusterOutcomes.push({ d: pair, skipped: 'skipped (resolves to self after prior merge)' });
+            continue;
+          }
+          const d = resolvedTarget === pair.target ? pair : { ...pair, target: resolvedTarget };
           const sourceRel = d.source.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
           const targetRel = d.target.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
           fixNotice.setMessage(t.lintMergeProgress
@@ -542,6 +527,7 @@ export async function runDuplicateMerges(
           console.debug(`lintFix: merge duplicates ${currentIdx}/${totalPairs}: ${d.source} → ${d.target}`);
           try {
             const result = await ctx.wikiEngine.mergeDuplicatePages(d.target, d.source);
+            mergedInto.set(srcKey, d.target);
             clusterOutcomes.push({ d, result });
           } catch (error) {
             clusterOutcomes.push({ d, error });
@@ -552,7 +538,9 @@ export async function runDuplicateMerges(
       for (const r of waveResults) {
         if (r.status !== 'fulfilled') continue;
         for (const item of r.value) {
-          if (item.error === undefined) {
+          if (item.skipped !== undefined) {
+            results.push(`- ${item.d.source} → ${item.d.target}: ${item.skipped}`);
+          } else if (item.error === undefined) {
             merged++;
             results.push(`- ${item.d.source} → ${item.d.target}: ${item.result ?? ''}`);
           } else {

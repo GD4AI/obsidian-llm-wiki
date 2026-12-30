@@ -324,9 +324,11 @@ function nameTokensForBlocking(name: string): string[] {
 }
 
 export interface PartitionBucketOptions {
-  /** Emit `al:` (exact normalized title/alias) and `nt:` (Unicode token) buckets (#1228). */
+  /** Emit `al:` exact normalized title/alias buckets (#1228). */
   includeNameBlocking?: boolean;
-  /** Emit `lsh:` MinHash LSH band buckets for body near-duplicate recall (#1228). */
+  /** Emit `nt:` Unicode word-token buckets (opt-in; off by default due to false positives on large vaults). */
+  includeTokenBlocking?: boolean;
+  /** Emit `lsh:` MinHash LSH band buckets (opt-in; off by default pending same-source suppression). */
   includeMinHashLsh?: boolean;
 }
 
@@ -367,19 +369,23 @@ export function partitionPagesMultiBucket(
       addToBucket(`tp:${titleKey}`, meta);
     }
 
-    if (options.includeNameBlocking) {
+    if (options.includeNameBlocking || options.includeTokenBlocking) {
       const seenAliasKeys = new Set<string>();
       const seenTokenKeys = new Set<string>();
       for (const name of [meta.title, ...meta.aliases]) {
-        const norm = normalizeForMatch(name);
-        if (norm.length > 0 && !seenAliasKeys.has(norm)) {
-          seenAliasKeys.add(norm);
-          addCapped(`al:${norm}`, meta);
+        if (options.includeNameBlocking) {
+          const norm = normalizeForMatch(name);
+          if (norm.length > 0 && !seenAliasKeys.has(norm)) {
+            seenAliasKeys.add(norm);
+            addCapped(`al:${norm}`, meta);
+          }
         }
-        for (const tok of nameTokensForBlocking(name)) {
-          if (!seenTokenKeys.has(tok)) {
-            seenTokenKeys.add(tok);
-            addCapped(`nt:${tok}`, meta);
+        if (options.includeTokenBlocking) {
+          for (const tok of nameTokensForBlocking(name)) {
+            if (!seenTokenKeys.has(tok)) {
+              seenTokenKeys.add(tok);
+              addCapped(`nt:${tok}`, meta);
+            }
           }
         }
       }
@@ -687,9 +693,15 @@ export async function generateDuplicateCandidates(
   //     surface, which is much smaller than the N² pair count the old
   //     flat O(N²) loop considered. addCandidate's key collision logic
   //     deduplicates pairs that share both a tp: and an lh: bucket.
+  // Enable high-precision exact title/alias blocking (`al:`) only.
+  // `nt:` token blocking and `lsh:` MinHash bodyOverlap stay opt-in (off here):
+  // German-vault measurement (3,073 pages) showed `nt:` inflated tier-1 noise
+  // (<= 1/40 real duplicates, 6.7s -> 11.4s) and `bodyOverlap` matched 0/11
+  // true duplicates across pages derived from the same source passage.
   const buckets = partitionPagesMultiBucket(metas, incomingIndex, {
     includeNameBlocking: true,
-    includeMinHashLsh: true,
+    includeTokenBlocking: false,
+    includeMinHashLsh: false,
   });
 
   for (const [bucketKey, bucketPages] of buckets) {
@@ -763,7 +775,13 @@ async function runSignalsForBucket(
     await runBodyOverlapSignal(bucketPages, addCandidate, comparisonCountRef);
     return;
   }
-  if (bucketKey.startsWith('al:') || bucketKey.startsWith('nt:')) {
+  if (bucketKey.startsWith('al:')) {
+    runCrossLangOnlySignal(bucketPages, addCandidate);
+    runSourceFingerprintSignal(bucketPages, addCandidate);
+    runCaseVariantSignal(bucketPages, addCandidate);
+    return;
+  }
+  if (bucketKey.startsWith('nt:')) {
     await runBigramCrossLangSignal(bucketPages, thresholds, addCandidate, comparisonCountRef);
     runSourceFingerprintSignal(bucketPages, addCandidate);
     runCaseVariantSignal(bucketPages, addCandidate);
@@ -904,6 +922,48 @@ async function runSharedIncomingSignal(
           'sharedIncoming',
           jaccard,
         );
+      }
+    }
+  }
+}
+
+function runCrossLangOnlySignal(
+  bucketPages: LintPageMeta[],
+  addCandidate: (
+    pathA: string,
+    pathB: string,
+    reason: string,
+    signal: DuplicateCandidate['signal'],
+    score: number,
+  ) => void,
+): void {
+  const prepared = bucketPages.map((page) => {
+    const names = [page.title, ...page.aliases];
+    return {
+      path: page.path,
+      normalizedNames: names.map(n => normalizeForMatch(n)),
+      normalizedAliases: page.aliases.map(n => normalizeForMatch(n)),
+      normalizedTitle: normalizeForMatch(page.title),
+    };
+  });
+  for (let i = 0; i < prepared.length; i++) {
+    for (let j = i + 1; j < prepared.length; j++) {
+      const a = prepared[i], b = prepared[j];
+      let matched = false;
+      for (const normA of a.normalizedNames) {
+        if (normA && (b.normalizedAliases.includes(normA) || b.normalizedTitle === normA)) {
+          addCandidate(a.path, b.path, 'Cross-language match (alias or title overlap)', 'crossLang', 1.0);
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        for (const normB of b.normalizedNames) {
+          if (normB && (a.normalizedAliases.includes(normB) || a.normalizedTitle === normB)) {
+            addCandidate(a.path, b.path, 'Cross-language match (alias or title overlap)', 'crossLang', 1.0);
+            break;
+          }
+        }
       }
     }
   }

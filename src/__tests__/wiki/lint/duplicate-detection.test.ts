@@ -318,7 +318,7 @@ describe('partitionPagesMultiBucket', () => {
     expect(buckets.get('lh:sharedhub')?.[0]).toBe(page);
   });
 
-  it('catches alias-to-title cross-language matches and disjoint-prefix shared tokens via al:/nt: (#1228)', async () => {
+  it('catches exact alias-to-title matches via al: without noisy nt: bigram expansion (#1228)', async () => {
     const a = {
       path: 'wiki/concepts/ai.md',
       title: 'AI',
@@ -345,13 +345,19 @@ describe('partitionPagesMultiBucket', () => {
       p.signal === 'crossLang'
       && pairKey(p.target, p.source) === pairKey(a.path, b.path),
     )).toBe(true);
+    // `nt:` token blocking stays off by default to avoid tier-1 noise on large vaults.
     expect(res.some(p =>
       p.signal === 'bigram'
       && pairKey(p.target, p.source) === pairKey(c.path, d.path),
-    )).toBe(true);
+    )).toBe(false);
+    const optIn = partitionPagesMultiBucket([
+      { path: c.path, title: c.title, aliases: [], links: new Set(), bodyWords: new Set(), bodyFingerprint: '', incomingSources: new Set() },
+      { path: d.path, title: d.title, aliases: [], links: new Set(), bodyWords: new Set(), bodyFingerprint: '', incomingSources: new Set() },
+    ], undefined, { includeTokenBlocking: true });
+    expect(optIn.get('nt:transformer')?.length).toBe(2);
   });
 
-  it('detects near-duplicate bodies via MinHash LSH even with disjoint titles and links (#1228)', async () => {
+  it('keeps MinHash LSH helpers deterministic while leaving bodyOverlap off by default (#1228)', async () => {
     expect(minHashSignature(new Set(['one', 'two']))).toBeNull();
     const sharedWords = [
       'transformer', 'mechanism', 'gradient', 'descent', 'embedding',
@@ -375,19 +381,14 @@ describe('partitionPagesMultiBucket', () => {
       title: 'Zebra Notes',
       content: `---\naliases: []\n---\n\n${sharedWords.join(' ')} extratwo`,
     };
-    const s1 = { path: 'wiki/sources/src-alpha.md', title: 'Src Alpha', content: p1.content };
-    const s2 = { path: 'wiki/sources/src-zebra.md', title: 'Src Zebra', content: p2.content };
+    const res = await generateDuplicateCandidates([p1, p2]);
+    expect(res.some(p => p.signal === 'bodyOverlap')).toBe(false);
 
-    const res = await generateDuplicateCandidates([p1, p2, s1, s2]);
-    expect(res.some(p =>
-      p.signal === 'bodyOverlap'
-      && [p.target, p.source].sort().join('|') === `${p1.path}|${p2.path}`,
-    )).toBe(true);
-    // Source<->source must never fire bodyOverlap (uses sourceFingerprint instead).
-    expect(res.some(p =>
-      p.signal === 'bodyOverlap'
-      && [p.target, p.source].sort().join('|') === `${s1.path}|${s2.path}`,
-    )).toBe(false);
+    const optIn = partitionPagesMultiBucket([
+      { path: p1.path, title: p1.title, aliases: [], links: new Set(), bodyWords: new Set(sharedWords), bodyFingerprint: '', incomingSources: new Set() },
+      { path: p2.path, title: p2.title, aliases: [], links: new Set(), bodyWords: new Set(sharedWords), bodyFingerprint: '', incomingSources: new Set() },
+    ], undefined, { includeMinHashLsh: true });
+    expect([...optIn.entries()].some(([k, v]) => k.startsWith('lsh:') && v.length === 2)).toBe(true);
   });
 });
 
