@@ -652,3 +652,109 @@ describe('body field weight (#819 B-1) — the vocabulary-gap lever', () => {
       .toBeGreaterThan(bm25fScore(query, byBody, corpus, DEFAULT_FIELD_WEIGHTS));
   });
 });
+
+describe('body-scoped Residual IDF damping (Poisson departure)', () => {
+  it('buildCorpusTerms accumulates text-only colFreq separately from docFreq', () => {
+    const p1 = buildPageTerms({ title: 'alpha', aliases: [], summary: 'alpha', text: 'alpha beta' });
+    const p2 = buildPageTerms({ title: 'gamma', aliases: [], summary: '', text: 'alpha alpha' });
+    const corpus = buildCorpusTerms([p1, p2]);
+    expect(corpus.docFreq.get('alpha')).toBe(2);
+    // Title and summary occurrences do not inflate body RIDF burstiness.
+    expect(corpus.colFreq?.get('alpha')).toBe(3);
+    expect(corpus.docFreq.get('beta')).toBe(1);
+    expect(corpus.colFreq?.get('beta')).toBe(1);
+  });
+
+  it('damps a non-bursty body-only term (df >= 5) while keeping title, alias, and summary unchanged', () => {
+    const target = buildPageTerms({ title: 'Alpha', aliases: ['AliasOne'], summary: 'SummaryOne', text: 'commonflat' });
+    const fillers = Array.from({ length: 14 }, (_, i) =>
+      buildPageTerms({
+        title: `Filler ${i}`,
+        aliases: [],
+        summary: '',
+        text: i < 5 ? `commonflat other${i}` : `other${i}`,
+      }),
+    );
+    const corpus = buildCorpusTerms([target, ...fillers]);
+    const legacyCorpus = {
+      docCount: corpus.docCount,
+      docFreq: corpus.docFreq,
+      avgFieldLength: corpus.avgFieldLength,
+      gramDocFreq: corpus.gramDocFreq,
+    };
+
+    // Curated and summary fields must be identical with and without colFreq.
+    expect(bm25fScore(['alpha'], target, corpus)).toBe(bm25fScore(['alpha'], target, legacyCorpus));
+    expect(bm25fScore(['aliasone'], target, corpus)).toBe(bm25fScore(['aliasone'], target, legacyCorpus));
+    expect(bm25fScore(['summaryone'], target, corpus)).toBe(bm25fScore(['summaryone'], target, legacyCorpus));
+
+    // Flatly distributed bounded body term (cf=df=6, RIDF≈0) is damped below the undamped score.
+    const damped = bm25fScore(['commonflat'], target, corpus);
+    const undamped = bm25fScore(['commonflat'], target, legacyCorpus);
+    expect(damped).toBeGreaterThan(0);
+    expect(damped).toBeLessThan(undamped);
+  });
+
+  it('does not damp a rare bounded-script word that occurs in the text of one page', () => {
+    const rareTarget = buildPageTerms({ title: 'Mechanism A', aliases: [], summary: '', text: 'singletonword detail' });
+    const titleNeighbor = buildPageTerms({ title: 'Topic Hub', aliases: [], summary: '', text: 'general overview' });
+    const fillers = Array.from({ length: 20 }, (_, i) =>
+      buildPageTerms({ title: `Page ${i}`, aliases: [], summary: '', text: i < 8 ? `topic hub ${i}` : `other ${i}` }),
+    );
+    const corpus = buildCorpusTerms([rareTarget, titleNeighbor, ...fillers]);
+    const legacyCorpus = {
+      docCount: corpus.docCount,
+      docFreq: corpus.docFreq,
+      avgFieldLength: corpus.avgFieldLength,
+      gramDocFreq: corpus.gramDocFreq,
+    };
+
+    expect(bm25fScore(['singletonword'], rareTarget, corpus))
+      .toBe(bm25fScore(['singletonword'], rareTarget, legacyCorpus));
+    expect(bm25fScore(['singletonword', 'topic'], rareTarget, corpus))
+      .toBeGreaterThan(bm25fScore(['singletonword', 'topic'], titleNeighbor, corpus));
+  });
+
+  it('keeps a bursty body term at full strength (RIDF >= 1)', () => {
+    const pages = [
+      buildPageTerms({ title: 'P0', aliases: [], summary: '', text: 'bursty '.repeat(12) }),
+      buildPageTerms({ title: 'P1', aliases: [], summary: '', text: 'bursty '.repeat(10) }),
+      ...Array.from({ length: 18 }, (_, i) =>
+        buildPageTerms({ title: `Other ${i}`, aliases: [], summary: '', text: `filler${i}` }),
+      ),
+    ];
+    const corpus = buildCorpusTerms(pages);
+    const legacyCorpus = {
+      docCount: corpus.docCount,
+      docFreq: corpus.docFreq,
+      avgFieldLength: corpus.avgFieldLength,
+      gramDocFreq: corpus.gramDocFreq,
+    };
+    expect(bm25fScore(['bursty'], pages[0], corpus)).toBeCloseTo(bm25fScore(['bursty'], pages[0], legacyCorpus), 10);
+  });
+
+  it('flips an exact title above a page containing a junk body bigram', () => {
+    const topic = buildPageTerms({ title: 'Transformer', aliases: [], summary: '', text: 'architecture notes' });
+    const distractor = buildPageTerms({ title: 'Unrelated', aliases: [], summary: '', text: '什么是无关的段落' });
+    const fillers = Array.from({ length: 30 }, (_, i) =>
+      buildPageTerms({
+        title: `Page ${i}`,
+        aliases: [],
+        summary: '',
+        text: i < 3 ? `transformer notes ${i}` : `other notes ${i}`,
+      }),
+    );
+    const corpus = buildCorpusTerms([topic, distractor, ...fillers]);
+    const legacyCorpus = {
+      docCount: corpus.docCount,
+      docFreq: corpus.docFreq,
+      avgFieldLength: corpus.avgFieldLength,
+      gramDocFreq: corpus.gramDocFreq,
+    };
+    const query = ['什么', '么是', 'transformer'];
+    // Without RIDF damping, the two junk body bigrams outrank the exact title.
+    expect(bm25fScore(query, topic, legacyCorpus)).toBeLessThan(bm25fScore(query, distractor, legacyCorpus));
+    // With body-scoped RIDF damping, the exact title ranks first.
+    expect(bm25fScore(query, topic, corpus)).toBeGreaterThan(bm25fScore(query, distractor, corpus));
+  });
+});
