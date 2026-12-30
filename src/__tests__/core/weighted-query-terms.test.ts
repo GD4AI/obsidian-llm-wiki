@@ -5,26 +5,53 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildCorpusTerms, buildPageTerms, type WeightedTerm } from '../../core/term-index';
-import { twoStageExpand, buildExpansionTerms, DEFAULT_EXPANSION } from '../../core/query-expansion';
+import { twoStageExpand, buildExpansionTerms, DEFAULT_EXPANSION, DEFAULT_EXPANSION_WEIGHT, isContentlessFollowup } from '../../core/query-expansion';
 import { lexMatch, lexMatchByTitleAndAliases, pprCascade, type PageRef } from '../../core/ppr-cascade';
 import { pagesWithDistinctVocabularies } from '../__support__/expansion-fixtures';
 
 const weighted = (terms: WeightedTerm[]) => terms;
 
 describe('twoStageExpand returns weighted terms', () => {
-  it('keeps the input weight and gives expansion terms the discounted expansion weight (0.3)', () => {
+  it('keeps the input weight and gives expansion terms the default expansion weight (0.6)', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const corpus = buildCorpusTerms(terms);
     const out = twoStageExpand(
-      [{ term: 'alpha-one', weight: 0.6 }],
+      [{ term: 'alpha-one', weight: 0.3 }],
       pagesWithDistinctVocabularies,
       corpus,
       DEFAULT_EXPANSION,
       terms,
     );
-    expect(out[0]).toEqual({ term: 'alpha-one', weight: 0.6 });
+    expect(out[0]).toEqual({ term: 'alpha-one', weight: 0.3 });
+    expect(out.length).toBeGreaterThan(1);
+    expect(out.slice(1).every(t => t.weight === DEFAULT_EXPANSION_WEIGHT)).toBe(true);
+  });
+
+  it('respects an explicit expansionWeight override', () => {
+    const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
+    const corpus = buildCorpusTerms(terms);
+    const out = twoStageExpand(
+      [{ term: 'alpha-one', weight: 1 }],
+      pagesWithDistinctVocabularies,
+      corpus,
+      DEFAULT_EXPANSION,
+      terms,
+      undefined,
+      undefined,
+      0.3,
+    );
     expect(out.length).toBeGreaterThan(1);
     expect(out.slice(1).every(t => t.weight === 0.3)).toBe(true);
+  });
+
+  it('detects contentless follow-ups by title/alias IDF ratio', () => {
+    const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
+    const corpus = buildCorpusTerms(terms);
+    const nameTerms = new Set<string>();
+    for (const pt of terms) for (const t of pt.fields.title.tf.keys()) nameTerms.add(t);
+    expect(isContentlessFollowup('why is that', ['alpha-one'], nameTerms, corpus)).toBe(true);
+    expect(isContentlessFollowup('beta-two', ['alpha-one'], nameTerms, corpus)).toBe(false);
+    expect(isContentlessFollowup('why is that', [], nameTerms, corpus)).toBe(false);
   });
 
   it('returns a normalized weighted list when the corpus is empty', () => {

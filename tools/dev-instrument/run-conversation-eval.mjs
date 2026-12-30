@@ -87,6 +87,7 @@ import { selectPprSeeds } from '../../src/wiki/query-engine/pipeline/select-seed
 import { planRetrieval } from '../../src/wiki/query-engine/pipeline/retrieval-plan.ts';
 import { TermIndexCache } from '../../src/core/term-index-cache.ts';
 import { ExpansionTermsCache, DEFAULT_EXPANSION } from '../../src/core/query-expansion.ts';
+import { DEFAULT_HISTORY_WEIGHT } from '../../src/core/retrieval-query.ts';
 import { EN_TEXTS } from '../../src/texts/en.ts';
 import { makeSeededRng } from '../../src/core/monte-carlo-ppr.ts';
 import {
@@ -154,7 +155,8 @@ const FOLLOWUP_PHRASES = (flag('followup-phrase', '那它呢？') || '那它呢�
 const LIMIT = Number(flag('limit', 0)) || 0;
 const FAMILY = flag('family', 'all');
 const ROUNDS = Number(flag('rounds', RETRIEVAL_HISTORY_ROUNDS)) || RETRIEVAL_HISTORY_ROUNDS;
-const WEIGHTS = (flag('weights', '0.3') || '0.3').split(',').map(s => s.trim()).filter(Boolean).map(Number);
+const DEFAULT_WEIGHT_STR = String(DEFAULT_HISTORY_WEIGHT);
+const WEIGHTS = (flag('weights', DEFAULT_WEIGHT_STR) || DEFAULT_WEIGHT_STR).split(',').map(s => s.trim()).filter(Boolean).map(Number);
 const BOOTSTRAP = Number(flag('bootstrap', 2000)) || 0;
 const OUT = flag('out', null);
 
@@ -436,7 +438,7 @@ for (const c of cases) {
     indexContent,
     expansionCache,
     opts: DEFAULT_EXPANSION,
-    historyWeight: 0.3,
+    historyWeight: DEFAULT_HISTORY_WEIGHT,
   });
 
   for (const [arm, plan] of [['none', planNone], ['concat', planConcat], ['weighted', planWeighted]]) {
@@ -452,7 +454,7 @@ for (const c of cases) {
   for (const w of WEIGHTS) {
     const key = w.toFixed(3);
     if (!weightScan.has(key)) weightScan.set(key, []);
-    if (Math.abs(w - 0.3) < 1e-9) {
+    if (Math.abs(w - DEFAULT_HISTORY_WEIGHT) < 1e-9) {
       weightScan.get(key).push(results.weighted.at(-1));
       continue;
     }
@@ -568,7 +570,7 @@ emit('  none      = no history reaches the query. This is the arm that stands fo
 emit('              what `main` ships: on main the retrieval query is the question');
 emit('              alone, so `none` is `main` plus this branch\'s expansion.');
 emit('  concat    = the history appended to the question.');
-emit('  weighted  = the production behaviour: the history weighted at 0.3.');
+emit(`  weighted  = the production behaviour: the history weighted at ${DEFAULT_HISTORY_WEIGHT}.`);
 emit('');
 emit('  A derived follow-up is a CONSTRUCTED case, not a sample of real ones: its');
 emit('  question names nothing at all ("那它呢？"), so "no history answers it" is');
@@ -615,7 +617,7 @@ if (weightScan.size > 1) {
     }
   }
   emit('');
-  emit('  The production weight is 0.3. A row that is best at another weight is');
+  emit(`  The production weight is ${DEFAULT_HISTORY_WEIGHT}. A row that is best at another weight is`);
   emit('  a finding, not a change — the weight is a product decision until a');
   emit('  measurement says otherwise.');
 }

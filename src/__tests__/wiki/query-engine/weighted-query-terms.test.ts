@@ -27,7 +27,21 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     path: p.key, title: p.title, aliases: [], summary: p.summary, text: p.text,
   }));
 
-  it('keeps the history weight and the expanded term count consistent', () => {
+  it('keeps single-question expansion at 1.0 so linked-page recall matches main (#1246)', () => {
+    const plan = planRetrieval({
+      current: 'alpha-one',
+      history: [],
+      historyRounds: 5,
+      retrievalRefs: refs,
+      indexContent: 'fixture-index-single',
+      expansionCache: new ExpansionTermsCache(),
+      opts: DEFAULT_EXPANSION,
+    });
+    expect(plan.addedTerms).toBeGreaterThan(0);
+    expect(plan.expandedTerms.slice(plan.expandedTerms.length - plan.addedTerms).every(t => t.weight === 1.0)).toBe(true);
+  });
+
+  it('keeps the history weight (0.3) and expansion weight (0.6) on anchored multi-turn queries', () => {
     const history = [{ role: 'user', content: 'omega' }];
     const inputs = prepareRetrievalInputs('alpha-one', history, 5);
     const plan = planRetrieval({
@@ -43,36 +57,42 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     expect(plan.expandedTerms.slice(0, inputs.expansionTerms.length)).toEqual(inputs.expansionTerms);
     expect(plan.expandedTerms.map(t => t.term).join(' ')).toBe(plan.expandedQuery);
     expect(plan.expandedTerms.length).toBe(inputs.expansionTerms.length + plan.addedTerms);
-    expect(plan.expandedTerms.some(t => t.weight === 0.6)).toBe(true);
-    expect(plan.expandedTerms.slice(inputs.expansionTerms.length).every(t => t.weight === 0.3)).toBe(true);
+    expect(plan.expandedTerms.some(t => t.weight === 0.3)).toBe(true);
+    expect(plan.expandedTerms.slice(inputs.expansionTerms.length).every(t => t.weight === 0.6)).toBe(true);
   });
 
-  it('keeps the topic page #1 on a contentless follow-up and favors the new topic on a topic change (#1246)', async () => {
-    const followUpPages: PageRef[] = [
-      { path: 'topic-a', title: 'alpha', aliases: [], summary: 'alpha topic', text: 'alpha unique mechanism detail' },
-      { path: 'distractor-why', title: 'why', aliases: [], summary: 'why question', text: 'why is that general filler' },
-      { path: 'topic-b', title: 'beta', aliases: [], summary: 'beta topic', text: 'beta separate domain concept' },
+  it('ranks the topic above a page that only matches expansion words', async () => {
+    const pages: PageRef[] = [
+      { path: 'topic', title: 'alpha', aliases: [], summary: '', text: 'alpha mechanism detail' },
+      { path: 'drift', title: 'mechanism detail', aliases: [], summary: '', text: 'unrelated words' },
+      ...['one', 'two', 'three', 'four', 'five', 'six'].map(n => ({ path: n, title: `page ${n}`, aliases: [], summary: '', text: `other content ${n}` })),
     ];
-    const followUpPlan = planRetrieval({
+    const plan = planRetrieval({
       current: 'why is that',
       history: [{ role: 'user', content: 'alpha' }],
       historyRounds: 5,
-      retrievalRefs: followUpPages,
-      indexContent: 'followup-idx',
+      retrievalRefs: pages,
+      indexContent: 'drift-idx',
       expansionCache: new ExpansionTermsCache(),
       opts: DEFAULT_EXPANSION,
     });
-    const followUpRes = await selectPprSeeds(
-      followUpPlan.retrievalQuery, followUpPages, graphOf(followUpPages.map(p => p.path)),
+    const res = await selectPprSeeds(
+      plan.retrievalQuery, pages, graphOf(pages.map(p => p.path)),
       undefined, { model: 'm' }, TEXTS, undefined,
-      { cache: new TermIndexCache(), indexContent: 'followup-idx' },
-      undefined, undefined, undefined, followUpPlan.expandedTerms,
+      { cache: new TermIndexCache(), indexContent: 'drift-idx' },
+      undefined, undefined, undefined, plan.expandedTerms,
     );
-    // Provenance invariant: current (1.0) > history (0.6) > expansion (0.3).
-    const historyTerm = followUpPlan.expandedTerms.find(t => t.term === 'alpha');
-    expect(historyTerm?.weight).toBe(0.6);
-    expect(followUpRes.matches.map(m => m.page.path)).toContain('topic-a');
+    const order = res.matches.map(m => m.page.path);
+    expect(order).toContain('drift');
+    expect(order.indexOf('topic')).toBeLessThan(order.indexOf('drift'));
+  });
 
+  it('favors the new topic on a topic change and keeps history at 0.3', async () => {
+    const followUpPages: PageRef[] = [
+      { path: 'topic-a', title: 'alpha', aliases: [], summary: 'alpha topic', text: 'alpha unique mechanism detail' },
+      { path: 'topic-b', title: 'beta', aliases: [], summary: 'beta topic', text: 'beta separate domain concept' },
+      { path: 'other', title: 'gamma', aliases: [], summary: 'gamma filler', text: 'gamma unrelated filler words' },
+    ];
     const switchPlan = planRetrieval({
       current: 'beta',
       history: [
@@ -85,6 +105,9 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
       expansionCache: new ExpansionTermsCache(),
       opts: DEFAULT_EXPANSION,
     });
+    const alphaTerms = switchPlan.expandedTerms.filter(t => t.term === 'alpha');
+    expect(alphaTerms.length).toBeGreaterThan(0);
+    expect(alphaTerms.every(t => t.weight === 0.3)).toBe(true);
     const switchRes = await selectPprSeeds(
       switchPlan.retrievalQuery, followUpPages, graphOf(followUpPages.map(p => p.path)),
       undefined, { model: 'm' }, TEXTS, undefined,

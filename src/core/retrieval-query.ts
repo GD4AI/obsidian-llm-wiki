@@ -145,8 +145,23 @@ export function buildRetrievalQuery(
 }
 
 /**
+ * Default weight for prior user turns on anchored questions (#1246).
+ * Matches the calibrated topic-switch value so old turns do not drag down
+ * standalone or topic-change retrieval.
+ */
+export const DEFAULT_HISTORY_WEIGHT = 0.3;
+
+/**
+ * Weight for prior user turns when the current question is a contentless
+ * follow-up (for example "why is that" or "为什么会这样？") whose title/alias
+ * IDF is below half the history's (#1246). Keeping history at 1.0 and
+ * expansion at 0.3 prevents inferred words from drowning out the active topic.
+ */
+export const FOLLOWUP_HISTORY_WEIGHT = 1.0;
+
+/**
  * The weighted form. The current question's words weigh 1 and the history's
- * weigh `historyWeight`.
+ * weigh `historyWeight` (default `DEFAULT_HISTORY_WEIGHT`).
  *
  * Why not just concatenate. Measured on the topic-switch case — the current
  * question plus four UNRELATED history turns — concatenation drops
@@ -154,18 +169,13 @@ export function buildRetrievalQuery(
  * outvote the question the user actually asked. Weighting the history at 0.3
  * holds the topic-switch case at 0.93-0.99 while the follow-up case stays at
  * 1.000: the history still carries a follow-up's missing words, it just stops
- * outvoting the present.
+ * outvoting the present. When `planRetrieval` detects a contentless follow-up,
+ * it raises `historyWeight` to `FOLLOWUP_HISTORY_WEIGHT` (1.0).
  *
  * The segmentation happens here rather than in the scorer so the two parts
  * stay distinguishable. The scorer sees one weighted list and does not know
  * which words came from where.
  */
-/**
- * Default weight for prior user turns (#1246).
- * Preserves provenance ordering: current (1.0) > history (0.6) > expansion (0.3).
- */
-export const DEFAULT_HISTORY_WEIGHT = 0.6;
-
 export function buildWeightedRetrievalQuery(
   current: string,
   history: ReadonlyArray<{ role: string; content: string }>,
