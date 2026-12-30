@@ -47,14 +47,20 @@ vi.mock('../../ui/settings-sections/auto-maintain-section', () => ({
       control.appendChild(toggle);
     });
     if (state.windowRow) {
-      appendSettingRow(container, 'Window 1', (control, doc) => {
-        const start = doc.createElement('select');
-        start.id = 'window-start';
-        const end = doc.createElement('select');
-        end.id = 'window-end';
-        control.appendChild(start);
-        control.appendChild(end);
-      });
+      for (const n of [1, 2]) {
+        appendSettingRow(container, `Window ${n}`, (control, doc) => {
+          const start = doc.createElement('select');
+          start.id = n === 1 ? 'window-start' : `window-${n}-start`;
+          const end = doc.createElement('select');
+          end.id = n === 1 ? 'window-end' : `window-${n}-end`;
+          const remove = doc.createElement('button');
+          remove.id = `window-${n}-remove`;
+          remove.setAttribute('aria-label', 'Remove allowed window');
+          control.appendChild(start);
+          control.appendChild(end);
+          control.appendChild(remove);
+        });
+      }
     }
     appendSettingRow(container, 'Two Buttons', (control, doc) => {
       for (let i = 0; i < state.buttonCount; i += 1) {
@@ -129,6 +135,11 @@ describe('#1232 A11y — Select all outside <summary> & Settings focus restorati
     doc.getElementById('window-end')!.focus();
     tab.display();
     expect(doc.activeElement?.id).toBe('window-end');
+
+    // Duplicate aria-label across two window rows ("Remove allowed window" on Window 2 must stay on Window 2)
+    doc.getElementById('window-2-remove')!.focus();
+    tab.display();
+    expect(doc.activeElement?.id).toBe('window-2-remove');
 
     // Second button in a multi-button row
     doc.getElementById('row-btn-2')!.focus();

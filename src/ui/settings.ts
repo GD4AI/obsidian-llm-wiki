@@ -824,19 +824,24 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       ? `${anchor.tag.toLowerCase()}[role="${anchor.role}"]`
       : anchor.tag.toLowerCase();
     const candidates = Array.from(containerEl.querySelectorAll<HTMLElement>(selector));
-    // Prefer exact aria-label match first so multi-control rows and non-row
-    // controls never jump to an earlier sibling by setting name.
+    const namedRow = anchor.settingName
+      ? Array.from(containerEl.querySelectorAll<HTMLElement>('.setting-item'))
+          .find(r => (r.querySelector('.setting-item-name')?.textContent?.trim() ?? '') === anchor.settingName)
+      : undefined;
+    // Never jump to a different row when the focused setting row was removed.
+    if (anchor.settingName && !namedRow) return;
+    // Prefer exact aria-label match scoped to the same row first so repeated
+    // labels (e.g. "Remove allowed window" on Window 1 and Window 2) stay put.
     if (anchor.ariaLabel) {
-      const byLabel = candidates.find(el => (el.getAttribute('aria-label') ?? '') === anchor.ariaLabel);
+      const scope = namedRow ? Array.from(namedRow.querySelectorAll<HTMLElement>(selector)) : candidates;
+      const byLabel = scope.find(el => (el.getAttribute('aria-label') ?? '') === anchor.ariaLabel);
       if (byLabel) {
         byLabel.focus({ preventScroll: true });
         return;
       }
     }
-    if (anchor.settingName && anchor.indexInRow >= 0) {
-      const rows = Array.from(containerEl.querySelectorAll<HTMLElement>('.setting-item'));
-      const row = rows.find(r => (r.querySelector('.setting-item-name')?.textContent?.trim() ?? '') === anchor.settingName);
-      const rowControls = row ? Array.from(row.querySelectorAll<HTMLElement>(selector)) : [];
+    if (namedRow && anchor.indexInRow >= 0) {
+      const rowControls = Array.from(namedRow.querySelectorAll<HTMLElement>(selector));
       const exact = rowControls[anchor.indexInRow];
       if (exact) {
         exact.focus({ preventScroll: true });
