@@ -716,6 +716,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     // Lazy rendering would leave `statusRefresh` unset whenever the Model tab had
     // not been opened, and the readiness row would then never repaint.
     const { containerEl } = this;
+    const focusAnchor = this.captureFocusAnchor(containerEl);
     this.settingsTabScrollTops.set(this.activeSettingsTab, containerEl.scrollTop);
     const restoredScrollTop = this.settingsTabScrollTops.get(this.activeSettingsTab) ?? 0;
     this.statusRefresh = null;
@@ -774,6 +775,51 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     renderAdvancedSettingsSection(this, panels.advanced);
 
     containerEl.scrollTop = restoredScrollTop;
+    this.restoreFocusAnchor(containerEl, focusAnchor);
+  }
+
+  private captureFocusAnchor(
+    containerEl: HTMLElement,
+  ): { tag: string; ariaLabel: string; settingName: string; role: string } | null {
+    const doc = containerEl.ownerDocument;
+    const active = doc?.activeElement as HTMLElement | null | undefined;
+    if (
+      !active
+      || typeof active.closest !== 'function'
+      || typeof active.getAttribute !== 'function'
+      || typeof containerEl.contains !== 'function'
+      || !containerEl.contains(active)
+    ) {
+      return null;
+    }
+    const item = active.closest('.setting-item');
+    const nameEl = item?.querySelector('.setting-item-name');
+    return {
+      tag: active.tagName,
+      ariaLabel: active.getAttribute('aria-label') ?? '',
+      settingName: nameEl?.textContent?.trim() ?? '',
+      role: active.getAttribute('role') ?? '',
+    };
+  }
+
+  private restoreFocusAnchor(
+    containerEl: HTMLElement,
+    anchor: { tag: string; ariaLabel: string; settingName: string; role: string } | null,
+  ): void {
+    if (!anchor) return;
+    const selector = anchor.role
+      ? `${anchor.tag.toLowerCase()}[role="${anchor.role}"]`
+      : anchor.tag.toLowerCase();
+    const candidates = Array.from(containerEl.querySelectorAll<HTMLElement>(selector));
+    const match = candidates.find((el) => {
+      if (anchor.ariaLabel && (el.getAttribute('aria-label') ?? '') === anchor.ariaLabel) return true;
+      if (anchor.settingName) {
+        const nameEl = el.closest('.setting-item')?.querySelector('.setting-item-name');
+        return (nameEl?.textContent?.trim() ?? '') === anchor.settingName;
+      }
+      return false;
+    });
+    match?.focus({ preventScroll: true });
   }
 
   /**
