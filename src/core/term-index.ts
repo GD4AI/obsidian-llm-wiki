@@ -112,6 +112,8 @@ export interface CorpusTerms {
   readonly docCount: number;
   /** term → number of documents containing it, counted once per document. */
   readonly docFreq: ReadonlyMap<string, number>;
+  /** term → total occurrences across all fields and documents (for Residual IDF). */
+  readonly colFreq?: ReadonlyMap<string, number>;
   /** Mean length per field, for BM25F length normalisation. */
   readonly avgFieldLength: Readonly<Record<FieldName, number>>;
   /** Character-gram document frequency, for the unseen-word fallback. */
@@ -180,6 +182,7 @@ export function buildPageTerms(input: {
 /** Build the corpus IDF table. Pure. */
 export function buildCorpusTerms(pages: readonly PageTerms[]): CorpusTerms {
   const docFreq = new Map<string, number>();
+  const colFreq = new Map<string, number>();
   const totals: Record<FieldName, number> = { title: 0, alias: 0, summary: 0, text: 0 };
   // Pages that HAVE a non-empty field (#819 review, fix C). Averaging field
   // length over ALL pages dragged `alias` to 0.055 when most pages have none,
@@ -203,7 +206,8 @@ export function buildCorpusTerms(pages: readonly PageTerms[]): CorpusTerms {
         seenGrams.add(g);
         gramDocFreq.set(g, (gramDocFreq.get(g) ?? 0) + 1);
       }
-      for (const term of f.tf.keys()) {
+      for (const [term, tf] of f.tf) {
+        colFreq.set(term, (colFreq.get(term) ?? 0) + tf);
         if (seen.has(term)) continue;
         seen.add(term);
         docFreq.set(term, (docFreq.get(term) ?? 0) + 1);
@@ -217,7 +221,7 @@ export function buildCorpusTerms(pages: readonly PageTerms[]): CorpusTerms {
     summary: having.summary ? totals.summary / having.summary : 0,
     text: having.text ? totals.text / having.text : 0,
   };
-  return { docCount: n, docFreq, avgFieldLength, gramDocFreq };
+  return { docCount: n, docFreq, colFreq, avgFieldLength, gramDocFreq };
 }
 
 /**
@@ -385,6 +389,24 @@ function asWeighted(terms: readonly (string | WeightedTerm)[]): WeightedTerm[] {
   return terms.map(t => (typeof t === 'string' ? { term: t, weight: 1 } : t));
 }
 
+/**
+ * Body-scoped Poisson Residual IDF damping factor (Church & Gale 1995), in [0.5, 1].
+ *
+ * Non-bursty terms (cf ≈ df, such as cross-boundary CJK bigrams like "么是"/"会这"
+ * or flatly distributed stopwords) receive 0.5× in the `text` field, while
+ * bursty domain concepts (RIDF ≥ 1) keep 1.0×. Curated `title`/`alias` fields
+ * and `summary` are never damped, preserving rare single-occurrence entity names.
+ * Falls back to 1 when `colFreq` is absent or the corpus has fewer than 2 docs.
+ */
+function textRidfFactor(term: string, df: number, corpus: CorpusTerms): number {
+  const cf = corpus.colFreq?.get(term);
+  if (cf === undefined || df <= 0 || corpus.docCount < 2) return 1;
+  const pHit = 1 - Math.exp(-(cf / corpus.docCount));
+  const idfPoisson = pHit > 0 ? Math.log(1 / pHit) : 0;
+  const ridf = Math.max(0, Math.log(corpus.docCount / df) - idfPoisson);
+  return 0.5 + 0.5 * Math.min(1, ridf);
+}
+
 export function bm25fScore(
   queryTerms: readonly (string | WeightedTerm)[],
   page: PageTerms,
@@ -442,6 +464,7 @@ export function bm25fScore(
       continue;
     }
     const idf = Math.log(1 + (corpus.docCount - df + 0.5) / (df + 0.5));
+    const textFactor = textRidfFactor(term, df, corpus);
     let weighted = 0;
     for (const field of FIELD_ORDER) {
       const f = page.fields[field];
@@ -460,7 +483,8 @@ export function bm25fScore(
       // page mentioning it once, which is wrong — density is what should be
       // rewarded. In this form repetition helps with diminishing returns and
       // length still damps it.
-      weighted += weights[field] * (tf / (k1 * norm + tf));
+      const fieldContrib = weights[field] * (tf / (k1 * norm + tf));
+      weighted += field === 'text' ? fieldContrib * textFactor : fieldContrib;
     }
     if (weighted === 0) continue;
     // The caller's per-term weight scales the whole contribution. A history
