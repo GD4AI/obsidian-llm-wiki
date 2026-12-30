@@ -12,6 +12,7 @@ vi.mock('../../llm-sdk/create-llm-client', () => ({
     createMessage: vi.fn().mockResolvedValue('ok'),
     createMessageStream: vi.fn(),
   })),
+  isProviderModuleLoaded: vi.fn(() => true),
   preloadLLMClientModules: vi.fn().mockResolvedValue(undefined),
 }));
 

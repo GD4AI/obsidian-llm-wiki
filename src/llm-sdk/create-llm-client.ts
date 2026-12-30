@@ -300,27 +300,53 @@ export interface PreloadedSdkModules {
   OpenAICodexSdkClient: typeof import('./openai-codex-sdk-client').OpenAICodexSdkClient;
 }
 
-let preloadedModules: PreloadedSdkModules | null = null;
+let preloadedModules: Partial<PreloadedSdkModules> = {};
+
+function requiredSdkKeys(provider: string, useOfficialOpenAI?: boolean): Array<keyof PreloadedSdkModules> {
+  if (provider === 'openai-codex') return ['OpenAICodexSdkClient'];
+  if (provider === 'bedrock-anthropic' || provider === 'bedrock-openai') {
+    return ['AnthropicSdkClient', 'OpenAICompatSdkClient'];
+  }
+  if (provider === 'anthropic' || provider === 'anthropic-compatible') return ['AnthropicSdkClient'];
+  if (provider === 'openai' || useOfficialOpenAI || PREDEFINED_PROVIDERS[provider]?.apiShape === 'responses') {
+    return ['OpenAISdkClient'];
+  }
+  return ['OpenAICompatSdkClient'];
+}
+
+/** True iff the SDK module(s) required for `provider` are already loaded in memory (#1231). */
+export function isProviderModuleLoaded(provider: string, useOfficialOpenAI?: boolean): boolean {
+  return requiredSdkKeys(provider, useOfficialOpenAI).every((key) => preloadedModules[key] !== undefined);
+}
 
 /**
- * Eagerly load all three SDK modules. Called once during plugin
- * `onload()` so subsequent sync `createLLMClientFromSettingsSync`
- * calls don't need to await dynamic imports (which would block the
- * sync API contract).
+ * Load SDK module(s) on demand (#1231). When `provider` is passed, only the
+ * module(s) required for that provider are imported and evaluated — avoiding
+ * ~500 KB of unused SDK evaluation at startup. Omitting `provider` loads all
+ * four modules for backward compatibility with callers and tests.
  */
-export async function preloadLLMClientModules(): Promise<void> {
-  const [openai, anthropic, compat, codex] = await Promise.all([
-    import('./openai-sdk-client'),
-    import('./anthropic-sdk-client'),
-    import('./openai-compat-sdk-client'),
-    import('./openai-codex-sdk-client'),
-  ]);
-  preloadedModules = {
-    OpenAISdkClient: openai.OpenAISdkClient,
-    AnthropicSdkClient: anthropic.AnthropicSdkClient,
-    OpenAICompatSdkClient: compat.OpenAICompatSdkClient,
-    OpenAICodexSdkClient: codex.OpenAICodexSdkClient,
-  };
+export async function preloadLLMClientModules(provider?: string, useOfficialOpenAI?: boolean): Promise<void> {
+  const keys: Array<keyof PreloadedSdkModules> = provider
+    ? requiredSdkKeys(provider, useOfficialOpenAI)
+    : ['OpenAISdkClient', 'AnthropicSdkClient', 'OpenAICompatSdkClient', 'OpenAICodexSdkClient'];
+  const missing = keys.filter((key) => preloadedModules[key] === undefined);
+  if (missing.length === 0) return;
+
+  await Promise.all(missing.map(async (key) => {
+    if (key === 'OpenAISdkClient') {
+      const mod = await import('./openai-sdk-client');
+      preloadedModules.OpenAISdkClient = mod.OpenAISdkClient;
+    } else if (key === 'AnthropicSdkClient') {
+      const mod = await import('./anthropic-sdk-client');
+      preloadedModules.AnthropicSdkClient = mod.AnthropicSdkClient;
+    } else if (key === 'OpenAICompatSdkClient') {
+      const mod = await import('./openai-compat-sdk-client');
+      preloadedModules.OpenAICompatSdkClient = mod.OpenAICompatSdkClient;
+    } else {
+      const mod = await import('./openai-codex-sdk-client');
+      preloadedModules.OpenAICodexSdkClient = mod.OpenAICodexSdkClient;
+    }
+  }));
 }
 
 /**
@@ -336,13 +362,13 @@ export function createLLMClientFromSettingsSync(
   // #980: the transport policy is one decision for the whole process, so it is
   // set where the settings are read rather than passed into each call.
   setStreamIngestMode(settings.streamIngest);
-  if (!preloadedModules) {
+  if (!isProviderModuleLoaded(settings.provider, settings.useOfficialOpenAI)) {
     throw new Error(
-      '[v1.23.0 LLM migration] SDK modules not preloaded. ' +
-      'Call `await preloadLLMClientModules()` during plugin onload() before any LLM call.'
+      `[v1.23.0 LLM migration] SDK module(s) for provider "${settings.provider}" not preloaded. ` +
+      'Call `await preloadLLMClientModules(provider)` before creating the client.'
     );
   }
-  const { OpenAISdkClient, AnthropicSdkClient, OpenAICompatSdkClient, OpenAICodexSdkClient } = preloadedModules;
+  const { OpenAISdkClient, AnthropicSdkClient, OpenAICompatSdkClient, OpenAICodexSdkClient } = preloadedModules as PreloadedSdkModules;
 
   const provider = settings.provider;
   // v1.25.3 #182: read the key through the resolver so SecretStorage is
@@ -415,5 +441,5 @@ export function createLLMClientFromSettingsSync(
  * want to exercise the lazy-path).
  */
 export function _resetPreloadedModulesForTests(): void {
-  preloadedModules = null;
+  preloadedModules = {};
 }

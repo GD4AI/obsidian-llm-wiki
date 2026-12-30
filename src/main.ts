@@ -7,7 +7,7 @@ import {
 } from './types';
 import { persistedSettings } from './types/settings';
 import { NOTICE_NORMAL, NOTICE_ABORT, MINERU_API_TOKEN_SECRET_ID } from './constants';
-import { preloadLLMClientModules } from './llm-sdk/create-llm-client';
+import { isProviderModuleLoaded, preloadLLMClientModules } from './llm-sdk/create-llm-client';
 import { isProviderConfigured } from './core/provider-auth';
 import { resolveProviderApiKey } from './llm-sdk/provider-api-key-resolver';
 import { createLLMClient } from './llm-sdk/create-plugin-llm-client';
@@ -17,12 +17,6 @@ import { BEDROCK_SSO_SECRET_ID, BEDROCK_IAM_SECRET_ID } from './llm-sdk/bedrock-
 import { CodexCredentialStore } from './llm-sdk/openai-codex/credential-store';
 import { obsidianFetchBridge } from './platform/obsidian-fetch-bridge';
 import type { FetchLike } from './llm-sdk/openai-codex/types';
-
-// Eagerly preload AI-SDK modules on plugin load so sync `createLLMClient`
-// works without blocking. Failure is logged and initialization still runs.
-const aiSdkModulesLoaded: Promise<void> = preloadLLMClientModules().catch((err) => {
-  console.warn('[v1.23.0 LLM migration] Failed to preload AI-SDK modules:', err);
-});
 
 export async function initializeLLMClientAfterModules(modulesLoaded: Promise<void>, initialize: () => void): Promise<void> {
   try {
@@ -114,7 +108,10 @@ export class LLMWikiPlugin extends Plugin {
       fetchFn: obsidianFetchBridge as unknown as (url: string, init?: RequestInit) => Promise<Response>,
     });
     this.cleanupVocabularyTags();
-    await initializeLLMClientAfterModules(aiSdkModulesLoaded, () => this.initializeLLMClient());
+    await initializeLLMClientAfterModules(
+      preloadLLMClientModules(this.settings.provider),
+      () => this.initializeLLMClient(),
+    );
 
     this.schemaManager = new SchemaManager(
       this.app,
@@ -455,6 +452,17 @@ export class LLMWikiPlugin extends Plugin {
       }),
     })) {
       this.llmClient = null;
+      return;
+    }
+    if (!isProviderModuleLoaded(this.settings.provider)) {
+      const targetProvider = this.settings.provider;
+      void preloadLLMClientModules(targetProvider)
+        .then(() => {
+          if (this.settings.provider === targetProvider) this.initializeLLMClient();
+        })
+        .catch((err) => {
+          console.warn('[v1.23.0 LLM migration] Failed to preload AI-SDK module for', targetProvider, err);
+        });
       return;
     }
     try {

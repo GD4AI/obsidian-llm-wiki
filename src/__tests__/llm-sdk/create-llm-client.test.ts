@@ -165,7 +165,7 @@ describe('createLLMClientFromSettingsSync (preloaded)', () => {
     _resetPreloadedModulesForTests();
     expect(() =>
       createLLMClientFromSettingsSync({ provider: 'openai', apiKey: 'sk-test', providerApiKeySecretId: 'karpathywiki-provider-api-key' })
-    ).toThrow(/SDK modules not preloaded/);
+    ).toThrow(/SDK module\(s\).*not preloaded/);
   });
 
   it('creates the preloaded Codex client only with its auth manager', async () => {
