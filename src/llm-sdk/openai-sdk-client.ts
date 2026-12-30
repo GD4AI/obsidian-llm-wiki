@@ -135,13 +135,26 @@ function buildPromptCacheKey(model: string, prefix: string): string {
   return `kw-${(hash >>> 0).toString(16).padStart(8, '0')}`;
 }
 
+function isOfficialOpenAIBaseURL(baseURL: string | undefined): boolean {
+  if (!baseURL || !baseURL.trim()) return true;
+  try {
+    return new URL(baseURL).hostname.toLowerCase() === 'api.openai.com';
+  } catch {
+    return false;
+  }
+}
+
 function resolveOpenAIPromptCacheKey(params: {
+  baseURL?: string;
   model: string;
   system?: string;
   messages: readonly LLMMessage[];
   cacheSystem?: boolean;
   cacheBreakpoint?: number;
 }): string | undefined {
+  // Only send OpenAI's prompt_cache_key to official OpenAI endpoints so
+  // third-party custom-responses servers cannot reject an unknown field.
+  if (!isOfficialOpenAIBaseURL(params.baseURL)) return undefined;
   const parts: string[] = [];
   if (params.cacheSystem && params.system && params.system.length >= OPENAI_CACHE_SYSTEM_MIN_CHARS) {
     parts.push(params.system);
@@ -269,7 +282,7 @@ export class OpenAISdkClient implements LLMClient {
   async createMessage(params: LLMClient['createMessage'] extends (p: infer P) => unknown ? P : never): Promise<string> {
     // Type-safe params destructure (LLMClient.createMessage signature).
     const { model, max_tokens, system, messages, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, response_format, onFinish, abortSignal, allowEmptyResponse, cacheSystem, cacheBreakpoint } = params;
-    const promptCacheKey = resolveOpenAIPromptCacheKey({ model, system, messages, cacheSystem, cacheBreakpoint });
+    const promptCacheKey = resolveOpenAIPromptCacheKey({ baseURL: this.baseURL, model, system, messages, cacheSystem, cacheBreakpoint });
 
     try {
       const languageModel = this.getProvider(model, this.fetchImpl);
@@ -514,7 +527,7 @@ export class OpenAISdkClient implements LLMClient {
     onFinish?: (meta: import('../types').LLMFinishMeta) => void;
   }): Promise<string> {
     const { model, max_tokens, system, messages, onChunk, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, abortSignal, onFinish, cacheSystem, cacheBreakpoint } = params;
-    const promptCacheKey = resolveOpenAIPromptCacheKey({ model, system, messages, cacheSystem, cacheBreakpoint });
+    const promptCacheKey = resolveOpenAIPromptCacheKey({ baseURL: this.baseURL, model, system, messages, cacheSystem, cacheBreakpoint });
 
     // v1.23.0 P1.5: same URL fallback as createMessage, so streaming
     // (Query Wiki) is consistent with non-streaming (Ingest / Lint).

@@ -101,4 +101,26 @@ describe('OpenAI promptCacheKey wiring (#1231)', () => {
     expect(bodies[0].prompt_cache_key).toBeUndefined();
     expect(bodies[1].prompt_cache_key).toBeUndefined();
   });
+
+  it('omits prompt_cache_key for non-OpenAI custom baseURL endpoints', async () => {
+    const { bodies, fetchImpl } = captureRequests(RESPONSES_REPLY);
+    const client = new OpenAISdkClient({
+      apiKey: 'sk-test',
+      baseURL: 'https://custom-proxy.example/v1',
+      fetch: fetchImpl as never,
+    });
+    const longSystem = 'Stable system prompt instructions. '.repeat(80);
+
+    await client.createMessage({
+      model: 'custom-model',
+      max_tokens: 64,
+      system: longSystem,
+      cacheSystem: true,
+      cacheBreakpoint: 64,
+      messages: [{ role: 'user', content: 'A'.repeat(128) }],
+    });
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].prompt_cache_key).toBeUndefined();
+  });
 });

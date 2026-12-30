@@ -100,9 +100,11 @@ export class HistoryModal extends Modal {
       type: 'text',
       placeholder: t.historySearchPlaceholder,
       cls: 'llm-wiki-history-search',
+      attr: { 'aria-label': t.historySearchPlaceholder.replace(/^🔍\s*/, '') },
     });
     const filterSelect = controls.createEl('select', {
       cls: 'llm-wiki-history-select',
+      attr: { 'aria-label': t.historyFilterAll },
     });
     filterSelect.createEl('option', { value: 'all', text: t.historyFilterAll });
     filterSelect.createEl('option', { value: 'ingest', text: t.historyFilterIngest });
@@ -112,6 +114,7 @@ export class HistoryModal extends Modal {
 
     const rangeSelect = controls.createEl('select', {
       cls: 'llm-wiki-history-select',
+      attr: { 'aria-label': t.historyTimeRangeAll },
     });
     rangeSelect.createEl('option', { value: 'all', text: t.historyTimeRangeAll });
     rangeSelect.createEl('option', { value: '1d', text: t.historyTimeRange1d });
@@ -130,6 +133,7 @@ export class HistoryModal extends Modal {
     const fromDate = customRangeContainer.createEl('input', {
       type: 'date',
       cls: 'llm-wiki-date-input',
+      attr: { 'aria-label': t.historyCustomRangeFrom },
     });
     customRangeContainer.createSpan({
       text: t.historyCustomRangeTo,
@@ -138,6 +142,7 @@ export class HistoryModal extends Modal {
     const toDate = customRangeContainer.createEl('input', {
       type: 'date',
       cls: 'llm-wiki-date-input',
+      attr: { 'aria-label': t.historyCustomRangeTo },
     });
     const applyBtn = customRangeContainer.createEl('button', {
       text: t.historyCustomRangeApply,
