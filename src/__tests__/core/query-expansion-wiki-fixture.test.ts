@@ -47,7 +47,7 @@ describe('expansion on the synthetic wiki fixture', () => {
       for (const k of pt.fields.title.tf.keys()) vocabulary.add(k);
     }
     // Every word the expansion adds must be a word the corpus carries.
-    for (const t of out) expect(vocabulary.has(t) || queryTerms.includes(t)).toBe(true);
+    for (const t of out) expect(vocabulary.has(t.term) || queryTerms.includes(t.term)).toBe(true);
   });
 
   it('builds a link graph from the fixture\'s wiki-links', () => {

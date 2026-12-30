@@ -160,6 +160,8 @@ async function arm(plan, use) {
     { cache: termCache, indexContent },
     plan.llmQuery,
     plan.gateQuery,
+    undefined,
+    plan.expandedTerms,
   )).matches.map(m => m.page.path);
 }
 

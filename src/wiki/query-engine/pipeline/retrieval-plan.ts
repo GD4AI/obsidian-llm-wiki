@@ -26,14 +26,24 @@
 // wants to measure one of them passes `expandedQuery: false` and gets the
 // un-expanded query through the same pipeline rather than a private copy.
 
-import { prepareRetrievalInputs, retrievalQueryTerms } from '../../../core/retrieval-query';
+import {
+  prepareRetrievalInputs,
+  retrievalQueryTerms,
+  DEFAULT_HISTORY_WEIGHT,
+  FOLLOWUP_HISTORY_WEIGHT,
+} from '../../../core/retrieval-query';
 import {
   twoStageExpand,
   ExpansionTermsCache,
   DEFAULT_EXPANSION,
+  DEFAULT_EXPANSION_WEIGHT,
+  FOLLOWUP_EXPANSION_WEIGHT,
+  SINGLE_QUERY_EXPANSION_WEIGHT,
+  isContentlessFollowup,
   type ExpansionOptions,
 } from '../../../core/query-expansion';
 import type { PageRef } from '../../../core/ppr-cascade';
+import type { WeightedTerm } from '../../../core/term-index';
 
 /** The slice of a page the expansion's page model scores. */
 export interface ExpansionPageView {
@@ -79,12 +89,10 @@ export interface RetrievalPlanInput {
   expand?: boolean;
   opts?: ExpansionOptions;
   /**
-   * The weight the history's words carry against the question's. Defaults to
-   * the production value (0.3). It is an argument rather than a constant
-   * because the weight is a measurement question — 0.3 was chosen from a
-   * corpus measurement, and a corpus measurement cannot say whether 0.3 is
-   * the right value for a given vault. A weight that cannot be varied cannot
-   * be checked.
+   * Explicit weight for the history's words against the question's. When
+   * omitted, `planRetrieval` uses `DEFAULT_HISTORY_WEIGHT` (0.45) on anchored
+   * questions and promotes history to `FOLLOWUP_HISTORY_WEIGHT` (1.0) on
+   * contentless follow-ups (#1246).
    */
   historyWeight?: number;
 }
@@ -92,8 +100,14 @@ export interface RetrievalPlanInput {
 export interface RetrievalPlan {
   /** History + question. What the scorer and the walk read before expansion. */
   retrievalQuery: string;
-  /** History + question + the expansion's words. What `selectPprSeeds` scores. */
+  /** History + question + the expansion's words, joined for logs and string APIs. */
   expandedQuery: string;
+  /**
+   * The same expanded query as WEIGHTED terms (#1228). Pass this to the
+   * scorers. `expandedQuery` is for logs and callers that still need a string;
+   * joining and re-tokenizing loses the history weight and one-character terms.
+   */
+  expandedTerms: WeightedTerm[];
   /** The question as typed. What the LLM stages read. */
   llmQuery: string;
   /** History + question, un-expanded. What the escalation gate reads. */
@@ -105,18 +119,18 @@ export interface RetrievalPlan {
 }
 
 export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
-  const { retrievalQuery, expansionTerms, llmQuery, gateQuery } = prepareRetrievalInputs(
-    input.current,
-    input.history,
-    input.historyRounds,
-    input.historyWeight,
-  );
-
   if (input.expand === false) {
+    const { retrievalQuery, expansionTerms, llmQuery, gateQuery } = prepareRetrievalInputs(
+      input.current,
+      input.history,
+      input.historyRounds,
+      input.historyWeight,
+    );
     const matchTerms = retrievalQueryTerms(retrievalQuery);
     return {
       retrievalQuery,
       expandedQuery: retrievalQuery,
+      expandedTerms: expansionTerms,
       llmQuery,
       gateQuery,
       matchTerms,
@@ -125,7 +139,45 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
   }
 
   const pages = toExpansionPages(input.retrievalRefs);
-  const { terms, corpus, index } = input.expansionCache.get(input.indexContent, pages);
+  const aliasLists = input.history.length > 0 && input.historyRounds > 0 && input.historyWeight === undefined
+    ? input.retrievalRefs.map(r => r.aliases ?? [])
+    : undefined;
+  const { terms, corpus, index, nameTerms } = input.expansionCache.get(input.indexContent, pages, aliasLists);
+
+  // Extract the active prior user turns using the same window as
+  // `buildWeightedRetrievalQuery` so follow-up detection and weighting agree.
+  const userTurns: string[] = [];
+  if (input.historyRounds > 0 && input.history.length > 0) {
+    for (const m of input.history) {
+      if (m.role !== 'user') continue;
+      const t = (m.content ?? '').trim();
+      if (t) userTurns.push(t);
+    }
+  }
+  const recentTurns = userTurns.slice(-Math.max(0, input.historyRounds));
+
+  let effectiveHistoryWeight: number;
+  let expansionWeight: number;
+  if (recentTurns.length === 0) {
+    effectiveHistoryWeight = input.historyWeight ?? DEFAULT_HISTORY_WEIGHT;
+    expansionWeight = SINGLE_QUERY_EXPANSION_WEIGHT;
+  } else if (input.historyWeight !== undefined) {
+    effectiveHistoryWeight = input.historyWeight;
+    expansionWeight = DEFAULT_EXPANSION_WEIGHT;
+  } else if (isContentlessFollowup(input.current, recentTurns, nameTerms, corpus)) {
+    effectiveHistoryWeight = FOLLOWUP_HISTORY_WEIGHT;
+    expansionWeight = FOLLOWUP_EXPANSION_WEIGHT;
+  } else {
+    effectiveHistoryWeight = DEFAULT_HISTORY_WEIGHT;
+    expansionWeight = DEFAULT_EXPANSION_WEIGHT;
+  }
+
+  const { retrievalQuery, expansionTerms, llmQuery, gateQuery } = prepareRetrievalInputs(
+    input.current,
+    input.history,
+    input.historyRounds,
+    effectiveHistoryWeight,
+  );
   const expanded = twoStageExpand(
     // Segmented and weighted. `tokenizeQuery` keeps a Chinese run as one token
     // and `bm25fScore` looks terms up in a table built by `segment`, so an
@@ -137,12 +189,15 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
     input.opts ?? DEFAULT_EXPANSION,
     terms,
     index,
+    undefined,
+    expansionWeight,
   );
-  const expandedQuery = expanded.join(' ');
+  const expandedQuery = expanded.map(t => t.term).join(' ');
 
   return {
     retrievalQuery,
     expandedQuery,
+    expandedTerms: expanded,
     llmQuery,
     gateQuery,
     matchTerms: retrievalQueryTerms(expandedQuery),

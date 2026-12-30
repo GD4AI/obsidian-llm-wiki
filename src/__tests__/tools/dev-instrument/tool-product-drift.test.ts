@@ -104,6 +104,21 @@ describe('tool/product drift — a measurement tool enters the product, it does 
     expect(src).toMatch(/expand:\s*true/);
   });
 
+  it('every planRetrieval consumer passes the weighted expanded terms as parameter 12 (#1228, #1246)', () => {
+    // A tool that passes only the joined string measures a different scorer
+    // from the query path: the history weight and one-character terms vanish.
+    // Parameter 11 is `abortSignal`; passing `plan.expandedTerms` right after
+    // `plan.gateQuery` silently drops the weights (#1246 review).
+    for (const tool of ['run-conversation-eval.mjs', 'run-expansion-eval.mjs', 'run-expansion-strata.mjs']) {
+      const src = read(tool);
+      expect(src, `${tool} drops plan.expandedTerms`).toContain('plan.expandedTerms');
+      expect(
+        src,
+        `${tool} must pass undefined for abortSignal (arg 11) before plan.expandedTerms (arg 12)`,
+      ).toMatch(/selectPprSeeds\([^;]*plan\.gateQuery,\s*undefined,\s*plan\.expandedTerms/);
+    }
+  });
+
   it('the expansion tool self-checks that the expansion ran', () => {
     // A run where the expansion added nothing measures the baseline twice and
     // reports it as a null result. That is exactly what happened.

@@ -283,6 +283,8 @@ for (const q of questions) {
     { cache: termCache, indexContent },
     plan.llmQuery,
     plan.gateQuery,
+    undefined,
+    plan.expandedTerms,
   )).matches.map(m => m.page.path);
 
   const aRanked = await arm(planA);

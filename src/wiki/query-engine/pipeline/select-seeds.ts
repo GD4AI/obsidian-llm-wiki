@@ -63,6 +63,7 @@ import {
   buildCorpusTerms,
   nameTierCoverage,
   LEX_COVERAGE_MIN,
+  type WeightedTerm,
 } from '../../../core/term-index';
 
 export interface SeedSelectionResult {
@@ -119,6 +120,8 @@ export async function selectPprSeeds(
   gateQuery?: string,
   /** Query Stop signal so LLM seed augmentation aborts promptly (#1222). */
   abortSignal?: AbortSignal,
+  /** Weighted expanded terms (#1228). See retrieval-plan.ts. */
+  expandedTerms?: readonly (string | WeightedTerm)[],
 ): Promise<SeedSelectionResult> {
   if (abortSignal?.aborted) {
     throw new DOMException('Query cancelled by user', 'AbortError');
@@ -140,6 +143,7 @@ export async function selectPprSeeds(
   const lexHits = lexMatchByTitleAndAliases(query, pageRefs, {
     corpus: corpusTerms,
     pageTerms: nameTierTerms,
+    ...(expandedTerms && expandedTerms.length > 0 ? { queryTerms: expandedTerms } : {}),
     ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
   });
 
@@ -168,12 +172,7 @@ export async function selectPprSeeds(
   // matched stop word. See `term-index.ts`.
   const queryTerms = tokens.flatMap(t => segment(t));
   const topPageTerms = lexCount > 0
-    ? buildPageTerms({
-        title: gateHits[0].page.title,
-        aliases: gateHits[0].page.aliases,
-        summary: '',
-        text: '',
-      })
+    ? buildPageTerms({ title: gateHits[0].page.title, aliases: gateHits[0].page.aliases, summary: '', text: '' })
     : null;
   const coverage = topPageTerms ? nameTierCoverage(queryTerms, topPageTerms, corpusTerms) : 0;
   console.debug(
@@ -288,8 +287,9 @@ export async function selectPprSeeds(
         // its lexical channel stops falling back to the weight table. Sourced
         // from the same prebuilt cache Stage 1 reads, so this is not a second
         // build per query. Honor settings.legacyScorer (#1224).
-        ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
-      });
+      ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
+      ...(expandedTerms && expandedTerms.length > 0 ? { queryTerms: expandedTerms } : {}),
+    });
 
   const relevantPages = finalMatches.map(m => m.page.path);
   const pageNames = relevantPages.map(p => p.split('/').pop() || p).join(', ');

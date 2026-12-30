@@ -54,7 +54,7 @@ describe('the expansion reads prebuilt terms instead of rebuilding them (#855 po
 
     // Empty tables score zero everywhere, so no page is in the neighbourhood
     // and no word is added.
-    expect(fromEmpty).toEqual(['kimi', '架构']);
+    expect(fromEmpty).toEqual([{ term: 'kimi', weight: 1 }, { term: '架构', weight: 1 }]);
     expect(fromReal.length).toBeGreaterThan(fromEmpty.length);
   });
 
@@ -62,12 +62,12 @@ describe('the expansion reads prebuilt terms instead of rebuilding them (#855 po
     const pts = buildExpansionTerms(PAGES);
     const corpus = buildCorpusTerms(pts);
     const out = twoStageExpand(['kimi'], PAGES, corpus, DEFAULT_EXPANSION, pts);
-    expect(out[0]).toBe('kimi');
+    expect(out[0]).toEqual({ term: 'kimi', weight: 1 });
     expect(out.length).toBeGreaterThanOrEqual(2);
   });
 
   it('returns the input unchanged when there is no neighbourhood', () => {
-    expect(twoStageExpand(['kimi'], [], buildCorpusTerms([]))).toEqual(['kimi']);
+    expect(twoStageExpand(['kimi'], [], buildCorpusTerms([]))).toEqual([{ term: 'kimi', weight: 1 }]);
   });
 });
 

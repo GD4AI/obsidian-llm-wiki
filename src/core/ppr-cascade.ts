@@ -35,6 +35,7 @@ import {
   type PageTerms,
   type CorpusTerms,
   type FieldWeights,
+  type WeightedTerm,
 } from './term-index';
 import {
   maxFuse,
@@ -126,6 +127,13 @@ export interface ScorePagesOptions {
   readonly pageTerms?: readonly PageTerms[];
   /** Field weights. Defaults to the old ratio; the harness calibrates them. */
   readonly weights?: FieldWeights;
+  /**
+   * Weighted query terms (#1228). When given, BM25F scores this list directly
+   * instead of segmenting `needles`. The caller that built the expansion kept
+   * its history weights and one-character terms; a string round trip would
+   * lose both.
+   */
+  readonly queryTerms?: readonly (string | WeightedTerm)[];
 }
 
 export function scorePagesByNeedles(
@@ -137,7 +145,11 @@ export function scorePagesByNeedles(
   // BM25F needs one query term list, segmented the same way the index is.
   // A needle is already a token; segmenting it turns a Chinese clause into
   // bigrams, which is what makes a Chinese query match at all.
-  const queryTerms = useLegacy ? needles : needles.flatMap(n => segment(n));
+  const weightedQuery = !useLegacy && options.queryTerms && options.queryTerms.length > 0
+    ? options.queryTerms
+    : undefined;
+  const queryTerms: readonly (string | WeightedTerm)[] = weightedQuery ??
+    (useLegacy ? needles : needles.flatMap(n => segment(n)));
   const pageTerms = useLegacy
     ? []
     : (options.pageTerms && options.pageTerms.length === pages.length
@@ -173,10 +185,13 @@ export function scorePagesByNeedles(
       score = bm25fScore(queryTerms, pageTerms[i], corpus!, weights);
       // Breadth still matters to callers that apply a multi-needle bonus, so
       // count how many distinct needles landed rather than how many terms.
-      tokensFound = needles.filter(n => segment(n).some(t => {
-        for (const f of FIELD_ORDER) if (pageTerms[i].fields[f].tf.has(t)) return true;
-        return false;
-      })).length;
+      tokensFound = weightedQuery
+        ? [...new Set(weightedQuery.map(t => (typeof t === 'string' ? t : t.term)))]
+            .filter(term => FIELD_ORDER.some(f => pageTerms[i].fields[f].tf.has(term))).length
+        : needles.filter(n => segment(n).some(t => {
+            for (const f of FIELD_ORDER) if (pageTerms[i].fields[f].tf.has(t)) return true;
+            return false;
+          })).length;
     }
     if (score > 0) {
       scored.push({ page, score, tokensFound });
@@ -231,10 +246,20 @@ const EDGE_PUNCTUATION = new RegExp(`^[^${WORD_CHAR_CLASS}]+|[^${WORD_CHAR_CLASS
 export function lexMatchByTitleAndAliases(
   query: string,
   pages: PageRef[],
-  options: { corpus?: CorpusTerms; pageTerms?: readonly PageTerms[]; scorer?: 'bm25f' | 'legacy' } = {},
+  options: {
+    corpus?: CorpusTerms;
+    pageTerms?: readonly PageTerms[];
+    scorer?: 'bm25f' | 'legacy';
+    /** Weighted terms from the expansion (#1228); replaces the string tokens. */
+    queryTerms?: readonly (string | WeightedTerm)[];
+  } = {},
 ): Array<{ page: PageRef; score: number; arm: 'lex' }> {
+  const legacy = options.scorer === 'legacy';
   const tokens = tokenizeQuery(query);
-  if (tokens.length === 0) return [];
+  const weightedQuery = !legacy && options.queryTerms && options.queryTerms.length > 0
+    ? options.queryTerms
+    : undefined;
+  if (tokens.length === 0 && !weightedQuery) return [];
 
   // BM25F is the scorer here now, and the gate in select-seeds no longer reads
   // this score — it reads `nameTierCoverage`, which has no scale to drift
@@ -246,10 +271,10 @@ export function lexMatchByTitleAndAliases(
   // `scorer: 'legacy'` keeps the old absolute-scale contract reachable. Its
   // tests document title 3 / alias 2, and that contract is real — it is just
   // not what the default path runs any more.
-  const legacy = options.scorer === 'legacy';
   const scored = scorePagesByNeedles(pages, tokens, {
     corpus: options.corpus,
     ...(options.pageTerms ? { pageTerms: options.pageTerms } : {}),
+    ...(weightedQuery ? { queryTerms: weightedQuery } : {}),
     ...(legacy ? { scorer: 'legacy' as const } : {}),
   });
   return scored.map(s => {
@@ -305,6 +330,12 @@ export interface PPRCascadeOptions {
    * optional rather than required.
    */
   tables?: { terms: readonly PageTerms[]; corpus: CorpusTerms };
+  /**
+   * Weighted query terms (#1228). With `tables`, the lexical channel scores
+   * these directly instead of re-tokenizing `query`. The string stays in the
+   * seed path, the LLM stages and the gate; the scorer gets the weights.
+   */
+  queryTerms?: readonly (string | WeightedTerm)[];
 }
 
 import { RETRIEVAL_BUDGET, PPR_MIN_PAGES, PPR_MIN_EDGES, PPR_MIN_EDGE_DENSITY, PPR_SEED_MIN_DEGREE } from '../constants';
@@ -434,11 +465,14 @@ export function lexMatch(
    *  tables from (the wiki index path). Measured 2026-10-15 on four vaults,
    *  BM25F+text beats the legacy scorer by +0.065 to +0.105 r@10. */
   tables?: { terms: readonly PageTerms[]; corpus: CorpusTerms },
+  /** Weighted terms from the expansion (#1228). Used only with `tables`. */
+  queryTerms?: readonly (string | WeightedTerm)[],
 ): PageRef[] {
   const tokens = tokenizeQuery(query);
-  if (tokens.length === 0) return [];
   // The BM25F branch, when the caller has bodies to build tables from.
   if (tables) {
+    const weighted = queryTerms && queryTerms.length > 0 ? queryTerms : undefined;
+    if (!weighted && tokens.length === 0) return [];
     // SEGMENTED, same reason and same shape as `scorePagesByNeedles` above.
     // `bm25fScore` looks terms up in a `PageTerms` table built by `segment`, so
     // feeding it `tokenizeQuery` output hands a Chinese run to a scorer that
@@ -453,14 +487,15 @@ export function lexMatch(
     // describe code that is not the code being merged. Whether the two
     // branches should share one tie-break rule is a real question, and it is
     // a measured question, so it is not answered in a conflict resolution.
-    const queryTerms = tokens.flatMap(n => segment(n));
+    const terms = weighted ?? tokens.flatMap(n => segment(n));
     const scored: { page: PageRef; score: number }[] = [];
     for (let i = 0; i < pages.length; i += 1) {
-      const score = bm25fScore(queryTerms, tables.terms[i], tables.corpus, DEFAULT_FIELD_WEIGHTS);
+      const score = bm25fScore(terms, tables.terms[i], tables.corpus, DEFAULT_FIELD_WEIGHTS);
       if (score > 0) scored.push({ page: pages[i], score });
     }
     return scored.sort((a, b) => b.score - a.score || (a.page.path < b.page.path ? -1 : 1)).map(s => s.page);
   }
+  if (tokens.length === 0) return [];
   const scored: { page: PageRef; score: number; tokensFound: number }[] = [];
   for (const page of pages) {
     const titleLower = page.title.toLowerCase();
@@ -597,7 +632,7 @@ export function pprCascade(
 ): PageMatch[] {
   const topN = options.topN ?? DEFAULT_TOP_N;
   const lex = options.tables
-    ? lexMatch(query, pages, options.tables)
+    ? lexMatch(query, pages, options.tables, options.queryTerms)
     : lexMatch(query, pages);
   const graph = options.graph;
   // Explicit seeds (from LLM) take precedence over implicit lex seeds.

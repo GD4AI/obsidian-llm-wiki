@@ -1498,6 +1498,10 @@ export class QueryView extends ItemView {
         // could only ever push a matching query into the paid stage.
         plan.gateQuery,
         abortSignal,
+        // #1228: the scorer takes the weighted terms directly. Joining them
+        // into `expandedQuery` and re-tokenizing drops the history weight and
+        // any one-character term.
+        plan.expandedTerms,
       );
 
       // Write back _lastRetrieval for retrieval label UI

@@ -26,6 +26,11 @@ import { contentSignature } from './term-index-cache';
  *  pre-filter and the "already said" set all count occurrences, not weights. */
 const termText = (t: string | WeightedTerm): string => (typeof t === 'string' ? t : t.term);
 
+/** Normalize a plain string to weight 1 so callers that pass strings keep
+ *  the same scoring behaviour as a weighted caller. */
+const asWeightedTerm = (t: string | WeightedTerm): WeightedTerm =>
+  (typeof t === 'string' ? { term: t, weight: 1 } : t);
+
 export interface ExpansionPage {
   key: string;
   title: string;
@@ -48,12 +53,73 @@ export interface ExpansionOptions {
 export const DEFAULT_EXPANSION: ExpansionOptions = { k1: 5, m1: 10, k2: 5, m2: 10 };
 
 /**
+ * Default weight for synthetic Rocchio expansion terms when conversation history
+ * is present and the current question names a topic (#1246).
+ */
+export const DEFAULT_EXPANSION_WEIGHT = 0.6;
+
+/**
+ * Expansion weight on contentless follow-ups ("why is that", "为什么会这样？"),
+ * strictly below `FOLLOWUP_HISTORY_WEIGHT` (1.0) so inferred words cannot drown
+ * out the active topic (#1246).
+ */
+export const FOLLOWUP_EXPANSION_WEIGHT = 0.3;
+
+/**
+ * Expansion weight when there is no conversation history. Matches `main`'s
+ * single-question behaviour so linked-page recall does not regress (#1246).
+ */
+export const SINGLE_QUERY_EXPANSION_WEIGHT = 1.0;
+
+/**
+ * Ratio threshold comparing the current question's strongest title/alias IDF
+ * against the prior user turns'. Below this value, the question carries no
+ * comparable topic anchor and is treated as a contentless follow-up (#1246).
+ */
+export const FOLLOWUP_NAME_IDF_RATIO = 0.5;
+
+function maxNameTermIdf(text: string, nameTerms: ReadonlySet<string>, corpus: CorpusTerms): number {
+  let maxIdf = 0;
+  for (const term of segment(text)) {
+    if (!nameTerms.has(term)) continue;
+    const df = corpus.docFreq.get(term) ?? 0;
+    if (df === 0) continue;
+    const idf = Math.log((corpus.docCount - df + 0.5) / (df + 0.5) + 1);
+    if (idf > maxIdf) maxIdf = idf;
+  }
+  return maxIdf;
+}
+
+/**
+ * True when `current` lacks a title/alias term comparable in IDF to the recent
+ * user turns (`maxNameIdf(current) < ratio * maxNameIdf(history)`).
+ * Language-agnostic: ignores high-DF prose words like "is", "that", "什么".
+ */
+export function isContentlessFollowup(
+  current: string,
+  userTurns: readonly string[],
+  nameTerms: ReadonlySet<string>,
+  corpus: CorpusTerms,
+  ratioThreshold: number = FOLLOWUP_NAME_IDF_RATIO,
+): boolean {
+  if (userTurns.length === 0 || nameTerms.size === 0) return false;
+  const histIdf = maxNameTermIdf(userTurns.join(' '), nameTerms, corpus);
+  if (histIdf <= 0) return false;
+  const curIdf = maxNameTermIdf(current, nameTerms, corpus);
+  return curIdf < ratioThreshold * histIdf;
+}
+
+/**
  * Expand `queryTerms` with the distinctive words of its own neighbourhood,
  * twice. The original terms stay first and in order, so a caller that treats
  * the head of the list as the user's intent still reads the user's intent.
  *
  * Returns the input unchanged when there is no neighbourhood to read — an
- * empty corpus, a query matching nothing, or a `k2` of 0 for a one-shot call.
+ * empty corpus or a query matching nothing. A `k2` of 0 gives a one-shot call.
+ *
+ * The result is a WEIGHTED term list. A caller that joins it into a string and
+ * re-tokenizes loses the history weight and any one-character term; pass the
+ * list straight to the BM25F scorer instead (#1228).
  */
 export function twoStageExpand(
   queryTerms: readonly (string | WeightedTerm)[],
@@ -80,20 +146,28 @@ export function twoStageExpand(
    * full-scan result.
    */
   prefilterN?: number,
-): string[] {
-  if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(termText);
+  expansionWeight: number = DEFAULT_EXPANSION_WEIGHT,
+): WeightedTerm[] {
+  if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(asWeightedTerm);
   const pts: PageTerms[] = prebuilt ? [...prebuilt] : buildExpansionTerms(pages);
 
-  // The WEIGHTS score; they do not travel. What comes back is a term list, and
-  // `QueryView` joins it into the query string — a `WeightedTerm` reaching that
-  // join would serialise as "[object Object]". So the history is down-weighted
-  // for the scoring and flattened for the output.
-  const first: Array<string | WeightedTerm> = [...queryTerms, ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)];
-  if (opts.k2 <= 0 || opts.m2 <= 0) return first.map(termText);
+  // The weights travel with the terms through both passes. Synthetic expansion
+  // words receive `expansionWeight` (1.0 without history, 0.6 on anchored
+  // multi-turn queries, 0.3 on contentless follow-ups) (#1246).
+  const first: WeightedTerm[] = [
+    ...queryTerms.map(asWeightedTerm),
+    ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
+      .map(term => ({ term, weight: expansionWeight })),
+  ];
+  if (opts.k2 <= 0 || opts.m2 <= 0) return first;
 
   const reranked = scoredIndices(first, pts, corpus, opts.k2, index, prefilterN);
-  const second: Array<string | WeightedTerm> = [...first, ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)];
-  return second.map(termText);
+  const second: WeightedTerm[] = [
+    ...first,
+    ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
+      .map(term => ({ term, weight: expansionWeight })),
+  ];
+  return second;
 }
 
 /**
@@ -130,6 +204,9 @@ export class ExpansionTermsCache {
   private terms: PageTerms[] = [];
   private corpus: CorpusTerms | null = null;
   private index: InvertedIndex | null = null;
+  private nameTerms: Set<string> = new Set();
+  private aliasKey = '';
+  private aliasTerms: Set<string> = new Set();
   private _buildCount = 0;
 
   /**
@@ -138,17 +215,48 @@ export class ExpansionTermsCache {
    *
    * @param key the caller's own cache key. The bodies are signed on top of it,
    * so a caller that passes the index content cannot serve stale tables.
+   * @param aliasLists optional per-page aliases used only to enrich `nameTerms`
+   * for contentless follow-up detection (#1246). Does not alter `terms`/`corpus`.
    */
-  get(key: string, pages: readonly ExpansionPage[]): { terms: PageTerms[]; corpus: CorpusTerms; index: InvertedIndex } {
+  get(
+    key: string,
+    pages: readonly ExpansionPage[],
+    aliasLists?: ReadonlyArray<readonly string[]>,
+  ): { terms: PageTerms[]; corpus: CorpusTerms; index: InvertedIndex; nameTerms: ReadonlySet<string> } {
     const signed = `${key}:${contentSignature(key, pages)}`;
     if (this.key !== signed || this.terms.length === 0) {
       this.terms = buildExpansionTerms(pages);
       this.corpus = buildCorpusTerms(this.terms);
       this.index = buildInvertedIndex(this.terms);
+      const nt = new Set<string>();
+      for (const pt of this.terms) {
+        for (const t of pt.fields.title.tf.keys()) nt.add(t);
+      }
+      this.nameTerms = nt;
+      this.aliasKey = '';
+      this.aliasTerms = nt;
       this.key = signed;
       this._buildCount += 1;
     }
-    return { terms: this.terms, corpus: this.corpus as CorpusTerms, index: this.index as InvertedIndex };
+    if (aliasLists && aliasLists.length > 0) {
+      const nextAliasKey = aliasLists.map(list => list.join('\u0000')).join('\u0001');
+      if (nextAliasKey !== this.aliasKey) {
+        const merged = new Set<string>(this.nameTerms);
+        for (const list of aliasLists) {
+          for (const alias of list) {
+            for (const t of segment(alias)) merged.add(t);
+          }
+        }
+        this.aliasTerms = merged;
+        this.aliasKey = nextAliasKey;
+      }
+    }
+    return {
+      terms: this.terms,
+      corpus: this.corpus as CorpusTerms,
+      index: this.index as InvertedIndex,
+      nameTerms: aliasLists ? this.aliasTerms : this.nameTerms,
+    };
   }
 
   /** Exposed for tests that want to prove a rebuild happened. */
