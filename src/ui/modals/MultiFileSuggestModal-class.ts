@@ -361,14 +361,15 @@ export class MultiFileSuggestModal extends Modal {
       text: getText(this.settings.language, 'multiFileFileCount', { count: String(visibleFiles.length) }),
       cls: 'llm-wiki-multi-file-folder-count',
     });
-    // Inline "Select all" — ticks every visible checkbox in this
-    // folder (direct children only). Does NOT enqueue — that
-    // happens when the user clicks "Add to queue". The two-step
-    // flow (mark → commit) keeps the ingest start under explicit
-    // user control.
-    const selectAllBtn = summary.createEl('button', {
+    // Place "Select all" OUTSIDE <summary> (direct child of <details>) so
+    // keyboard users and screen readers do not see a nested button inside a
+    // disclosure toggle (WCAG 4.1.2, #1232). Clicking it only toggles enabled
+    // direct-child checkboxes without enqueuing or collapsing the folder.
+    const folderActions = details.createDiv({ cls: 'llm-wiki-multi-file-folder-actions' });
+    const selectAllBtn = folderActions.createEl('button', {
       text: getText(this.settings.language, 'multiFileSelectAll'),
       cls: 'llm-wiki-multi-file-folder-bulk',
+      attr: { type: 'button' },
     });
     selectAllBtn.setAttribute('aria-pressed', 'false');
     selectAllBtn.addEventListener('click', (e) => {
@@ -377,9 +378,7 @@ export class MultiFileSuggestModal extends Modal {
       // Toggle every enabled checkbox in THIS folder's direct file list.
       // The `:scope >` selector restricts to direct children of the current
       // <details> node so nested subfolders keep their own bulk toggle.
-      const parent = summary.parentElement;
-      if (!parent) return;
-      const checkboxes = parent.querySelectorAll<HTMLInputElement>(
+      const checkboxes = details.querySelectorAll<HTMLInputElement>(
         ':scope > .llm-wiki-multi-file-folder-list input[type="checkbox"][data-file-path]'
       );
       const allSelected = toggleFolderCheckboxes(checkboxes, (path, on) => this.setSelected(path, on));

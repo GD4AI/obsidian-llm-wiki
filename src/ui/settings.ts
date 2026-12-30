@@ -717,6 +717,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     // Lazy rendering would leave `statusRefresh` unset whenever the Model tab had
     // not been opened, and the readiness row would then never repaint.
     const { containerEl } = this;
+    const focusAnchor = this.captureFocusAnchor(containerEl);
     this.settingsTabScrollTops.set(this.activeSettingsTab, containerEl.scrollTop);
     const restoredScrollTop = this.settingsTabScrollTops.get(this.activeSettingsTab) ?? 0;
     this.statusRefresh = null;
@@ -775,6 +776,87 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     renderAdvancedSettingsSection(this, panels.advanced);
 
     containerEl.scrollTop = restoredScrollTop;
+    this.restoreFocusAnchor(containerEl, focusAnchor);
+  }
+
+  private captureFocusAnchor(
+    containerEl: HTMLElement,
+  ): { tag: string; ariaLabel: string; settingName: string; role: string; indexInRow: number; buttonText: string } | null {
+    const doc = containerEl.ownerDocument;
+    const active = doc?.activeElement as HTMLElement | null | undefined;
+    if (
+      !active
+      || typeof active.closest !== 'function'
+      || typeof active.getAttribute !== 'function'
+      || typeof containerEl.contains !== 'function'
+      || !containerEl.contains(active)
+    ) {
+      return null;
+    }
+    const role = active.getAttribute('role') ?? '';
+    const selector = role
+      ? `${active.tagName.toLowerCase()}[role="${role}"]`
+      : active.tagName.toLowerCase();
+    const item = active.closest('.setting-item');
+    const nameEl = item?.querySelector('.setting-item-name');
+    const indexInRow = item
+      ? Array.from(item.querySelectorAll<HTMLElement>(selector)).indexOf(active)
+      : -1;
+    const ariaLabel = active.getAttribute('aria-label') ?? '';
+    const buttonText = !item && !ariaLabel && active.tagName === 'BUTTON'
+      ? (active.textContent?.trim() ?? '')
+      : '';
+    return {
+      tag: active.tagName,
+      ariaLabel,
+      settingName: nameEl?.textContent?.trim() ?? '',
+      role,
+      indexInRow,
+      buttonText,
+    };
+  }
+
+  private restoreFocusAnchor(
+    containerEl: HTMLElement,
+    anchor: { tag: string; ariaLabel: string; settingName: string; role: string; indexInRow: number; buttonText: string } | null,
+  ): void {
+    if (!anchor) return;
+    const selector = anchor.role
+      ? `${anchor.tag.toLowerCase()}[role="${anchor.role}"]`
+      : anchor.tag.toLowerCase();
+    const candidates = Array.from(containerEl.querySelectorAll<HTMLElement>(selector));
+    const namedRow = anchor.settingName
+      ? Array.from(containerEl.querySelectorAll<HTMLElement>('.setting-item'))
+          .find(r => (r.querySelector('.setting-item-name')?.textContent?.trim() ?? '') === anchor.settingName)
+      : undefined;
+    // Never jump to a different row when the focused setting row was removed.
+    if (anchor.settingName && !namedRow) return;
+    // Prefer exact aria-label match scoped to the same row first so repeated
+    // labels (e.g. "Remove allowed window" on Window 1 and Window 2) stay put.
+    if (anchor.ariaLabel) {
+      const scope = namedRow ? Array.from(namedRow.querySelectorAll<HTMLElement>(selector)) : candidates;
+      const byLabel = scope.find(el => (el.getAttribute('aria-label') ?? '') === anchor.ariaLabel);
+      if (byLabel) {
+        byLabel.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (namedRow && anchor.indexInRow >= 0) {
+      const rowControls = Array.from(namedRow.querySelectorAll<HTMLElement>(selector));
+      const exact = rowControls[anchor.indexInRow];
+      if (exact) {
+        exact.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (anchor.buttonText) {
+      const byText = candidates.filter(
+        el => !el.closest('.setting-item') && (el.textContent?.trim() ?? '') === anchor.buttonText,
+      );
+      if (byText.length === 1) {
+        byText[0].focus({ preventScroll: true });
+      }
+    }
   }
 
   /**

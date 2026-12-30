@@ -1577,6 +1577,11 @@
   font-size: var(--font-ui-smaller);
   font-weight: normal;
 }
+.llm-wiki-multi-file-folder-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 6px 0 18px;
+}
 .llm-wiki-multi-file-folder-bulk {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
