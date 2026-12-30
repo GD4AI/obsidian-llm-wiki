@@ -602,7 +602,7 @@ export const RU_TEXTS = {
     lintStagePrep: 'Чтение страниц',
     lintStageProgrammatic: 'Сканирование ссылок',
     lintStageDedup: 'Обнаружение дубликатов',
-    lintStageContradiction: 'Обнаружение противоречий',
+    lintStageContradiction: "Проверка зафиксированных противоречий",
     ingestionCancelling: 'Отмена — остановится после завершения текущего пакета',
     ingestionCancelled: 'Импорт отменён',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -678,7 +678,7 @@ export const RU_TEXTS = {
     lintDeadLinkSection: 'Мёртвые ссылки (обнаружено) [{count}]',
     lintEmptyPageSection: 'Пустые страницы (обнаружено) [{count}]',
     lintOrphanSection: 'Висячие страницы (обнаружено) [{count}]',
-    lintContradictionSection: 'Противоречия (обнаружено)',
+    lintContradictionSection: "Открытые противоречия (зафиксировано)",
     lintDuplicateSection: 'Дублирующиеся страницы (обнаружено)',
     lintPollutedSection: 'Загрязнённые страницы (обнаружено) [{count}]',
     lintPollutedItem: '- [[{page}]] → должно быть «{clean}»',

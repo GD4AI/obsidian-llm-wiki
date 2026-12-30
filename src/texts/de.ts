@@ -657,7 +657,7 @@ export const DE_TEXTS = {
     lintStagePrep: 'Seiten lesen',
     lintStageProgrammatic: 'Links prüfen',
     lintStageDedup: 'Duplikate erkennen',
-    lintStageContradiction: 'Widersprüche erkennen',
+    lintStageContradiction: "Erfasste Widersprüche werden geprüft",
     ingestionCancelling: 'Wird abgebrochen — Stopp nach aktuellem Batch',
     ingestionCancelled: 'Aufnahme abgebrochen',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -729,7 +729,7 @@ export const DE_TEXTS = {
     lintDeadLinkSection: 'Defekte Links (erkannt) [{count}]',
     lintEmptyPageSection: 'Leere Seiten (erkannt) [{count}]',
     lintOrphanSection: 'Verwaiste Seiten (erkannt) [{count}]',
-    lintContradictionSection: 'Widersprüche (erkannt)',
+    lintContradictionSection: "Offene Widersprüche (erfasst)",
     lintDuplicateSection: 'Doppelte Seiten (erkannt)',
     lintNoIssuesFound: 'Keine Duplikate, defekten Links, leeren Seiten, verwaisten Seiten oder unbelegten Zitate erkannt.',
     lintSourceDriftSection: 'Quellnotizen seit dem Ingest geändert [{count}]',

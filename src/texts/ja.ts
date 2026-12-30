@@ -569,7 +569,7 @@ export const JA_TEXTS = {
     lintStagePrep: 'ページを読み取り中',
     lintStageProgrammatic: 'リンクをスキャン中',
     lintStageDedup: '重複を検出中',
-    lintStageContradiction: '矛盾を検出中',
+    lintStageContradiction: "記録済みの矛盾を確認中",
     ingestionCancelling: 'キャンセル中 — 現在のバッチ完了後に停止します',
     ingestionCancelled: '取り込みがキャンセルされました',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -639,7 +639,7 @@ export const JA_TEXTS = {
     lintDeadLinkSection: 'デッドリンク（検出）[{count} 件]',
     lintEmptyPageSection: '空ページ（検出）[{count} 件]',
     lintOrphanSection: '孤立ページ（検出）[{count} 件]',
-    lintContradictionSection: '矛盾（検出済み）',
+    lintContradictionSection: "未解決の矛盾（記録済み）",
     lintDuplicateSection: '重複ページ（検出済み）',
     lintNoIssuesFound: '重複、リンク切れ、空ページ、孤立ページ、または根拠のない引用は検出されませんでした。',
     lintSourceDriftSection: '取り込み後に変更されたソースノート [{count} 件]',

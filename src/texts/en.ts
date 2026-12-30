@@ -608,7 +608,7 @@ export const EN_TEXTS = {
     lintStagePrep: 'Reading pages',
     lintStageProgrammatic: 'Scanning links',
     lintStageDedup: 'Detecting duplicates',
-    lintStageContradiction: 'Detecting contradictions',
+    lintStageContradiction: "Checking tracked contradictions",
     ingestionCancelling: 'Cancelling — will stop after current batch completes',
     ingestionCancelled: 'Ingestion cancelled',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n.
@@ -704,7 +704,7 @@ export const EN_TEXTS = {
     lintDeadLinkSection: 'Dead links (detected) [{count}]',
     lintEmptyPageSection: 'Empty pages (detected) [{count}]',
     lintOrphanSection: 'Orphan pages (detected) [{count}]',
-    lintContradictionSection: 'Contradictions (detected)',
+    lintContradictionSection: "Open contradictions (tracked)",
     lintDuplicateSection: 'Duplicate pages (detected)',
     lintPollutedSection: 'Polluted pages (detected) [{count}]',
     lintPollutedItem: '- [[{page}]] → should be "{clean}"',

@@ -656,7 +656,7 @@ export const ES_TEXTS = {
     lintStagePrep: 'Leyendo páginas',
     lintStageProgrammatic: 'Escaneando enlaces',
     lintStageDedup: 'Detectando duplicados',
-    lintStageContradiction: 'Detectando contradicciones',
+    lintStageContradiction: "Revisando contradicciones registradas",
     ingestionCancelling: 'Cancelando — se detendrá tras el lote actual',
     ingestionCancelled: 'Ingesta cancelada',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -727,7 +727,7 @@ export const ES_TEXTS = {
     lintDeadLinkSection: 'Enlaces rotos (detectados) [{count}]',
     lintEmptyPageSection: 'Páginas vacías (detectadas) [{count}]',
     lintOrphanSection: 'Páginas huérfanas (detectadas) [{count}]',
-    lintContradictionSection: 'Contradicciones (detectadas)',
+    lintContradictionSection: "Contradicciones abiertas (registradas)",
     lintDuplicateSection: 'Páginas duplicadas (detectadas)',
     lintNoIssuesFound: 'No se detectaron duplicados, enlaces rotos, páginas vacías, páginas huérfanas ni citas sin fuente.',
     lintSourceDriftSection: 'Notas fuente modificadas desde la ingesta [{count}]',
