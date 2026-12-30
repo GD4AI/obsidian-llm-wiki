@@ -682,7 +682,10 @@ export class AutoMaintainManager {
     // ---- Phase 4: Health summary (zero disk reads — metadata only, #1227) ----
     const wikiFiles = this.app.vault
       .getMarkdownFiles()
-      .filter(f => isIndexableWikiPath(f.path, wikiFolder));
+      .filter(f =>
+        isIndexableWikiPath(f.path, wikiFolder)
+        && this.app.metadataCache?.getFileCache(f)?.frontmatter?.type !== 'welcome',
+      );
     const entities = wikiFiles.filter(f => f.path.includes('/entities/')).length;
     const concepts = wikiFiles.filter(f => f.path.includes('/concepts/')).length;
     const sources = wikiFiles.filter(f => f.path.includes('/sources/')).length;

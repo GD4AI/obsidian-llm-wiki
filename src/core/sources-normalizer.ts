@@ -264,9 +264,20 @@ export async function normalizeSourcesInFolder(
         polluted += 1;
         const { fixed, content: fixedContent } = fixPollutedSources(content, wikiFolder, preserveCase);
         if (fixed > 0) {
-          await app.vault.process(file, () => fixedContent);
-          filesCleaned += 1;
-          entriesCleaned += fixed;
+          let applied = 0;
+          await app.vault.process(file, (data) => {
+            if (data === content) {
+              applied = fixed;
+              return fixedContent;
+            }
+            const refreshed = fixPollutedSources(data, wikiFolder, preserveCase);
+            applied = refreshed.fixed;
+            return refreshed.fixed > 0 ? refreshed.content : data;
+          });
+          if (applied > 0) {
+            filesCleaned += 1;
+            entriesCleaned += applied;
+          }
         }
       }
     }
