@@ -248,25 +248,21 @@ const graphCoCit = {
   edges: new Map([...graph.edges].map(([k, v]) => [k, [...new Set([...v, ...(coCitEdges.get(k) ?? [])])]])),
 };
 
+const pprTables = { terms: ptsText, corpus: corpusText };
+const pprPagesWithBody = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, text: p.body, score: 0 }));
+
 function rankPprCoCit(q) {
-  const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-  const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph: graphCoCit, topN: 200 });
+  const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph: graphCoCit, topN: 200, tables: pprTables });
   return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
 }
 
 function rankPpr(q) {
-  const pprPages = pages.map(p => ({
-    path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
-  }));
-  const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph, topN: 200 });
+  const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph, topN: 200, tables: pprTables });
   return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
 }
 function rankPprWith(pprOptions, topN) {
   return (q) => {
-    const pprPages = pages.map(p => ({
-      path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
-    }));
-    const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph, topN: topN ?? 200, pprOptions });
+    const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph, topN: topN ?? 200, pprOptions, tables: pprTables });
     return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
   };
 }
@@ -325,8 +321,7 @@ function rankPprWithoutTruthEdge(q) {
     nodes: graph.nodes,
     edges: new Map([...graph.edges].map(([k, v]) => [k, k === from ? v.filter(t => byName.get(t)?.key !== q.truth) : v])),
   };
-  const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-  const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph: stripped, topN: 200 });
+  const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph: stripped, topN: 200, tables: pprTables });
   return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
 }
 

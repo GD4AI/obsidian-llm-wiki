@@ -78,6 +78,7 @@ async function loadVault(dir) {
         sourceSlug: parseSourceSlug(text),
         title: (/^#\s+(.+)$/m.exec(text)?.[1] ?? '').trim(),
         summary: summaryOf(text),
+        body: bodyOf(text),
         links: outlinks(text),
       });
     }
@@ -146,10 +147,14 @@ async function main() {
   // internal `lexMatch`, which is a DIFFERENT scorer from the BM25F used for the
   // fusion channel. Passing explicit seeds would silently test the LLM-seed arm
   // instead, and the numbers would not describe what ships.
+  // Production inputs: pass body text and body-enriched BM25F tables so the
+  // PPR arm measures the shipped lexical channel (#1242).
+  const pprPts = pages.map(p => buildPageTerms({ title: p.title, aliases: [], summary: p.summary, text: p.body }));
+  const pprTables = { terms: pprPts, corpus: buildCorpusTerms(pprPts) };
+  const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, text: p.body, score: 0 }));
   const pprRanked = (q, opts) => {
-    const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
     const m = pprCascade(q.queryTerms.join(' '), pprPages, {
-      graph, topN: 200, pprOptions: opts,
+      graph, topN: 200, pprOptions: opts, tables: pprTables,
     });
     return m.map(x => ({ item: { key: x.page.path, sourceSlug: byName.get(x.page.path)?.sourceSlug }, score: x.score }));
   };

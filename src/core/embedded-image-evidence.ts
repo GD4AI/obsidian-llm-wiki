@@ -170,7 +170,11 @@ function formatImageBlocks(blocks: readonly ParsedImageEvidenceBlock[]): string 
   return blocks.map(b => `### Image ${b.index}\n${b.compactText}`).join('\n\n');
 }
 
-function joinBlocksWithinBudget(blocks: readonly ParsedImageEvidenceBlock[], maxChars: number): string {
+function joinBlocksWithinBudget(
+  blocks: readonly ParsedImageEvidenceBlock[],
+  maxChars: number,
+  preserveFirstWhole = false,
+): string {
   if (blocks.length === 0 || maxChars <= 0) return '';
   const selected: ParsedImageEvidenceBlock[] = [];
   let used = 0;
@@ -178,6 +182,12 @@ function joinBlocksWithinBudget(blocks: readonly ParsedImageEvidenceBlock[], max
     const rendered = `### Image ${block.index}\n${block.compactText}`;
     if (selected.length > 0 && used + rendered.length + 2 > maxChars) break;
     if (rendered.length > maxChars && selected.length === 0) {
+      // Never truncate the first explicitly requested figure block (#1241).
+      if (preserveFirstWhole) {
+        selected.push(block);
+        used += rendered.length;
+        continue;
+      }
       selected.push({ index: block.index, compactText: block.compactText.slice(0, Math.max(0, maxChars - 16)) + '…' });
       break;
     }
@@ -224,7 +234,7 @@ export function selectEmbeddedImageEvidenceForQuery(
 
   const matchedBlocks = [...explicitMatches, ...termMatches];
   return {
-    matched: joinBlocksWithinBudget(matchedBlocks, options.maxMatchedChars),
+    matched: joinBlocksWithinBudget(matchedBlocks, options.maxMatchedChars, explicitMatches.length > 0),
     spillover: formatImageBlocks(rest),
   };
 }
