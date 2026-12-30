@@ -19,7 +19,7 @@
 //      questions, so the interval reflects how much of the number is one page
 //      repeating itself.
 //
-// Usage: npx tsx run-layered-eval.mjs <vaultDir> [--out file]
+// Usage: npx tsx run-layered-eval.mjs <vaultDir> [--out file] [--exclude-asker] [--dump-arm name]
 
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, basename } from 'node:path';
@@ -29,7 +29,9 @@ import {
 } from '../../src/core/term-index.ts';
 import { pprCascade, lexMatch } from '../../src/core/ppr-cascade.ts';
 import { maxFuse, assembleWithCoverage, rrfFuse } from '../../src/core/assembly.ts';
+import { parseFrontmatter } from '../../src/core/frontmatter.ts';
 import { RETRIEVAL_BUDGET } from '../../src/constants.ts';
+import { createProductionSeedSelector } from './layered-eval-production-seeds.mjs';
 
 const BUDGET = 20;
 
@@ -75,10 +77,12 @@ async function loadVault(dir) {
       if (e.isDirectory()) { await walk(p); continue; }
       if (!e.name.endsWith('.md')) continue;
       const text = await readFile(p, 'utf8').catch(() => '');
+      const fm = parseFrontmatter(text);
       pages.push({
         key: relative(dir, p).replace(/\.md$/, ''),
         name: basename(p, '.md'),
         sourceSlug: parseSourceSlug(text),
+        aliases: Array.isArray(fm?.aliases) ? fm.aliases : [],
         title: (/^#\s+(.+)$/m.exec(text)?.[1] ?? '').trim(),
         summary: summaryOf(text),
         body: bodyOf(text),
@@ -135,7 +139,9 @@ async function main() {
   const vaultDir = args.find(a => !a.startsWith('--'));
   const outIdx = args.indexOf('--out');
   const outFile = outIdx >= 0 ? args[outIdx + 1] : null;
-  if (!vaultDir) { console.error('usage: run-layered-eval.mjs <vaultDir> [--out file] [--exclude-asker]'); process.exit(1); }
+  const dumpArmIdx = args.indexOf('--dump-arm');
+  const dumpArm = dumpArmIdx >= 0 ? args[dumpArmIdx + 1] : null;
+  if (!vaultDir) { console.error('usage: run-layered-eval.mjs <vaultDir> [--out file] [--exclude-asker] [--dump-arm name]'); process.exit(1); }
 
   const pages = await loadVault(vaultDir);
   const byName = new Map();
@@ -143,7 +149,7 @@ async function main() {
 
   const mkIndex = (withBody) => {
     const pts = pages.map(p => buildPageTerms({
-      title: p.title, aliases: [], summary: p.summary, text: withBody ? p.body : '',
+      title: p.title, aliases: p.aliases, summary: p.summary, text: withBody ? p.body : '',
     }));
     return { pts, corpus: buildCorpusTerms(pts) };
   };
@@ -205,24 +211,22 @@ async function main() {
   // with the asker in and 0.400 with it out. Half the number was the question
   // answering itself. Pass the flag whenever a figure is going to be quoted.
   const EXCLUDE_ASKER = process.argv.includes('--exclude-asker');
-  const productionSeeds = (q) => {
-    const scored = pages.map(p => ({
-      key: p.key,
-      score: q.queryTerms.reduce((acc, t) => {
-        const tl = (p.title ?? '').toLowerCase();
-        const al = (p.aliases ?? []).map(a => a.toLowerCase());
-        return acc + (tl.includes(t) ? 3 : al.some(a => a.includes(t)) ? 2 : 0);
-      }, 0),
-    })).filter(x => x.score > 0 && (!EXCLUDE_ASKER || x.key !== q.from));
-    scored.sort((a, b) => (b.score - a.score) || (a.key < b.key ? -1 : 1));
-    return scored.slice(0, 3).map(x => x.key);
-  };
+  // Seeds the way Stage 1 derives them: BM25F over title+aliases, top
+  // LEX_FALLBACK_TOP_K. A substring scorer with three seeds was a different
+  // ranking, not the production one (#1245 review).
+  const productionSeeds = createProductionSeedSelector(pages);
   const pprWith = (opts) => (q) => {
     const g = q.withoutEdge ? graphWithoutTruthEdge(graph, q.from, q.truth) : graph;
-    const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-    const seeds = productionSeeds(q);
+    // Match production: the answer path passes body text and the prebuilt
+    // BM25F tables. A summary-only page set measured a different lexical arm.
+    const pprPages = pages.map(p => ({
+      path: p.key, title: p.title, aliases: p.aliases, summary: p.summary, score: 0,
+      ...(p.body ? { text: p.body } : {}),
+    }));
+    const seeds = productionSeeds(q.queryTerms, { from: q.from, excludeAsker: EXCLUDE_ASKER });
     const m = pprCascade(q.queryTerms.join(' '), pprPages, {
       graph: g, topN: RETRIEVAL_BUDGET, pprOptions: opts,
+      tables: { terms: withBody.pts, corpus: withBody.corpus },
       ...(seeds.length > 0 ? { seeds } : {}),
     });
     return m.map(x => ({ item: { key: x.page.path, sourceSlug: byName.get(x.page.path)?.sourceSlug }, score: x.score }));
@@ -247,8 +251,19 @@ async function main() {
   const revGraph = { nodes: graph.nodes, edges: revEdges };
   const pprRevWith = (opts) => (q) => {
     const g = q.withoutEdge ? graphWithoutTruthEdge(revGraph, q.from, q.truth) : revGraph;
-    const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-    const m = pprCascade(q.queryTerms.join(' '), pprPages, { graph: g, topN: 200, pprOptions: opts });
+    const pprPages = pages.map(p => ({
+      path: p.key, title: p.title, aliases: p.aliases, summary: p.summary, score: 0,
+      ...(p.body ? { text: p.body } : {}),
+    }));
+    // The reverse channel is a graph experiment, not a production
+    // configuration. It gets the same production seeds and tables as the
+    // forward arm so the graph direction is the only difference (#1245 review).
+    const seeds = productionSeeds(q.queryTerms, { from: q.from, excludeAsker: EXCLUDE_ASKER });
+    const m = pprCascade(q.queryTerms.join(' '), pprPages, {
+      graph: g, topN: 200, pprOptions: opts,
+      tables: { terms: withBody.pts, corpus: withBody.corpus },
+      ...(seeds.length > 0 ? { seeds } : {}),
+    });
     return m.map(x => ({ item: { key: x.page.path, sourceSlug: byName.get(x.page.path)?.sourceSlug }, score: x.score }));
   };
   const pprRev = pprRevWith({ damping: 0.30, maxSteps: 10 });
@@ -267,17 +282,19 @@ async function main() {
   // `lex + body` above is BM25F via `bm25fScore`, which is what Stage 1's seed
   // ranking runs. They are DIFFERENT scorers and the tool printed only one of
   // them while calling it "lex". Both are now named for what they are.
-  const lexProdWith = (idx) => (q) => {
+  const lexProdWith = (idx, withText) => (q) => {
     const pprPages = pages.map((p, j) => ({
-      path: p.key, title: p.title, aliases: [], summary: p.summary,
-      ...(idx.withText && p.body ? { text: p.body } : {}),
+      path: p.key, title: p.title, aliases: p.aliases, summary: p.summary,
+      ...(withText && p.body ? { text: p.body } : {}),
     }));
-    return lexMatch(q.queryTerms.join(' '), pprPages).map(x => ({
+    return lexMatch(q.queryTerms.join(' '), pprPages, {
+      terms: idx.pts, corpus: idx.corpus,
+    }).map(x => ({
       item: { key: x.path, sourceSlug: byName.get(x.path)?.sourceSlug }, score: 1,
     }));
   };
-  const lexProd = lexProdWith({ withText: true });
-  const lexProdNoBody = lexProdWith({ withText: false });
+  const lexProd = lexProdWith(withBody, true);
+  const lexProdNoBody = lexProdWith(noBody, false);
 
   const arms = [
     { name: 'lex', run: (q) => fuseMax([lex(q)]) },
@@ -359,6 +376,15 @@ async function main() {
   }
 
   const report = lines.join('\n');
+  if (dumpArm) {
+    const arm = arms.find(a => a.name === dumpArm);
+    if (!arm) { console.error(`unknown --dump-arm: ${dumpArm}`); process.exit(1); }
+    for (const q of bridgeQs) {
+      const noEdge = { ...q, withoutEdge: true };
+      const r = assembleWithCoverage(arm.run(noEdge), BUDGET, {});
+      console.log(`RANK ${JSON.stringify({ arm: arm.name, from: q.from, truth: q.truth, query: q.queryTerms.join(' '), ranked: r.picked.map(x => x.item.key) })}`);
+    }
+  }
   if (outFile) writeFileSync(outFile, report + '\n');
   console.log(report);
 }
