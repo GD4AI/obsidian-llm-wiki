@@ -72,7 +72,7 @@ function toWikiPageEntry(
 }
 
 /** True when a vault path belongs in the wiki page index. */
-function isIndexableWikiPath(path: string, wikiFolder: string): boolean {
+export function isIndexableWikiPath(path: string, wikiFolder: string): boolean {
   return (
     isInFolderScope(path, wikiFolder, false) &&
     !path.includes('index.md') &&
