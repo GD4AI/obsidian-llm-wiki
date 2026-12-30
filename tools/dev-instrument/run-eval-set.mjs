@@ -116,10 +116,10 @@ for (const p of pages) { if (!byName.has(p.name)) byName.set(p.name, p); byName.
 
 const pts = pages.map(p => buildPageTerms({ title: p.title, aliases: [], summary: p.summary, text: '' }));
 const corpus = buildCorpusTerms(pts);
-// The same corpus with the page BODY indexed as the `text` field. The query path
-// passes `text: ''` today, so this field is dark in production. Measuring it is
-// the point: 99% of bridge questions have their query terms in the target's
-// body and nowhere else, so in principle this is where the answer lives.
+// Corpus with the page BODY indexed as the `text` field, matching production
+// BM25F tables (see `src/core/term-index-cache.ts`).
+// Historical baselines recorded before #1242 passed `text: ''` here and are not
+// directly comparable with new runs.
 const ptsText = pages.map(p => buildPageTerms({ title: p.title, aliases: [], summary: p.summary, text: p.body }));
 const corpusText = buildCorpusTerms(ptsText);
 

@@ -154,13 +154,18 @@ export async function loadRelevantPagesForQueryWithPaths(
   const matchedPerPage = Math.floor(MATCHED_PARAGRAPHS_TOTAL_CHARS / keptCount);
   const matchedEvidencePerPage = Math.floor(MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS / keptCount);
 
+  let totalMatchedEvidenceChars = 0;
   for (const rec of readable) {
     const { normalizedTitle, rawContent, content, displayTitle, pageTypeHint } = rec;
+    const remainingEvidence = Math.max(0, MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS - totalMatchedEvidenceChars);
+    const allowOverflowWhole = totalMatchedEvidenceChars + matchedEvidencePerPage <= MATCHED_IMAGE_EVIDENCE_TOTAL_CHARS;
     const visualEvidence = selectEmbeddedImageEvidenceForQuery(rawContent, {
       queryTerms,
       userQuery,
-      maxMatchedChars: matchedEvidencePerPage,
+      maxMatchedChars: allowOverflowWhole ? Math.min(matchedEvidencePerPage, remainingEvidence) : 0,
+      allowOverflowWhole,
     });
+    totalMatchedEvidenceChars += visualEvidence.matched.length;
 
     let body: string;
 
