@@ -5,14 +5,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { buildCorpusTerms, buildPageTerms, type WeightedTerm } from '../../core/term-index';
-import { twoStageExpand, buildExpansionTerms, DEFAULT_EXPANSION, DEFAULT_EXPANSION_WEIGHT, isContentlessFollowup } from '../../core/query-expansion';
+import { twoStageExpand, buildExpansionTerms, DEFAULT_EXPANSION, DEFAULT_EXPANSION_WEIGHT, DEFAULT_EXPANSION_MASS_RATIO, isContentlessFollowup } from '../../core/query-expansion';
 import { lexMatch, lexMatchByTitleAndAliases, pprCascade, type PageRef } from '../../core/ppr-cascade';
 import { pagesWithDistinctVocabularies } from '../__support__/expansion-fixtures';
 
 const weighted = (terms: WeightedTerm[]) => terms;
 
 describe('twoStageExpand returns weighted terms', () => {
-  it('keeps the input weight and gives expansion terms the default expansion weight (0.6)', () => {
+  it('keeps the input weight, enforces the expansion mass cap (#1255), and honors expansionWeight', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const corpus = buildCorpusTerms(terms);
     const out = twoStageExpand(
@@ -22,12 +22,15 @@ describe('twoStageExpand returns weighted terms', () => {
       DEFAULT_EXPANSION,
       terms,
     );
+    const added = out.slice(1);
+    const addedMass = added.reduce((s, t) => s + t.weight, 0);
     expect(out[0]).toEqual({ term: 'alpha-one', weight: 0.3 });
-    expect(out.length).toBeGreaterThan(1);
-    expect(out.slice(1).every(t => t.weight === DEFAULT_EXPANSION_WEIGHT)).toBe(true);
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.every(t => t.weight > 0 && t.weight <= DEFAULT_EXPANSION_WEIGHT)).toBe(true);
+    expect(addedMass).toBeLessThanOrEqual(0.3 * DEFAULT_EXPANSION_MASS_RATIO + 1e-9);
   });
 
-  it('respects an explicit expansionWeight override', () => {
+  it('respects an explicit expansionWeight override (and Infinity massRatio disables the cap)', () => {
     const terms = buildExpansionTerms(pagesWithDistinctVocabularies);
     const corpus = buildCorpusTerms(terms);
     const out = twoStageExpand(
@@ -39,6 +42,7 @@ describe('twoStageExpand returns weighted terms', () => {
       undefined,
       undefined,
       0.3,
+      Infinity,
     );
     expect(out.length).toBeGreaterThan(1);
     expect(out.slice(1).every(t => t.weight === 0.3)).toBe(true);

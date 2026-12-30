@@ -59,6 +59,31 @@ export const DEFAULT_EXPANSION: ExpansionOptions = { k1: 5, m1: 10, k2: 5, m2: 1
 export const DEFAULT_EXPANSION_WEIGHT = 0.6;
 
 /**
+ * Maximum total weight of synthetic Rocchio expansion terms relative to the
+ * original query's total weight (#1255).
+ *
+ * Without this cap, a short query (e.g. a single title or rare body word)
+ * receives up to 20 expansion terms at full per-term weight, drowning out the
+ * user's own words. Long queries (such as bridge summaries) carry high original
+ * mass and keep their expansion terms near full per-term weight.
+ */
+export const DEFAULT_EXPANSION_MASS_RATIO = 0.5;
+
+function capExpansionMass(
+  original: readonly WeightedTerm[],
+  added: readonly WeightedTerm[],
+  massRatio: number,
+): WeightedTerm[] {
+  if (added.length === 0 || !Number.isFinite(massRatio) || massRatio < 0) return [...added];
+  const origMass = original.reduce((s, t) => s + t.weight, 0);
+  const expMass = added.reduce((s, t) => s + t.weight, 0);
+  const cap = origMass * massRatio;
+  if (expMass <= cap || expMass === 0) return [...added];
+  const scale = cap / expMass;
+  return added.map(t => ({ term: t.term, weight: t.weight * scale }));
+}
+
+/**
  * Expansion weight on contentless follow-ups ("why is that", "为什么会这样？"),
  * strictly below `FOLLOWUP_HISTORY_WEIGHT` (1.0) so inferred words cannot drown
  * out the active topic (#1246).
@@ -147,27 +172,28 @@ export function twoStageExpand(
    */
   prefilterN?: number,
   expansionWeight: number = DEFAULT_EXPANSION_WEIGHT,
+  massRatio: number = DEFAULT_EXPANSION_MASS_RATIO,
 ): WeightedTerm[] {
   if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(asWeightedTerm);
   const pts: PageTerms[] = prebuilt ? [...prebuilt] : buildExpansionTerms(pages);
+  const original = queryTerms.map(asWeightedTerm);
 
   // The weights travel with the terms through both passes. Synthetic expansion
   // words receive `expansionWeight` (1.0 without history, 0.6 on anchored
-  // multi-turn queries, 0.3 on contentless follow-ups) (#1246).
-  const first: WeightedTerm[] = [
-    ...queryTerms.map(asWeightedTerm),
-    ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
-      .map(term => ({ term, weight: expansionWeight })),
-  ];
-  if (opts.k2 <= 0 || opts.m2 <= 0) return first;
+  // multi-turn queries, 0.3 on contentless follow-ups) (#1246), and their
+  // combined mass is capped at `massRatio * sum(original weights)` (#1255) so
+  // short exact/rare-word queries are never drowned out.
+  const firstAdded: WeightedTerm[] = distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
+    .map(term => ({ term, weight: expansionWeight }));
+  const first: WeightedTerm[] = [...original, ...firstAdded];
+  if (opts.k2 <= 0 || opts.m2 <= 0) {
+    return [...original, ...capExpansionMass(original, firstAdded, massRatio)];
+  }
 
   const reranked = scoredIndices(first, pts, corpus, opts.k2, index, prefilterN);
-  const second: WeightedTerm[] = [
-    ...first,
-    ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
-      .map(term => ({ term, weight: expansionWeight })),
-  ];
-  return second;
+  const secondAdded: WeightedTerm[] = distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
+    .map(term => ({ term, weight: expansionWeight }));
+  return [...original, ...capExpansionMass(original, [...firstAdded, ...secondAdded], massRatio)];
 }
 
 /**
