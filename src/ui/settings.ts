@@ -780,7 +780,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
 
   private captureFocusAnchor(
     containerEl: HTMLElement,
-  ): { tag: string; ariaLabel: string; settingName: string; role: string } | null {
+  ): { tag: string; ariaLabel: string; settingName: string; role: string; indexInRow: number; buttonText: string } | null {
     const doc = containerEl.ownerDocument;
     const active = doc?.activeElement as HTMLElement | null | undefined;
     if (
@@ -792,34 +792,65 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     ) {
       return null;
     }
+    const role = active.getAttribute('role') ?? '';
+    const selector = role
+      ? `${active.tagName.toLowerCase()}[role="${role}"]`
+      : active.tagName.toLowerCase();
     const item = active.closest('.setting-item');
     const nameEl = item?.querySelector('.setting-item-name');
+    const indexInRow = item
+      ? Array.from(item.querySelectorAll<HTMLElement>(selector)).indexOf(active)
+      : -1;
+    const ariaLabel = active.getAttribute('aria-label') ?? '';
+    const buttonText = !item && !ariaLabel && active.tagName === 'BUTTON'
+      ? (active.textContent?.trim() ?? '')
+      : '';
     return {
       tag: active.tagName,
-      ariaLabel: active.getAttribute('aria-label') ?? '',
+      ariaLabel,
       settingName: nameEl?.textContent?.trim() ?? '',
-      role: active.getAttribute('role') ?? '',
+      role,
+      indexInRow,
+      buttonText,
     };
   }
 
   private restoreFocusAnchor(
     containerEl: HTMLElement,
-    anchor: { tag: string; ariaLabel: string; settingName: string; role: string } | null,
+    anchor: { tag: string; ariaLabel: string; settingName: string; role: string; indexInRow: number; buttonText: string } | null,
   ): void {
     if (!anchor) return;
     const selector = anchor.role
       ? `${anchor.tag.toLowerCase()}[role="${anchor.role}"]`
       : anchor.tag.toLowerCase();
     const candidates = Array.from(containerEl.querySelectorAll<HTMLElement>(selector));
-    const match = candidates.find((el) => {
-      if (anchor.ariaLabel && (el.getAttribute('aria-label') ?? '') === anchor.ariaLabel) return true;
-      if (anchor.settingName) {
-        const nameEl = el.closest('.setting-item')?.querySelector('.setting-item-name');
-        return (nameEl?.textContent?.trim() ?? '') === anchor.settingName;
+    // Prefer exact aria-label match first so multi-control rows and non-row
+    // controls never jump to an earlier sibling by setting name.
+    if (anchor.ariaLabel) {
+      const byLabel = candidates.find(el => (el.getAttribute('aria-label') ?? '') === anchor.ariaLabel);
+      if (byLabel) {
+        byLabel.focus({ preventScroll: true });
+        return;
       }
-      return false;
-    });
-    match?.focus({ preventScroll: true });
+    }
+    if (anchor.settingName && anchor.indexInRow >= 0) {
+      const rows = Array.from(containerEl.querySelectorAll<HTMLElement>('.setting-item'));
+      const row = rows.find(r => (r.querySelector('.setting-item-name')?.textContent?.trim() ?? '') === anchor.settingName);
+      const rowControls = row ? Array.from(row.querySelectorAll<HTMLElement>(selector)) : [];
+      const exact = rowControls[anchor.indexInRow];
+      if (exact) {
+        exact.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (anchor.buttonText) {
+      const byText = candidates.filter(
+        el => !el.closest('.setting-item') && (el.textContent?.trim() ?? '') === anchor.buttonText,
+      );
+      if (byText.length === 1) {
+        byText[0].focus({ preventScroll: true });
+      }
+    }
   }
 
   /**
