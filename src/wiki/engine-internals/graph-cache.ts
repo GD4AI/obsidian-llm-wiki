@@ -50,14 +50,24 @@ export interface GraphCacheOptions {
    * The cache calls this on miss; on hit, returns the cached graph immediately.
    */
   loadPages: GraphPageLoader;
+  /**
+   * Optional in-memory stat fingerprint (e.g. `mtime` + `size` per path) so
+   * external/manual edits invalidate the cache even when the path set stays
+   * unchanged (#1227). Omit in headless callers that manage invalidation explicitly.
+   */
+  getFingerprint?: (allPaths: Set<string>) => string;
 }
+
+const EMPTY_STRING_MAP: ReadonlyMap<string, string> = new Map();
 
 export class GraphCache {
   private readonly wikiFolder: string;
   private readonly loadPages: GraphPageLoader;
+  private readonly getFingerprint?: (allPaths: Set<string>) => string;
 
   private _cachedGraph: Graph | null = null;
   private _cachedGraphAllPaths: Set<string> | null = null;
+  private _cachedFingerprint: string | null = null;
   /** Reverse adjacency, built once with the graph and shared by every pass
    *  that needs to walk backwards — the maturity check, and the reverse walk
    *  the #729 plan measures. Building it per caller was O(V*E) in the worst
@@ -72,6 +82,7 @@ export class GraphCache {
   constructor(opts: GraphCacheOptions) {
     this.wikiFolder = opts.wikiFolder;
     this.loadPages = opts.loadPages;
+    this.getFingerprint = opts.getFingerprint;
   }
 
   /**
@@ -82,9 +93,12 @@ export class GraphCache {
    * PPR cascade avoids a full graph rebuild on every query.
    */
   async getOrBuild(allPaths: Set<string>): Promise<Graph> {
+    const fingerprint = this.getFingerprint ? this.getFingerprint(allPaths) : null;
     const pathsChanged = this._cachedGraphAllPaths === null
       || !setsEqual(this._cachedGraphAllPaths, allPaths);
-    if (this._cachedGraph !== null && !pathsChanged) {
+    const fingerprintChanged = this.getFingerprint !== undefined
+      && this._cachedFingerprint !== fingerprint;
+    if (this._cachedGraph !== null && !pathsChanged && !fingerprintChanged) {
       console.debug('[GraphCache] hit:', this._cachedGraph.nodes.length, 'nodes');
       return this._cachedGraph;
     }
@@ -94,6 +108,7 @@ export class GraphCache {
     const graph = buildGraphFromContent(loadedPages, allPaths, this.wikiFolder);
     this._cachedGraph = graph;
     this._cachedGraphAllPaths = new Set(allPaths);
+    this._cachedFingerprint = fingerprint;
     this._cachedReverse = buildReverseAdjacency(graph);
     this._cachedBodies = new Map(loadedPages.map(p => [p.path, p.content]));
     return graph;
@@ -104,7 +119,7 @@ export class GraphCache {
    * `getOrBuild`. The map is a fresh instance per build; callers may hold it.
    */
   getPageBodies(): ReadonlyMap<string, string> {
-    return this._cachedBodies ?? new Map();
+    return this._cachedBodies ?? EMPTY_STRING_MAP;
   }
 
   /**
@@ -126,6 +141,7 @@ export class GraphCache {
   invalidate(): void {
     this._cachedGraph = null;
     this._cachedGraphAllPaths = null;
+    this._cachedFingerprint = null;
     this._cachedReverse = null;
     this._cachedBodies = null;
     console.debug('[GraphCache] invalidated');

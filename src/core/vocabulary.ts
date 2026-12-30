@@ -52,9 +52,11 @@ export function activeVocabulary(app: App, settings: LLMWikiSettings, kind?: Voc
 }
 
 export function activeVocabularyLists(app: App, settings: LLMWikiSettings): VocabularyLists {
+  // Harvest the vault once per call and share it across both kinds (#1227).
+  const harvested = collectActiveVocabulary(app, settings);
   return {
-    entities: activeVocabulary(app, settings, 'entity'),
-    concepts: activeVocabulary(app, settings, 'concept'),
+    entities: union(getActiveEntityTags(settings), harvested),
+    concepts: union(getActiveConceptTags(settings), harvested),
   };
 }
 

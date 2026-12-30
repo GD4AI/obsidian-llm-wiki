@@ -767,19 +767,30 @@ async function runBigramCrossLangSignal(
   ) => void,
   comparisonCountRef: { n: number },
 ): Promise<void> {
-  for (let i = 0; i < bucketPages.length; i++) {
-    for (let j = i + 1; j < bucketPages.length; j++) {
+  // Precompute bigrams and normalised names once per page before the pairwise
+  // loop so O(k^2 * a^2) regex/NFC allocations collapse to O(k * a) (#1228).
+  const prepared = bucketPages.map((page) => {
+    const names = [page.title, ...page.aliases];
+    return {
+      path: page.path,
+      bigramsList: names.map(n => bigrams(n)),
+      normalizedNames: names.map(n => normalizeForMatch(n)),
+      normalizedAliases: page.aliases.map(n => normalizeForMatch(n)),
+      normalizedTitle: normalizeForMatch(page.title),
+    };
+  });
+
+  for (let i = 0; i < prepared.length; i++) {
+    for (let j = i + 1; j < prepared.length; j++) {
       await yieldForComparison(comparisonCountRef);
 
-      const a = bucketPages[i], b = bucketPages[j];
-      const namesA = [a.title, ...a.aliases];
-      const namesB = [b.title, ...b.aliases];
+      const a = prepared[i], b = prepared[j];
 
       // 2a: Bigram similarity on all names (titles + aliases)
       let maxSim = 0;
-      for (const nameA of namesA) {
-        for (const nameB of namesB) {
-          const sim = computeJaccard(bigrams(nameA), bigrams(nameB));
+      for (const gramsA of a.bigramsList) {
+        for (const gramsB of b.bigramsList) {
+          const sim = computeJaccard(gramsA, gramsB);
           if (sim > maxSim) maxSim = sim;
         }
       }
@@ -788,13 +799,9 @@ async function runBigramCrossLangSignal(
       }
 
       // 2b: Cross-language alias match
-      const normalizedNamesA = namesA.map(n => normalizeForMatch(n));
-      const normalizedAliasesB = b.aliases.map(n => normalizeForMatch(n));
-      const normalizedTitleB = normalizeForMatch(b.title);
-
       let crossLangMatch = false;
-      for (const normA of normalizedNamesA) {
-        if (normA && (normalizedAliasesB.includes(normA) || normalizedTitleB === normA)) {
+      for (const normA of a.normalizedNames) {
+        if (normA && (b.normalizedAliases.includes(normA) || b.normalizedTitle === normA)) {
           addCandidate(a.path, b.path, 'Cross-language match (alias or title overlap)', 'crossLang', 1.0);
           crossLangMatch = true;
           break;
@@ -802,12 +809,8 @@ async function runBigramCrossLangSignal(
       }
 
       if (!crossLangMatch) {
-        const normalizedNamesB = namesB.map(n => normalizeForMatch(n));
-        const normalizedAliasesA = a.aliases.map(n => normalizeForMatch(n));
-        const normalizedTitleA = normalizeForMatch(a.title);
-
-        for (const normB of normalizedNamesB) {
-          if (normB && (normalizedAliasesA.includes(normB) || normalizedTitleA === normB)) {
+        for (const normB of b.normalizedNames) {
+          if (normB && (a.normalizedAliases.includes(normB) || a.normalizedTitle === normB)) {
             addCandidate(a.path, b.path, 'Cross-language match (alias or title overlap)', 'crossLang', 1.0);
             break;
           }
