@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 36" width="800" height="36" role="img" aria-label="Wiki knowledge graph divider">
+  <!-- Connecting graph edges -->
+  <path d="M40 18 H320 M480 18 H760" stroke="#9E82D6" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.65"/>
+  <path d="M320 18 Q360 6 400 18 T480 18" stroke="#8B6AD9" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+  <!-- Left pastel tag nodes -->
+  <circle cx="140" cy="18" r="5" fill="#93C5FD" stroke="#3B2563" stroke-width="1.8"/>
+  <circle cx="240" cy="18" r="6" fill="#6EE7B7" stroke="#3B2563" stroke-width="1.8"/>
+
+  <!-- Center [[ ]] hub badge -->
+  <rect x="358" y="5" width="84" height="26" rx="13" fill="#FDF3E7" stroke="#8B6AD9" stroke-width="2"/>
+  <text x="400" y="23" text-anchor="middle"
+        font-family="JetBrains Mono, ui-monospace, SFMono-Regular, monospace"
+        font-size="13" font-weight="700" fill="#3B2563">[[ wiki ]]</text>
+
+  <!-- Right pastel tag nodes -->
+  <circle cx="560" cy="18" r="6" fill="#FDBA74" stroke="#3B2563" stroke-width="1.8"/>
+  <circle cx="660" cy="18" r="5" fill="#F5B8C8" stroke="#3B2563" stroke-width="1.8"/>
+</svg>

@@ -1,0 +1,88 @@
+/* Karpathy LLM Wiki — Brand VI Design Tokens v2.0
+ * Supports both Light Mode (Website / Docs) & Obsidian Dark Mode (.theme-dark / [data-theme="dark"])
+ * Grounded in docs/assets/llm_wiki_banner.webp & docs/assets/brand/BRAND_VI.md
+ */
+
+:root {
+  /* Core Brand Palette */
+  --klw-amethyst: #8b6ad9;
+  --klw-amethyst-light: #a78bfa;
+  --klw-amethyst-highlight: #c4b5fd;
+  --klw-amethyst-deep: #7654c4;
+  --klw-plum-ink: #3b2563;
+  --klw-misty-lilac: #e3d5f8;
+  --klw-warm-cream: #fdf3e7;
+  --klw-blush: #f5b8c8;
+  --klw-graph-mint: #6ee7b7;
+
+  /* Semantic Surface & Text (Light Mode) */
+  --klw-bg-canvas: #fdf3e7;
+  --klw-bg-surface: #ffffff;
+  --klw-bg-subtle: #f5ecfb;
+  --klw-text-primary: #3b2563;
+  --klw-text-muted: #6b568f;
+  --klw-border-subtle: rgba(139, 106, 217, 0.24);
+  --klw-border-ink: #3b2563;
+
+  /* Tag-Colored Graph View 10-Hue Pastel Palette */
+  --klw-node-1-amethyst: #a78bfa;
+  --klw-node-2-mint: #6ee7b7;
+  --klw-node-3-sky: #93c5fd;
+  --klw-node-4-peach: #fdba74;
+  --klw-node-5-blush: #f5b8c8;
+  --klw-node-6-butter: #fde047;
+  --klw-node-7-teal: #5eead4;
+  --klw-node-8-coral: #fca5a5;
+  --klw-node-9-periwinkle: #a5b4fc;
+  --klw-node-10-lime: #bef264;
+
+  /* Brand Gradients */
+  --klw-hero-gradient: linear-gradient(135deg, #fdf3e7 0%, #f5ecfb 52%, #e3d5f8 100%);
+  --klw-crystal-gradient: linear-gradient(145deg, #c4b5fd 0%, #9b7ce8 55%, #7654c4 100%);
+
+  /* Geometry & Motion */
+  --klw-graph-edge: #9e82d6;
+  --klw-radius-pill: 9999px;
+  --klw-radius-card: 16px;
+  --klw-shadow-sticker: 0 6px 18px rgba(59, 37, 99, 0.12);
+  --klw-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Typography */
+  --klw-font-display: "Fredoka", "Nunito", "Plus Jakarta Sans", system-ui, sans-serif;
+  --klw-font-body: "Inter", "Plus Jakarta Sans", "Noto Sans SC", "Noto Sans JP", system-ui, sans-serif;
+  --klw-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Obsidian Dark Mode & Website Dark Theme Harmony */
+.theme-dark,
+[data-theme="dark"] {
+  --klw-bg-canvas: #1a1625;
+  --klw-bg-surface: #231d33;
+  --klw-bg-subtle: #2d2542;
+  --klw-text-primary: #f3ecff;
+  --klw-text-muted: #b8a8d9;
+  --klw-border-subtle: rgba(167, 139, 250, 0.28);
+  --klw-border-ink: #c4b5fd;
+  --klw-hero-gradient: linear-gradient(135deg, #1f192e 0%, #2a2140 55%, #372857 100%);
+  --klw-shadow-sticker: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Signature Hero Wordmark Stroke Utility */
+.klw-wordmark {
+  font-family: var(--klw-font-display);
+  font-weight: 800;
+  font-style: italic;
+  color: #ffffff;
+  -webkit-text-stroke: 3px var(--klw-amethyst);
+  paint-order: stroke fill;
+  letter-spacing: 0.02em;
+}
+
+/* Playful Hover Pop for Transparent Mascot Stickers */
+.klw-sticker {
+  filter: drop-shadow(var(--klw-shadow-sticker));
+  transition: transform 220ms var(--klw-ease-bounce);
+}
+.klw-sticker:hover {
+  transform: translateY(-4px) rotate(-2deg) scale(1.04);
+}
