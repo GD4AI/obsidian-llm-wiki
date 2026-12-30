@@ -146,10 +146,11 @@ export function buildRetrievalQuery(
 
 /**
  * Default weight for prior user turns on anchored questions (#1246).
- * Matches the calibrated topic-switch value so old turns do not drag down
- * standalone or topic-change retrieval.
+ * Raised from 0.3 to 0.45 so follow-ups that name a secondary topic or contain
+ * a common title word keep the active topic page ranked without losing
+ * topic-change gains.
  */
-export const DEFAULT_HISTORY_WEIGHT = 0.3;
+export const DEFAULT_HISTORY_WEIGHT = 0.45;
 
 /**
  * Weight for prior user turns when the current question is a contentless

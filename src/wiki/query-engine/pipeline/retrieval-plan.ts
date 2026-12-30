@@ -90,7 +90,7 @@ export interface RetrievalPlanInput {
   opts?: ExpansionOptions;
   /**
    * Explicit weight for the history's words against the question's. When
-   * omitted, `planRetrieval` uses `DEFAULT_HISTORY_WEIGHT` (0.3) on anchored
+   * omitted, `planRetrieval` uses `DEFAULT_HISTORY_WEIGHT` (0.45) on anchored
    * questions and promotes history to `FOLLOWUP_HISTORY_WEIGHT` (1.0) on
    * contentless follow-ups (#1246).
    */

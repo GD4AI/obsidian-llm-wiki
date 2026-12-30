@@ -41,7 +41,7 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     expect(plan.expandedTerms.slice(plan.expandedTerms.length - plan.addedTerms).every(t => t.weight === 1.0)).toBe(true);
   });
 
-  it('keeps the history weight (0.3) and expansion weight (0.6) on anchored multi-turn queries', () => {
+  it('keeps the history weight (0.45) and expansion weight (0.6) on anchored multi-turn queries', () => {
     const history = [{ role: 'user', content: 'omega' }];
     const inputs = prepareRetrievalInputs('alpha-one', history, 5);
     const plan = planRetrieval({
@@ -57,7 +57,7 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     expect(plan.expandedTerms.slice(0, inputs.expansionTerms.length)).toEqual(inputs.expansionTerms);
     expect(plan.expandedTerms.map(t => t.term).join(' ')).toBe(plan.expandedQuery);
     expect(plan.expandedTerms.length).toBe(inputs.expansionTerms.length + plan.addedTerms);
-    expect(plan.expandedTerms.some(t => t.weight === 0.3)).toBe(true);
+    expect(plan.expandedTerms.some(t => t.weight === 0.45)).toBe(true);
     expect(plan.expandedTerms.slice(inputs.expansionTerms.length).every(t => t.weight === 0.6)).toBe(true);
   });
 
@@ -87,7 +87,65 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     expect(order.indexOf('topic')).toBeLessThan(order.indexOf('drift'));
   });
 
-  it('favors the new topic on a topic change and keeps history at 0.3', async () => {
+  it('keeps a multi-term topic page #1 when a follow-up contains a common title word (#1246)', async () => {
+    const pages: PageRef[] = [
+      { path: 'topic', title: 'alpha beta', aliases: [], summary: '', text: 'alpha beta overview' },
+      { path: 'praxis-1', title: 'praxis one', aliases: [], summary: '', text: 'detail one' },
+      { path: 'praxis-2', title: 'praxis two', aliases: [], summary: '', text: 'detail two' },
+      { path: 'praxis-3', title: 'praxis three', aliases: [], summary: '', text: 'detail three' },
+      { path: 'praxis-4', title: 'praxis four', aliases: [], summary: '', text: 'detail four' },
+      ...Array.from({ length: 16 }, (_, i) => ({
+        path: `other-${i}`,
+        title: `concept ${i}`,
+        aliases: [],
+        summary: '',
+        text: `unrelated content ${i}`,
+      })),
+    ];
+    const history = [{ role: 'user', content: 'alpha beta' }];
+    const plan = planRetrieval({
+      current: 'what does that mean in praxis',
+      history,
+      historyRounds: 5,
+      retrievalRefs: pages,
+      indexContent: 'common-word-fu-idx',
+      expansionCache: new ExpansionTermsCache(),
+      opts: DEFAULT_EXPANSION,
+    });
+    const topicTerms = plan.expandedTerms.filter(t => t.term === 'alpha' || t.term === 'beta');
+    expect(topicTerms.length).toBe(2);
+    // Common title word "praxis" classifies the turn as anchored (0.45) instead of contentless (1.0).
+    expect(topicTerms.every(t => t.weight === 0.45)).toBe(true);
+    const res = await selectPprSeeds(
+      plan.retrievalQuery, pages, graphOf(pages.map(p => p.path)),
+      undefined, { model: 'm' }, TEXTS, undefined,
+      { cache: new TermIndexCache(), indexContent: 'common-word-fu-idx' },
+      undefined, undefined, undefined, plan.expandedTerms,
+    );
+    const at030 = planRetrieval({
+      current: 'what does that mean in praxis',
+      history,
+      historyRounds: 5,
+      retrievalRefs: pages,
+      indexContent: 'common-word-fu-idx',
+      expansionCache: new ExpansionTermsCache(),
+      opts: DEFAULT_EXPANSION,
+      historyWeight: 0.3,
+    });
+    const res030 = await selectPprSeeds(
+      at030.retrievalQuery, pages, graphOf(pages.map(p => p.path)),
+      undefined, { model: 'm' }, TEXTS, undefined,
+      { cache: new TermIndexCache(), indexContent: 'common-word-fu-idx' },
+      undefined, undefined, undefined, at030.expandedTerms,
+    );
+    const order = res.matches.map(m => m.page.path);
+    const order030 = res030.matches.map(m => m.page.path);
+    expect(order[0]).toBe('topic');
+    expect(order030[0]).not.toBe('topic');
+    expect(order.indexOf('topic')).toBeLessThan(order030.indexOf('topic'));
+  });
+
+  it('favors the new topic on a topic change and keeps history at 0.45', async () => {
     const followUpPages: PageRef[] = [
       { path: 'topic-a', title: 'alpha', aliases: [], summary: 'alpha topic', text: 'alpha unique mechanism detail' },
       { path: 'topic-b', title: 'beta', aliases: [], summary: 'beta topic', text: 'beta separate domain concept' },
@@ -107,7 +165,7 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     });
     const alphaTerms = switchPlan.expandedTerms.filter(t => t.term === 'alpha');
     expect(alphaTerms.length).toBeGreaterThan(0);
-    expect(alphaTerms.every(t => t.weight === 0.3)).toBe(true);
+    expect(alphaTerms.every(t => t.weight === 0.45)).toBe(true);
     const switchRes = await selectPprSeeds(
       switchPlan.retrievalQuery, followUpPages, graphOf(followUpPages.map(p => p.path)),
       undefined, { model: 'm' }, TEXTS, undefined,
