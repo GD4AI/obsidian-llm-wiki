@@ -125,6 +125,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       // Runtime-owned off-peak queue fields (#295): closing Settings must never
       // roll back items queued or counted while the tab was open.
       scheduledDeferredPaths: this.plugin.settings.scheduledDeferredPaths,
+      scheduledManualDeferredPaths: this.plugin.settings.scheduledManualDeferredPaths,
       scheduledRunUtcDate: this.plugin.settings.scheduledRunUtcDate,
       scheduledFilesRunToday: this.plugin.settings.scheduledFilesRunToday,
     };

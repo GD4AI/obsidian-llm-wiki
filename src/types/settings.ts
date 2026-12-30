@@ -151,6 +151,8 @@ export interface LLMWikiSettings {
   scheduledFilesRunToday?: number;
   /** Runtime-persisted vault-relative paths waiting for the next allowed window (capped at 500). */
   scheduledDeferredPaths?: string[];
+  /** Subset of `scheduledDeferredPaths` queued explicitly by the user so they still run when `autoWatchSources` is off (#1238). */
+  scheduledManualDeferredPaths?: string[];
   startupCheck: boolean;
   /**
    * v1.23.0: controls whether the QuickFixes startup-check Notice is
@@ -587,6 +589,7 @@ export const DEFAULT_SETTINGS: LLMWikiSettings = {
   scheduledRunUtcDate: '',
   scheduledFilesRunToday: 0,
   scheduledDeferredPaths: [],
+  scheduledManualDeferredPaths: [],
   startupCheck: true,  // Issue #81: default ON for low-level format fixes
   startupCheckNoticeLevel: 'visible',  // v1.23.0: show QuickFixes results Notice by default
   autoSmartFix: false,

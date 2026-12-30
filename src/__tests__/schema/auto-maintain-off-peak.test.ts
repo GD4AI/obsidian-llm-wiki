@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const notices = vi.hoisted(() => [] as string[]);
+const noticeDurations = vi.hoisted(() => [] as (number | undefined)[]);
 
 vi.mock('obsidian', () => {
   class TFile {
@@ -13,8 +14,9 @@ vi.mock('obsidian', () => {
     }
   }
   class Notice {
-    constructor(msg: string) {
+    constructor(msg: string, duration?: number) {
       notices.push(msg);
+      noticeDurations.push(duration);
     }
   }
   return { App: class {}, TFile, TAbstractFile: class {}, Notice, Plugin: class {} };
@@ -22,7 +24,7 @@ vi.mock('obsidian', () => {
 
 import { TFile, type App } from 'obsidian';
 import { DEFAULT_SETTINGS, type LLMWikiSettings } from '../../types';
-import { AutoMaintainManager } from '../../schema/auto-maintain';
+import { AutoMaintainManager, isTransientOrConnectionFailure } from '../../schema/auto-maintain';
 import type { WikiEngine } from '../../wiki/wiki-engine';
 import { OFF_PEAK_DEFERRED_CAP } from '../../core/schedule-window';
 
@@ -323,16 +325,132 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     expect(h.ingested).toEqual(['notes/a.md', 'notes/b.md']);
   });
 
-  it('does not auto-drain queued files when autoWatchSources is switched off (#1238)', async () => {
+  it('does not auto-drain auto-watched files when autoWatchSources is off, but still drains manually queued files (#1238)', async () => {
     vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
-    const a = makeFile('notes/a.md');
-    const h = makeHarness({ 'notes/a.md': a }, {
+    const watched = makeFile('notes/watched.md');
+    const manual = makeFile('notes/manual.md');
+    const h = makeHarness({ 'notes/watched.md': watched, 'notes/manual.md': manual }, {
       autoWatchSources: false,
       scheduleEnabled: true,
     });
-    h.mgr.queueFilesForOffPeak([a]);
+    h.mgr.queueFilesForOffPeak([watched]);
+    h.mgr.queueFilesForOffPeak([manual], { manual: true });
 
-    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 1 });
-    expect(h.ingested).toEqual([]);
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 1, fail: 0, remaining: 1 });
+    expect(h.ingested).toEqual(['notes/manual.md']);
+    expect(h.settings.scheduledDeferredPaths).toEqual(['notes/watched.md']);
+    expect(h.settings.scheduledManualDeferredPaths).toEqual([]);
+  });
+
+  it('unwraps error.cause and classifies real engine/SDK error messages accurately (#1238)', async () => {
+    const parseErr = new Error(
+      'Source analysis failed for "bad.md". Check the developer console (Ctrl+Shift+I) for network or API errors.',
+    );
+    const wrapped400 = new Error(
+      'Failed to connect to deepseek API (model: deepseek-chat): status 400: context length exceeded.',
+      { cause: new Error('status 400: context length exceeded') },
+    );
+    const wrappedSdkConnect = new Error(
+      'Failed to connect to deepseek API (model: deepseek-chat): Cannot connect to API.',
+      { cause: new Error('Cannot connect to API') },
+    );
+    const wrapped402 = new Error(
+      'Failed to connect to deepseek API (model: deepseek-chat): insufficient balance.',
+      { cause: Object.assign(new Error('insufficient balance'), { statusCode: 402 }) },
+    );
+    const direct404 = new Error('Model not found (404)');
+
+    expect(isTransientOrConnectionFailure(parseErr)).toBe(false);
+    expect(isTransientOrConnectionFailure(wrapped400)).toBe(false);
+    expect(isTransientOrConnectionFailure(wrappedSdkConnect)).toBe(true);
+    expect(isTransientOrConnectionFailure(wrapped402)).toBe(true);
+    expect(isTransientOrConnectionFailure(direct404)).toBe(true);
+
+    // End-to-end with real wrapped 400: drops after 3 attempts and lets the good note finish.
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    noticeDurations.length = 0;
+    const bad = makeFile('notes/bad-400.md');
+    const good = makeFile('notes/good-400.md');
+    const h = makeHarness({ 'notes/bad-400.md': bad, 'notes/good-400.md': good }, {
+      language: 'zh',
+      maxScheduledFilesPerDay: 5,
+    }, async (file) => {
+      if (file.path === 'notes/bad-400.md') throw wrapped400;
+    });
+    h.mgr.queueFilesForOffPeak([bad, good]);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 1, fail: 1, remaining: 1 });
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 1 });
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 0 });
+    expect(h.ingested).toEqual(['notes/good-400.md']);
+    expect(notices.some(n => n.includes('连续失败 3 次已移出队列：notes/bad-400.md'))).toBe(true);
+    expect(noticeDurations.some(d => d === 15000)).toBe(true);
+
+    // 402 stops the batch without dropping waiting notes.
+    const a = makeFile('notes/a-402.md');
+    const b = makeFile('notes/b-402.md');
+    const h402 = makeHarness({ 'notes/a-402.md': a, 'notes/b-402.md': b }, {}, async () => {
+      throw wrapped402;
+    });
+    h402.mgr.queueFilesForOffPeak([a, b]);
+    expect(await h402.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 2 });
+    expect(h402.settings.scheduledDeferredPaths).toEqual(['notes/a-402.md', 'notes/b-402.md']);
+  });
+
+  it('rotates a failing note to the back so good notes finish across daily restarts (#1238)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const bad1 = makeFile('notes/bad1.md');
+    const bad2 = makeFile('notes/bad2.md');
+    const good1 = makeFile('notes/good1.md');
+    const good2 = makeFile('notes/good2.md');
+    const files = {
+      'notes/bad1.md': bad1,
+      'notes/bad2.md': bad2,
+      'notes/good1.md': good1,
+      'notes/good2.md': good2,
+    };
+    const h1 = makeHarness(files, { maxScheduledFilesPerDay: 2 }, async (file) => {
+      if (file.path.startsWith('notes/bad')) {
+        throw new Error('Source analysis failed for "' + file.basename + '". Check the developer console for network or API errors.');
+      }
+    });
+    h1.mgr.queueFilesForOffPeak([bad1, bad2, good1, good2]);
+    expect(await h1.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 2, remaining: 4 });
+    expect(h1.settings.scheduledDeferredPaths).toEqual([
+      'notes/good1.md', 'notes/good2.md', 'notes/bad1.md', 'notes/bad2.md',
+    ]);
+
+    // Simulate next-day restart with a fresh AutoMaintainManager (in-memory failure counts cleared).
+    vi.setSystemTime(Date.parse('2026-12-24T05:00:00Z'));
+    const h2 = makeHarness(files, {
+      maxScheduledFilesPerDay: 2,
+      scheduledDeferredPaths: h1.settings.scheduledDeferredPaths,
+      scheduledRunUtcDate: h1.settings.scheduledRunUtcDate,
+      scheduledFilesRunToday: h1.settings.scheduledFilesRunToday,
+    }, async (file) => {
+      if (file.path.startsWith('notes/bad')) throw new Error('Source analysis failed for "' + file.basename + '".');
+    });
+    expect(await h2.mgr.drainDeferredBatch()).toEqual({ success: 2, fail: 0, remaining: 2 });
+    expect(h2.ingested).toEqual(['notes/good1.md', 'notes/good2.md']);
+  });
+
+  it('exposes pausedByCancel in getOffPeakStatus() and emits a resume notice (#1238)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a-pause.md');
+    let shouldCancel = true;
+    const h = makeHarness({ 'notes/a-pause.md': a }, {}, async () => {
+      (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = shouldCancel;
+    });
+    h.mgr.queueFilesForOffPeak([a]);
+    expect(h.mgr.getOffPeakStatus().pausedByCancel).toBe(false);
+
+    await h.mgr.drainDeferredBatch();
+    expect(h.mgr.getOffPeakStatus().pausedByCancel).toBe(true);
+    expect(notices.some(n => n.includes('Run queued scheduled ingest now'))).toBe(true);
+
+    shouldCancel = false;
+    (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = false;
+    await h.mgr.runDeferredNow();
+    expect(h.mgr.getOffPeakStatus().pausedByCancel).toBe(false);
   });
 });

@@ -218,13 +218,17 @@ export function registerWikiCommands(plugin: CommandRegistryHost): void {
             isIgnored,
           ),
         );
-        const { added, capped } = plugin.autoMaintainManager.queueFilesForOffPeak(files);
+        const { added, capped } = plugin.autoMaintainManager.queueFilesForOffPeak(files, { manual: true });
         const status = plugin.autoMaintainManager.getOffPeakStatus();
         const nextText = status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—';
-        const baseMsg = getText(plugin.settings.language, 'offPeakQueuedNotice')
-          .replace('{count}', String(added))
-          .replace('{pending}', String(status.pendingCount))
-          .replace('{time}', nextText);
+        const baseMsg = status.pausedByCancel
+          ? getText(plugin.settings.language, 'offPeakPausedNotice')
+              .replace('{count}', String(status.pendingCount))
+              .replace('{command}', getText(plugin.settings.language, 'cmdRunDeferredOffPeakNow'))
+          : getText(plugin.settings.language, 'offPeakQueuedNotice')
+              .replace('{count}', String(added))
+              .replace('{pending}', String(status.pendingCount))
+              .replace('{time}', nextText);
         new Notice(capped > 0 ? `${baseMsg} (+${capped} capped)` : baseMsg, 8000);
       }).open();
     },
@@ -338,10 +342,13 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
     if (!plugin.ingestStatusBar) return;
     if (plugin.wikiEngine.isIngesting() || plugin.wikiEngine.isLintRunning()) return;
     if (plugin.settings.scheduleEnabled && status.pendingCount > 0) {
-      const nextText = status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—';
-      const label = getText(plugin.settings.language, 'offPeakStatusBarLabel')
-        .replace('{count}', String(status.pendingCount))
-        .replace('{time}', nextText);
+      const label = status.pausedByCancel
+        ? getText(plugin.settings.language, 'offPeakStatusBarPausedLabel')
+            .replace('{count}', String(status.pendingCount))
+            .replace('{command}', getText(plugin.settings.language, 'cmdRunDeferredOffPeakNow'))
+        : getText(plugin.settings.language, 'offPeakStatusBarLabel')
+            .replace('{count}', String(status.pendingCount))
+            .replace('{time}', status.nextAllowedAt !== null ? formatUtcClock(status.nextAllowedAt) : '—');
       updateStatusBar(plugin.ingestStatusBar, label, label, '');
     } else {
       plugin.ingestStatusBar.addClass('llm-wiki-status-bar-hidden');
