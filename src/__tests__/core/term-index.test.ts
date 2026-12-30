@@ -654,20 +654,26 @@ describe('body field weight (#819 B-1) — the vocabulary-gap lever', () => {
 });
 
 describe('body-scoped Residual IDF damping (Poisson departure)', () => {
-  it('buildCorpusTerms accumulates colFreq across all fields separately from docFreq', () => {
+  it('buildCorpusTerms accumulates text-only colFreq separately from docFreq', () => {
     const p1 = buildPageTerms({ title: 'alpha', aliases: [], summary: 'alpha', text: 'alpha beta' });
     const p2 = buildPageTerms({ title: 'gamma', aliases: [], summary: '', text: 'alpha alpha' });
     const corpus = buildCorpusTerms([p1, p2]);
     expect(corpus.docFreq.get('alpha')).toBe(2);
-    expect(corpus.colFreq?.get('alpha')).toBe(5);
+    // Title and summary occurrences do not inflate body RIDF burstiness.
+    expect(corpus.colFreq?.get('alpha')).toBe(3);
     expect(corpus.docFreq.get('beta')).toBe(1);
     expect(corpus.colFreq?.get('beta')).toBe(1);
   });
 
-  it('damps a non-bursty body-only term while keeping title, alias, and summary unchanged', () => {
-    const target = buildPageTerms({ title: 'Alpha', aliases: ['AliasOne'], summary: 'SummaryOne', text: 'bodyonce' });
-    const fillers = Array.from({ length: 10 }, (_, i) =>
-      buildPageTerms({ title: `Filler ${i}`, aliases: [], summary: '', text: `other${i}` }),
+  it('damps a non-bursty body-only term (df >= 5) while keeping title, alias, and summary unchanged', () => {
+    const target = buildPageTerms({ title: 'Alpha', aliases: ['AliasOne'], summary: 'SummaryOne', text: 'commonflat' });
+    const fillers = Array.from({ length: 14 }, (_, i) =>
+      buildPageTerms({
+        title: `Filler ${i}`,
+        aliases: [],
+        summary: '',
+        text: i < 5 ? `commonflat other${i}` : `other${i}`,
+      }),
     );
     const corpus = buildCorpusTerms([target, ...fillers]);
     const legacyCorpus = {
@@ -682,11 +688,31 @@ describe('body-scoped Residual IDF damping (Poisson departure)', () => {
     expect(bm25fScore(['aliasone'], target, corpus)).toBe(bm25fScore(['aliasone'], target, legacyCorpus));
     expect(bm25fScore(['summaryone'], target, corpus)).toBe(bm25fScore(['summaryone'], target, legacyCorpus));
 
-    // Single-occurrence body term (cf=1, df=1, RIDF=0) is damped below the undamped score.
-    const damped = bm25fScore(['bodyonce'], target, corpus);
-    const undamped = bm25fScore(['bodyonce'], target, legacyCorpus);
+    // Flatly distributed bounded body term (cf=df=6, RIDF≈0) is damped below the undamped score.
+    const damped = bm25fScore(['commonflat'], target, corpus);
+    const undamped = bm25fScore(['commonflat'], target, legacyCorpus);
     expect(damped).toBeGreaterThan(0);
     expect(damped).toBeLessThan(undamped);
+  });
+
+  it('does not damp a rare bounded-script word that occurs in the text of one page', () => {
+    const rareTarget = buildPageTerms({ title: 'Mechanism A', aliases: [], summary: '', text: 'singletonword detail' });
+    const titleNeighbor = buildPageTerms({ title: 'Topic Hub', aliases: [], summary: '', text: 'general overview' });
+    const fillers = Array.from({ length: 20 }, (_, i) =>
+      buildPageTerms({ title: `Page ${i}`, aliases: [], summary: '', text: i < 8 ? `topic hub ${i}` : `other ${i}` }),
+    );
+    const corpus = buildCorpusTerms([rareTarget, titleNeighbor, ...fillers]);
+    const legacyCorpus = {
+      docCount: corpus.docCount,
+      docFreq: corpus.docFreq,
+      avgFieldLength: corpus.avgFieldLength,
+      gramDocFreq: corpus.gramDocFreq,
+    };
+
+    expect(bm25fScore(['singletonword'], rareTarget, corpus))
+      .toBe(bm25fScore(['singletonword'], rareTarget, legacyCorpus));
+    expect(bm25fScore(['singletonword', 'topic'], rareTarget, corpus))
+      .toBeGreaterThan(bm25fScore(['singletonword', 'topic'], titleNeighbor, corpus));
   });
 
   it('keeps a bursty body term at full strength (RIDF >= 1)', () => {

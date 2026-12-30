@@ -112,7 +112,7 @@ export interface CorpusTerms {
   readonly docCount: number;
   /** term → number of documents containing it, counted once per document. */
   readonly docFreq: ReadonlyMap<string, number>;
-  /** term → total occurrences across all fields and documents (for Residual IDF). */
+  /** term → total occurrences in the `text` field across documents (for body-scoped Residual IDF). */
   readonly colFreq?: ReadonlyMap<string, number>;
   /** Mean length per field, for BM25F length normalisation. */
   readonly avgFieldLength: Readonly<Record<FieldName, number>>;
@@ -207,7 +207,7 @@ export function buildCorpusTerms(pages: readonly PageTerms[]): CorpusTerms {
         gramDocFreq.set(g, (gramDocFreq.get(g) ?? 0) + 1);
       }
       for (const [term, tf] of f.tf) {
-        colFreq.set(term, (colFreq.get(term) ?? 0) + tf);
+        if (field === 'text') colFreq.set(term, (colFreq.get(term) ?? 0) + tf);
         if (seen.has(term)) continue;
         seen.add(term);
         docFreq.set(term, (docFreq.get(term) ?? 0) + 1);
@@ -389,18 +389,25 @@ function asWeighted(terms: readonly (string | WeightedTerm)[]): WeightedTerm[] {
   return terms.map(t => (typeof t === 'string' ? { term: t, weight: 1 } : t));
 }
 
+/** Minimum document frequency before a bounded-script word is damped by RIDF. */
+const RIDF_MIN_DF_BOUNDED = 5;
+
 /**
  * Body-scoped Poisson Residual IDF damping factor (Church & Gale 1995), in [0.5, 1].
  *
  * Non-bursty terms (cf ≈ df, such as cross-boundary CJK bigrams like "么是"/"会这"
  * or flatly distributed stopwords) receive 0.5× in the `text` field, while
- * bursty domain concepts (RIDF ≥ 1) keep 1.0×. Curated `title`/`alias` fields
- * and `summary` are never damped, preserving rare single-occurrence entity names.
- * Falls back to 1 when `colFreq` is absent or the corpus has fewer than 2 docs.
+ * bursty domain concepts (RIDF ≥ 1) keep 1.0×. Rare bounded-script words
+ * (`df < 5` and outside `NO_BOUNDARY`) are never damped because a handful of
+ * occurrences cannot establish burstiness and damping halves rare body evidence.
+ * Curated `title`/`alias` fields and `summary` are never damped, preserving rare
+ * single-occurrence entity names. Falls back to 1 when `colFreq` is absent, has
+ * no `text` hits, or the corpus has fewer than 2 docs.
  */
 function textRidfFactor(term: string, df: number, corpus: CorpusTerms): number {
   const cf = corpus.colFreq?.get(term);
-  if (cf === undefined || df <= 0 || corpus.docCount < 2) return 1;
+  if (cf === undefined || cf === 0 || df <= 0 || corpus.docCount < 2) return 1;
+  if (df < RIDF_MIN_DF_BOUNDED && !NO_BOUNDARY.test(term)) return 1;
   const pHit = 1 - Math.exp(-(cf / corpus.docCount));
   const idfPoisson = pHit > 0 ? Math.log(1 / pHit) : 0;
   const ridf = Math.max(0, Math.log(corpus.docCount / df) - idfPoisson);
