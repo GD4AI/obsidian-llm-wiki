@@ -7,40 +7,31 @@ import { WikiEngine } from '../wiki/wiki-engine';
 import { isIndexableWikiPath } from '../wiki/lint/get-existing-pages';
 import { TEXTS } from '../texts';
 
-const TRANSIENT_HTTP_STATUS = /\b(401|402|403|404|429|502|503|504)\b/;
-const TRANSIENT_HTTP_CODES = new Set([401, 402, 403, 404, 429, 502, 503, 504]);
-
-function unwrapErrorCause(error: unknown): unknown {
-  let current: unknown = error;
-  const seen = new Set<unknown>();
-  while (
-    current instanceof Error
-    && 'cause' in current
-    && current.cause !== undefined
-    && !seen.has(current)
-  ) {
-    seen.add(current);
-    current = current.cause;
-  }
-  return current;
-}
+const NOTE_SCOPED_HTTP_CODES = new Set([400, 413, 422]);
 
 export function isTransientOrConnectionFailure(error: unknown): boolean {
-  const root = unwrapErrorCause(error);
-  if (root && typeof root === 'object') {
-    const rec = root as { status?: unknown; statusCode?: unknown };
-    const code = typeof rec.status === 'number'
-      ? rec.status
-      : typeof rec.statusCode === 'number'
-        ? rec.statusCode
-        : undefined;
-    if (code !== undefined && TRANSIENT_HTTP_CODES.has(code)) return true;
+  // Fail-safe inversion (#1250 review): only a failure clearly scoped to this
+  // note counts against its retry cap. Walk both `lastError` (AI SDK RetryError)
+  // and `cause` (source-analyzer / obsidianFetchBridge wrappers), stopping the
+  // batch for offline, DNS, reset, timeout, 429, 5xx, and any unknown errors.
+  let current: unknown = error;
+  const seen = new Set<unknown>();
+  for (let depth = 0; current && depth < 8; depth += 1) {
+    if (seen.has(current)) break;
+    seen.add(current);
+    const rec = current as {
+      statusCode?: unknown;
+      status?: unknown;
+      message?: unknown;
+      lastError?: unknown;
+      cause?: unknown;
+    };
+    const code = typeof rec.statusCode === 'number' ? rec.statusCode : rec.status;
+    if (typeof code === 'number' && NOTE_SCOPED_HTTP_CODES.has(code)) return false;
+    if (typeof rec.message === 'string' && /^Source analysis failed for\b/i.test(rec.message)) return false;
+    current = rec.lastError ?? rec.cause;
   }
-  const msg = root instanceof Error ? root.message : String(root);
-  // Real wiki-engine parse/empty failures mention "network or API errors" in generic advice text.
-  if (/^Source analysis failed for\b/i.test(msg)) return false;
-  if (TRANSIENT_HTTP_STATUS.test(msg)) return true;
-  return /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|fetch failed|Cannot connect to API|Failed to connect|\bnetwork error\b/i.test(msg);
+  return true;
 }
 import { normalizeSourcesInFolder } from '../core/sources-normalizer';
 import { findIncompletePages, cleanIncompletePages } from '../core/incomplete-page-cleaner';

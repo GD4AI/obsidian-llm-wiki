@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const notices = vi.hoisted(() => [] as string[]);
 const noticeDurations = vi.hoisted(() => [] as (number | undefined)[]);
+const requestUrlMock = vi.hoisted(() => vi.fn());
 
 vi.mock('obsidian', () => {
   class TFile {
@@ -19,12 +20,22 @@ vi.mock('obsidian', () => {
       noticeDurations.push(duration);
     }
   }
-  return { App: class {}, TFile, TAbstractFile: class {}, Notice, Plugin: class {} };
+  return {
+    App: class {},
+    TFile,
+    TAbstractFile: class {},
+    Notice,
+    Plugin: class {},
+    Platform: { isMobile: false, isDesktop: true },
+    requestUrl: requestUrlMock,
+  };
 });
 
 import { TFile, type App } from 'obsidian';
 import { DEFAULT_SETTINGS, type LLMWikiSettings } from '../../types';
 import { AutoMaintainManager, isTransientOrConnectionFailure } from '../../schema/auto-maintain';
+import { OpenAICompatSdkClient } from '../../llm-sdk/openai-compat-sdk-client';
+import { obsidianFetchBridge } from '../../platform/obsidian-fetch-bridge';
 import type { WikiEngine } from '../../wiki/wiki-engine';
 import { OFF_PEAK_DEFERRED_CAP } from '../../core/schedule-window';
 
@@ -284,7 +295,9 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     const h = makeHarness({ 'notes/bad.md': bad, 'notes/good.md': good }, {
       maxScheduledFilesPerDay: 5,
     }, async (file) => {
-      if (file.path === 'notes/bad.md') throw new Error('Invalid JSON response from model');
+      if (file.path === 'notes/bad.md') {
+        throw Object.assign(new Error('Context length exceeded'), { statusCode: 400 });
+      }
     });
     h.mgr.queueFilesForOffPeak([bad, good]);
 
@@ -342,29 +355,46 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     expect(h.settings.scheduledManualDeferredPaths).toEqual([]);
   });
 
-  it('unwraps error.cause and classifies real engine/SDK error messages accurately (#1238)', async () => {
+  it('fails safe by keeping waiting notes on offline, RetryError 429/5xx, and unknown errors (#1238)', async () => {
     const parseErr = new Error(
       'Source analysis failed for "bad.md". Check the developer console (Ctrl+Shift+I) for network or API errors.',
     );
     const wrapped400 = new Error(
       'Failed to connect to deepseek API (model: deepseek-chat): status 400: context length exceeded.',
-      { cause: new Error('status 400: context length exceeded') },
+      { cause: Object.assign(new Error('status 400: context length exceeded'), { statusCode: 400 }) },
     );
-    const wrappedSdkConnect = new Error(
-      'Failed to connect to deepseek API (model: deepseek-chat): Cannot connect to API.',
-      { cause: new Error('Cannot connect to API') },
-    );
+    const wrapped413 = new Error('Wrapped', { cause: Object.assign(new Error('payload too large'), { statusCode: 413 }) });
+    const wrapped422 = new Error('Wrapped', { cause: Object.assign(new Error('unprocessable'), { status: 422 }) });
+    const offlineMiddle = new Error('Failed to connect to lmstudio API: failed', {
+      cause: new Error('obsidianFetchBridge network error: net::ERR_INTERNET_DISCONNECTED', {
+        cause: new Error('net::ERR_INTERNET_DISCONNECTED'),
+      }),
+    });
+    const refused = new Error('obsidianFetchBridge network error: net::ERR_CONNECTION_REFUSED', {
+      cause: new Error('net::ERR_CONNECTION_REFUSED'),
+    });
+    const retryError = (code: number) => new Error('Failed to connect to provider API', {
+      cause: Object.assign(new Error('Failed after 3 attempts'), {
+        lastError: Object.assign(new Error('Retryable failure'), { statusCode: code }),
+      }),
+    });
     const wrapped402 = new Error(
       'Failed to connect to deepseek API (model: deepseek-chat): insufficient balance.',
       { cause: Object.assign(new Error('insufficient balance'), { statusCode: 402 }) },
     );
-    const direct404 = new Error('Model not found (404)');
 
     expect(isTransientOrConnectionFailure(parseErr)).toBe(false);
     expect(isTransientOrConnectionFailure(wrapped400)).toBe(false);
-    expect(isTransientOrConnectionFailure(wrappedSdkConnect)).toBe(true);
+    expect(isTransientOrConnectionFailure(wrapped413)).toBe(false);
+    expect(isTransientOrConnectionFailure(wrapped422)).toBe(false);
+
+    expect(isTransientOrConnectionFailure(offlineMiddle)).toBe(true);
+    expect(isTransientOrConnectionFailure(refused)).toBe(true);
+    for (const code of [401, 402, 404, 429, 500, 502, 503, 529]) {
+      expect(isTransientOrConnectionFailure(retryError(code))).toBe(true);
+    }
     expect(isTransientOrConnectionFailure(wrapped402)).toBe(true);
-    expect(isTransientOrConnectionFailure(direct404)).toBe(true);
+    expect(isTransientOrConnectionFailure(new Error('Unrecognized transient failure'))).toBe(true);
 
     // End-to-end with real wrapped 400: drops after 3 attempts and lets the good note finish.
     vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
@@ -386,15 +416,32 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     expect(notices.some(n => n.includes('连续失败 3 次已移出队列：notes/bad-400.md'))).toBe(true);
     expect(noticeDurations.some(d => d === 15000)).toBe(true);
 
-    // 402 stops the batch without dropping waiting notes.
-    const a = makeFile('notes/a-402.md');
-    const b = makeFile('notes/b-402.md');
-    const h402 = makeHarness({ 'notes/a-402.md': a, 'notes/b-402.md': b }, {}, async () => {
-      throw wrapped402;
+    // Real OpenAICompatSdkClient + obsidianFetchBridge when requestUrl fails offline: keeps all 3 notes.
+    requestUrlMock.mockReset();
+    requestUrlMock.mockRejectedValue(new Error('net::ERR_INTERNET_DISCONNECTED'));
+    const realClient = new OpenAICompatSdkClient({
+      apiKey: 'not-needed',
+      baseURL: 'http://localhost:1234/v1',
+      provider: 'lmstudio',
+      fetch: obsidianFetchBridge,
     });
-    h402.mgr.queueFilesForOffPeak([a, b]);
-    expect(await h402.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 2 });
-    expect(h402.settings.scheduledDeferredPaths).toEqual(['notes/a-402.md', 'notes/b-402.md']);
+    const n1 = makeFile('notes/off1.md');
+    const n2 = makeFile('notes/off2.md');
+    const n3 = makeFile('notes/off3.md');
+    const hOff = makeHarness({ 'notes/off1.md': n1, 'notes/off2.md': n2, 'notes/off3.md': n3 }, {}, async () => {
+      try {
+        await realClient.createMessage({
+          model: 'local-model',
+          max_tokens: 64,
+          messages: [{ role: 'user', content: 'hi' }],
+        });
+      } catch (err) {
+        throw new Error(`Failed to connect to lmstudio API (model: local-model): ${String(err)}`, { cause: err });
+      }
+    });
+    hOff.mgr.queueFilesForOffPeak([n1, n2, n3]);
+    expect(await hOff.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 3 });
+    expect(hOff.settings.scheduledDeferredPaths).toEqual(['notes/off1.md', 'notes/off2.md', 'notes/off3.md']);
   });
 
   it('rotates a failing note to the back so good notes finish across daily restarts (#1238)', async () => {
