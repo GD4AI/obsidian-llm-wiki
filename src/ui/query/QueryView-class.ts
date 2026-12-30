@@ -1502,6 +1502,7 @@ export class QueryView extends ItemView {
         // into `expandedQuery` and re-tokenizing drops the history weight and
         // any one-character term.
         plan.expandedTerms,
+        plan.uncappedExpandedTerms,
       );
 
       // Write back _lastRetrieval for retrieval label UI

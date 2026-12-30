@@ -285,6 +285,7 @@ for (const q of questions) {
     plan.gateQuery,
     undefined,
     plan.expandedTerms,
+    plan.uncappedExpandedTerms,
   )).matches.map(m => m.page.path);
 
   const aRanked = await arm(planA);

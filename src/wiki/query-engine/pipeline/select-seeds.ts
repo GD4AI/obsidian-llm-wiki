@@ -122,6 +122,11 @@ export async function selectPprSeeds(
   abortSignal?: AbortSignal,
   /** Weighted expanded terms (#1228). See retrieval-plan.ts. */
   expandedTerms?: readonly (string | WeightedTerm)[],
+  /**
+   * Uncapped expanded terms populated only when `capExpansionMass` engaged
+   * (#1255). Used to fill tail slots (10..19) without perturbing top-10.
+   */
+  uncappedExpandedTerms?: readonly (string | WeightedTerm)[],
 ): Promise<SeedSelectionResult> {
   if (abortSignal?.aborted) {
     throw new DOMException('Query cancelled by user', 'AbortError');
@@ -277,19 +282,10 @@ export async function selectPprSeeds(
   // Only runs when we have seeds. In pureLLM mode, skip PPR entirely —
   // we don't want random pageRefs[0] as a seed (the bug fixed in
   // Phase 5.5.0).
-  const finalMatches = pureLLM || seeds.length === 0
-    ? []
-    : pprCascade(query, pageRefs, {
-        graph: graph ?? undefined,
-        topN: effectiveTopN,
-        seeds,
-        // #855 fix 5. Carry the answer path's BM25F tables into the cascade so
-        // its lexical channel stops falling back to the weight table. Sourced
-        // from the same prebuilt cache Stage 1 reads, so this is not a second
-        // build per query. Honor settings.legacyScorer (#1224).
-      ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
-      ...(expandedTerms && expandedTerms.length > 0 ? { queryTerms: expandedTerms } : {}),
-    });
+  const finalMatches = resolveStage3Matches({
+    pureLLM, seeds, query, pageRefs, graph, settings, corpusTerms, nameTierTerms,
+    fullTier, chip, effectiveTopN, expandedTerms, uncappedExpandedTerms,
+  });
 
   const relevantPages = finalMatches.map(m => m.page.path);
   const pageNames = relevantPages.map(p => p.split('/').pop() || p).join(', ');
@@ -325,6 +321,100 @@ function buildSeedTermTables(
   const corpusTerms = nameTier ? nameTier.corpus : buildCorpusTerms(nameTierTerms);
   const fullTier = termIndex ? termIndex.cache.getFull(termIndex.indexContent, pageRefs) : null;
   return { nameTierTerms, corpusTerms, fullTier };
+}
+
+function resolveStage3Matches(args: {
+  pureLLM: boolean;
+  seeds: string[];
+  query: string;
+  pageRefs: PageRef[];
+  graph: Graph | null | undefined;
+  settings: SeedSelectorSettings;
+  corpusTerms: ReturnType<typeof buildCorpusTerms>;
+  nameTierTerms: readonly ReturnType<typeof buildPageTerms>[];
+  fullTier: ReturnType<TermIndexCache['getFull']> | null;
+  chip: string;
+  effectiveTopN: number;
+  expandedTerms?: readonly (string | WeightedTerm)[];
+  uncappedExpandedTerms?: readonly (string | WeightedTerm)[];
+}): PageMatch[] {
+  const { pureLLM, seeds, query, pageRefs, graph, settings, fullTier, effectiveTopN, expandedTerms, uncappedExpandedTerms } = args;
+  if (pureLLM || seeds.length === 0) return [];
+  const primaryMatches = pprCascade(query, pageRefs, {
+    graph: graph ?? undefined,
+    topN: effectiveTopN,
+    seeds,
+    // #855 fix 5. Carry the answer path's BM25F tables into the cascade so
+    // its lexical channel stops falling back to the weight table. Sourced
+    // from the same prebuilt cache Stage 1 reads, so this is not a second
+    // build per query. Honor settings.legacyScorer (#1224).
+    ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
+    ...(expandedTerms && expandedTerms.length > 0 ? { queryTerms: expandedTerms } : {}),
+  });
+  if (!uncappedExpandedTerms || uncappedExpandedTerms.length === 0 || effectiveTopN <= 1) {
+    return primaryMatches;
+  }
+  return appendUncappedTail(primaryMatches, { ...args, uncappedExpandedTerms });
+}
+
+function appendUncappedTail(
+  primaryMatches: PageMatch[],
+  args: {
+    query: string;
+    pageRefs: PageRef[];
+    graph: Graph | null | undefined;
+    settings: SeedSelectorSettings;
+    corpusTerms: ReturnType<typeof buildCorpusTerms>;
+    nameTierTerms: readonly ReturnType<typeof buildPageTerms>[];
+    fullTier: ReturnType<TermIndexCache['getFull']> | null;
+    seeds: string[];
+    chip: string;
+    effectiveTopN: number;
+    uncappedExpandedTerms: readonly (string | WeightedTerm)[];
+  },
+): PageMatch[] {
+  const { query, pageRefs, graph, settings, corpusTerms, nameTierTerms, fullTier, seeds, chip, effectiveTopN, uncappedExpandedTerms } = args;
+  // When the mass cap shrank expansion terms (#1255), keep the entire capped
+  // top-10 head untouched (exact matches & rare words stay pinned) and fill
+  // tail slots (10..19) with unseen pages from the uncapped expansion pass.
+  // Reuses the same prebuilt tables and graph; zero extra LLM calls.
+  const tailSeeds = chip === 'LLM+PPR'
+    ? seeds
+    : lexMatchByTitleAndAliases(query, pageRefs, {
+        corpus: corpusTerms,
+        pageTerms: nameTierTerms,
+        queryTerms: uncappedExpandedTerms,
+        ...(settings.legacyScorer ? { scorer: 'legacy' as const } : {}),
+      }).slice(0, LEX_FALLBACK_TOP_K).map(h => h.page.path);
+  if (tailSeeds.length === 0) return primaryMatches;
+  const tailMatches = pprCascade(query, pageRefs, {
+    graph: graph ?? undefined,
+    topN: effectiveTopN,
+    seeds: tailSeeds,
+    ...(fullTier && !settings.legacyScorer ? { tables: { terms: fullTier.pageTerms, corpus: fullTier.corpus } } : {}),
+    queryTerms: uncappedExpandedTerms,
+  });
+  const headCount = Math.min(10, Math.floor(effectiveTopN / 2));
+  return unionHeadAndTail(primaryMatches, tailMatches, headCount, effectiveTopN);
+}
+
+function unionHeadAndTail(
+  head: readonly PageMatch[],
+  tail: readonly PageMatch[],
+  headCount: number,
+  total: number,
+): PageMatch[] {
+  const out: PageMatch[] = [];
+  const seen = new Set<string>();
+  const push = (m: PageMatch): void => {
+    if (out.length >= total || seen.has(m.page.path)) return;
+    seen.add(m.page.path);
+    out.push(m);
+  };
+  for (let i = 0; i < Math.min(headCount, head.length); i += 1) push(head[i]);
+  for (const m of tail) push(m);
+  for (let i = headCount; i < head.length; i += 1) push(head[i]);
+  return out;
 }
 
 function scanPageRefsByKeywords(

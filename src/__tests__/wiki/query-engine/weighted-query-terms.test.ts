@@ -265,4 +265,67 @@ describe('selectPprSeeds scores the weighted expanded terms', () => {
     );
     expect(res.matches.map(m => m.page.path)).toContain('x-page');
   });
+
+  it('keeps the capped top-10 unchanged and fills tail slots from uncapped expansion (#1255)', async () => {
+    // 22 pages: `exact` owns title "xyzzy", `near-0..9` share `xyzzy` in body,
+    // and `linked-bridge` owns only the synthetic expansion terms `epistemic`
+    // and `manifold` (zero match on the original query).
+    const synthPages: PageRef[] = [
+      { path: 'exact', title: 'xyzzy', aliases: [], summary: 'xyzzy', text: 'xyzzy core epistemic manifold note' },
+      ...Array.from({ length: 10 }, (_, i) => ({
+        path: `near-${i}`,
+        title: `near ${i}`,
+        aliases: [],
+        summary: `near ${i}`,
+        text: `xyzzy detail ${i} unrelatedword${i}`,
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        path: `filler-${i}`,
+        title: `filler ${i}`,
+        aliases: [],
+        summary: `filler ${i}`,
+        text: `filler alpha${i} beta${i} gamma${i}`,
+      })),
+      {
+        path: 'linked-bridge',
+        title: 'epistemic manifold',
+        aliases: [],
+        summary: 'epistemic manifold',
+        text: 'epistemic manifold synthesis note',
+      },
+    ];
+    const expCache = new ExpansionTermsCache();
+    const termCache = new TermIndexCache();
+    const plan = planRetrieval({
+      current: 'xyzzy',
+      history: [],
+      historyRounds: 0,
+      retrievalRefs: synthPages,
+      indexContent: 'union-tail-idx',
+      expansionCache: expCache,
+      opts: DEFAULT_EXPANSION,
+    });
+    expect(plan.uncappedExpandedTerms).toBeDefined();
+
+    const g = graphOf(synthPages.map(p => p.path));
+    const cappedOnly = await selectPprSeeds(
+      plan.expandedQuery, synthPages, g, undefined, { model: 'm' }, TEXTS,
+      undefined, { cache: termCache, indexContent: 'union-tail-idx' },
+      plan.llmQuery, plan.gateQuery, undefined, plan.expandedTerms,
+    );
+    const withUnion = await selectPprSeeds(
+      plan.expandedQuery, synthPages, g, undefined, { model: 'm' }, TEXTS,
+      undefined, { cache: termCache, indexContent: 'union-tail-idx' },
+      plan.llmQuery, plan.gateQuery, undefined, plan.expandedTerms,
+      plan.uncappedExpandedTerms,
+    );
+
+    expect(withUnion.matches.length).toBeGreaterThan(10);
+    // Entire capped top-10 stays identical (exact match pinned at #1).
+    expect(withUnion.matches.slice(0, 10).map(m => m.page.path))
+      .toEqual(cappedOnly.matches.slice(0, 10).map(m => m.page.path));
+    expect(withUnion.matches[0].page.path).toBe('exact');
+    // Uncapped tail recovers the bridge page inside slots 10..19.
+    expect(withUnion.matches.map(m => m.page.path)).toContain('linked-bridge');
+  });
 });

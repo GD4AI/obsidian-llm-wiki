@@ -33,7 +33,7 @@ import {
   FOLLOWUP_HISTORY_WEIGHT,
 } from '../../../core/retrieval-query';
 import {
-  twoStageExpand,
+  twoStageExpandWithUncapped,
   ExpansionTermsCache,
   DEFAULT_EXPANSION,
   DEFAULT_EXPANSION_WEIGHT,
@@ -108,6 +108,12 @@ export interface RetrievalPlan {
    * joining and re-tokenizing loses the history weight and one-character terms.
    */
   expandedTerms: WeightedTerm[];
+  /**
+   * Uncapped expanded terms populated ONLY when `capExpansionMass` scaled the
+   * expansion down (#1255). Passed to `selectPprSeeds` so tail slots (10..19)
+   * can recover linked pages without perturbing the mass-capped top-10 head.
+   */
+  uncappedExpandedTerms?: WeightedTerm[];
   /** The question as typed. What the LLM stages read. */
   llmQuery: string;
   /** History + question, un-expanded. What the escalation gate reads. */
@@ -178,7 +184,7 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
     input.historyRounds,
     effectiveHistoryWeight,
   );
-  const expanded = twoStageExpand(
+  const expandedRes = twoStageExpandWithUncapped(
     // Segmented and weighted. `tokenizeQuery` keeps a Chinese run as one token
     // and `bm25fScore` looks terms up in a table built by `segment`, so an
     // uncut run matches nothing — the expansion returned its input verbatim on
@@ -192,12 +198,14 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
     undefined,
     expansionWeight,
   );
+  const expanded = expandedRes.capped;
   const expandedQuery = expanded.map(t => t.term).join(' ');
 
   return {
     retrievalQuery,
     expandedQuery,
     expandedTerms: expanded,
+    ...(expandedRes.wasCapped ? { uncappedExpandedTerms: expandedRes.uncapped } : {}),
     llmQuery,
     gateQuery,
     matchTerms: retrievalQueryTerms(expandedQuery),
