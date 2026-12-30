@@ -40,6 +40,7 @@ function makeHarness(
 ) {
   const settings: LLMWikiSettings = {
     ...DEFAULT_SETTINGS,
+    autoWatchSources: true,
     scheduleEnabled: true,
     allowedUtcWindows: '04:00-06:00, 10:00-22:00',
     ...overrides,
@@ -272,5 +273,66 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     h.mgr.queueFilesForOffPeak([a]);
 
     expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 1 });
+  });
+
+  it('counts non-transient failures toward the daily cap and drops a note after 3 failures (#1238)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const bad = makeFile('notes/bad.md');
+    const good = makeFile('notes/good.md');
+    const h = makeHarness({ 'notes/bad.md': bad, 'notes/good.md': good }, {
+      maxScheduledFilesPerDay: 5,
+    }, async (file) => {
+      if (file.path === 'notes/bad.md') throw new Error('Invalid JSON response from model');
+    });
+    h.mgr.queueFilesForOffPeak([bad, good]);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 1, fail: 1, remaining: 1 });
+    expect(h.settings.scheduledFilesRunToday).toBe(2);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 1 });
+    expect(h.settings.scheduledFilesRunToday).toBe(3);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 1, remaining: 0 });
+    expect(h.settings.scheduledFilesRunToday).toBe(4);
+    expect(h.settings.scheduledDeferredPaths).toEqual([]);
+    expect(notices.some(n => n.includes('notes/bad.md'))).toBe(true);
+  });
+
+  it('pauses automatic draining after a cancelled run until runDeferredNow() is called (#1238)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a.md');
+    const b = makeFile('notes/b.md');
+    let shouldCancel = true;
+    const h = makeHarness({ 'notes/a.md': a, 'notes/b.md': b }, {}, async () => {
+      (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = shouldCancel;
+    });
+    h.mgr.queueFilesForOffPeak([a, b]);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 2 });
+    shouldCancel = false;
+    (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = false;
+
+    // Next automatic tick must NOT restart the cancelled queue.
+    const callsAfterCancel = (h.wikiEngine.ingestSource as ReturnType<typeof vi.fn>).mock.calls.length;
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 2 });
+    expect((h.wikiEngine.ingestSource as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsAfterCancel);
+
+    // Explicit user trigger resumes draining.
+    h.ingested.length = 0;
+    await h.mgr.runDeferredNow();
+    expect(h.ingested).toEqual(['notes/a.md', 'notes/b.md']);
+  });
+
+  it('does not auto-drain queued files when autoWatchSources is switched off (#1238)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/a.md');
+    const h = makeHarness({ 'notes/a.md': a }, {
+      autoWatchSources: false,
+      scheduleEnabled: true,
+    });
+    h.mgr.queueFilesForOffPeak([a]);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 1 });
+    expect(h.ingested).toEqual([]);
   });
 });

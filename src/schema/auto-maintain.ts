@@ -119,11 +119,14 @@ export class AutoMaintainManager {
   private startupResolve: ((cancelled: boolean) => void) | null = null;
   private lintScheduled = false;
 
-  // Off-peak scheduling state (#295)
+  // Off-peak scheduling state (#295, #1238)
+  private static readonly OFF_PEAK_MAX_FILE_RETRIES = 3;
   private offPeakIntervalId: number | null = null;
   private offPeakScheduled = false;
   private deferredInFlight = false;
+  private deferredPausedByCancel = false;
   private deferredPaths: Set<string> = new Set();
+  private deferredFailures: Map<string, number> = new Map();
   private offPeakStatusCallback: ((status: OffPeakStatus) => void) | null = null;
 
   constructor(
@@ -1144,6 +1147,8 @@ export class AutoMaintainManager {
       new Notice(TEXTS[this.settings.language].offPeakQueueEmptyNotice, NOTICE_SHORT);
       return;
     }
+    this.deferredPausedByCancel = false;
+    this.deferredFailures.clear();
     await this.drainDeferredBatch({ ignoreWindow: true, ignoreCap: true });
   }
 
@@ -1158,7 +1163,10 @@ export class AutoMaintainManager {
     ) {
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
-    if (!options.ignoreWindow && !this.settings.scheduleEnabled) {
+    if (
+      !options.ignoreWindow
+      && (!this.settings.scheduleEnabled || !this.settings.autoWatchSources || this.deferredPausedByCancel)
+    ) {
       this.emitOffPeakStatus();
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
@@ -1172,6 +1180,7 @@ export class AutoMaintainManager {
     this.deferredInFlight = true;
     let success = 0;
     let fail = 0;
+    const droppedPaths: string[] = [];
     try {
       const batchCtx = this.wikiEngine.createBatchContext();
       const snapshot = [...this.deferredPaths];
@@ -1184,16 +1193,19 @@ export class AutoMaintainManager {
         const target = this.app.vault.getAbstractFileByPath(path);
         if (!(target instanceof TFile)) {
           this.deferredPaths.delete(path);
+          this.deferredFailures.delete(path);
           continue;
         }
         try {
           this.markRecentWrite(target.path);
           await this.wikiEngine.ingestSource(target, { batchCtx, trigger: 'auto' });
           if (this.wikiEngine.wasCancelled) {
+            this.deferredPausedByCancel = true;
             break;
           }
           success++;
           this.deferredPaths.delete(path);
+          this.deferredFailures.delete(path);
           this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
           this.settings.scheduledFilesRunToday = spent + 1;
           await this.persistOffPeakState(nowMs);
@@ -1203,6 +1215,19 @@ export class AutoMaintainManager {
           if (isTransientOrConnectionFailure(error)) {
             break;
           }
+          // Count non-transient attempts toward the daily cap and drop the note
+          // after repeated failures so a bad file cannot loop forever (#1238).
+          this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+          this.settings.scheduledFilesRunToday = spent + 1;
+          const attempts = (this.deferredFailures.get(path) ?? 0) + 1;
+          if (attempts >= AutoMaintainManager.OFF_PEAK_MAX_FILE_RETRIES) {
+            this.deferredPaths.delete(path);
+            this.deferredFailures.delete(path);
+            droppedPaths.push(path);
+          } else {
+            this.deferredFailures.set(path, attempts);
+          }
+          await this.persistOffPeakState(nowMs);
         }
       }
       await this.persistOffPeakState();
@@ -1213,11 +1238,15 @@ export class AutoMaintainManager {
 
     const remaining = this.deferredPaths.size;
     if (success > 0 || fail > 0) {
+      const droppedSuffix = droppedPaths.length > 0
+        ? ` Dropped after ${AutoMaintainManager.OFF_PEAK_MAX_FILE_RETRIES} failures: ${droppedPaths.join(', ')}`
+        : '';
       new Notice(
         TEXTS[this.settings.language].offPeakDrainSummaryNotice
           .replace('{success}', String(success))
           .replace('{fail}', String(fail))
-          .replace('{remaining}', String(remaining)),
+          .replace('{remaining}', String(remaining))
+          + droppedSuffix,
         8000,
       );
     }
