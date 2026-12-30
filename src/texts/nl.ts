@@ -603,7 +603,7 @@ export const NL_TEXTS = {
     lintStagePrep: 'Pagina\'s worden gelezen',
     lintStageProgrammatic: 'Koppelingen worden nagelopen',
     lintStageDedup: 'Dubbele pagina\'s worden gezocht',
-    lintStageContradiction: 'Tegenstrijdigheden worden gezocht',
+    lintStageContradiction: "Geregistreerde tegenstrijdigheden controleren",
     ingestionCancelling: 'Stoppen — de huidige ronde wordt nog afgemaakt',
     ingestionCancelled: 'Het inlezen is gestopt',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n.
@@ -699,7 +699,7 @@ export const NL_TEXTS = {
     lintDeadLinkSection: 'Koppelingen naar niet-bestaande pagina\'s (gevonden) [{count}]',
     lintEmptyPageSection: 'Lege pagina\'s (gevonden) [{count}]',
     lintOrphanSection: 'Verweesde pagina\'s (gevonden) [{count}]',
-    lintContradictionSection: 'Tegenstrijdigheden (gevonden)',
+    lintContradictionSection: "Open tegenstrijdigheden (geregistreerd)",
     lintDuplicateSection: 'Dubbele pagina\'s (gevonden)',
     lintPollutedSection: 'Vervuilde pagina\'s (gevonden) [{count}]',
     lintPollutedItem: '- [[{page}]] → hoort "{clean}" te zijn',

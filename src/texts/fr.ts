@@ -569,7 +569,7 @@ export const FR_TEXTS = {
     lintStagePrep: 'Lecture des pages',
     lintStageProgrammatic: 'Analyse des liens',
     lintStageDedup: 'Détection des doublons',
-    lintStageContradiction: 'Détection des contradictions',
+    lintStageContradiction: "Vérification des contradictions enregistrées",
     ingestionCancelling: 'Annulation — arrêt après le lot en cours',
     ingestionCancelled: 'Ingestion annulée',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -640,7 +640,7 @@ export const FR_TEXTS = {
     lintDeadLinkSection: 'Liens cassés (détectés) [{count}]',
     lintEmptyPageSection: 'Pages vides (détectées) [{count}]',
     lintOrphanSection: 'Pages orphelines (détectées) [{count}]',
-    lintContradictionSection: 'Contradictions (détectées)',
+    lintContradictionSection: "Contradictions ouvertes (enregistrées)",
     lintDuplicateSection: 'Pages dupliquées (détectées)',
     lintNoIssuesFound: 'Aucun doublon, lien cassé, page vide, page orpheline ou citation non fondée détecté.',
     lintSourceDriftSection: 'Notes sources modifiées depuis l\'ingestion [{count}]',

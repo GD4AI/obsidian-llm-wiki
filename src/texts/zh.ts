@@ -572,7 +572,7 @@ export const ZH_TEXTS = {
     lintStagePrep: '正在读取页面',
     lintStageProgrammatic: '正在扫描链接',
     lintStageDedup: '正在检测重复',
-    lintStageContradiction: '正在检测矛盾',
+    lintStageContradiction: "正在汇总已记录矛盾",
     ingestionCancelling: '正在取消 — 当前批次完成后将停止',
     ingestionCancelled: '提取已取消',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -642,7 +642,7 @@ export const ZH_TEXTS = {
     lintDeadLinkSection: '断链（程序检测）[共 {count} 个]',
     lintEmptyPageSection: '空洞页面（程序检测）[共 {count} 个]',
     lintOrphanSection: '孤立页面（程序检测）[共 {count} 个]',
-    lintContradictionSection: '矛盾（程序检测）',
+    lintContradictionSection: "未解决的矛盾（已记录）",
     lintDeadLinkItem: '- [[{source}]] → **{target}**（页面不存在）{dupFlag}',
     lintEmptyPageItem: '- [[{page}]] — 内容不足 50 字符',
     lintOrphanItem: '- [[{page}]] — 无其他 Wiki 页面链接至此{dupFlag}',

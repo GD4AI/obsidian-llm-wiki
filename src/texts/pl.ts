@@ -603,7 +603,7 @@ export const PL_TEXTS = {
     lintStagePrep: 'Wczytywanie stron',
     lintStageProgrammatic: 'Sprawdzanie odsyłaczy',
     lintStageDedup: 'Wykrywanie duplikatów',
-    lintStageContradiction: 'Wykrywanie sprzeczności',
+    lintStageContradiction: "Sprawdzanie zapisanych sprzeczności",
     ingestionCancelling: 'Zatrzymywanie — bieżąca runda zostanie dokończona',
     ingestionCancelled: 'Wczytywanie zatrzymane',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n.
@@ -699,7 +699,7 @@ export const PL_TEXTS = {
     lintDeadLinkSection: 'Odsyłacze do nieistniejących stron (wykryte) [{count}]',
     lintEmptyPageSection: 'Puste strony (wykryte) [{count}]',
     lintOrphanSection: 'Osierocone strony (wykryte) [{count}]',
-    lintContradictionSection: 'Sprzeczności (wykryte)',
+    lintContradictionSection: "Otwarte sprzeczności (zapisane)",
     lintDuplicateSection: 'Zduplikowane strony (wykryte)',
     lintPollutedSection: 'Zanieczyszczone strony (wykryte) [{count}]',
     lintPollutedItem: '- [[{page}]] → powinno być "{clean}"',

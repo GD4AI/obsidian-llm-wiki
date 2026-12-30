@@ -603,7 +603,7 @@ export const TH_TEXTS = {
     lintStagePrep: 'กำลังอ่านหน้า',
     lintStageProgrammatic: 'กำลังตรวจลิงก์',
     lintStageDedup: 'กำลังหาหน้าซ้ำ',
-    lintStageContradiction: 'กำลังหาข้อขัดแย้ง',
+    lintStageContradiction: "กำลังตรวจสอบความขัดแย้งที่บันทึกไว้",
     ingestionCancelling: 'กำลังหยุด — จะหยุดหลังรอบปัจจุบันเสร็จ',
     ingestionCancelled: 'หยุดการนำเข้าแล้ว',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n.
@@ -699,7 +699,7 @@ export const TH_TEXTS = {
     lintDeadLinkSection: 'ลิงก์ที่ไม่มีปลายทาง (ตรวจพบ) [{count}]',
     lintEmptyPageSection: 'หน้าว่าง (ตรวจพบ) [{count}]',
     lintOrphanSection: 'หน้าที่ไม่มีใครลิงก์ถึง (ตรวจพบ) [{count}]',
-    lintContradictionSection: 'ข้อขัดแย้ง (ตรวจพบ)',
+    lintContradictionSection: "ความขัดแย้งที่ยังไม่แก้ไข (บันทึกแล้ว)",
     lintDuplicateSection: 'หน้าซ้ำ (ตรวจพบ)',
     lintPollutedSection: 'หน้าที่มีรูปแบบผิด (ตรวจพบ) [{count}]',
     lintPollutedItem: '- [[{page}]] → ควรเป็น "{clean}"',

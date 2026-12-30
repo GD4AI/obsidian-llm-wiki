@@ -566,7 +566,7 @@ export const ZH_HANT_TEXTS = {
     lintStagePrep: '正在讀取頁面',
     lintStageProgrammatic: '正在掃描連結',
     lintStageDedup: '正在偵測重複',
-    lintStageContradiction: '正在偵測衝突',
+    lintStageContradiction: "正在彙整已記錄矛盾",
     ingestionCancelling: '正在取消 — 當前批次完成後將停止',
     ingestionCancelled: '提取已取消',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -635,7 +635,7 @@ export const ZH_HANT_TEXTS = {
     lintDeadLinkSection: '斷鏈（程式檢測）[共 {count} 個]',
     lintEmptyPageSection: '空洞頁面（程式檢測）[共 {count} 個]',
     lintOrphanSection: '孤立頁面（程式檢測）[共 {count} 個]',
-    lintContradictionSection: '矛盾（程式檢測）',
+    lintContradictionSection: "未解決的矛盾（已記錄）",
     lintDeadLinkItem: '- [[{source}]] → **{target}**（頁面不存在）{dupFlag}',
     lintEmptyPageItem: '- [[{page}]] — 內容不足 50 字元',
     lintOrphanItem: '- [[{page}]] — 無其他 Wiki 頁面連結至此{dupFlag}',

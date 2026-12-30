@@ -662,7 +662,7 @@ export const IT_TEXTS = {
     lintStagePrep: 'Lettura delle pagine',
     lintStageProgrammatic: 'Scansione dei collegamenti',
     lintStageDedup: 'Rilevamento dei duplicati',
-    lintStageContradiction: 'Rilevamento delle contraddizioni',
+    lintStageContradiction: "Verifica delle contraddizioni registrate",
     ingestionCancelling: 'Annullamento — si fermerà al completamento del batch corrente',
     ingestionCancelled: 'Acquisizione annullata',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -734,7 +734,7 @@ export const IT_TEXTS = {
     lintDeadLinkSection: 'Collegamenti interrotti (rilevati) [{count}]',
     lintEmptyPageSection: 'Pagine vuote (rilevate) [{count}]',
     lintOrphanSection: 'Pagine orfane (rilevate) [{count}]',
-    lintContradictionSection: 'Contraddizioni (rilevate)',
+    lintContradictionSection: "Contraddizioni aperte (registrate)",
     lintDuplicateSection: 'Pagine duplicate (rilevate)',
     lintPollutedSection: 'Pagine inquinate (rilevate) [{count}]',
     lintPollutedItem: '- [[{page}]] → dovrebbe essere "{clean}"',

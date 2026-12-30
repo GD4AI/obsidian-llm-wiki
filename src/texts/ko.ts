@@ -658,7 +658,7 @@ export const KO_TEXTS = {
     lintStagePrep: '페이지 읽는 중',
     lintStageProgrammatic: '링크 스캔 중',
     lintStageDedup: '중복 감지 중',
-    lintStageContradiction: '모순 감지 중',
+    lintStageContradiction: "기록된 모순 확인 중",
     ingestionCancelling: '취소 중 — 현재 배치 완료 후 중지됩니다',
     ingestionCancelled: '수집이 취소되었습니다',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
@@ -727,7 +727,7 @@ export const KO_TEXTS = {
     lintDeadLinkSection: '데드 링크 (감지됨) [{count}개]',
     lintEmptyPageSection: '빈 페이지 (감지됨) [{count}개]',
     lintOrphanSection: '고아 페이지 (감지됨) [{count}개]',
-    lintContradictionSection: '모순 (감지됨)',
+    lintContradictionSection: "미해결 모순 (기록됨)",
     lintDuplicateSection: '중복 페이지 (감지됨)',
     lintNoIssuesFound: '중복, 깨진 링크, 빈 페이지, 고아 페이지 또는 출처 없는 인용이 감지되지 않았습니다.',
     lintSourceDriftSection: '수집 후 변경된 소스 노트 [{count}개]',

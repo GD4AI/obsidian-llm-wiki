@@ -118,6 +118,47 @@ async function finalizeOpenAIStream(
   return output;
 }
 
+const OPENAI_CACHE_SYSTEM_MIN_CHARS = 2048;
+
+/**
+ * Derive a deterministic, compact OpenAI `prompt_cache_key` (<= 16 chars) from
+ * the cacheable prefix so repeated requests with the same system prompt or
+ * multi-turn context route to the same cache bucket (#1231).
+ */
+function buildPromptCacheKey(model: string, prefix: string): string {
+  let hash = 0x811c9dc5;
+  const input = `${model}\0${prefix}`;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return `kw-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+function resolveOpenAIPromptCacheKey(params: {
+  model: string;
+  system?: string;
+  messages: readonly LLMMessage[];
+  cacheSystem?: boolean;
+  cacheBreakpoint?: number;
+}): string | undefined {
+  const parts: string[] = [];
+  if (params.cacheSystem && params.system && params.system.length >= OPENAI_CACHE_SYSTEM_MIN_CHARS) {
+    parts.push(params.system);
+  }
+  if (
+    params.cacheBreakpoint !== undefined
+    && params.cacheBreakpoint > 0
+    && params.messages[0]?.role === 'user'
+    && typeof params.messages[0].content === 'string'
+  ) {
+    const end = Math.min(params.cacheBreakpoint, params.messages[0].content.length);
+    if (end > 0) parts.push(params.messages[0].content.slice(0, end));
+  }
+  if (parts.length === 0) return undefined;
+  return buildPromptCacheKey(params.model, parts.join('\0'));
+}
+
 export class OpenAISdkClient implements LLMClient {
   private readonly apiKey: string;
   private readonly baseURL: string | undefined;
@@ -227,7 +268,8 @@ export class OpenAISdkClient implements LLMClient {
 
   async createMessage(params: LLMClient['createMessage'] extends (p: infer P) => unknown ? P : never): Promise<string> {
     // Type-safe params destructure (LLMClient.createMessage signature).
-    const { model, max_tokens, system, messages, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, response_format, onFinish, abortSignal, allowEmptyResponse } = params;
+    const { model, max_tokens, system, messages, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, response_format, onFinish, abortSignal, allowEmptyResponse, cacheSystem, cacheBreakpoint } = params;
+    const promptCacheKey = resolveOpenAIPromptCacheKey({ model, system, messages, cacheSystem, cacheBreakpoint });
 
     try {
       const languageModel = this.getProvider(model, this.fetchImpl);
@@ -256,6 +298,7 @@ export class OpenAISdkClient implements LLMClient {
           // providerOptions through a zod schema that strips unknown keys.
           // See the note on `repetition_penalty`.
           responseFormat: response_format,
+          promptCacheKey,
         }),
         // Plugin-level sampling (OpenAI's standard param).
         // `seed` is forwarded but the Responses model discards it; see comment in
@@ -295,6 +338,7 @@ export class OpenAISdkClient implements LLMClient {
             model,
             repetitionPenalty: repetition_penalty,
             responseFormat: response_format,
+            promptCacheKey,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
@@ -336,6 +380,7 @@ export class OpenAISdkClient implements LLMClient {
             model,
             repetitionPenalty: repetition_penalty,
             responseFormat: response_format,
+            promptCacheKey,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });
@@ -400,8 +445,13 @@ export class OpenAISdkClient implements LLMClient {
     model: string;
     repetitionPenalty?: number;
     responseFormat?: { type: 'json_object' };
+    promptCacheKey?: string;
   }): NonNullable<Parameters<typeof generateText>[0]['providerOptions']> {
     const openaiOpts: NonNullable<Parameters<typeof generateText>[0]['providerOptions']>[string] = {};
+
+    if (opts.promptCacheKey) {
+      openaiOpts.promptCacheKey = opts.promptCacheKey;
+    }
 
     if (opts.repetitionPenalty !== undefined) {
       // llama.cpp extension — passed through as-is. The wire name rather than
@@ -459,9 +509,12 @@ export class OpenAISdkClient implements LLMClient {
     seed?: number;
     /** Step label for per-task accounting (Issue #469). Not consumed here — interface conformance. */
     task?: string;
+    cacheSystem?: boolean;
+    cacheBreakpoint?: number;
     onFinish?: (meta: import('../types').LLMFinishMeta) => void;
   }): Promise<string> {
-    const { model, max_tokens, system, messages, onChunk, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, abortSignal, onFinish } = params;
+    const { model, max_tokens, system, messages, onChunk, temperature, top_p, repetition_penalty, seed, enableThinking, reasoningEffort, abortSignal, onFinish, cacheSystem, cacheBreakpoint } = params;
+    const promptCacheKey = resolveOpenAIPromptCacheKey({ model, system, messages, cacheSystem, cacheBreakpoint });
 
     // v1.23.0 P1.5: same URL fallback as createMessage, so streaming
     // (Query Wiki) is consistent with non-streaming (Ingest / Lint).
@@ -480,6 +533,7 @@ export class OpenAISdkClient implements LLMClient {
         providerOptions: this.buildProviderOptions({
           model,
           repetitionPenalty: repetition_penalty,
+          promptCacheKey,
         }),
         ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         onError: ({ error }) => { streamError = error; },
@@ -522,6 +576,7 @@ export class OpenAISdkClient implements LLMClient {
         providerOptions: this.buildProviderOptions({
             model,
             repetitionPenalty: repetition_penalty,
+            promptCacheKey,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
           onError: ({ error }) => { retryError = error; },
@@ -570,6 +625,7 @@ export class OpenAISdkClient implements LLMClient {
           providerOptions: this.buildProviderOptions({
             model,
             repetitionPenalty: repetition_penalty,
+            promptCacheKey,
           }),
           ...buildSamplingArgs({ temperature, top_p, seed, abortSignal }),
         });

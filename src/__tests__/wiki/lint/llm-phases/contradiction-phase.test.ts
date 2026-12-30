@@ -127,7 +127,7 @@ describe('runContradictionPhase', () => {
     const result = await runContradictionPhase(ctx);
     expect(getOpen).toHaveBeenCalledTimes(1);
     expect(result.remaining).toBe(2);
-    expect(result.report).toContain('## Contradictions');
+    expect(result.report).toContain('## Open contradictions (tracked)');
     expect(result.report).toContain('Open contradictions: 2');
     expect(result.report).toContain('entities/a');
     expect(result.report).toContain('entities/b');
