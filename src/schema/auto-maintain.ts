@@ -7,9 +7,31 @@ import { WikiEngine } from '../wiki/wiki-engine';
 import { isIndexableWikiPath } from '../wiki/lint/get-existing-pages';
 import { TEXTS } from '../texts';
 
-function isTransientOrConnectionFailure(error: unknown): boolean {
-  const msg = error instanceof Error ? error.message : String(error);
-  return /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|fetch failed|network|Failed to connect|\b(401|403|429|502|503|504)\b/i.test(msg);
+const NOTE_SCOPED_HTTP_CODES = new Set([400, 413, 422]);
+
+export function isTransientOrConnectionFailure(error: unknown): boolean {
+  // Fail-safe inversion (#1250 review): only a failure clearly scoped to this
+  // note counts against its retry cap. Walk both `lastError` (AI SDK RetryError)
+  // and `cause` (source-analyzer / obsidianFetchBridge wrappers), stopping the
+  // batch for offline, DNS, reset, timeout, 429, 5xx, and any unknown errors.
+  let current: unknown = error;
+  const seen = new Set<unknown>();
+  for (let depth = 0; current && depth < 8; depth += 1) {
+    if (seen.has(current)) break;
+    seen.add(current);
+    const rec = current as {
+      statusCode?: unknown;
+      status?: unknown;
+      message?: unknown;
+      lastError?: unknown;
+      cause?: unknown;
+    };
+    const code = typeof rec.statusCode === 'number' ? rec.statusCode : rec.status;
+    if (typeof code === 'number' && NOTE_SCOPED_HTTP_CODES.has(code)) return false;
+    if (typeof rec.message === 'string' && /^Source analysis failed for\b/i.test(rec.message)) return false;
+    current = rec.lastError ?? rec.cause;
+  }
+  return true;
 }
 import { normalizeSourcesInFolder } from '../core/sources-normalizer';
 import { findIncompletePages, cleanIncompletePages } from '../core/incomplete-page-cleaner';
@@ -78,6 +100,7 @@ export interface OffPeakStatus {
   spentToday: number;
   dailyCap: number;
   errors: string[];
+  pausedByCancel?: boolean;
 }
 
 export interface AutoMaintainPluginHost {
@@ -119,11 +142,15 @@ export class AutoMaintainManager {
   private startupResolve: ((cancelled: boolean) => void) | null = null;
   private lintScheduled = false;
 
-  // Off-peak scheduling state (#295)
+  // Off-peak scheduling state (#295, #1238)
+  private static readonly OFF_PEAK_MAX_FILE_RETRIES = 3;
   private offPeakIntervalId: number | null = null;
   private offPeakScheduled = false;
   private deferredInFlight = false;
+  private deferredPausedByCancel = false;
   private deferredPaths: Set<string> = new Set();
+  private manualDeferredPaths: Set<string> = new Set();
+  private deferredFailures: Map<string, number> = new Map();
   private offPeakStatusCallback: ((status: OffPeakStatus) => void) | null = null;
 
   constructor(
@@ -140,6 +167,10 @@ export class AutoMaintainManager {
     this.lintCallback = lintCallback || null;
     for (const p of (settings.scheduledDeferredPaths ?? []).slice(0, OFF_PEAK_DEFERRED_CAP)) {
       if (typeof p === 'string' && p.trim()) this.deferredPaths.add(p.trim());
+    }
+    for (const p of (settings.scheduledManualDeferredPaths ?? []).slice(0, OFF_PEAK_DEFERRED_CAP)) {
+      const trimmed = typeof p === 'string' ? p.trim() : '';
+      if (trimmed && this.deferredPaths.has(trimmed)) this.manualDeferredPaths.add(trimmed);
     }
   }
 
@@ -1045,6 +1076,7 @@ export class AutoMaintainManager {
       spentToday,
       dailyCap: this.settings.maxScheduledFilesPerDay ?? 0,
       errors,
+      pausedByCancel: this.deferredPausedByCancel,
     };
   }
 
@@ -1059,6 +1091,9 @@ export class AutoMaintainManager {
       nowMs,
     );
     this.settings.scheduledDeferredPaths = [...this.deferredPaths].slice(0, OFF_PEAK_DEFERRED_CAP);
+    this.settings.scheduledManualDeferredPaths = [...this.manualDeferredPaths]
+      .filter(p => this.deferredPaths.has(p))
+      .slice(0, OFF_PEAK_DEFERRED_CAP);
     this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
     this.settings.scheduledFilesRunToday = resolvedCount;
     try {
@@ -1085,31 +1120,43 @@ export class AutoMaintainManager {
       return false;
     }
     const overCap = !isWithinDailyCap(status.spentToday, status.dailyCap);
-    if (!status.waitingForWindow && !overCap) return false;
+    if (!status.waitingForWindow && !overCap && !this.deferredPausedByCancel) return false;
 
     const { added } = this.queueFilesForOffPeak(sourceFiles);
     const nextText = status.nextAllowedAt !== null
       ? formatUtcClock(status.nextAllowedAt)
       : '—';
-    const notice = status.nextAllowedAt === null
-      ? texts.offPeakDeferredNoWindowNotice.replace('{count}', String(this.deferredPaths.size))
-      : texts.offPeakDeferredNotice
-          .replace('{count}', String(added || sourceFiles.length))
-          .replace('{time}', nextText);
-    new Notice(notice, 8000);
+    const langTexts = TEXTS[this.settings.language];
+    const notice = this.deferredPausedByCancel
+      ? langTexts.offPeakPausedNotice
+          .replace('{count}', String(this.deferredPaths.size))
+          .replace('{command}', langTexts.cmdRunDeferredOffPeakNow)
+      : status.nextAllowedAt === null
+        ? texts.offPeakDeferredNoWindowNotice.replace('{count}', String(this.deferredPaths.size))
+        : texts.offPeakDeferredNotice
+            .replace('{count}', String(added || sourceFiles.length))
+            .replace('{time}', nextText);
+    new Notice(notice, 12000);
     return true;
   }
 
-  queueFilesForOffPeak(files: TFile[]): { added: number; capped: number } {
+  queueFilesForOffPeak(
+    files: TFile[],
+    options: { manual?: boolean } = {},
+  ): { added: number; capped: number } {
     let added = 0;
     let capped = 0;
     for (const file of files) {
-      if (this.deferredPaths.has(file.path)) continue;
+      if (this.deferredPaths.has(file.path)) {
+        if (options.manual) this.manualDeferredPaths.add(file.path);
+        continue;
+      }
       if (this.deferredPaths.size >= OFF_PEAK_DEFERRED_CAP) {
         capped++;
         continue;
       }
       this.deferredPaths.add(file.path);
+      if (options.manual) this.manualDeferredPaths.add(file.path);
       added++;
     }
     void this.persistOffPeakState();
@@ -1144,6 +1191,8 @@ export class AutoMaintainManager {
       new Notice(TEXTS[this.settings.language].offPeakQueueEmptyNotice, NOTICE_SHORT);
       return;
     }
+    this.deferredPausedByCancel = false;
+    this.deferredFailures.clear();
     await this.drainDeferredBatch({ ignoreWindow: true, ignoreCap: true });
   }
 
@@ -1158,7 +1207,14 @@ export class AutoMaintainManager {
     ) {
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
-    if (!options.ignoreWindow && !this.settings.scheduleEnabled) {
+    if (
+      !options.ignoreWindow
+      && (
+        !this.settings.scheduleEnabled
+        || this.deferredPausedByCancel
+        || (!this.settings.autoWatchSources && this.manualDeferredPaths.size === 0)
+      )
+    ) {
       this.emitOffPeakStatus();
       return { success: 0, fail: 0, remaining: this.deferredPaths.size };
     }
@@ -1172,28 +1228,44 @@ export class AutoMaintainManager {
     this.deferredInFlight = true;
     let success = 0;
     let fail = 0;
+    const droppedPaths: string[] = [];
     try {
       const batchCtx = this.wikiEngine.createBatchContext();
       const snapshot = [...this.deferredPaths];
       for (const path of snapshot) {
         const nowMs = Date.now();
         if (!options.ignoreWindow && !isInAllowedWindow(nowMs, windows)) break;
+        if (!options.ignoreWindow && !this.settings.autoWatchSources && !this.manualDeferredPaths.has(path)) {
+          continue;
+        }
         const spent = resolveDailyCount(this.settings.scheduledRunUtcDate, this.settings.scheduledFilesRunToday, nowMs);
         if (!options.ignoreCap && !isWithinDailyCap(spent, dailyCap)) break;
 
         const target = this.app.vault.getAbstractFileByPath(path);
         if (!(target instanceof TFile)) {
           this.deferredPaths.delete(path);
+          this.manualDeferredPaths.delete(path);
+          this.deferredFailures.delete(path);
           continue;
         }
         try {
           this.markRecentWrite(target.path);
           await this.wikiEngine.ingestSource(target, { batchCtx, trigger: 'auto' });
           if (this.wikiEngine.wasCancelled) {
+            this.deferredPausedByCancel = true;
+            const langTexts = TEXTS[this.settings.language];
+            new Notice(
+              langTexts.offPeakPausedNotice
+                .replace('{count}', String(this.deferredPaths.size))
+                .replace('{command}', langTexts.cmdRunDeferredOffPeakNow),
+              12000,
+            );
             break;
           }
           success++;
           this.deferredPaths.delete(path);
+          this.manualDeferredPaths.delete(path);
+          this.deferredFailures.delete(path);
           this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
           this.settings.scheduledFilesRunToday = spent + 1;
           await this.persistOffPeakState(nowMs);
@@ -1203,6 +1275,23 @@ export class AutoMaintainManager {
           if (isTransientOrConnectionFailure(error)) {
             break;
           }
+          // Count non-transient attempts toward the daily cap, move failed notes
+          // to the back of the queue so good notes behind them are not starved
+          // across restarts, and drop after repeated failures (#1238).
+          this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+          this.settings.scheduledFilesRunToday = spent + 1;
+          const attempts = (this.deferredFailures.get(path) ?? 0) + 1;
+          if (attempts >= AutoMaintainManager.OFF_PEAK_MAX_FILE_RETRIES) {
+            this.deferredPaths.delete(path);
+            this.manualDeferredPaths.delete(path);
+            this.deferredFailures.delete(path);
+            droppedPaths.push(path);
+          } else {
+            this.deferredFailures.set(path, attempts);
+            this.deferredPaths.delete(path);
+            this.deferredPaths.add(path);
+          }
+          await this.persistOffPeakState(nowMs);
         }
       }
       await this.persistOffPeakState();
@@ -1213,12 +1302,19 @@ export class AutoMaintainManager {
 
     const remaining = this.deferredPaths.size;
     if (success > 0 || fail > 0) {
+      const langTexts = TEXTS[this.settings.language];
+      const droppedSuffix = droppedPaths.length > 0
+        ? ` ${langTexts.offPeakDroppedSuffix
+            .replace('{max}', String(AutoMaintainManager.OFF_PEAK_MAX_FILE_RETRIES))
+            .replace('{paths}', droppedPaths.join(', '))}`
+        : '';
       new Notice(
-        TEXTS[this.settings.language].offPeakDrainSummaryNotice
+        langTexts.offPeakDrainSummaryNotice
           .replace('{success}', String(success))
           .replace('{fail}', String(fail))
-          .replace('{remaining}', String(remaining)),
-        8000,
+          .replace('{remaining}', String(remaining))
+          + droppedSuffix,
+        droppedPaths.length > 0 ? 15000 : 8000,
       );
     }
     return { success, fail, remaining };
