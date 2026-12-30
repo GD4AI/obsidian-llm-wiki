@@ -170,31 +170,54 @@ function formatImageBlocks(blocks: readonly ParsedImageEvidenceBlock[]): string 
   return blocks.map(b => `### Image ${b.index}\n${b.compactText}`).join('\n\n');
 }
 
-function joinBlocksWithinBudget(blocks: readonly ParsedImageEvidenceBlock[], maxChars: number): string {
-  if (blocks.length === 0 || maxChars <= 0) return '';
+function joinBlocksWithinBudget(
+  blocks: readonly ParsedImageEvidenceBlock[],
+  maxChars: number,
+  preserveFirstWhole = false,
+): { text: string; overflow: ParsedImageEvidenceBlock[] } {
+  if (blocks.length === 0 || maxChars <= 0) return { text: '', overflow: [...blocks] };
   const selected: ParsedImageEvidenceBlock[] = [];
+  const overflow: ParsedImageEvidenceBlock[] = [];
   let used = 0;
-  for (const block of blocks) {
+  for (let i = 0; i < blocks.length; i += 1) {
+    const block = blocks[i];
     const rendered = `### Image ${block.index}\n${block.compactText}`;
-    if (selected.length > 0 && used + rendered.length + 2 > maxChars) break;
+    if (selected.length > 0 && used + rendered.length + 2 > maxChars) {
+      overflow.push(...blocks.slice(i));
+      break;
+    }
     if (rendered.length > maxChars && selected.length === 0) {
+      // Keep the first explicitly requested figure block whole when caller budget allows (#1241).
+      if (preserveFirstWhole) {
+        selected.push(block);
+        used += rendered.length;
+        continue;
+      }
       selected.push({ index: block.index, compactText: block.compactText.slice(0, Math.max(0, maxChars - 16)) + '…' });
+      overflow.push(...blocks.slice(i + 1));
       break;
     }
     selected.push(block);
     used += rendered.length + (selected.length > 1 ? 2 : 0);
   }
-  return formatImageBlocks(selected);
+  return { text: formatImageBlocks(selected), overflow };
 }
 
 /**
  * Split a page's stored visual evidence into `matched` (explicitly referenced
  * figure numbers first, then `queryTerms` matches) and `spillover` (remaining
- * figures that only ride along when token budget remains).
+ * figures — plus any requested figures that overflowed `maxMatchedChars` — that
+ * ride along when token budget remains).
  */
 export function selectEmbeddedImageEvidenceForQuery(
   rawContent: string,
-  options: { queryTerms?: readonly string[]; userQuery?: string; maxMatchedChars: number },
+  options: {
+    queryTerms?: readonly string[];
+    userQuery?: string;
+    maxMatchedChars: number;
+    /** When false, never let an explicit figure exceed `maxMatchedChars` (caller global cap). */
+    allowOverflowWhole?: boolean;
+  },
 ): SelectedImageEvidence {
   const blocks = parseEmbeddedImageBlocks(rawContent);
   if (blocks.length === 0) return { matched: '', spillover: '' };
@@ -223,9 +246,18 @@ export function selectEmbeddedImageEvidenceForQuery(
   }
 
   const matchedBlocks = [...explicitMatches, ...termMatches];
+  const allowWhole = explicitMatches.length > 0 && options.allowOverflowWhole !== false;
+  const { text: matched, overflow } = joinBlocksWithinBudget(
+    matchedBlocks,
+    options.maxMatchedChars,
+    allowWhole,
+  );
+  // Keep any explicitly requested figures that did not fit in `matched` at the front of `spillover`
+  // so multi-figure comparisons (e.g. "Compare Figure 2 and Figure 4") never lose the second figure.
+  const overflowExplicit = overflow.filter(b => requested.has(b.index));
   return {
-    matched: joinBlocksWithinBudget(matchedBlocks, options.maxMatchedChars),
-    spillover: formatImageBlocks(rest),
+    matched,
+    spillover: formatImageBlocks([...overflowExplicit, ...rest]),
   };
 }
 

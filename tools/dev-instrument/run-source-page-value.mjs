@@ -410,14 +410,20 @@ function measurePpr(vaultName, pages) {
     sourceSlug: p.sourceSlug, text: p.body,
   }));
   const refsNoSources = refs.filter(r => !r.path.startsWith('sources/'));
+  const toTable = (list) => {
+    const terms = list.map(r => buildPageTerms({ title: r.title, aliases: r.aliases, summary: '', text: r.text }));
+    return { terms, corpus: buildCorpusTerms(terms) };
+  };
+  const allTables = toTable(refs);
+  const noSourceTables = toTable(refsNoSources);
 
   const targets = pages.filter(p => p.kind === 'entity' || p.kind === 'concept');
   const rows = [];
   for (const target of targets) {
     const query = target.title.replace(/-/g, ' ');
-    const withAll = pprCascade(query, refs, { graph, topN: K });
-    const poolOnly = pprCascade(query, refsNoSources, { graph, topN: K });
-    const graphGone = pprCascade(query, refsNoSources, { topN: K });
+    const withAll = pprCascade(query, refs, { graph, topN: K, tables: allTables });
+    const poolOnly = pprCascade(query, refsNoSources, { graph, topN: K, tables: noSourceTables });
+    const graphGone = pprCascade(query, refsNoSources, { topN: K, tables: noSourceTables });
 
     const rankOf = matches => {
       const at = matches.findIndex(m => m.page.path === target.path);

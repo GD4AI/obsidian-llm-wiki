@@ -116,10 +116,10 @@ for (const p of pages) { if (!byName.has(p.name)) byName.set(p.name, p); byName.
 
 const pts = pages.map(p => buildPageTerms({ title: p.title, aliases: [], summary: p.summary, text: '' }));
 const corpus = buildCorpusTerms(pts);
-// The same corpus with the page BODY indexed as the `text` field. The query path
-// passes `text: ''` today, so this field is dark in production. Measuring it is
-// the point: 99% of bridge questions have their query terms in the target's
-// body and nowhere else, so in principle this is where the answer lives.
+// Corpus with the page BODY indexed as the `text` field, matching production
+// BM25F tables (see `src/core/term-index-cache.ts`).
+// Historical baselines recorded before #1242 passed `text: ''` here and are not
+// directly comparable with new runs.
 const ptsText = pages.map(p => buildPageTerms({ title: p.title, aliases: [], summary: p.summary, text: p.body }));
 const corpusText = buildCorpusTerms(ptsText);
 
@@ -248,25 +248,21 @@ const graphCoCit = {
   edges: new Map([...graph.edges].map(([k, v]) => [k, [...new Set([...v, ...(coCitEdges.get(k) ?? [])])]])),
 };
 
+const pprTables = { terms: ptsText, corpus: corpusText };
+const pprPagesWithBody = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, text: p.body, score: 0 }));
+
 function rankPprCoCit(q) {
-  const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-  const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph: graphCoCit, topN: 200 });
+  const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph: graphCoCit, topN: 200, tables: pprTables });
   return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
 }
 
 function rankPpr(q) {
-  const pprPages = pages.map(p => ({
-    path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
-  }));
-  const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph, topN: 200 });
+  const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph, topN: 200, tables: pprTables });
   return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
 }
 function rankPprWith(pprOptions, topN) {
   return (q) => {
-    const pprPages = pages.map(p => ({
-      path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0,
-    }));
-    const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph, topN: topN ?? 200, pprOptions });
+    const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph, topN: topN ?? 200, pprOptions, tables: pprTables });
     return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
   };
 }
@@ -325,8 +321,7 @@ function rankPprWithoutTruthEdge(q) {
     nodes: graph.nodes,
     edges: new Map([...graph.edges].map(([k, v]) => [k, k === from ? v.filter(t => byName.get(t)?.key !== q.truth) : v])),
   };
-  const pprPages = pages.map(p => ({ path: p.key, title: p.title, aliases: [], summary: p.summary, score: 0 }));
-  const matches = pprCascade(q.queryTerms.join(' '), pprPages, { graph: stripped, topN: 200 });
+  const matches = pprCascade(q.queryTerms.join(' '), pprPagesWithBody, { graph: stripped, topN: 200, tables: pprTables });
   return matches.map(m => ({ item: { key: m.page.path, sourceSlug: byName.get(m.page.path)?.sourceSlug }, score: m.score }));
 }
 
