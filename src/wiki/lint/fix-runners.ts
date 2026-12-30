@@ -411,7 +411,7 @@ export async function runOrphanFixes(
  * sharing any page run sequentially without lost updates (#1228). Also drops
  * unordered symmetric pairs (`A->B` + `B->A`).
  */
-export function clusterDuplicateMerges<T extends { target: string; source: string }>(
+export function clusterDuplicateMerges<T extends { target: string; source: string; reason?: string }>(
   pairs: readonly T[],
 ): T[][] {
   const deduped: T[] = [];
@@ -454,7 +454,51 @@ export function clusterDuplicateMerges<T extends { target: string; source: strin
     if (list) list.push(p);
     else groups.set(root, [p]);
   }
-  return [...groups.values()];
+
+  // Elect one canonical survivor per connected component so chains (C->B, B->A)
+  // and conflicting stars (A->B, A->C) never delete an intermediate node before
+  // a later pair in the same cluster tries to read it (#1228).
+  const canonicalPlans: T[][] = [];
+  for (const cluster of groups.values()) {
+    const displayPath = new Map<string, string>();
+    const targetVotes = new Map<string, number>();
+    const reasons = new Map<string, string | undefined>();
+    for (const p of cluster) {
+      const tk = canonicalPagePath(p.target);
+      const sk = canonicalPagePath(p.source);
+      if (!displayPath.has(tk)) displayPath.set(tk, p.target);
+      if (!displayPath.has(sk)) displayPath.set(sk, p.source);
+      targetVotes.set(tk, (targetVotes.get(tk) ?? 0) + 1);
+      if (!targetVotes.has(sk)) targetVotes.set(sk, 0);
+      if (!reasons.has(sk)) reasons.set(sk, p.reason);
+      if (!reasons.has(tk)) reasons.set(tk, p.reason);
+    }
+
+    const members = [...displayPath.keys()];
+    if (members.length <= 2) {
+      canonicalPlans.push(cluster);
+      continue;
+    }
+
+    members.sort((a, b) =>
+      (targetVotes.get(b) ?? 0) - (targetVotes.get(a) ?? 0)
+      || (a < b ? -1 : a > b ? 1 : 0),
+    );
+    const survivorKey = members[0];
+    const survivorPath = displayPath.get(survivorKey)!;
+    const starPlan: T[] = [];
+    for (let i = 1; i < members.length; i += 1) {
+      const srcKey = members[i];
+      const srcPath = displayPath.get(srcKey)!;
+      starPlan.push({
+        target: survivorPath,
+        source: srcPath,
+        ...(reasons.get(srcKey) !== undefined ? { reason: reasons.get(srcKey) } : {}),
+      } as T);
+    }
+    canonicalPlans.push(starPlan);
+  }
+  return canonicalPlans;
 }
 
 export async function runDuplicateMerges(

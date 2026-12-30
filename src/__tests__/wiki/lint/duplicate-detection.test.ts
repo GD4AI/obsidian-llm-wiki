@@ -4,6 +4,8 @@ import {
   computeJaccard,
   generateDuplicateCandidates,
   partitionPagesMultiBucket,
+  minHashSignature,
+  minHashBands,
   buildIncomingLinkIndex,
 } from '../../../wiki/lint/duplicate-detection';
 import type { DuplicateCandidate } from '../../../wiki/lint/duplicate-detection';
@@ -314,6 +316,78 @@ describe('partitionPagesMultiBucket', () => {
     // exactly once in the lh:sharedhub bucket.
     expect(buckets.get('lh:sharedhub')?.length).toBe(1);
     expect(buckets.get('lh:sharedhub')?.[0]).toBe(page);
+  });
+
+  it('catches alias-to-title cross-language matches and disjoint-prefix shared tokens via al:/nt: (#1228)', async () => {
+    const a = {
+      path: 'wiki/concepts/ai.md',
+      title: 'AI',
+      content: '---\naliases:\n  - "Artificial Intelligence"\n---\n\nOverview of AI.',
+    };
+    const b = {
+      path: 'wiki/concepts/artificial-intelligence.md',
+      title: 'Artificial Intelligence',
+      content: '---\naliases: []\n---\n\nOverview of the field.',
+    };
+    const c = {
+      path: 'wiki/concepts/transformer-architecture.md',
+      title: 'Transformer Architecture',
+      content: '---\naliases: []\n---\n\nAttention notes.',
+    };
+    const d = {
+      path: 'wiki/concepts/core-transformer-architecture.md',
+      title: 'Core Transformer Architecture',
+      content: '---\naliases: []\n---\n\nCore architecture notes.',
+    };
+    const res = await generateDuplicateCandidates([a, b, c, d]);
+    const pairKey = (x: string, y: string) => [x, y].sort().join('|');
+    expect(res.some(p =>
+      p.signal === 'crossLang'
+      && pairKey(p.target, p.source) === pairKey(a.path, b.path),
+    )).toBe(true);
+    expect(res.some(p =>
+      p.signal === 'bigram'
+      && pairKey(p.target, p.source) === pairKey(c.path, d.path),
+    )).toBe(true);
+  });
+
+  it('detects near-duplicate bodies via MinHash LSH even with disjoint titles and links (#1228)', async () => {
+    expect(minHashSignature(new Set(['one', 'two']))).toBeNull();
+    const sharedWords = [
+      'transformer', 'mechanism', 'gradient', 'descent', 'embedding',
+      'softmax', 'residual', 'normalization', 'tokenizer', 'positional',
+      'encoding', 'checkpoint', 'optimizer', 'regularization', 'dropout',
+      'attention', 'projection', 'feedforward', 'activation', 'curriculum',
+      'distillation', 'quantization',
+    ];
+    const sig1 = minHashSignature(new Set(sharedWords));
+    const sig2 = minHashSignature(new Set(sharedWords));
+    expect(sig1).not.toBeNull();
+    expect(minHashBands(sig1!)).toEqual(minHashBands(sig2!));
+
+    const p1 = {
+      path: 'wiki/concepts/alpha-view.md',
+      title: 'Alpha View',
+      content: `---\naliases: []\n---\n\n${sharedWords.join(' ')} extraone`,
+    };
+    const p2 = {
+      path: 'wiki/concepts/zebra-notes.md',
+      title: 'Zebra Notes',
+      content: `---\naliases: []\n---\n\n${sharedWords.join(' ')} extratwo`,
+    };
+    const s1 = { path: 'wiki/sources/src-alpha.md', title: 'Src Alpha', content: p1.content };
+    const s2 = { path: 'wiki/sources/src-zebra.md', title: 'Src Zebra', content: p2.content };
+
+    const res = await generateDuplicateCandidates([p1, p2, s1, s2]);
+    expect(res.some(p =>
+      p.signal === 'bodyOverlap'
+      && [p.target, p.source].sort().join('|') === `${p1.path}|${p2.path}`,
+    )).toBe(true);
+    // Source<->source must never fire bodyOverlap (uses sourceFingerprint instead).
+    expect(res.some(p =>
+      p.signal === 'bodyOverlap'
+      && [p.target, p.source].sort().join('|') === `${s1.path}|${s2.path}`,
+    )).toBe(false);
   });
 });
 

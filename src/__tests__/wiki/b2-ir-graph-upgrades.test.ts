@@ -42,6 +42,30 @@ describe('B2 (#1228) — BM25F b param, hub normalization, Tier 2 ranking, and U
     expect(sizes).toEqual([1, 2]);
   });
 
+  it('elects one canonical survivor for chains and conflicting stars so no intermediate node is deleted early (#1228)', () => {
+    // Chain: C -> B and B -> A. Ties (1 vote each for A and B) break deterministically to A.
+    const chain = clusterDuplicateMerges([
+      { target: 'wiki/entities/b.md', source: 'wiki/entities/c.md', reason: 'dup-cb' },
+      { target: 'wiki/entities/a.md', source: 'wiki/entities/b.md', reason: 'dup-ba' },
+    ]);
+    expect(chain).toHaveLength(1);
+    expect(chain[0].map(p => [p.target, p.source])).toEqual([
+      ['wiki/entities/a.md', 'wiki/entities/b.md'],
+      ['wiki/entities/a.md', 'wiki/entities/c.md'],
+    ]);
+
+    // Conflicting star: A appears as source twice (would be deleted twice without survivor election).
+    const star = clusterDuplicateMerges([
+      { target: 'wiki/entities/b.md', source: 'wiki/entities/a.md' },
+      { target: 'wiki/entities/c.md', source: 'wiki/entities/a.md' },
+    ]);
+    expect(star).toHaveLength(1);
+    expect(star[0].map(p => [p.target, p.source])).toEqual([
+      ['wiki/entities/b.md', 'wiki/entities/c.md'],
+      ['wiki/entities/b.md', 'wiki/entities/a.md'],
+    ]);
+  });
+
   it('normalizes PPR scores to [0, 1] inside detectHubs instead of clamping maxPpr at 1', () => {
     const graph = {
       nodes: ['a', 'b', 'c', 'd'],
