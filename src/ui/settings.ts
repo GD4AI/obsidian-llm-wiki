@@ -109,6 +109,31 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    * post-flush `apiKey` wipe. Per-task model ownership lives in
    * `setFieldValue` (which fires `cascadeUnifiedModelChange`).
    */
+  private syncRuntimeOwnedFields(): void {
+    const {
+      queryHistory,
+      customQueryInstructions,
+      lastOfferedQueryHash,
+      lastPeriodicLintAt,
+      thinkingControlCache,
+      scheduledDeferredPaths,
+      scheduledManualDeferredPaths,
+      scheduledRunUtcDate,
+      scheduledFilesRunToday,
+    } = this.plugin.settings;
+    Object.assign(this.tempSettings, {
+      queryHistory,
+      customQueryInstructions,
+      lastOfferedQueryHash,
+      lastPeriodicLintAt,
+      thinkingControlCache,
+      scheduledDeferredPaths,
+      scheduledManualDeferredPaths,
+      scheduledRunUtcDate,
+      scheduledFilesRunToday,
+    });
+  }
+
   public commitTempSettings(): boolean {
     // Flush before wipe — see flushApiKey for failure semantics.
     const flushSucceeded = this.flushApiKey();
@@ -118,6 +143,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     // success. Belt-and-suspenders so a future caller bypassing
     // flushApiKey can't reintroduce the v1.25.3 #182 plaintext leak.
     this.tempSettings.apiKey = '';
+    // Keep runtime-owned fields fresh before merging so Save/hide never rolls
+    // back state written directly to plugin.settings after tab construction.
+    this.syncRuntimeOwnedFields();
     // Pure write-through: commit MUST NOT cascade. Per-task model
     // ownership lives in setFieldValue → cascadeUnifiedModelChange.
     this.plugin.settings = {
@@ -875,14 +903,8 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     }).open();
   }
 
-  /**
-   * The one Save action, rendered in the tab bar so it exists whichever tab is
-   * open. The flush-failure rule is the reason this is a method rather than an
-   * inline handler: `commitTempSettings` owns the SecretStorage flush, and a
-   * failed flush must skip `saveSettings` so a typed key survives in
-   * `tempSettings` for retry (v1.25.8, mirrors `hide()`).
-   */
   private hasUnsavedChanges(): boolean {
+    this.syncRuntimeOwnedFields();
     return JSON.stringify(this.tempSettings) !== JSON.stringify(this.plugin.settings);
   }
 
@@ -906,6 +928,13 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     containerEl.addEventListener('click', scheduleRefresh);
   }
 
+  /**
+   * The one Save action, rendered in the tab bar so it exists whichever tab is
+   * open. The flush-failure rule is the reason this is a method rather than an
+   * inline handler: `commitTempSettings` owns the SecretStorage flush, and a
+   * failed flush must skip `saveSettings` so a typed key survives in
+   * `tempSettings` for retry (v1.25.8, mirrors `hide()`).
+   */
   private async saveFromTabBar(): Promise<void> {
     if (this.isBedrockIamActive() && !this.flushBedrockIamKeys()) return;
     if (!this.commitTempSettings()) return;

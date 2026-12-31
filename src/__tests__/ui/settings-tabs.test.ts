@@ -419,4 +419,36 @@ describe('#668 — three tabs over the nine sections', () => {
 		expect(saveBtn?.classList.contains('is-dirty')).toBe(false);
 		expect(saveBtn?.getAttribute('data-dirty')).toBe('false');
 	});
+
+	it('does not flag or overwrite runtime-owned fields mutated on plugin.settings (#1263)', async () => {
+		const tab = createTab();
+		const realCommit = LLMWikiSettingTab.prototype.commitTempSettings.bind(tab);
+		tab.commitTempSettings = realCommit;
+		tab.tempSettings = { ...tab.plugin.settings };
+		// Mutate runtime-owned fields directly on plugin.settings after construction.
+		tab.plugin.settings.customQueryInstructions = 'Answer in bullets.';
+		tab.plugin.settings.queryHistory = [{ role: 'user', content: 'hi' }] as typeof tab.plugin.settings.queryHistory;
+		tab.plugin.settings.lastPeriodicLintAt = 123456;
+		tab.plugin.settings.scheduledDeferredPaths = ['sources/a.md'];
+
+		tab.display();
+		const saveBtn = tab.containerEl.querySelector<HTMLButtonElement>('.llm-wiki-settings-tabbar-save');
+		expect(saveBtn?.classList.contains('is-dirty')).toBe(false);
+		expect(saveBtn?.getAttribute('data-dirty')).toBe('false');
+
+		// A real user edit still triggers dirty state, and saving preserves runtime-owned fields.
+		tab.tempSettings.wikiFolder = 'custom-wiki';
+		tab.containerEl.dispatchEvent(new tab.containerEl.ownerDocument.defaultView!.Event('input', { bubbles: true }));
+		await Promise.resolve();
+		expect(saveBtn?.classList.contains('is-dirty')).toBe(true);
+
+		saveBtn?.click();
+		await new Promise((r) => setTimeout(r, 0));
+		expect(saveBtn?.classList.contains('is-dirty')).toBe(false);
+		expect(tab.plugin.settings.wikiFolder).toBe('custom-wiki');
+		expect(tab.plugin.settings.customQueryInstructions).toBe('Answer in bullets.');
+		expect(tab.plugin.settings.queryHistory).toEqual([{ role: 'user', content: 'hi' }]);
+		expect(tab.plugin.settings.lastPeriodicLintAt).toBe(123456);
+		expect(tab.plugin.settings.scheduledDeferredPaths).toEqual(['sources/a.md']);
+	});
 });
