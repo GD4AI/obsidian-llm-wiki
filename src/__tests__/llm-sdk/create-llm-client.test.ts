@@ -175,4 +175,26 @@ describe('createLLMClientFromSettingsSync (preloaded)', () => {
     expect(createLLMClientFromSettingsSync({ provider: 'openai-codex', apiKey: '', codexAuth, providerApiKeySecretId: 'karpathywiki-provider-api-key' })).toBeInstanceOf(OpenAICodexSdkClient);
     expect(() => createLLMClientFromSettingsSync({ provider: 'openai-codex', apiKey: '', providerApiKeySecretId: 'karpathywiki-provider-api-key' })).toThrow('Codex auth manager is required');
   });
+
+  it('lazy-loads only the active provider SDK module when target is passed (#1231)', async () => {
+    const {
+      createLLMClientFromSettingsSync,
+      preloadLLMClientModules,
+      _resetPreloadedModulesForTests,
+    } = await import('../../llm-sdk/create-llm-client');
+    _resetPreloadedModulesForTests();
+
+    await preloadLLMClientModules({ provider: 'anthropic' });
+    expect(() =>
+      createLLMClientFromSettingsSync({ provider: 'anthropic', apiKey: 'sk-ant', providerApiKeySecretId: 'karpathywiki-provider-api-key' })
+    ).not.toThrow();
+    expect(() =>
+      createLLMClientFromSettingsSync({ provider: 'openai', apiKey: 'sk-oai', providerApiKeySecretId: 'karpathywiki-provider-api-key' })
+    ).toThrow(/SDK modules not preloaded \(OpenAISdkClient\)/);
+
+    await preloadLLMClientModules({ provider: 'openai' });
+    expect(() =>
+      createLLMClientFromSettingsSync({ provider: 'openai', apiKey: 'sk-oai', providerApiKeySecretId: 'karpathywiki-provider-api-key' })
+    ).not.toThrow();
+  });
 });

@@ -23,6 +23,7 @@ import type { LLMTask } from '../core/model-resolver';
 import { TEXTS } from '../texts';
 import { getText } from '../core/i18n';
 import { createLLMClient } from '../llm-sdk/create-plugin-llm-client';
+import { preloadLLMClientModules } from '../llm-sdk/create-llm-client';
 import { providerRequiresApiKey, usesBedrockAwsCredentials } from '../core/provider-auth';
 import { resolveProviderApiKey } from '../llm-sdk/provider-api-key-resolver';
 import type { CodexAuthManager } from '../llm-sdk/openai-codex/auth-manager';
@@ -114,6 +115,7 @@ export const connectionCommands = {
     }
 
     try {
+      await preloadLLMClientModules(this.settings);
       const testClient = createLLMClient(this.settings, this.codexAuthManager ?? undefined, this.manifest.version, this.app.secretStorage, pendingApiKey, this.bedrockAuthManager ?? undefined);
 
       for (const probe of probePlan) {

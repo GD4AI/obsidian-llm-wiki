@@ -18,12 +18,9 @@ import { CodexCredentialStore } from './llm-sdk/openai-codex/credential-store';
 import { obsidianFetchBridge } from './platform/obsidian-fetch-bridge';
 import type { FetchLike } from './llm-sdk/openai-codex/types';
 
-// Eagerly preload AI-SDK modules on plugin load so sync `createLLMClient`
-// works without blocking. Failure is logged and initialization still runs.
-const aiSdkModulesLoaded: Promise<void> = preloadLLMClientModules().catch((err) => {
-  console.warn('[v1.23.0 LLM migration] Failed to preload AI-SDK modules:', err);
-});
-
+// Lazy per-provider AI-SDK loading (#1231): defer evaluating provider SDKs
+// until `onload()` has read `this.settings` (and on `saveSettings()`), so
+// startup skips unused provider SDK modules.
 export async function initializeLLMClientAfterModules(modulesLoaded: Promise<void>, initialize: () => void): Promise<void> {
   try {
     await modulesLoaded;
@@ -114,7 +111,7 @@ export class LLMWikiPlugin extends Plugin {
       fetchFn: obsidianFetchBridge as unknown as (url: string, init?: RequestInit) => Promise<Response>,
     });
     this.cleanupVocabularyTags();
-    await initializeLLMClientAfterModules(aiSdkModulesLoaded, () => this.initializeLLMClient());
+    await initializeLLMClientAfterModules(preloadLLMClientModules(this.settings), () => this.initializeLLMClient());
 
     this.schemaManager = new SchemaManager(
       this.app,
@@ -409,7 +406,7 @@ export class LLMWikiPlugin extends Plugin {
     // measured on every load (`loadSettings`), so a copy on disk can only ever be
     // stale — and before #1013 it outranked the measurement.
     await this.saveData(persistedSettings(this.settings));
-    this.initializeLLMClient();
+    await initializeLLMClientAfterModules(preloadLLMClientModules(this.settings), () => this.initializeLLMClient());
     this.schemaManager?.updateSettings(this.settings);
     if (this.wikiEngine) {
       const wikiFolderChanged = this.wikiEngine.updateSettings(this.settings);
