@@ -657,7 +657,7 @@ export const DE_TEXTS = {
     lintStagePrep: 'Seiten lesen',
     lintStageProgrammatic: 'Links prüfen',
     lintStageDedup: 'Duplikate erkennen',
-    lintStageContradiction: "Erfasste Widersprüche werden geprüft",
+    lintStageContradiction: "Erfasste Widersprüche prüfen",
     ingestionCancelling: 'Wird abgebrochen — Stopp nach aktuellem Batch',
     ingestionCancelled: 'Aufnahme abgebrochen',
     // v1.26.3 PATCH follow-up (B2.5): status-bar progress text i18n
