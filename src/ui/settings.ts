@@ -64,6 +64,8 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    */
   private activeSettingsTab: SettingsTabKey = 'llm';
   private readonly settingsTabScrollTops = new Map<SettingsTabKey, number>();
+  private saveButtonEl: HTMLButtonElement | null = null;
+  private dirtyListenerAttached = false;
   // #425 Bedrock Stage 2 — SSO login state + in-memory IAM key buffers
   // (flushed to SecretStorage once on tab close, mirroring flushApiKey).
   public bedrockAuthBusy = false;
@@ -142,7 +144,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       this.flushBedrockIamKeys();
     }
     if (!this.flushMineruApiToken()) return;
-    const hasChanges = JSON.stringify(this.tempSettings) !== JSON.stringify(this.plugin.settings);
+    const hasChanges = this.hasUnsavedChanges();
     if (hasChanges) {
       // commitTempSettings owns the flush; skip saveSettings on failure
       // so the typed apiKey survives for retry (v1.25.4 #339 invariant).
@@ -744,6 +746,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       cls: 'mod-cta llm-wiki-settings-tabbar-save',
       text: this.getText('saveButton'),
     });
+    this.wireSaveButtonDirtyState(containerEl, saveButton);
     saveButton.addEventListener('click', () => {
       void this.saveFromTabBar();
     });
@@ -879,10 +882,35 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    * failed flush must skip `saveSettings` so a typed key survives in
    * `tempSettings` for retry (v1.25.8, mirrors `hide()`).
    */
+  private hasUnsavedChanges(): boolean {
+    return JSON.stringify(this.tempSettings) !== JSON.stringify(this.plugin.settings);
+  }
+
+  private updateSaveButtonDirtyState(): void {
+    if (!this.saveButtonEl) return;
+    const dirty = this.hasUnsavedChanges();
+    this.saveButtonEl.classList.toggle('is-dirty', dirty);
+    this.saveButtonEl.setAttribute('data-dirty', dirty ? 'true' : 'false');
+  }
+
+  private wireSaveButtonDirtyState(containerEl: HTMLElement, saveButton: HTMLButtonElement): void {
+    this.saveButtonEl = saveButton;
+    this.updateSaveButtonDirtyState();
+    if (this.dirtyListenerAttached) return;
+    this.dirtyListenerAttached = true;
+    const scheduleRefresh = () => {
+      queueMicrotask(() => this.updateSaveButtonDirtyState());
+    };
+    containerEl.addEventListener('input', scheduleRefresh);
+    containerEl.addEventListener('change', scheduleRefresh);
+    containerEl.addEventListener('click', scheduleRefresh);
+  }
+
   private async saveFromTabBar(): Promise<void> {
     if (this.isBedrockIamActive() && !this.flushBedrockIamKeys()) return;
     if (!this.commitTempSettings()) return;
     await this.plugin.saveSettings();
+    this.updateSaveButtonDirtyState();
     new Notice(this.getText('savedNotice'), NOTICE_SHORT);
   }
 

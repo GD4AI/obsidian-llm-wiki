@@ -248,6 +248,17 @@
   font-size: var(--font-ui-smaller);
 }
 
+.llm-wiki-settings-tabbar-save.is-dirty::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--text-warning);
+  vertical-align: middle;
+}
+
 /* A panel keeps its node while hidden, so an in-flight setting row is not
    rebuilt on every tab switch. Only one panel lacks this class. */
 .llm-wiki-settings-panel--hidden {

@@ -391,4 +391,32 @@ describe('#668 — three tabs over the nine sections', () => {
 			tab.containerEl.remove();
 		}
 	});
+
+	it('marks the tab-bar Save button dirty on unsaved changes and clears after save (#1232)', async () => {
+		const tab = createTab();
+		tab.tempSettings = { ...tab.plugin.settings };
+		tab.commitTempSettings = () => {
+			tab.plugin.settings = { ...tab.tempSettings };
+			return true;
+		};
+		tab.display();
+		const saveBtn = tab.containerEl.querySelector<HTMLButtonElement>('.llm-wiki-settings-tabbar-save');
+		expect(saveBtn).not.toBeNull();
+		expect(saveBtn?.textContent).toBe('Save Settings');
+		expect(saveBtn?.classList.contains('is-dirty')).toBe(false);
+		expect(saveBtn?.getAttribute('data-dirty')).toBe('false');
+
+		// Simulate an in-panel edit that mutates tempSettings and bubbles `input`.
+		tab.tempSettings.wikiFolder = 'notes-wiki';
+		tab.containerEl.dispatchEvent(new tab.containerEl.ownerDocument.defaultView!.Event('input', { bubbles: true }));
+		await Promise.resolve();
+		expect(saveBtn?.classList.contains('is-dirty')).toBe(true);
+		expect(saveBtn?.getAttribute('data-dirty')).toBe('true');
+
+		// Clicking Save commits tempSettings and clears the dirty indicator.
+		saveBtn?.click();
+		await new Promise((r) => setTimeout(r, 0));
+		expect(saveBtn?.classList.contains('is-dirty')).toBe(false);
+		expect(saveBtn?.getAttribute('data-dirty')).toBe('false');
+	});
 });
