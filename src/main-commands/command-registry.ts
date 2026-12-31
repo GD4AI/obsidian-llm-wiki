@@ -24,6 +24,7 @@ import { buildIngestStatusBarText, composeStatusBarUpdate } from '../core/status
 import { updateStatusBar } from './status-bar-dom';
 import { TEXTS } from '../texts';
 import { HistoryModal } from '../ui/history-modal';
+import { OffPeakQueueModal } from '../ui/off-peak-queue-modal';
 import { FolderSuggestModal } from '../ui/modals';
 import { registerWikiGraph } from './graph-commands';
 import { runReingestDriftedNotes } from './drifted-ingest-commands';
@@ -256,18 +257,29 @@ export function registerStatusBarAndCallbacks(plugin: CommandRegistryHost): void
   bar.setAttr('tabindex', '0');
   bar.setAttr('aria-label', getText(plugin.settings.language, 'ingestionStatusBar'));
 
-  const triggerCancel = (): void => {
+  const handleStatusBarActivate = (): void => {
     if (plugin.wikiEngine.isIngesting()) {
       plugin.wikiEngine.cancelIngestion();
     } else if (plugin.wikiEngine.isLintRunning()) {
       plugin.wikiEngine.cancelLint();
+    } else if (
+      plugin.settings.scheduleEnabled
+      && (plugin.autoMaintainManager?.getOffPeakStatus().pendingCount ?? 0) > 0
+    ) {
+      new OffPeakQueueModal(plugin.app, {
+        language: plugin.settings.language,
+        getStatus: () => plugin.autoMaintainManager.getOffPeakStatus(),
+        getPaths: () => plugin.autoMaintainManager.getDeferredPaths(),
+        onRunNow: () => plugin.autoMaintainManager.runDeferredNow(),
+        onClearQueue: () => plugin.autoMaintainManager.clearDeferredQueue(),
+      }).open();
     }
   };
-  bar.onclick = triggerCancel;
+  bar.onclick = handleStatusBarActivate;
   bar.onkeydown = (evt: KeyboardEvent) => {
     if (evt.key === 'Enter' || evt.key === ' ') {
       evt.preventDefault();
-      triggerCancel();
+      handleStatusBarActivate();
     }
   };
 

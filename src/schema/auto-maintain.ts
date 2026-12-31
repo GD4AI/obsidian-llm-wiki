@@ -1186,6 +1186,21 @@ export class AutoMaintainManager {
     this.emitOffPeakStatus();
   }
 
+  getDeferredPaths(): string[] {
+    return [...this.deferredPaths];
+  }
+
+  clearDeferredQueue(): number {
+    const cleared = this.deferredPaths.size;
+    if (cleared === 0 && !this.deferredPausedByCancel) return 0;
+    this.deferredPaths.clear();
+    this.manualDeferredPaths.clear();
+    this.deferredFailures.clear();
+    this.deferredPausedByCancel = false;
+    void this.persistOffPeakState();
+    return cleared;
+  }
+
   async runDeferredNow(): Promise<void> {
     if (this.deferredPaths.size === 0) {
       new Notice(TEXTS[this.settings.language].offPeakQueueEmptyNotice, NOTICE_SHORT);
