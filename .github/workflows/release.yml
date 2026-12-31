@@ -59,6 +59,9 @@ jobs:
         with:
           subject-path: manifest.json
 
+      - name: Strip comments from release styles.css
+        run: node scripts/strip-css-comments.mjs styles.css
+
       - name: Generate artifact attestation for styles.css
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
