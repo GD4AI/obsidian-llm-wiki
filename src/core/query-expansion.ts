@@ -59,6 +59,36 @@ export const DEFAULT_EXPANSION: ExpansionOptions = { k1: 5, m1: 10, k2: 5, m2: 1
 export const DEFAULT_EXPANSION_WEIGHT = 0.6;
 
 /**
+ * Maximum total weight of synthetic Rocchio expansion terms relative to the
+ * original query's total weight (#1255).
+ *
+ * Without this cap, a short query (e.g. a single title or rare body word)
+ * receives up to 20 expansion terms at full per-term weight, drowning out the
+ * user's own words. Long queries (such as bridge summaries) carry high original
+ * mass and keep their expansion terms near full per-term weight.
+ */
+export const DEFAULT_EXPANSION_MASS_RATIO = 0.5;
+
+function capExpansionMass(
+  original: readonly WeightedTerm[],
+  added: readonly WeightedTerm[],
+  massRatio: number,
+): { terms: WeightedTerm[]; wasCapped: boolean } {
+  if (added.length === 0 || !Number.isFinite(massRatio) || massRatio < 0) {
+    return { terms: [...added], wasCapped: false };
+  }
+  const origMass = original.reduce((s, t) => s + t.weight, 0);
+  const expMass = added.reduce((s, t) => s + t.weight, 0);
+  const cap = origMass * massRatio;
+  if (expMass <= cap || expMass === 0) return { terms: [...added], wasCapped: false };
+  const scale = cap / expMass;
+  return {
+    terms: added.map(t => ({ term: t.term, weight: t.weight * scale })),
+    wasCapped: true,
+  };
+}
+
+/**
  * Expansion weight on contentless follow-ups ("why is that", "为什么会这样？"),
  * strictly below `FOLLOWUP_HISTORY_WEIGHT` (1.0) so inferred words cannot drown
  * out the active topic (#1246).
@@ -121,53 +151,80 @@ export function isContentlessFollowup(
  * re-tokenizes loses the history weight and any one-character term; pass the
  * list straight to the BM25F scorer instead (#1228).
  */
+export interface TwoStageExpandResult {
+  /** Mass-capped expanded terms (preserves exact-match & rare-word head). */
+  capped: WeightedTerm[];
+  /** Uncapped expanded terms (preserves full linked-page tail recall). */
+  uncapped: WeightedTerm[];
+  /** True only when `capExpansionMass` actually scaled expansion terms down. */
+  wasCapped: boolean;
+}
+
+/**
+ * Same as {@link twoStageExpand}, also returning the uncapped expansion terms
+ * when the mass cap engaged so retrieval can fill tail slots from the uncapped
+ * channel without hurting exact-match or rare-word top-10 precision (#1255).
+ */
+export function twoStageExpandWithUncapped(
+  queryTerms: readonly (string | WeightedTerm)[],
+  pages: readonly ExpansionPage[],
+  corpus: CorpusTerms,
+  opts: ExpansionOptions = DEFAULT_EXPANSION,
+  prebuilt?: readonly PageTerms[],
+  index?: InvertedIndex,
+  prefilterN?: number,
+  expansionWeight: number = DEFAULT_EXPANSION_WEIGHT,
+  massRatio: number = DEFAULT_EXPANSION_MASS_RATIO,
+): TwoStageExpandResult {
+  if (queryTerms.length === 0 || pages.length === 0) {
+    const base = queryTerms.map(asWeightedTerm);
+    return { capped: base, uncapped: base, wasCapped: false };
+  }
+  const pts: PageTerms[] = prebuilt ? [...prebuilt] : buildExpansionTerms(pages);
+  const original = queryTerms.map(asWeightedTerm);
+
+  const firstAdded: WeightedTerm[] = distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
+    .map(term => ({ term, weight: expansionWeight }));
+  const first: WeightedTerm[] = [...original, ...firstAdded];
+  if (opts.k2 <= 0 || opts.m2 <= 0) {
+    const res = capExpansionMass(original, firstAdded, massRatio);
+    return { capped: [...original, ...res.terms], uncapped: first, wasCapped: res.wasCapped };
+  }
+
+  const reranked = scoredIndices(first, pts, corpus, opts.k2, index, prefilterN);
+  const secondAdded: WeightedTerm[] = distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
+    .map(term => ({ term, weight: expansionWeight }));
+  const allAdded = [...firstAdded, ...secondAdded];
+  const res = capExpansionMass(original, allAdded, massRatio);
+  return {
+    capped: [...original, ...res.terms],
+    uncapped: [...original, ...allAdded],
+    wasCapped: res.wasCapped,
+  };
+}
+
 export function twoStageExpand(
   queryTerms: readonly (string | WeightedTerm)[],
   pages: readonly ExpansionPage[],
   corpus: CorpusTerms,
   opts: ExpansionOptions = DEFAULT_EXPANSION,
-  /**
-   * Terms built once per index file and reused across queries. #855 review
-   * point 4: `buildPageTerms` over every page with a body is the 4.4 s per
-   * query that #843 measured and removed. A caller that rebuilds them here
-   * on every keystroke reintroduces that cost.
-   */
   prebuilt?: readonly PageTerms[],
-  /**
-   * Inverted index over `pts`. When given, the scorer visits only pages that
-   * contain at least one query term — a page that contains none contributes
-   * zero — and the ranking is identical. Without one, every page is visited.
-   */
   index?: InvertedIndex,
-  /**
-   * Cheap pre-filter budget. The scorer visits at most this many pages,
-   * chosen by how many query terms they carry. 0 or less disables it.
-   * `expansion-prefilter.test.ts` pins that a generous budget produces the
-   * full-scan result.
-   */
   prefilterN?: number,
   expansionWeight: number = DEFAULT_EXPANSION_WEIGHT,
+  massRatio: number = DEFAULT_EXPANSION_MASS_RATIO,
 ): WeightedTerm[] {
-  if (queryTerms.length === 0 || pages.length === 0) return queryTerms.map(asWeightedTerm);
-  const pts: PageTerms[] = prebuilt ? [...prebuilt] : buildExpansionTerms(pages);
-
-  // The weights travel with the terms through both passes. Synthetic expansion
-  // words receive `expansionWeight` (1.0 without history, 0.6 on anchored
-  // multi-turn queries, 0.3 on contentless follow-ups) (#1246).
-  const first: WeightedTerm[] = [
-    ...queryTerms.map(asWeightedTerm),
-    ...distinctive(pages, scoredIndices(queryTerms, pts, corpus, opts.k1, index, prefilterN), queryTerms, opts.m1, pts, corpus.docFreq)
-      .map(term => ({ term, weight: expansionWeight })),
-  ];
-  if (opts.k2 <= 0 || opts.m2 <= 0) return first;
-
-  const reranked = scoredIndices(first, pts, corpus, opts.k2, index, prefilterN);
-  const second: WeightedTerm[] = [
-    ...first,
-    ...distinctive(pages, reranked, first, opts.m2, pts, corpus.docFreq)
-      .map(term => ({ term, weight: expansionWeight })),
-  ];
-  return second;
+  return twoStageExpandWithUncapped(
+    queryTerms,
+    pages,
+    corpus,
+    opts,
+    prebuilt,
+    index,
+    prefilterN,
+    expansionWeight,
+    massRatio,
+  ).capped;
 }
 
 /**

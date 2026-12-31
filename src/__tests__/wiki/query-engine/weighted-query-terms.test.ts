@@ -27,7 +27,7 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
     path: p.key, title: p.title, aliases: [], summary: p.summary, text: p.text,
   }));
 
-  it('keeps single-question expansion at 1.0 so linked-page recall matches main (#1246)', () => {
+  it('caps single-question expansion total mass at 0.5x original mass (#1246, #1255)', () => {
     const plan = planRetrieval({
       current: 'alpha-one',
       history: [],
@@ -38,10 +38,15 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
       opts: DEFAULT_EXPANSION,
     });
     expect(plan.addedTerms).toBeGreaterThan(0);
-    expect(plan.expandedTerms.slice(plan.expandedTerms.length - plan.addedTerms).every(t => t.weight === 1.0)).toBe(true);
+    const orig = plan.expandedTerms.slice(0, plan.expandedTerms.length - plan.addedTerms);
+    const added = plan.expandedTerms.slice(plan.expandedTerms.length - plan.addedTerms);
+    const origMass = orig.reduce((s, t) => s + t.weight, 0);
+    const addedMass = added.reduce((s, t) => s + t.weight, 0);
+    expect(added.every(t => t.weight > 0 && t.weight <= 1.0)).toBe(true);
+    expect(addedMass).toBeLessThanOrEqual(origMass * 0.5 + 1e-9);
   });
 
-  it('keeps the history weight (0.45) and expansion weight (0.6) on anchored multi-turn queries', () => {
+  it('keeps the history weight (0.45) and caps expansion mass on anchored multi-turn queries', () => {
     const history = [{ role: 'user', content: 'omega' }];
     const inputs = prepareRetrievalInputs('alpha-one', history, 5);
     const plan = planRetrieval({
@@ -54,11 +59,47 @@ describe('RetrievalPlan carries the weighted expanded terms', () => {
       opts: DEFAULT_EXPANSION,
     });
 
-    expect(plan.expandedTerms.slice(0, inputs.expansionTerms.length)).toEqual(inputs.expansionTerms);
+    const orig = plan.expandedTerms.slice(0, inputs.expansionTerms.length);
+    const added = plan.expandedTerms.slice(inputs.expansionTerms.length);
+    const origMass = orig.reduce((s, t) => s + t.weight, 0);
+    const addedMass = added.reduce((s, t) => s + t.weight, 0);
+    expect(orig).toEqual(inputs.expansionTerms);
     expect(plan.expandedTerms.map(t => t.term).join(' ')).toBe(plan.expandedQuery);
     expect(plan.expandedTerms.length).toBe(inputs.expansionTerms.length + plan.addedTerms);
     expect(plan.expandedTerms.some(t => t.weight === 0.45)).toBe(true);
-    expect(plan.expandedTerms.slice(inputs.expansionTerms.length).every(t => t.weight === 0.6)).toBe(true);
+    expect(added.every(t => t.weight > 0 && t.weight <= 0.6)).toBe(true);
+    expect(addedMass).toBeLessThanOrEqual(origMass * 0.5 + 1e-9);
+  });
+
+  it('keeps a page with a unique rare body word ranked #1 despite noisy common-word expansion (#1255)', async () => {
+    const noiseWords = Array.from({ length: 12 }, (_, i) => `distractorterm${i}`).join(' ');
+    const pages: PageRef[] = [
+      { path: 'target', title: 'Overview Note', aliases: [], summary: '', text: `what is this rareneedle ${noiseWords}` },
+      ...Array.from({ length: 6 }, (_, i) => ({
+        path: `noise-${i}`,
+        title: `Topic ${i}`,
+        aliases: [],
+        summary: '',
+        text: `what is this ${noiseWords}`,
+      })),
+    ];
+    const plan = planRetrieval({
+      current: 'What is rareneedle?',
+      history: [],
+      historyRounds: 0,
+      retrievalRefs: pages,
+      indexContent: 'rare-1255-idx',
+      expansionCache: new ExpansionTermsCache(),
+      opts: DEFAULT_EXPANSION,
+    });
+    const res = await selectPprSeeds(
+      plan.expandedQuery, pages, graphOf(pages.map(p => p.path)),
+      undefined, { model: 'm' }, TEXTS, undefined,
+      { cache: new TermIndexCache(), indexContent: 'rare-1255-idx' },
+      plan.llmQuery, plan.gateQuery, undefined, plan.expandedTerms,
+    );
+    expect(res.matches.map(m => m.page.path)).toContain('target');
+    expect(res.matches[0].page.path).toBe('target');
   });
 
   it('ranks the topic above a page that only matches expansion words', async () => {
@@ -223,5 +264,68 @@ describe('selectPprSeeds scores the weighted expanded terms', () => {
       [{ term: 'x', weight: 1 }],
     );
     expect(res.matches.map(m => m.page.path)).toContain('x-page');
+  });
+
+  it('keeps the capped top-10 unchanged and fills tail slots from uncapped expansion (#1255)', async () => {
+    // 22 pages: `exact` owns title "xyzzy", `near-0..9` share `xyzzy` in body,
+    // and `linked-bridge` owns only the synthetic expansion terms `epistemic`
+    // and `manifold` (zero match on the original query).
+    const synthPages: PageRef[] = [
+      { path: 'exact', title: 'xyzzy', aliases: [], summary: 'xyzzy', text: 'xyzzy core epistemic manifold note' },
+      ...Array.from({ length: 10 }, (_, i) => ({
+        path: `near-${i}`,
+        title: `near ${i}`,
+        aliases: [],
+        summary: `near ${i}`,
+        text: `xyzzy detail ${i} unrelatedword${i}`,
+      })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        path: `filler-${i}`,
+        title: `filler ${i}`,
+        aliases: [],
+        summary: `filler ${i}`,
+        text: `filler alpha${i} beta${i} gamma${i}`,
+      })),
+      {
+        path: 'linked-bridge',
+        title: 'epistemic manifold',
+        aliases: [],
+        summary: 'epistemic manifold',
+        text: 'epistemic manifold synthesis note',
+      },
+    ];
+    const expCache = new ExpansionTermsCache();
+    const termCache = new TermIndexCache();
+    const plan = planRetrieval({
+      current: 'xyzzy',
+      history: [],
+      historyRounds: 0,
+      retrievalRefs: synthPages,
+      indexContent: 'union-tail-idx',
+      expansionCache: expCache,
+      opts: DEFAULT_EXPANSION,
+    });
+    expect(plan.uncappedExpandedTerms).toBeDefined();
+
+    const g = graphOf(synthPages.map(p => p.path));
+    const cappedOnly = await selectPprSeeds(
+      plan.expandedQuery, synthPages, g, undefined, { model: 'm' }, TEXTS,
+      undefined, { cache: termCache, indexContent: 'union-tail-idx' },
+      plan.llmQuery, plan.gateQuery, undefined, plan.expandedTerms,
+    );
+    const withUnion = await selectPprSeeds(
+      plan.expandedQuery, synthPages, g, undefined, { model: 'm' }, TEXTS,
+      undefined, { cache: termCache, indexContent: 'union-tail-idx' },
+      plan.llmQuery, plan.gateQuery, undefined, plan.expandedTerms,
+      plan.uncappedExpandedTerms,
+    );
+
+    expect(withUnion.matches.length).toBeGreaterThan(10);
+    // Entire capped top-10 stays identical (exact match pinned at #1).
+    expect(withUnion.matches.slice(0, 10).map(m => m.page.path))
+      .toEqual(cappedOnly.matches.slice(0, 10).map(m => m.page.path));
+    expect(withUnion.matches[0].page.path).toBe('exact');
+    // Uncapped tail recovers the bridge page inside slots 10..19.
+    expect(withUnion.matches.map(m => m.page.path)).toContain('linked-bridge');
   });
 });

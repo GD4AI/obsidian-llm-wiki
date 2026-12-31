@@ -162,6 +162,7 @@ async function arm(plan, use) {
     plan.gateQuery,
     undefined,
     plan.expandedTerms,
+    plan.uncappedExpandedTerms,
   )).matches.map(m => m.page.path);
 }
 

@@ -384,6 +384,7 @@ async function rank(plan) {
     plan.gateQuery,
     undefined,
     plan.expandedTerms,
+    plan.uncappedExpandedTerms,
   );
   return out.matches.map(m => m.page.path);
 }
