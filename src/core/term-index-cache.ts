@@ -21,8 +21,10 @@
 import {
   buildPageTerms,
   buildCorpusTerms,
+  buildInvertedIndex,
   type PageTerms,
   type CorpusTerms,
+  type InvertedIndex,
 } from './term-index';
 import type { PageRef } from './ppr-cascade';
 
@@ -61,6 +63,12 @@ export interface BuiltTermIndex {
   readonly corpus: CorpusTerms;
 }
 
+/** A built full index plus inverted index and name-tier terms for query expansion (#1227). */
+export interface BuiltFullTermIndex extends BuiltTermIndex {
+  readonly index: InvertedIndex;
+  readonly nameTerms: ReadonlySet<string>;
+}
+
 /**
  * Holds one name-tier index and one full index, each keyed by the index file
  * content that produced it.
@@ -68,14 +76,17 @@ export interface BuiltTermIndex {
  * The name tier is title + aliases only. Stage 1's seed ranking and the
  * coverage gate run on it — deliberately without summary or body, because a
  * seed must not be moved by prose. The full index adds summary and body and
- * serves the answer path's lexical channel. Building one when the caller wants
- * the other is waste, so the two are cached apart.
+ * serves both the answer path's lexical channel and query expansion (#1227).
+ * Building one when the caller wants the other is waste, so the two are cached apart.
  */
 export class TermIndexCache {
   private nameKey: string | null = null;
   private nameIndex: BuiltTermIndex | null = null;
   private fullKey: string | null = null;
   private fullIndex: BuiltTermIndex | null = null;
+  private fullInverted: InvertedIndex | null = null;
+  private fullNameTerms: ReadonlySet<string> | null = null;
+  private _fullBuildCount = 0;
 
   /** Title + aliases only. Keyed on the name-tier inputs, which live in the
    *  index file alone — the body is not built into this table at all. */
@@ -108,7 +119,41 @@ export class TermIndexCache {
     const built = { pageTerms, corpus: buildCorpusTerms(pageTerms) };
     this.fullKey = key;
     this.fullIndex = built;
+    this.fullInverted = null;
+    this.fullNameTerms = null;
+    this._fullBuildCount += 1;
     return built;
+  }
+
+  /**
+   * Same full-tier table as {@link getFull}, plus a lazily built inverted index
+   * and title+alias term set so `planRetrieval` and `selectPprSeeds` share one
+   * `PageTerms[]` and `CorpusTerms` build per vault revision (#1227).
+   */
+  getFullWithIndex(indexContent: string, pageRefs: readonly PageRef[]): BuiltFullTermIndex {
+    const base = this.getFull(indexContent, pageRefs);
+    if (this.fullInverted === null) {
+      this.fullInverted = buildInvertedIndex(base.pageTerms);
+    }
+    if (this.fullNameTerms === null) {
+      const nt = new Set<string>();
+      for (const pt of base.pageTerms) {
+        for (const t of pt.fields.title.tf.keys()) nt.add(t);
+        for (const t of pt.fields.alias.tf.keys()) nt.add(t);
+      }
+      this.fullNameTerms = nt;
+    }
+    return {
+      pageTerms: base.pageTerms,
+      corpus: base.corpus,
+      index: this.fullInverted,
+      nameTerms: this.fullNameTerms,
+    };
+  }
+
+  /** Exposed for tests that want to prove full-tier terms were built once. */
+  get fullBuildCount(): number {
+    return this._fullBuildCount;
   }
 
   /** Drop both. A vault write changes terms a stale table would keep serving. */
@@ -117,5 +162,7 @@ export class TermIndexCache {
     this.nameIndex = null;
     this.fullKey = null;
     this.fullIndex = null;
+    this.fullInverted = null;
+    this.fullNameTerms = null;
   }
 }

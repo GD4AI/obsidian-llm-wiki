@@ -1477,6 +1477,7 @@ export class QueryView extends ItemView {
         retrievalRefs,
         indexContent: indexResult.indexContent,
         expansionCache: this.expansionCache,
+        termIndexCache: this.termIndexCache,
       });
       const seedResult = await selectPprSeeds(
         plan.expandedQuery,

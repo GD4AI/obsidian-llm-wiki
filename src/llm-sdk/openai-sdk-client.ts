@@ -138,7 +138,8 @@ function buildPromptCacheKey(model: string, prefix: string): string {
 function isOfficialOpenAIBaseURL(baseURL: string | undefined): boolean {
   if (!baseURL || !baseURL.trim()) return true;
   try {
-    return new URL(baseURL).hostname.toLowerCase() === 'api.openai.com';
+    const host = new URL(baseURL).hostname.toLowerCase();
+    return host === 'api.openai.com' || host.endsWith('.api.openai.com');
   } catch {
     return false;
   }

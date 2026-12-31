@@ -43,6 +43,7 @@ import {
   type ExpansionOptions,
 } from '../../../core/query-expansion';
 import type { PageRef } from '../../../core/ppr-cascade';
+import type { TermIndexCache } from '../../../core/term-index-cache';
 import type { WeightedTerm } from '../../../core/term-index';
 
 /** The slice of a page the expansion's page model scores. */
@@ -81,6 +82,12 @@ export interface RetrievalPlanInput {
   /** The wiki index file's content. Part of the expansion cache's key. */
   indexContent: string;
   expansionCache: ExpansionTermsCache;
+  /**
+   * Optional shared term cache (#1227). When supplied, `planRetrieval` reuses
+   * its `PageTerms[]` and `CorpusTerms` table instead of running a second
+   * `buildPageTerms` pass inside `expansionCache`.
+   */
+  termIndexCache?: TermIndexCache;
   /**
    * Skip the Rocchio expansion. A tool measuring the expansion itself sets this
    * and gets the un-expanded query through the SAME pipeline, so the baseline
@@ -148,7 +155,17 @@ export function planRetrieval(input: RetrievalPlanInput): RetrievalPlan {
   const aliasLists = input.history.length > 0 && input.historyRounds > 0 && input.historyWeight === undefined
     ? input.retrievalRefs.map(r => r.aliases ?? [])
     : undefined;
-  const { terms, corpus, index, nameTerms } = input.expansionCache.get(input.indexContent, pages, aliasLists);
+  const { terms, corpus, index, nameTerms } = input.termIndexCache
+    ? (() => {
+        const shared = input.termIndexCache.getFullWithIndex(input.indexContent, input.retrievalRefs);
+        return {
+          terms: shared.pageTerms,
+          corpus: shared.corpus,
+          index: shared.index,
+          nameTerms: shared.nameTerms,
+        };
+      })()
+    : input.expansionCache.get(input.indexContent, pages, aliasLists);
 
   // Extract the active prior user turns using the same window as
   // `buildWeightedRetrievalQuery` so follow-up detection and weighting agree.

@@ -112,4 +112,25 @@ describe('term index cache — build once, score many', () => {
 
     expect(cache.getFull('idx-v1', refs)).not.toBe(first);
   });
+
+  it('getFullWithIndex() shares the single full-tier build and includes aliases in nameTerms (#1227)', () => {
+    const cache = new TermIndexCache();
+    const refs = [{ ...ref('Attention', 'scaled dot product'), aliases: ['Self-Attn'] }];
+
+    const full = cache.getFull('idx-v1', refs);
+    const withIdx = cache.getFullWithIndex('idx-v1', refs);
+    const withIdxAgain = cache.getFullWithIndex('idx-v1', refs);
+
+    expect(cache.fullBuildCount).toBe(1);
+    expect(withIdx.pageTerms).toBe(full.pageTerms);
+    expect(withIdx.corpus).toBe(full.corpus);
+    expect(withIdx.index).toBe(withIdxAgain.index);
+    expect(withIdx.nameTerms.has('attention')).toBe(true);
+    expect(withIdx.nameTerms.has('self')).toBe(true);
+
+    const edited = [{ ...ref('Attention', 'multi head attention'), aliases: ['Self-Attn'] }];
+    const rebuilt = cache.getFullWithIndex('idx-v1', edited);
+    expect(cache.fullBuildCount).toBe(2);
+    expect(rebuilt.index).not.toBe(withIdx.index);
+  });
 });
