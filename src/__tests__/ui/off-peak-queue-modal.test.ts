@@ -92,8 +92,16 @@ describe('OffPeakQueueModal (#295 / #1232)', () => {
     expect((modal as unknown as { closed: boolean }).closed).toBe(true);
 
     modal.open();
+    openedModals.length = 0;
     const buttons2 = [...modal.contentEl.querySelectorAll('button')];
     buttons2[1].click();
+    expect(onClearQueue).not.toHaveBeenCalled();
+    expect(openedModals).toHaveLength(1);
+    const confirmModal = openedModals[0] as { contentEl: HTMLElement };
+    const confirmButtons = [...confirmModal.contentEl.querySelectorAll('button')];
+    // Confirm button is the destructive button inside ConfirmModal.
+    const destructiveBtn = confirmButtons.find(b => b.classList.contains('mod-warning')) ?? confirmButtons[1];
+    destructiveBtn.click();
     expect(onClearQueue).toHaveBeenCalledTimes(1);
     expect(notices.some(n => n.includes('Cleared 55 queued file(s).'))).toBe(true);
   });

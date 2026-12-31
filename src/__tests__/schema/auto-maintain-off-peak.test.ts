@@ -249,6 +249,34 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 1, fail: 0, remaining: 0 });
   });
 
+  it('stops draining remaining notes and does not re-queue a failed note when cleared mid-run (#1262)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const files = ['notes/1.md', 'notes/2.md', 'notes/3.md', 'notes/4.md'].map(makeFile);
+    const fileMap = Object.fromEntries(files.map(f => [f.path, f]));
+    const ingestedOk: string[] = [];
+    const hOk = makeHarness(fileMap, {}, async (file) => {
+      ingestedOk.push(file.path);
+      if (file.path === 'notes/1.md') hOk.mgr.clearDeferredQueue();
+    });
+    hOk.mgr.queueFilesForOffPeak(files);
+    await hOk.mgr.drainDeferredBatch();
+    expect(ingestedOk).toEqual(['notes/1.md']);
+    expect(hOk.mgr.getDeferredPaths()).toEqual([]);
+
+    const ingestedFail: string[] = [];
+    const hFail = makeHarness(fileMap, {}, async (file) => {
+      ingestedFail.push(file.path);
+      if (file.path === 'notes/1.md') {
+        hFail.mgr.clearDeferredQueue();
+        throw Object.assign(new Error('Bad request'), { statusCode: 400 });
+      }
+    });
+    hFail.mgr.queueFilesForOffPeak(files);
+    await hFail.mgr.drainDeferredBatch();
+    expect(ingestedFail).toEqual(['notes/1.md']);
+    expect(hFail.mgr.getDeferredPaths()).toEqual([]);
+  });
+
   it('keeps failed files queued and stops the drain after a connection error (#1203)', async () => {
     vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
     const a = makeFile('notes/a.md');

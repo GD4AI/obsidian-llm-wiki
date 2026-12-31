@@ -4,6 +4,7 @@ import { formatUtcClock } from '../core/schedule-window';
 import { TEXTS } from '../texts';
 import type { LLMWikiSettings } from '../types';
 import { NOTICE_SHORT } from '../constants';
+import { ConfirmModal } from './modals/ConfirmModal-class';
 
 const MAX_VISIBLE_PATHS = 50;
 
@@ -101,12 +102,24 @@ export class OffPeakQueueModal extends Modal {
     });
     clearBtn.disabled = paths.length === 0;
     clearBtn.addEventListener('click', () => {
-      const cleared = this.opts.onClearQueue();
-      new Notice(
-        t.offPeakModalClearedNotice.replace('{count}', String(cleared)),
-        NOTICE_SHORT,
-      );
-      this.close();
+      new ConfirmModal(this.app, {
+        title: t.offPeakModalClear,
+        body: t.offPeakModalSummary
+          .replace('{count}', String(paths.length))
+          .replace('{time}', nextText),
+        confirmText: t.offPeakModalClear,
+        cancelText: t.historyCloseButton,
+        destructive: true,
+        onChoice: (confirmed) => {
+          if (!confirmed) return;
+          const cleared = this.opts.onClearQueue();
+          new Notice(
+            t.offPeakModalClearedNotice.replace('{count}', String(cleared)),
+            NOTICE_SHORT,
+          );
+          this.close();
+        },
+      }).open();
     });
 
     const closeBtn = actions.createEl('button', { text: t.historyCloseButton });
