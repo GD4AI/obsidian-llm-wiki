@@ -334,6 +334,7 @@ export class WikiEngine {
       apiDelay: ms => this.apiDelay(ms),
       generateIndex: () => this.generateIndexFromEngine(),
       updateLog: (op, analysis, contradictions) => this.updateLog(op, analysis, contradictions),
+      getContradictions: () => (this.triageContradictions ? [...this.triageContradictions] : []),
     };
     this.conversationIngestor = new ConversationIngestor(ctx, this.pageFactory, orch);
 
@@ -3230,7 +3231,14 @@ export class WikiEngine {
   // ---- Conversation ingestion delegation ----
 
   async ingestConversation(history: ConversationHistory): Promise<IngestReport> {
-    return this.conversationIngestor.ingestConversation(history);
+    const prev = this.triageContradictions;
+    const triageContradictions: ContradictionInfo[] = [];
+    this.triageContradictions = triageContradictions;
+    try {
+      return await this.conversationIngestor.ingestConversation(history);
+    } finally {
+      this.triageContradictions = prev;
+    }
   }
 
   formatConversation(history: ConversationHistory): string {
