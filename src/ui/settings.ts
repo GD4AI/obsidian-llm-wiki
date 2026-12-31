@@ -64,6 +64,8 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    */
   private activeSettingsTab: SettingsTabKey = 'llm';
   private readonly settingsTabScrollTops = new Map<SettingsTabKey, number>();
+  private saveButtonEl: HTMLButtonElement | null = null;
+  private dirtyListenerAttached = false;
   // #425 Bedrock Stage 2 — SSO login state + in-memory IAM key buffers
   // (flushed to SecretStorage once on tab close, mirroring flushApiKey).
   public bedrockAuthBusy = false;
@@ -107,6 +109,31 @@ export class LLMWikiSettingTab extends PluginSettingTab {
    * post-flush `apiKey` wipe. Per-task model ownership lives in
    * `setFieldValue` (which fires `cascadeUnifiedModelChange`).
    */
+  private syncRuntimeOwnedFields(): void {
+    const {
+      queryHistory,
+      customQueryInstructions,
+      lastOfferedQueryHash,
+      lastPeriodicLintAt,
+      thinkingControlCache,
+      scheduledDeferredPaths,
+      scheduledManualDeferredPaths,
+      scheduledRunUtcDate,
+      scheduledFilesRunToday,
+    } = this.plugin.settings;
+    Object.assign(this.tempSettings, {
+      queryHistory,
+      customQueryInstructions,
+      lastOfferedQueryHash,
+      lastPeriodicLintAt,
+      thinkingControlCache,
+      scheduledDeferredPaths,
+      scheduledManualDeferredPaths,
+      scheduledRunUtcDate,
+      scheduledFilesRunToday,
+    });
+  }
+
   public commitTempSettings(): boolean {
     // Flush before wipe — see flushApiKey for failure semantics.
     const flushSucceeded = this.flushApiKey();
@@ -116,6 +143,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     // success. Belt-and-suspenders so a future caller bypassing
     // flushApiKey can't reintroduce the v1.25.3 #182 plaintext leak.
     this.tempSettings.apiKey = '';
+    // Keep runtime-owned fields fresh before merging so Save/hide never rolls
+    // back state written directly to plugin.settings after tab construction.
+    this.syncRuntimeOwnedFields();
     // Pure write-through: commit MUST NOT cascade. Per-task model
     // ownership lives in setFieldValue → cascadeUnifiedModelChange.
     this.plugin.settings = {
@@ -142,7 +172,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       this.flushBedrockIamKeys();
     }
     if (!this.flushMineruApiToken()) return;
-    const hasChanges = JSON.stringify(this.tempSettings) !== JSON.stringify(this.plugin.settings);
+    const hasChanges = this.hasUnsavedChanges();
     if (hasChanges) {
       // commitTempSettings owns the flush; skip saveSettings on failure
       // so the typed apiKey survives for retry (v1.25.4 #339 invariant).
@@ -744,6 +774,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       cls: 'mod-cta llm-wiki-settings-tabbar-save',
       text: this.getText('saveButton'),
     });
+    this.wireSaveButtonDirtyState(containerEl, saveButton);
     saveButton.addEventListener('click', () => {
       void this.saveFromTabBar();
     });
@@ -872,6 +903,31 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     }).open();
   }
 
+  private hasUnsavedChanges(): boolean {
+    this.syncRuntimeOwnedFields();
+    return JSON.stringify(this.tempSettings) !== JSON.stringify(this.plugin.settings);
+  }
+
+  private updateSaveButtonDirtyState(): void {
+    if (!this.saveButtonEl) return;
+    const dirty = this.hasUnsavedChanges();
+    this.saveButtonEl.classList.toggle('is-dirty', dirty);
+    this.saveButtonEl.setAttribute('data-dirty', dirty ? 'true' : 'false');
+  }
+
+  private wireSaveButtonDirtyState(containerEl: HTMLElement, saveButton: HTMLButtonElement): void {
+    this.saveButtonEl = saveButton;
+    this.updateSaveButtonDirtyState();
+    if (this.dirtyListenerAttached) return;
+    this.dirtyListenerAttached = true;
+    const scheduleRefresh = () => {
+      queueMicrotask(() => this.updateSaveButtonDirtyState());
+    };
+    containerEl.addEventListener('input', scheduleRefresh);
+    containerEl.addEventListener('change', scheduleRefresh);
+    containerEl.addEventListener('click', scheduleRefresh);
+  }
+
   /**
    * The one Save action, rendered in the tab bar so it exists whichever tab is
    * open. The flush-failure rule is the reason this is a method rather than an
@@ -883,6 +939,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
     if (this.isBedrockIamActive() && !this.flushBedrockIamKeys()) return;
     if (!this.commitTempSettings()) return;
     await this.plugin.saveSettings();
+    this.updateSaveButtonDirtyState();
     new Notice(this.getText('savedNotice'), NOTICE_SHORT);
   }
 
