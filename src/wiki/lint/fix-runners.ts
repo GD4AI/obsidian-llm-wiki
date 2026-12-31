@@ -484,10 +484,39 @@ export async function runDuplicateMerges(
       checkCancelled(signal);
       const wave = clusters.slice(i, i + concurrency);
       const waveResults = await Promise.allSettled(wave.map(async (cluster) => {
-        const clusterOutcomes: Array<{ d: typeof mergeable[number]; result?: string; error?: unknown }> = [];
-        for (const d of cluster) {
+        const clusterOutcomes: Array<{ d: typeof mergeable[number]; result?: string; error?: unknown; skipped?: string }> = [];
+        // Follow user-confirmed merge directions within each cluster so chains
+        // (Mango->Apfel, Apfel->Zitrone in either order) keep the final target
+        // and conflicting sources (K->K1, K->K2) never invent unconfirmed merges.
+        const mergedInto = new Map<string, string>();
+        const follow = (path: string): string => {
+          let cur = path;
+          const seen = new Set<string>();
+          while (mergedInto.has(canonicalPagePath(cur))) {
+            const key = canonicalPagePath(cur);
+            if (seen.has(key)) break;
+            seen.add(key);
+            cur = mergedInto.get(key)!;
+          }
+          return cur;
+        };
+        for (const pair of cluster) {
           checkCancelled(signal);
           const currentIdx = ++processed;
+          const srcKey = canonicalPagePath(pair.source);
+          if (mergedInto.has(srcKey)) {
+            const priorTarget = mergedInto.get(srcKey)!;
+            console.warn(`[DuplicateMerge] Skipped ${pair.source} → ${pair.target} — source already merged into ${priorTarget}`);
+            clusterOutcomes.push({ d: pair, skipped: `skipped (source already merged into ${priorTarget})` });
+            continue;
+          }
+          const resolvedTarget = follow(pair.target);
+          if (canonicalPagePath(resolvedTarget) === srcKey) {
+            console.warn(`[DuplicateMerge] Skipped ${pair.source} → ${pair.target} — resolves to self after prior merge`);
+            clusterOutcomes.push({ d: pair, skipped: 'skipped (resolves to self after prior merge)' });
+            continue;
+          }
+          const d = resolvedTarget === pair.target ? pair : { ...pair, target: resolvedTarget };
           const sourceRel = d.source.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
           const targetRel = d.target.replace(ctx.settings.wikiFolder + '/', '').replace('.md', '');
           fixNotice.setMessage(t.lintMergeProgress
@@ -498,6 +527,7 @@ export async function runDuplicateMerges(
           console.debug(`lintFix: merge duplicates ${currentIdx}/${totalPairs}: ${d.source} → ${d.target}`);
           try {
             const result = await ctx.wikiEngine.mergeDuplicatePages(d.target, d.source);
+            mergedInto.set(srcKey, d.target);
             clusterOutcomes.push({ d, result });
           } catch (error) {
             clusterOutcomes.push({ d, error });
@@ -508,7 +538,9 @@ export async function runDuplicateMerges(
       for (const r of waveResults) {
         if (r.status !== 'fulfilled') continue;
         for (const item of r.value) {
-          if (item.error === undefined) {
+          if (item.skipped !== undefined) {
+            results.push(`- ${item.d.source} → ${item.d.target}: ${item.skipped}`);
+          } else if (item.error === undefined) {
             merged++;
             results.push(`- ${item.d.source} → ${item.d.target}: ${item.result ?? ''}`);
           } else {

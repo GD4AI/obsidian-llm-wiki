@@ -76,7 +76,7 @@ export function classifyTiers(
       tier1.push(c);
     } else if (c.signal === 'bigram') {
       (c.score >= tier1Cutoff ? tier1 : tier2).push(c);
-    } else if (c.signal === 'sharedLinks' || c.signal === 'sharedIncoming') {
+    } else if (c.signal === 'sharedLinks' || c.signal === 'sharedIncoming' || c.signal === 'bodyOverlap') {
       tier2.push(c);
     }
   }
@@ -850,6 +850,7 @@ export async function runDedupPhase(
       // v1.26.0 (#382 item 1, Batch 2): two new signals
       sourceFingerprint: allCandidates.filter(c => c.signal === 'sourceFingerprint').length,
       sharedIncoming: allCandidates.filter(c => c.signal === 'sharedIncoming').length,
+      bodyOverlap: allCandidates.filter(c => c.signal === 'bodyOverlap').length,
     });
 
     // Layer 3: LLM verification with token-budget batching.

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { bm25fScore, buildPageTerms, buildCorpusTerms, DEFAULT_FIELD_WEIGHTS } from '../../core/term-index';
-import { clusterDuplicateMerges } from '../../wiki/lint/fix-runners';
+import { clusterDuplicateMerges, runDuplicateMerges } from '../../wiki/lint/fix-runners';
+import type { LintContext } from '../../wiki/lint/types';
 import { computeVerifyBatch } from '../../wiki/lint/llm-phases/dedup-phase';
 import { detectHubs } from '../../core/hub-detection';
 import type { DuplicateCandidate } from '../../wiki/lint/duplicate-detection';
@@ -40,6 +41,58 @@ describe('B2 (#1228) — BM25F b param, hub normalization, Tier 2 ranking, and U
     expect(clusters).toHaveLength(2);
     const sizes = clusters.map(c => c.length).sort((a, b) => a - b);
     expect(sizes).toEqual([1, 2]);
+  });
+
+  it('preserves user-confirmed merge direction on chains and skips conflicting fan-outs in runDuplicateMerges (#1228)', async () => {
+    const makeCtx = () => {
+      const calls: Array<[string, string]> = [];
+      const ctx = {
+        settings: { language: 'en', wikiFolder: 'wiki', pageGenerationConcurrency: 1 },
+        wikiEngine: {
+          mergeDuplicatePages: async (target: string, source: string) => {
+            calls.push([target, source]);
+            return 'merged';
+          },
+        },
+      } as unknown as LintContext;
+      return { ctx, calls };
+    };
+
+    // Chain forward order: Mango -> Apfel, Apfel -> Zitrone leaves Zitrone.
+    const fwd = makeCtx();
+    const rFwd = await runDuplicateMerges(fwd.ctx, undefined, [
+      { target: 'wiki/entities/Apfel.md', source: 'wiki/entities/Mango.md', reason: 'dup-1' },
+      { target: 'wiki/entities/Zitrone.md', source: 'wiki/entities/Apfel.md', reason: 'dup-2' },
+    ]);
+    expect(rFwd.merged).toBe(2);
+    expect(fwd.calls).toEqual([
+      ['wiki/entities/Apfel.md', 'wiki/entities/Mango.md'],
+      ['wiki/entities/Zitrone.md', 'wiki/entities/Apfel.md'],
+    ]);
+
+    // Chain reverse order: Apfel -> Zitrone, Mango -> Apfel follows Apfel -> Zitrone, leaving Zitrone.
+    const rev = makeCtx();
+    const rRev = await runDuplicateMerges(rev.ctx, undefined, [
+      { target: 'wiki/entities/Zitrone.md', source: 'wiki/entities/Apfel.md', reason: 'dup-2' },
+      { target: 'wiki/entities/Apfel.md', source: 'wiki/entities/Mango.md', reason: 'dup-1' },
+    ]);
+    expect(rRev.merged).toBe(2);
+    expect(rev.calls).toEqual([
+      ['wiki/entities/Zitrone.md', 'wiki/entities/Apfel.md'],
+      ['wiki/entities/Zitrone.md', 'wiki/entities/Mango.md'],
+    ]);
+
+    // Conflicting fan-out: Vitamin-K -> K1, Vitamin-K -> K2 must NOT invent K2 -> K1.
+    const fork = makeCtx();
+    const rFork = await runDuplicateMerges(fork.ctx, undefined, [
+      { target: 'wiki/entities/Vitamin-K1.md', source: 'wiki/entities/Vitamin-K.md', reason: 'dup-k1' },
+      { target: 'wiki/entities/Vitamin-K2.md', source: 'wiki/entities/Vitamin-K.md', reason: 'dup-k2' },
+    ]);
+    expect(rFork.merged).toBe(1);
+    expect(fork.calls).toEqual([
+      ['wiki/entities/Vitamin-K1.md', 'wiki/entities/Vitamin-K.md'],
+    ]);
+    expect(rFork.results.some(line => line.includes('Vitamin-K2.md') && line.includes('skipped'))).toBe(true);
   });
 
   it('normalizes PPR scores to [0, 1] inside detectHubs instead of clamping maxPpr at 1', () => {

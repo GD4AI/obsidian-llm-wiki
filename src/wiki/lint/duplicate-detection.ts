@@ -22,7 +22,7 @@ export interface DuplicateCandidate {
   target: string;
   source: string;
   reason: string;
-  signal: 'crossLang' | 'bigram' | 'sharedLinks' | 'caseVariant' | 'sourceFingerprint' | 'sharedIncoming';
+  signal: 'crossLang' | 'bigram' | 'sharedLinks' | 'caseVariant' | 'sourceFingerprint' | 'sharedIncoming' | 'bodyOverlap';
   score: number;
 }
 
@@ -256,9 +256,86 @@ export interface LintPageMeta {
  * dimension for buckets larger than the cap (the tp: + lh: dimensions
  * still apply — the cap only removes the ic: contribution).
  */
+const MINHASH_NUM_HASHES = 64;
+const MINHASH_BANDS = 16;
+const MINHASH_ROWS_PER_BAND = MINHASH_NUM_HASHES / MINHASH_BANDS;
+const MINHASH_MIN_BODY_WORDS = 20;
+const BODY_OVERLAP_JACCARD_MIN = 0.65;
+const NAME_TOKEN_UNICODE_RE = new RegExp('[^\\p{L}\\p{N}]+', 'gu');
+
+// Deterministic universal-hash coefficients (Knuth/Murmur-inspired odd multipliers).
+const MINHASH_SEEDS_A = new Uint32Array(MINHASH_NUM_HASHES);
+const MINHASH_SEEDS_B = new Uint32Array(MINHASH_NUM_HASHES);
+for (let i = 0; i < MINHASH_NUM_HASHES; i += 1) {
+  MINHASH_SEEDS_A[i] = (Math.imul(i + 1, 0x9e3779b1) | 1) >>> 0;
+  MINHASH_SEEDS_B[i] = Math.imul(i + 1, 0x85ebca6b) >>> 0;
+}
+
+function fnv1a32(str: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Compute a deterministic 64-hash MinHash signature for a word set (#1228).
+ * Pure; returns `null` when the set is smaller than `MINHASH_MIN_BODY_WORDS`.
+ */
+export function minHashSignature(words: ReadonlySet<string>): Uint32Array | null {
+  if (words.size < MINHASH_MIN_BODY_WORDS) return null;
+  const sig = new Uint32Array(MINHASH_NUM_HASHES);
+  sig.fill(0xffffffff);
+  for (const w of words) {
+    const wh = fnv1a32(w);
+    for (let i = 0; i < MINHASH_NUM_HASHES; i += 1) {
+      const hv = (Math.imul(MINHASH_SEEDS_A[i], wh) + MINHASH_SEEDS_B[i]) >>> 0;
+      if (hv < sig[i]) sig[i] = hv;
+    }
+  }
+  return sig;
+}
+
+/** Fold a 64-hash MinHash signature into 16 LSH band keys (`lsh:<band>:<hex>`). */
+export function minHashBands(sig: Uint32Array): string[] {
+  const keys: string[] = [];
+  for (let b = 0; b < MINHASH_BANDS; b += 1) {
+    let h = 0x811c9dc5;
+    const base = b * MINHASH_ROWS_PER_BAND;
+    for (let r = 0; r < MINHASH_ROWS_PER_BAND; r += 1) {
+      h ^= sig[base + r];
+      h = Math.imul(h, 0x01000193);
+    }
+    keys.push(`lsh:${b}:${(h >>> 0).toString(16).padStart(8, '0')}`);
+  }
+  return keys;
+}
+
+/** Extract Unicode-aware blocking tokens from a page title or alias (#1228). */
+function nameTokensForBlocking(name: string): string[] {
+  const tokens: string[] = [];
+  const parts = name.normalize('NFC').toLowerCase().split(NAME_TOKEN_UNICODE_RE);
+  for (const part of parts) {
+    if (part.length >= 3) tokens.push(part);
+  }
+  return tokens;
+}
+
+export interface PartitionBucketOptions {
+  /** Emit `al:` exact normalized title/alias buckets (#1228). */
+  includeNameBlocking?: boolean;
+  /** Emit `nt:` Unicode word-token buckets (opt-in; off by default due to false positives on large vaults). */
+  includeTokenBlocking?: boolean;
+  /** Emit `lsh:` MinHash LSH band buckets (opt-in; off by default pending same-source suppression). */
+  includeMinHashLsh?: boolean;
+}
+
 export function partitionPagesMultiBucket(
   metas: LintPageMeta[],
   incomingIndex?: Map<string, string[]>,
+  options: PartitionBucketOptions = {},
 ): Map<string, LintPageMeta[]> {
   const buckets = new Map<string, LintPageMeta[]>();
 
@@ -269,6 +346,12 @@ export function partitionPagesMultiBucket(
     } else {
       buckets.set(key, [meta]);
     }
+  };
+
+  const addCapped = (key: string, meta: LintPageMeta): void => {
+    const existing = buckets.get(key);
+    if (existing && existing.length >= LINT_DEDUP_MAX_BUCKET_SIZE) return;
+    addToBucket(key, meta);
   };
 
   for (const meta of metas) {
@@ -284,6 +367,37 @@ export function partitionPagesMultiBucket(
     // inherently few, and over-partitioning them would not help recall.
     if (titleKey.length > 0) {
       addToBucket(`tp:${titleKey}`, meta);
+    }
+
+    if (options.includeNameBlocking || options.includeTokenBlocking) {
+      const seenAliasKeys = new Set<string>();
+      const seenTokenKeys = new Set<string>();
+      for (const name of [meta.title, ...meta.aliases]) {
+        if (options.includeNameBlocking) {
+          const norm = normalizeForMatch(name);
+          if (norm.length > 0 && !seenAliasKeys.has(norm)) {
+            seenAliasKeys.add(norm);
+            addCapped(`al:${norm}`, meta);
+          }
+        }
+        if (options.includeTokenBlocking) {
+          for (const tok of nameTokensForBlocking(name)) {
+            if (!seenTokenKeys.has(tok)) {
+              seenTokenKeys.add(tok);
+              addCapped(`nt:${tok}`, meta);
+            }
+          }
+        }
+      }
+    }
+
+    if (options.includeMinHashLsh) {
+      const sig = minHashSignature(meta.bodyWords);
+      if (sig) {
+        for (const bandKey of minHashBands(sig)) {
+          addCapped(bandKey, meta);
+        }
+      }
     }
 
     // Link-hash buckets (lh:) — one per outgoing wiki-link. The
@@ -579,7 +693,16 @@ export async function generateDuplicateCandidates(
   //     surface, which is much smaller than the N² pair count the old
   //     flat O(N²) loop considered. addCandidate's key collision logic
   //     deduplicates pairs that share both a tp: and an lh: bucket.
-  const buckets = partitionPagesMultiBucket(metas, incomingIndex);
+  // Enable high-precision exact title/alias blocking (`al:`) only.
+  // `nt:` token blocking and `lsh:` MinHash bodyOverlap stay opt-in (off here):
+  // German-vault measurement (3,073 pages) showed `nt:` inflated tier-1 noise
+  // (<= 1/40 real duplicates, 6.7s -> 11.4s) and `bodyOverlap` matched 0/11
+  // true duplicates across pages derived from the same source passage.
+  const buckets = partitionPagesMultiBucket(metas, incomingIndex, {
+    includeNameBlocking: true,
+    includeTokenBlocking: false,
+    includeMinHashLsh: false,
+  });
 
   for (const [bucketKey, bucketPages] of buckets) {
     // v1.26.0 (#382 item 3, Batch 1): cancellation boundary. Letting
@@ -648,6 +771,22 @@ async function runSignalsForBucket(
   // without running their pair loops over them.
   bucketKey: string,
 ): Promise<void> {
+  if (bucketKey.startsWith('lsh:')) {
+    await runBodyOverlapSignal(bucketPages, addCandidate, comparisonCountRef);
+    return;
+  }
+  if (bucketKey.startsWith('al:')) {
+    runCrossLangOnlySignal(bucketPages, addCandidate);
+    runSourceFingerprintSignal(bucketPages, addCandidate);
+    runCaseVariantSignal(bucketPages, addCandidate);
+    return;
+  }
+  if (bucketKey.startsWith('nt:')) {
+    await runBigramCrossLangSignal(bucketPages, thresholds, addCandidate, comparisonCountRef);
+    runSourceFingerprintSignal(bucketPages, addCandidate);
+    runCaseVariantSignal(bucketPages, addCandidate);
+    return;
+  }
   await runSharedLinksSignal(bucketPages, thresholds, addCandidate, comparisonCountRef);
   await runBigramCrossLangSignal(bucketPages, thresholds, addCandidate, comparisonCountRef);
   // v1.26.0 (#382 item 1, Batch 2): sharedIncoming only fires in ic:
@@ -666,6 +805,39 @@ async function runSignalsForBucket(
   // cheap (O(B) per bucket) so the cost is negligible.
   runSourceFingerprintSignal(bucketPages, addCandidate);
   runCaseVariantSignal(bucketPages, addCandidate);
+}
+
+async function runBodyOverlapSignal(
+  bucketPages: LintPageMeta[],
+  addCandidate: (
+    pathA: string,
+    pathB: string,
+    reason: string,
+    signal: DuplicateCandidate['signal'],
+    score: number,
+  ) => void,
+  comparisonCountRef: { n: number },
+): Promise<void> {
+  for (let i = 0; i < bucketPages.length; i++) {
+    for (let j = i + 1; j < bucketPages.length; j++) {
+      await yieldForComparison(comparisonCountRef);
+      const a = bucketPages[i];
+      const b = bucketPages[j];
+      // Sources rely on deterministic body-hash equality (sourceFingerprint).
+      if (pageTypeOf(a.path) === 'source' || pageTypeOf(b.path) === 'source') continue;
+      if (a.bodyWords.size < MINHASH_MIN_BODY_WORDS || b.bodyWords.size < MINHASH_MIN_BODY_WORDS) continue;
+      const jaccard = computeJaccard(a.bodyWords, b.bodyWords);
+      if (jaccard >= BODY_OVERLAP_JACCARD_MIN) {
+        addCandidate(
+          a.path,
+          b.path,
+          `Near-duplicate body text (${Math.round(jaccard * 100)}% word overlap)`,
+          'bodyOverlap',
+          jaccard,
+        );
+      }
+    }
+  }
 }
 
 // Cumulative comparison yield: increment the counter, yield every
@@ -750,6 +922,48 @@ async function runSharedIncomingSignal(
           'sharedIncoming',
           jaccard,
         );
+      }
+    }
+  }
+}
+
+function runCrossLangOnlySignal(
+  bucketPages: LintPageMeta[],
+  addCandidate: (
+    pathA: string,
+    pathB: string,
+    reason: string,
+    signal: DuplicateCandidate['signal'],
+    score: number,
+  ) => void,
+): void {
+  const prepared = bucketPages.map((page) => {
+    const names = [page.title, ...page.aliases];
+    return {
+      path: page.path,
+      normalizedNames: names.map(n => normalizeForMatch(n)),
+      normalizedAliases: page.aliases.map(n => normalizeForMatch(n)),
+      normalizedTitle: normalizeForMatch(page.title),
+    };
+  });
+  for (let i = 0; i < prepared.length; i++) {
+    for (let j = i + 1; j < prepared.length; j++) {
+      const a = prepared[i], b = prepared[j];
+      let matched = false;
+      for (const normA of a.normalizedNames) {
+        if (normA && (b.normalizedAliases.includes(normA) || b.normalizedTitle === normA)) {
+          addCandidate(a.path, b.path, 'Cross-language match (alias or title overlap)', 'crossLang', 1.0);
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        for (const normB of b.normalizedNames) {
+          if (normB && (a.normalizedAliases.includes(normB) || a.normalizedTitle === normB)) {
+            addCandidate(a.path, b.path, 'Cross-language match (alias or title overlap)', 'crossLang', 1.0);
+            break;
+          }
+        }
       }
     }
   }
