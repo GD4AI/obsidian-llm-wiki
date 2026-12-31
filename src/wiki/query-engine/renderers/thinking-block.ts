@@ -31,8 +31,9 @@ export function renderThinkingBlocksUI(
 ): HTMLElement | null {
   if (!thinkingBlocks || thinkingBlocks.length === 0) return null;
 
-  const langTexts = (TEXTS as unknown as Record<string, Record<string, string>>)[language]
-    ?? (TEXTS as unknown as Record<string, Record<string, string>>).en;
+  const langTexts = Object.prototype.hasOwnProperty.call(TEXTS, language)
+    ? TEXTS[language as keyof typeof TEXTS]
+    : TEXTS.en;
   const summaryLabel = langTexts?.queryThinkingSummary
     ?? (language === 'zh' || language === 'ja' || language === 'ko'
       ? '思考过程'
