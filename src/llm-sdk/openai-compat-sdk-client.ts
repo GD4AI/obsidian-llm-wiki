@@ -32,7 +32,7 @@ import {
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { buildOpenAICompatProviderOptions, type SdkProviderOptions } from './openai-compat-provider-options';
 import { generateBuffered } from './buffered-generation';
-import { mapAiSdkError } from './openai-sdk-client';
+import { mapAiSdkError } from './ai-sdk-error';
 import {
   getCachedUrl,
   resolveBaseUrlWithFallback,

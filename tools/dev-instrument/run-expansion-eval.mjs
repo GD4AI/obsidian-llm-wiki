@@ -263,8 +263,8 @@ for (const q of questions) {
     expansionCache,
     opts: DEFAULT_EXPANSION,
   };
-  const planA = planRetrieval({ ...common, expand: false });
-  const planB = planRetrieval({ ...common, expand: true });
+  const planA = planRetrieval({ ...common, termIndexCache: termCache, expand: false });
+  const planB = planRetrieval({ ...common, termIndexCache: termCache, expand: true });
 
   // The self-check that matters: if the expansion adds nothing, this run is
   // measuring nothing and the numbers below are the baseline twice.

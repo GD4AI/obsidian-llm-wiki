@@ -417,6 +417,7 @@ for (const c of cases) {
     retrievalRefs: refs,
     indexContent,
     expansionCache,
+    termIndexCache: termCache,
     opts: DEFAULT_EXPANSION,
   });
   // Arm B — the history appended to the question: the behaviour before the
@@ -428,6 +429,7 @@ for (const c of cases) {
     retrievalRefs: refs,
     indexContent,
     expansionCache,
+    termIndexCache: termCache,
     opts: DEFAULT_EXPANSION,
   });
   // Arm C — the production behaviour: omit historyWeight so planRetrieval
@@ -440,6 +442,7 @@ for (const c of cases) {
     retrievalRefs: refs,
     indexContent,
     expansionCache,
+    termIndexCache: termCache,
     opts: DEFAULT_EXPANSION,
   });
 
@@ -463,6 +466,7 @@ for (const c of cases) {
       retrievalRefs: refs,
       indexContent,
       expansionCache,
+      termIndexCache: termCache,
       opts: DEFAULT_EXPANSION,
       historyWeight: w,
     });

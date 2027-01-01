@@ -119,6 +119,19 @@ describe('tool/product drift — a measurement tool enters the product, it does 
     }
   });
 
+  it('every planRetrieval consumer passes the shared term index cache (#1264)', () => {
+    // QueryView passes `termIndexCache`, so its expansion reads aliases and the
+    // indexed summary. A tool that omits it measures the old expansion table:
+    // different terms and different results, with no test failure before this one.
+    for (const tool of ['run-conversation-eval.mjs', 'run-expansion-eval.mjs', 'run-expansion-strata.mjs']) {
+      const src = read(tool);
+      const calls = src.match(/\bplanRetrieval\(\s*\{/g) ?? [];
+      const shared = src.match(/\btermIndexCache:\s*termCache\b/g) ?? [];
+      expect(calls.length, `${tool} has no planRetrieval call`).toBeGreaterThan(0);
+      expect(shared.length, `${tool} calls planRetrieval without termIndexCache`).toBe(calls.length);
+    }
+  });
+
   it('the expansion tool self-checks that the expansion ran', () => {
     // A run where the expansion added nothing measures the baseline twice and
     // reports it as a null result. That is exactly what happened.

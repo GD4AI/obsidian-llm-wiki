@@ -32,6 +32,9 @@ function makeClient(responses: string[], truncateTask?: string): LLMClient {
 const PAGE = 'wiki/entities/caching.md';
 const EXISTING = `---\ntitle: Caching\n---\n\n## Description\nOld text.\n`;
 const REVIEWED = `---\ntitle: Caching\nreviewed: true\n---\n\n## Description\nOld text.\n`;
+const SOURCE_PAGE = 'wiki/sources/a.md';
+const SOURCE_CONTENT = '---\ntype: source\nlinkHash: 2-new\n---\n\n# A\n';
+const PAGE_WITH_REVISION = `---\ntype: entity\nsource_revisions:\n  - "sources/a 1-old"\nsources:\n  - "[[sources/a]]"\n---\n\n## Description\nOld text.\n`;
 
 function makeMergeCtx(client: LLMClient): MergeContext & { written: Map<string, string> } {
   const written = new Map<string, string>();
@@ -92,6 +95,25 @@ describe('appendToReviewedPage — append cut off at the token limit', () => {
   });
 });
 
+describe('a truncated write keeps the recorded source revision (#1268 follow-up)', () => {
+  it('mergePage rewrite', async () => {
+    const ctx = makeMergeCtx(makeClient([JSON.stringify({ strategy: 'merge', reason: 'rewrite' }), 'Half a rewr'], 'merge-body'));
+    ctx.written.set(SOURCE_PAGE, SOURCE_CONTENT);
+    ctx.written.set(PAGE, PAGE_WITH_REVISION);
+    await mergePage(ctx, createMockEntity({ name: 'Caching' }), 'entity', { path: 'notes/a.md', basename: 'a' }, PAGE_WITH_REVISION, [], PAGE, 'a');
+    expect(ctx.written.get(PAGE)).toBe(PAGE_WITH_REVISION);
+  });
+
+  it('reviewed append', async () => {
+    const ctx = makeMergeCtx(makeClient(['## Description\nOld text.\n\nHalf an app'], 'reviewed-append'));
+    ctx.written.set(SOURCE_PAGE, SOURCE_CONTENT);
+    const reviewed = PAGE_WITH_REVISION.replace('type: entity', 'type: entity\nreviewed: true');
+    ctx.written.set(PAGE, reviewed);
+    await appendToReviewedPage(ctx, createMockEntity({ name: 'Caching' }), { path: 'notes/a.md', basename: 'a' }, reviewed, PAGE, 'a');
+    expect(ctx.written.get(PAGE)).toBe(reviewed);
+  });
+});
+
 describe('updateRelatedPage — rewrite cut off at the token limit', () => {
   const PAGE_PATH = 'wiki/entities/X.md';
   const EXISTING_FM = `---\ncreated: 2026-07-10\nupdated: 2026-07-10\nsources:\n  - "[[existing]]"\ntags: []\n---\n\n## Description\nOld body.\n`;
@@ -138,5 +160,20 @@ describe('updateRelatedPage — rewrite cut off at the token limit', () => {
     const ctx = makeCtx(makeClient(['## Description\nNew body.'], 'none'));
     expect(await updateRelatedPage(ctx, 'X', analysis, { path: 'src.md', basename: 'src.md' })).toBe(PAGE_PATH);
     expect(ctx.written.get(PAGE_PATH)).toContain('New body.');
+  });
+
+  it('keeps the recorded source revision when the rewrite is cut off (#1268 follow-up)', async () => {
+    const ctx = makeCtx(makeClient(['## Description\nHalf a rewr'], 'related-page'));
+    ctx.written.set('wiki/sources/a.md', SOURCE_CONTENT);
+    const pageWithRevision = EXISTING_FM.replace(
+      'sources:\n  - "[[existing]]"',
+      'source_revisions:\n  - "sources/a 1-old"\nsources:\n  - "[[existing]]"\n  - "[[sources/a]]"',
+    );
+    ctx.written.set(PAGE_PATH, pageWithRevision);
+    await updateRelatedPage(ctx, 'X', analysis, { path: 'notes/a.md', basename: 'a' }, 'a');
+    const written = ctx.written.get(PAGE_PATH)!;
+    expect(written).toContain('Old body.');
+    expect(written).toContain('sources/a 1-old');
+    expect(written).not.toContain('2-new');
   });
 });

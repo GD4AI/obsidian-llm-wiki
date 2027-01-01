@@ -133,7 +133,7 @@ export async function updateRelatedPage(
   // Parity with createOrUpdatePage: a `reviewed: true` page must never have its
   // body LLM-rewritten — even when a different source extracts it here.
   if (isReviewed) {
-    await appendToReviewedPage(ctx, newInfo, sourceFile, existingContent, page.path);
+    await appendToReviewedPage(ctx, newInfo, sourceFile, existingContent, page.path, sourceSlug);
     return page.path;
   }
 

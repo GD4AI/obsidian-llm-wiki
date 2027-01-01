@@ -51,7 +51,9 @@ export interface ExpansionPageView {
   key: string;
   title: string;
   /**
-   * The first 200 characters of the BODY, not the first alias.
+   * The first 200 characters of the BODY. This models the expansion-cache
+   * fallback only: `QueryView` supplies `termIndexCache`, whose page table uses
+   * the real summary from the index and the page aliases (#1264).
    *
    * This exact mapping was the disagreement once: the tool measured with
    * `body.slice(0, 200)` while production used `r.aliases[0] ?? ''`, which is

@@ -316,6 +316,14 @@ export function extractPassthroughLines(content: string): string[] {
   let capturing = false;
   for (const line of rawLines) {
     if (line === '') continue;
+    // A YAML block sequence can sit at column 0 under its key. Keep those
+    // items while capturing an unknown key (e.g. a hand-edited
+    // `source_revisions:` list). A canonical key resets `capturing` before
+    // its own items, so those stay with the canonical serializer.
+    if (capturing && /^-(\s|$)/.test(line)) {
+      passthrough.push(line);
+      continue;
+    }
     const isTopLevel = !/^[ \t]/.test(line);
     if (isTopLevel) {
       // Top-level line — does its key belong to the known set?

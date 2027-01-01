@@ -106,6 +106,15 @@ describe('source revision — writers (#220)', () => {
     expect(page()).toContain(OLD);
   });
 
+  it('updateRelatedPage records the revision for a reviewed page', async () => {
+    const reviewed = existing(['a']).replace('type: entity', 'type: entity\nreviewed: true');
+    const { ctx, page } = makeCtx(() => '## Description\nOld text.\n\nAdded.', reviewed);
+    await updateRelatedPage(ctx, 'Klotho', { entities: [info], concepts: [] } as unknown as SourceAnalysis, NOTE, 'a');
+    expect(page()).toContain('Added.');
+    expect(page()).toContain(NEW);
+    expect(page()).not.toContain(OLD);
+  });
+
   it('another source does not touch the recorded value', async () => {
     const { ctx, page } = makeCtx(p => (isTriage(p) ? triage('merge') : '## Description\nNew text.'));
     await merge(ctx, 'b');

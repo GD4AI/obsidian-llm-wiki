@@ -178,8 +178,8 @@ for (const q of questions) {
     expansionCache,
     opts: DEFAULT_EXPANSION,
   };
-  const planA = planRetrieval({ ...common, expand: false });
-  const planB = planRetrieval({ ...common, expand: true });
+  const planA = planRetrieval({ ...common, termIndexCache: termCache, expand: false });
+  const planB = planRetrieval({ ...common, termIndexCache: termCache, expand: true });
   const aRanked = await arm(planA, use);
   const bRanked = await arm(planB, use);
   const aIdx = aRanked.indexOf(q.truthPath);

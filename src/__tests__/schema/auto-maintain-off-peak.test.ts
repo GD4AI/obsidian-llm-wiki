@@ -277,6 +277,29 @@ describe('AutoMaintainManager allowed-window scheduling (#295)', () => {
     expect(hFail.mgr.getDeferredPaths()).toEqual([]);
   });
 
+  it('does not pause an emptied queue when the cleared run is then cancelled (#1262 follow-up)', async () => {
+    vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
+    const a = makeFile('notes/1.md');
+    const b = makeFile('notes/2.md');
+    let shouldCancel = true;
+    const h = makeHarness({ 'notes/1.md': a, 'notes/2.md': b }, {}, async () => {
+      h.mgr.clearDeferredQueue();
+      (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = shouldCancel;
+    });
+    h.mgr.queueFilesForOffPeak([a, b]);
+
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 0, fail: 0, remaining: 0 });
+    expect(h.mgr.getOffPeakStatus().pausedByCancel).toBe(false);
+    expect(notices.some(n => n.includes('paused after cancel'))).toBe(false);
+
+    shouldCancel = false;
+    (h.wikiEngine as { wasCancelled?: boolean }).wasCancelled = false;
+    h.mgr.queueFilesForOffPeak([b]);
+    h.ingested.length = 0;
+    expect(await h.mgr.drainDeferredBatch()).toEqual({ success: 1, fail: 0, remaining: 0 });
+    expect(h.ingested).toEqual(['notes/2.md']);
+  });
+
   it('keeps failed files queued and stops the drain after a connection error (#1203)', async () => {
     vi.setSystemTime(Date.parse('2026-12-23T05:00:00Z'));
     const a = makeFile('notes/a.md');

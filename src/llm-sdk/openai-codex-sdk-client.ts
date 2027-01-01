@@ -2,7 +2,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { Output, streamText, type LanguageModel } from 'ai';
 import { obsidianFetchBridge } from '../platform/obsidian-fetch-bridge';
 import type { LLMClient, LLMMessage } from '../types';
-import { mapAiSdkError } from './openai-sdk-client';
+import { mapAiSdkError } from './ai-sdk-error';
 import type { CodexAuthManager } from './openai-codex/auth-manager';
 import { normalizeCodexRequest } from './openai-codex/request-adapter';
 import { wrapReasoningContent } from '../core/markdown';
