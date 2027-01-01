@@ -47,6 +47,13 @@ describe('source_revisions (#220)', () => {
       .toBe(before.replace('- sources/a_1 1-old', '  - "sources/a_1 5-aaaa"'));
   });
 
+  it('keeps an unindented source_revisions list through mergeFrontmatter', () => {
+    const before = '---\ntype: entity\nsource_revisions:\n- sources/a_1 1-old\n- sources/b_2 2-old\nsources:\n- "[[sources/a_1]]"\n- "[[sources/b_2]]"\n---\n\nText.\n';
+    const { frontmatter } = mergeFrontmatter(before, 'sources/c_3');
+    expect(frontmatter).toContain('- sources/a_1 1-old');
+    expect(frontmatter).toContain('- sources/b_2 2-old');
+  });
+
   it('survives a merge by another source', () => {
     const stamped = stampSourceRevision(page(['sources/a_1']), 'sources/a_1', '5-aaaa');
     const { frontmatter } = mergeFrontmatter(stamped, 'sources/b_2');

@@ -23,7 +23,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { LLMClient, type LLMMessage } from '../types';
 import { obsidianFetchBridge, streamWithFallback } from '../platform/obsidian-fetch-bridge';
 import { generateBuffered } from './buffered-generation';
-import { mapAiSdkError } from './openai-sdk-client';
+import { mapAiSdkError } from './ai-sdk-error';
 import {
   getCachedUrl,
   resolveBaseUrlWithFallback,

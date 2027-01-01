@@ -1269,6 +1269,9 @@ export class AutoMaintainManager {
           this.markRecentWrite(target.path);
           await this.wikiEngine.ingestSource(target, { batchCtx, trigger: 'auto' });
           if (this.wikiEngine.wasCancelled) {
+            // Nothing is left to pause when the queue was cleared mid-run
+            // (#1262 follow-up). The next queued note must run normally.
+            if (this.deferredPaths.size === 0) break;
             this.deferredPausedByCancel = true;
             const langTexts = TEXTS[this.settings.language];
             new Notice(
