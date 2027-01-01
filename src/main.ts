@@ -18,9 +18,10 @@ import { CodexCredentialStore } from './llm-sdk/openai-codex/credential-store';
 import { obsidianFetchBridge } from './platform/obsidian-fetch-bridge';
 import type { FetchLike } from './llm-sdk/openai-codex/types';
 
-// Lazy per-provider AI-SDK loading (#1231): defer evaluating provider SDKs
-// until `onload()` has read `this.settings` (and on `saveSettings()`), so
-// startup skips unused provider SDK modules.
+// Deferred provider-SDK loading (#1231): load the client module only after
+// `onload()` has read `this.settings` (and again on `saveSettings()`), so
+// startup requests only the active provider's client. Shared imports can still
+// evaluate other client code; see `preloadLLMClientModules`.
 export async function initializeLLMClientAfterModules(modulesLoaded: Promise<void>, initialize: () => void): Promise<void> {
   try {
     await modulesLoaded;

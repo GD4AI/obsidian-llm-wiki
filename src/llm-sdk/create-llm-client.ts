@@ -345,9 +345,11 @@ function requirePreloaded<K extends SdkModuleKey>(key: K): PreloadedSdkModules[K
 
 /**
  * Load SDK modules into the sync factory cache. When `target` is supplied,
- * loads ONLY the single SDK module required for that provider so startup skips
- * evaluating unused provider SDKs (#1231). Calling with no arguments loads all
- * four modules for backwards compatibility.
+ * loads the client module required for that provider (#1231). Shared imports
+ * can still evaluate another client's module: the other clients import
+ * `mapAiSdkError` from `openai-sdk-client.ts`, so the OpenAI module can load
+ * for any provider until that helper moves out. Calling with no arguments loads
+ * all four modules for backwards compatibility.
  */
 export async function preloadLLMClientModules(
   target?: Pick<ProviderSettings, 'provider' | 'useOfficialOpenAI'>,

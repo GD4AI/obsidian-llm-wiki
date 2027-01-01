@@ -5,13 +5,15 @@ import { renderModelSection } from '../../ui/settings-sections/model-section';
 import { renderTestConnectionSection } from '../../ui/settings-sections/test-connection-section';
 import type { LLMWikiSettingTab } from '../../ui/settings';
 
-const { buttonClicks, fetchModelsMock, settingNames } = vi.hoisted(() => ({
+const { buttonClicks, fetchModelsMock, settingNames, preloadMock } = vi.hoisted(() => ({
   buttonClicks: [] as Array<() => unknown>,
   fetchModelsMock: vi.fn(),
   settingNames: [] as string[],
+  preloadMock: vi.fn(async (_target?: unknown) => {}),
 }));
 
 vi.mock('../../core/url-fallback', () => ({ fetchModelsWithFallback: fetchModelsMock }));
+vi.mock('../../llm-sdk/create-llm-client', () => ({ preloadLLMClientModules: preloadMock }));
 
 vi.mock('obsidian', () => {
   class ControlMock {
@@ -73,6 +75,7 @@ describe('Codex settings section integration', () => {
     buttonClicks.length = 0;
     fetchModelsMock.mockReset();
     settingNames.length = 0;
+    preloadMock.mockClear();
   });
   it('renders OAuth controls instead of an API key field', () => {
     renderProviderSection(createTab(), {} as HTMLElement);
@@ -119,6 +122,27 @@ describe('Codex settings section integration', () => {
     renderTestConnectionSection(tab, {} as HTMLElement);
     await buttonClicks[0]();
     expect(tab.plugin.settings).toMatchObject({ provider: 'openai', model: 'gpt-4.1', availableModels: ['gpt-4.1'], openAICodexModels: [{ slug: 'codex-model' }], openAICodexModelsFetchedAt: 123 });
+  });
+
+  it('loads the provider SDK module before the test applies candidate settings (#1231)', async () => {
+    const order: string[] = [];
+    preloadMock.mockImplementation(async () => { order.push('preload'); });
+    const tab = createTab();
+    tab.tempSettings.provider = 'openai';
+    tab.plugin.settings = { ...DEFAULT_SETTINGS, provider: 'lmstudio', model: 'local-model' };
+    tab.plugin.initializeLLMClient = vi.fn(() => { order.push('initialize'); });
+    tab.plugin.wikiEngine = { updateSettings: vi.fn() } as never;
+    tab.plugin.testLLMConnection = vi.fn(async () => {
+      expect(order[0]).toBe('preload');
+      return { success: false, message: 'failed' };
+    });
+    tab.plugin.saveSettings = vi.fn(async () => {});
+
+    renderTestConnectionSection(tab, {} as HTMLElement);
+    await buttonClicks[0]();
+
+    expect(preloadMock).toHaveBeenCalledWith(expect.objectContaining({ provider: 'openai' }));
+    expect(order.slice(0, 2)).toEqual(['preload', 'initialize']);
   });
 
   it.each([
