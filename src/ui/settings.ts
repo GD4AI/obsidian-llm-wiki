@@ -613,7 +613,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
         this.cascadeUnifiedModelChange();
       }
     } else {
-      (this.tempSettings as unknown as Record<string, string | undefined>)[field] = value;
+      this.tempSettings[field] = value;
     }
     // v1.24.1 PATCH Phase 5.5.0 hotfix: ANY model-field edit marks the
     // LLM config stale so the user must re-run Test Connection before
@@ -637,9 +637,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       'queryModel',
     ];
     for (const f of fields) {
-      const current = (this.tempSettings as unknown as Record<string, string | undefined>)[f];
+      const current = this.tempSettings[f];
       if (current !== undefined && current !== '') {
-        (this.tempSettings as unknown as Record<string, string | undefined>)[f] = '';
+        this.tempSettings[f] = '';
         // Per-task *UseCustom flag also cleared so the per-task dropdown
         // re-anchors on the unified model instead of stale free-form text.
         this.setUseCustomFlag(f, false);
@@ -674,7 +674,7 @@ export class LLMWikiSettingTab extends PluginSettingTab {
       'queryModel',
     ];
     for (const f of fields) {
-      (this.tempSettings as unknown as Record<string, string | undefined>)[f] = unified;
+      this.tempSettings[f] = unified;
       this.setUseCustomFlag(f, false);
     }
   }
@@ -706,9 +706,9 @@ export class LLMWikiSettingTab extends PluginSettingTab {
 
   /** Toggle the <field>UseCustom flag for per-task fields; no-op for unified. */
   public setUseCustomFlag(field: ModelFieldKey, value: boolean): void {
-    if (field === 'model') return; // useCustomModel is owned by the unified picker
-    const flagKey = `${field}UseCustom`;
-    (this.tempSettings as unknown as Record<string, boolean | undefined>)[flagKey] = value;
+    if (field === 'ingestModel') this.tempSettings.ingestModelUseCustom = value;
+    else if (field === 'lintModel') this.tempSettings.lintModelUseCustom = value;
+    else if (field === 'queryModel') this.tempSettings.queryModelUseCustom = value;
   }
 
   /**
