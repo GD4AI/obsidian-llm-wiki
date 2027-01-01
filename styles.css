@@ -3143,3 +3143,39 @@
   font-size: var(--font-ui-smaller);
   cursor: pointer;
 }
+
+.llm-wiki-off-peak-queue-summary {
+  margin: 0 0 8px 0;
+  color: var(--text-normal);
+}
+
+.llm-wiki-off-peak-queue-meta {
+  margin: 0 0 8px 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.llm-wiki-off-peak-queue-paused {
+  margin: 0 0 10px 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-error-hover);
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+
+.llm-wiki-off-peak-queue-list {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0 0 12px 0;
+  padding-inline-start: 20px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-normal);
+}
+
+.llm-wiki-off-peak-queue-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

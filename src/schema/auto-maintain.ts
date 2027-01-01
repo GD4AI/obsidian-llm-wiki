@@ -1186,6 +1186,21 @@ export class AutoMaintainManager {
     this.emitOffPeakStatus();
   }
 
+  getDeferredPaths(): string[] {
+    return [...this.deferredPaths];
+  }
+
+  clearDeferredQueue(): number {
+    const cleared = this.deferredPaths.size;
+    if (cleared === 0 && !this.deferredPausedByCancel) return 0;
+    this.deferredPaths.clear();
+    this.manualDeferredPaths.clear();
+    this.deferredFailures.clear();
+    this.deferredPausedByCancel = false;
+    void this.persistOffPeakState();
+    return cleared;
+  }
+
   async runDeferredNow(): Promise<void> {
     if (this.deferredPaths.size === 0) {
       new Notice(TEXTS[this.settings.language].offPeakQueueEmptyNotice, NOTICE_SHORT);
@@ -1233,6 +1248,8 @@ export class AutoMaintainManager {
       const batchCtx = this.wikiEngine.createBatchContext();
       const snapshot = [...this.deferredPaths];
       for (const path of snapshot) {
+        // Cleared while an earlier note was running (#1262).
+        if (!this.deferredPaths.has(path)) continue;
         const nowMs = Date.now();
         if (!options.ignoreWindow && !isInAllowedWindow(nowMs, windows)) break;
         if (!options.ignoreWindow && !this.settings.autoWatchSources && !this.manualDeferredPaths.has(path)) {
@@ -1275,22 +1292,12 @@ export class AutoMaintainManager {
           if (isTransientOrConnectionFailure(error)) {
             break;
           }
-          // Count non-transient attempts toward the daily cap, move failed notes
-          // to the back of the queue so good notes behind them are not starved
-          // across restarts, and drop after repeated failures (#1238).
-          this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
-          this.settings.scheduledFilesRunToday = spent + 1;
-          const attempts = (this.deferredFailures.get(path) ?? 0) + 1;
-          if (attempts >= AutoMaintainManager.OFF_PEAK_MAX_FILE_RETRIES) {
-            this.deferredPaths.delete(path);
-            this.manualDeferredPaths.delete(path);
-            this.deferredFailures.delete(path);
-            droppedPaths.push(path);
-          } else {
-            this.deferredFailures.set(path, attempts);
-            this.deferredPaths.delete(path);
-            this.deferredPaths.add(path);
+          // Cleared while this note was running — do not re-queue it (#1262).
+          if (!this.deferredPaths.has(path)) {
+            await this.persistOffPeakState(nowMs);
+            continue;
           }
+          this.recordDeferredFailure(path, nowMs, spent, droppedPaths);
           await this.persistOffPeakState(nowMs);
         }
       }
@@ -1318,6 +1325,30 @@ export class AutoMaintainManager {
       );
     }
     return { success, fail, remaining };
+  }
+
+  private recordDeferredFailure(
+    path: string,
+    nowMs: number,
+    spent: number,
+    droppedPaths: string[],
+  ): void {
+    // Count non-transient attempts toward the daily cap, move failed notes
+    // to the back of the queue so good notes behind them are not starved
+    // across restarts, and drop after repeated failures (#1238).
+    this.settings.scheduledRunUtcDate = utcDateStamp(nowMs);
+    this.settings.scheduledFilesRunToday = spent + 1;
+    const attempts = (this.deferredFailures.get(path) ?? 0) + 1;
+    if (attempts >= AutoMaintainManager.OFF_PEAK_MAX_FILE_RETRIES) {
+      this.deferredPaths.delete(path);
+      this.manualDeferredPaths.delete(path);
+      this.deferredFailures.delete(path);
+      droppedPaths.push(path);
+    } else {
+      this.deferredFailures.set(path, attempts);
+      this.deferredPaths.delete(path);
+      this.deferredPaths.add(path);
+    }
   }
 
   stop(): void {
