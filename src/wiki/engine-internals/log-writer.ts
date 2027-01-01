@@ -8,7 +8,7 @@
  *     with deduplicated created-pages, updated-pages, and contradictions
  *   - Append lint-fix entries (## [date time] operation + details)
  *   - Trim the log file at 512 KB to avoid Obsidian choking on multi-MB files
- *     (trimming strategy: keep header + most-recent bytes aligned to H2 boundary)
+ *     (trimming strategy: header + newest entries, see `trimLogToCap`)
  *   - Format byte counts (KB / MB) and metric suffix strings
  *
  * Non-responsibility:
@@ -31,6 +31,9 @@ import { getLogLabels } from '../../core/log-labels';
 import { dedupPages } from './dedup-pages';
 import { buildLogHeader } from '../../core/log-header';
 import { formatBytes, localDateStamp } from '../../core/format';
+
+/** Every entry opens with `## [date time]`; the heading has its own line. */
+const ENTRY_START = '\n## [';
 
 /** Metrics suffix for ingest log H2 line. */
 export interface IngestMetrics {
@@ -136,42 +139,35 @@ export class LogWriter {
     }
 
     const rawLog = (await this.readFile(logPath)) || buildLogHeader(this.wikiLanguage, this.commandName);
-    const existingLog = this.trimLogToCap(rawLog, entry.length, logPath, 'updateLog');
+    const existingLog = this.trimLogToCap(rawLog, entry, logPath, 'updateLog');
     await this.writeFile(logPath, existingLog + entry);
   }
 
-  private trimLogToCap(existingLog: string, entryLength: number, logPath: string, caller: string): string {
-    // Cap at 512 KB to avoid Obsidian choking on multi-MB files (#1227).
+  /**
+   * Keep `log.md` below 512 KB, so Obsidian does not choke on a multi-MB file
+   * (#1227). Above the cap the log is cut back to the newest entries that fit
+   * into half of it, so the next trim is many writes away.
+   *
+   * Sizes are UTF-8 bytes, the size of the file on disk. The newest entry is
+   * kept whole even when it alone is larger than that half.
+   */
+  private trimLogToCap(existingLog: string, entry: string, logPath: string, caller: string): string {
     const MAX_LOG_BYTES = 512 * 1024;
-    const projectedSize = (existingLog.length + entryLength) * 2; // UTF-16 estimate
-    if (projectedSize <= MAX_LOG_BYTES) return existingLog;
-    const headerEnd = existingLog.indexOf(LogWriter.HEADER_TERMINATOR);
-    const header = headerEnd > 0
-      ? existingLog.substring(0, headerEnd + LogWriter.HEADER_TERMINATOR.length)
-      : LogWriter.HEADER_FALLBACK;
-    const keepBytes = MAX_LOG_BYTES / 2;
-    const trimmed = existingLog.substring(existingLog.length - keepBytes);
-    const h2Idx = trimmed.indexOf('\n## ');
+    const encoder = new TextEncoder();
+    const logBytes = encoder.encode(existingLog);
+    if (logBytes.length + encoder.encode(entry).length <= MAX_LOG_BYTES) return existingLog;
+
+    const lastEntry = existingLog.lastIndexOf(ENTRY_START);
+    if (lastEntry < 0) return existingLog; // no entry to drop
+
+    // A cut inside a multi-byte character garbles only text before the first heading.
+    const newest = new TextDecoder().decode(logBytes.subarray(-MAX_LOG_BYTES / 2));
+    const firstEntry = newest.indexOf(ENTRY_START);
+    const entries = firstEntry >= 0 ? newest.slice(firstEntry) : existingLog.slice(lastEntry);
     console.warn(`[${caller}] ${logPath} exceeded ${MAX_LOG_BYTES} bytes; trimmed oldest entries`);
-    return header + (h2Idx > 0 ? trimmed.substring(h2Idx + 1) : trimmed);
+    return buildLogHeader(this.wikiLanguage, this.commandName) + entries;
   }
 
-  /**
-   * Append a lint-fix entry. Trims the log file at 512 KB to keep it manageable
-   * in long-lived vaults. Trimming strategy: preserve the header + most-recent
-   * bytes aligned to the next H2 boundary (so we never cut mid-entry).
-   *
-   * v1.25.1 Phase C-PR1.8 (Altitude #6): trim relies on the buildLogHeader
-   * invariant that the header block is terminated by `\n\n`. If a future
-   * change to `buildLogHeader` (in `src/core/log-header.ts`) breaks that
-   * invariant — e.g. inserts a `---` separator or one-line subtitle — the
-   * trim will silently drop real entries because `indexOf('\n\n')` returns
-   * the FIRST occurrence anywhere in the file, not the bounded header. The
-   * constants below document the seam: keep `buildLogHeader`'s terminator
-   * in sync with `LogWriter.HEADER_TERMINATOR`.
-   */
-  private static readonly HEADER_TERMINATOR = '\n\n';
-  private static readonly HEADER_FALLBACK = '# Wiki Operation Log\n\n';
   async appendLintFix(operation: string, details: string): Promise<void> {
     const logPath = `${this.wikiFolder}/log.md`;
     const { date, time } = this.timestamp();
@@ -179,7 +175,7 @@ export class LogWriter {
 
     try {
       const rawLog = (await this.readFile(logPath)) || buildLogHeader(this.wikiLanguage, this.commandName);
-      const existingLog = this.trimLogToCap(rawLog, entry.length, logPath, 'logLintFix');
+      const existingLog = this.trimLogToCap(rawLog, entry, logPath, 'logLintFix');
       await this.writeFile(logPath, existingLog + entry);
     } catch (e) {
       console.error(`[logLintFix] failed to write ${logPath}:`, e);

@@ -11,6 +11,8 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { LogWriter } from '../../../wiki/engine-internals/log-writer';
+import { buildLogHeader } from '../../../core/log-header';
+import { parseLogEntries } from '../../../core/log-parser';
 import { TEXTS } from '../../../texts';
 import type { SourceAnalysis } from '../../../types';
 
@@ -272,6 +274,69 @@ describe('LogWriter', () => {
     expect(content).toContain('fix: fresh entry');
     // Old entries trimmed (size shrunk substantially)
     expect(content.length).toBeLessThan(fatLog.length);
+  });
+
+  describe('size cap', () => {
+    const CAP = 512 * 1024;
+    const bytes = (text: string) => new TextEncoder().encode(text).length;
+    const entriesIn = (log: string) => parseLogEntries(log).length;
+    const header = buildLogHeader('en', TEXTS.en.cmdViewHistory);
+    /** A log of numbered entries, at least `size` bytes long. */
+    const logOf = (size: number, body: string) => {
+      const entry = (i: number) => `\n\n## [2026-01-01 12:00] entry ${String(i).padStart(5, '0')}\n\n${body}\n`;
+      return header + Array.from({ length: Math.ceil(size / bytes(entry(0))) }, (_, i) => entry(i)).join('');
+    };
+    /** Append `times` small entries; returns the log after each write. */
+    const append = async (log: string, times = 1) => {
+      const states: string[] = [];
+      const writer = new LogWriter({
+        wikiFolder: 'wiki',
+        wikiLanguage: 'en',
+        commandName: TEXTS.en.cmdViewHistory,
+        readFile: () => Promise.resolve(states[states.length - 1] ?? log),
+        writeFile: (_path, content) => { states.push(content); return Promise.resolve(); },
+      });
+      for (let i = 0; i < times; i++) await writer.appendLintFix(`fresh ${i}`, 'small');
+      return states;
+    };
+
+    it.each([['Latin', 'x'.repeat(600)], ['Chinese', '中'.repeat(200)]])(
+      'measures the file in bytes: %s text is kept below the cap and trimmed above it',
+      async (_script, body) => {
+        const below = logOf(CAP * 0.9, body);
+        expect((await append(below))[0].startsWith(below)).toBe(true);
+
+        const [trimmed] = await append(logOf(CAP * 1.1, body));
+        expect(bytes(trimmed)).toBeLessThan(CAP * 0.55);
+        expect(bytes(trimmed)).toBeGreaterThan(CAP * 0.45);
+      },
+    );
+
+    it('frees half the cap, so the writes that follow drop nothing', async () => {
+      const states = await append(logOf(CAP * 1.1, 'x'.repeat(600)), 20);
+      const counts = states.map(entriesIn);
+      expect(counts).toEqual(counts.map((_, i) => counts[0] + i));
+    });
+
+    it('keeps the whole header and the newest entries, starting at an entry', async () => {
+      const log = logOf(CAP * 1.1, '中'.repeat(200));
+      const [trimmed] = await append(log);
+      expect(trimmed.startsWith(`${header}\n## [2026-01-01 12:00] entry `)).toBe(true);
+      expect(trimmed).toContain(log.slice(-5000));
+      expect(trimmed).not.toContain('\uFFFD');
+    });
+
+    it('keeps the newest entry whole when it alone is larger than what a trim leaves', async () => {
+      const big = `\n\n## [2026-01-02 12:00] big\n\n${'x'.repeat(CAP * 0.7)}\n`;
+      const [trimmed] = await append(logOf(CAP * 0.5, 'x'.repeat(600)) + big);
+      expect(trimmed).toContain(big.trimStart());
+      expect(entriesIn(trimmed)).toBe(2);
+    });
+
+    it('leaves a file without entries as it is', async () => {
+      const text = `# Notes\n\n${'x'.repeat(CAP)}`;
+      expect((await append(text))[0].startsWith(text)).toBe(true);
+    });
   });
 
   it('appendLintFix re-throws write errors (caller surfaces)', async () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { TFile, type App } from 'obsidian';
+import { buildLogHeader } from '../../core/log-header';
 import { LogWriter } from '../../wiki/engine-internals/log-writer';
 import { findIncompletePages } from '../../core/incomplete-page-cleaner';
 import { buildPageTerms } from '../../core/term-index';
@@ -8,7 +9,8 @@ describe('B1 (#1227) — log cap, metadataCache fast path, and unique-term wordG
   it('trims log.md at 512 KB during appendIngest just like appendLintFix', async () => {
     const writes: string[] = [];
     const header = '# Wiki Operation Log\n\n';
-    const bigBody = '## [2026-01-01 00:00] Old entry\n\n' + 'x'.repeat(300_000);
+    const entry = (name: string) => `## [2026-01-01 00:00] ${name}\n\n${'x'.repeat(300_000)}\n\n`;
+    const bigBody = entry('Old entry') + entry('Newer entry');
     const writer = new LogWriter({
       wikiFolder: 'wiki',
       wikiLanguage: 'en',
@@ -30,8 +32,9 @@ describe('B1 (#1227) — log cap, metadataCache fast path, and unique-term wordG
     }, []);
 
     expect(writes).toHaveLength(1);
-    expect(writes[0].startsWith(header)).toBe(true);
-    expect(writes[0].length).toBeLessThan(bigBody.length);
+    expect(writes[0].startsWith(buildLogHeader('en', 'Ingest'))).toBe(true);
+    expect(writes[0]).not.toContain('Old entry');
+    expect(writes[0]).toContain('Newer entry');
     expect(writes[0]).toContain('New note');
   });
 
