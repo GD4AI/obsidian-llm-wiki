@@ -47,6 +47,7 @@ import { appendToReviewedPage } from './merge-page';
 import { isConversationSource, contextualizeError } from './contextualize';
 import { localDateStamp } from '../../core/format';
 import { generatePageText } from '../../core/generation-ceiling';
+import { withSourceRevision } from './source-revision-stamp';
 
 /**
  * Minimal context contract required by createOrUpdatePage / createNewPage.
@@ -351,7 +352,7 @@ export async function createNewPage(
     const domainedContent = info.domains?.length
       ? mergeFrontmatterArrayField(sourcedContent, 'tags', info.domains)
       : sourcedContent;
-    await ctx.createOrUpdateFile(path, domainedContent);
+    await ctx.createOrUpdateFile(path, await withSourceRevision(ctx, domainedContent, sourceSlug));
     return path;
   } catch (error) {
     throw contextualizeError(error, info.name, pageType);

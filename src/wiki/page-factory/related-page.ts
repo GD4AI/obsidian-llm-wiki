@@ -38,6 +38,7 @@ import { UNIVERSAL_LINK_CONSTRAINTS } from '../prompts/constraints';
 import { appendToReviewedPage, bodyPageType, type MergeContext } from './merge-page';
 import { assembleFinalContent } from './mentions-integration';
 import { generatePageText } from '../../core/generation-ceiling';
+import { withSourceRevision } from './source-revision-stamp';
 
 /**
  * Minimal context contract required by `updateRelatedPage`. Mirrors the real
@@ -225,7 +226,7 @@ export async function updateRelatedPage(
   // the accumulated mentions are recovered from the unstripped page.
   await ctx.createOrUpdateFile(
     page.path,
-    await assembleFinalContent(ctx, frontmatter, titledBody, newInfo, sourceFile, existingBody),
+    await withSourceRevision(ctx, await assembleFinalContent(ctx, frontmatter, titledBody, newInfo, sourceFile, existingBody), sourceSlug),
   );
   return page.path;
 }

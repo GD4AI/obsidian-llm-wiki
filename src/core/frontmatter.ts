@@ -368,15 +368,15 @@ export function replaceOrInsertYamlListField(
     .map(s => `  - "${s.replace(/"/g, '\\"')}"`)
     .join('\n')}`;
 
-  const listRe = new RegExp(`^${field}:[^\\n]*(?:\\n[ \\t]+[^\\n]*)*`, 'm');
+  const listRe = new RegExp(`^${field}:[^\\n]*(?:\\n(?:[ \\t]+|- )[^\\n]*)*`, 'm');
   const newFmBody = listRe.test(fmBody)
-    ? fmBody.replace(listRe, block)
+    ? fmBody.replace(listRe, () => block) // a replacer: `$&` in an item is text, not a pattern
     : `${fmBody.trimEnd()}\n${block}`;
 
-  // Rebuild the file content outside the frontmatter block; preserve
-  // the trailing newline pattern of the input.
+  // Rebuild the file content outside the frontmatter block. `tail` starts with the
+  // newline before the closing `---`, so a second one would grow the block per call.
   const tail = frontmatter.substring(fmEnd);
-  return `---${newFmBody}\n${tail}`;
+  return `---${newFmBody.trimEnd()}${tail}`;
 }
 
 /**

@@ -58,6 +58,23 @@ describe('runProgrammaticPhase', () => {
     expect(result.aliasDeficientPages).toHaveLength(1);
   });
 
+  it('returns pages written from an older source revision (#220)', async () => {
+    const pageMap = makePageMap({
+      'wiki/sources/a.md': '---\ntype: source\nlinkHash: 2-new\n---\n\n# A',
+      'wiki/entities/Old.md': '---\ntype: entity\nsource_revisions:\n  - "sources/a 1-old"\nsources:\n  - "[[sources/a]]"\n---\n\nBody',
+      'wiki/entities/Current.md': '---\ntype: entity\nsource_revisions:\n  - "sources/a 2-new"\nsources:\n  - "[[sources/a]]"\n---\n\nBody',
+      'wiki/entities/Unknown.md': '---\ntype: entity\nsources:\n  - "[[sources/a]]"\n---\n\nBody',
+    });
+    const result = await runProgrammaticPhase(makeContext(), {
+      wikiFiles: makeWikiFiles([...pageMap.keys()]),
+      pageMap,
+      knownTargets: new Set(),
+      knownTargetsLower: new Set(),
+      graph: emptyGraph(),
+    });
+    expect(result.outdatedPageIssues).toEqual([{ path: 'wiki/entities/Old.md', sources: ['sources/a'] }]);
+  });
+
   it('returns orphan pages', async () => {
     const ctx = makeContext();
     const pageMap = makePageMap({

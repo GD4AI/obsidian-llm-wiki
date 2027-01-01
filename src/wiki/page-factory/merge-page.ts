@@ -65,6 +65,7 @@ import { buildNoteExcerpt, renderNoteExcerptBlock } from './note-window';
 import { localDateStamp } from '../../core/format';
 import type { WikiPageRef } from '../../types';
 import { generatePageText } from '../../core/generation-ceiling';
+import { recordSourceRevision, withSourceRevision } from './source-revision-stamp';
 
 /**
  * Minimal context contract required by mergePage / appendToReviewedPage.
@@ -456,7 +457,7 @@ export async function mergePage(
       }
       await ctx.createOrUpdateFile(
         path,
-        await assembleFinalContent(ctx, fmToWrite, bodyToWrite, info, sourceFile, existingBody),
+        await withSourceRevision(ctx, await assembleFinalContent(ctx, fmToWrite, bodyToWrite, info, sourceFile, existingBody), sourceSlug),
       );
       return path;
     }
@@ -487,6 +488,7 @@ export async function mergePage(
 
     if (cleanedBody.trim() === 'NO_NEW_CONTENT') {
       console.debug(`${pageType} page merge returned NO_NEW_CONTENT, keeping existing:`, path);
+      await recordSourceRevision(ctx, path, sourceSlug);
       return path;
     }
 
@@ -496,7 +498,7 @@ export async function mergePage(
     });
     await ctx.createOrUpdateFile(
       path,
-      await assembleFinalContent(
+      await withSourceRevision(ctx, await assembleFinalContent(
         ctx,
         // v1.25.10 PATCH DocTpoint §4 — when triage returned `contradictory`,
         // stamp the source on the rewritten frontmatter so Lint can surface
@@ -513,7 +515,7 @@ export async function mergePage(
         info,
         sourceFile,
         existingBody,
-      ),
+      ), sourceSlug),
     );
     // #785 — the count a re-index run reports. Only a run counts: outside one
     // this argument is absent and the write is an ordinary merge whatever the
@@ -661,6 +663,7 @@ export async function appendToReviewedPage(
 
     if (cleanedContent.trim() === 'NO_NEW_CONTENT') {
       console.debug('Reviewed page has no new content, preserving existing:', path);
+      await recordSourceRevision(ctx, path, sourceSlug);
       return path;
     }
 
@@ -689,7 +692,7 @@ export async function appendToReviewedPage(
       },
     );
     const finalContent = `${frontmatter}\n\n${cleanedContentWithMentions}`;
-    await ctx.createOrUpdateFile(path, finalContent);
+    await ctx.createOrUpdateFile(path, await withSourceRevision(ctx, finalContent, sourceSlug));
     return path;
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);

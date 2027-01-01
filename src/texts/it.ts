@@ -748,6 +748,8 @@ export const IT_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — la nota di origine [[{note}]] è stata modificata dopo l\'ingestione; la pagina potrebbe non essere aggiornata',
     lintSourceDriftLinksOnlySection: 'Note di origine con soli link modificati [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — in [[{note}]] sono cambiati solo i percorsi dei link (pagina spostata); il riepilogo non è obsoleto',
+    lintOutdatedPagesSection: 'Pagine scritte da una versione precedente di una fonte [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — scritta da una versione di {sources} diversa dall\'ultima ingerita; la pagina potrebbe contenere affermazioni non aggiornate; controllala e rimuovi la voce source_revisions: quando è risolto',
     lintContradictionMarkerSection: 'Pagine contrassegnate con contraddizioni (triage di unione) [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — fonte/i in conflitto: {sources}; dopo la revisione rimuovere il marcatore contradictions:',
     lintQuoteGroundingSection: 'Citazioni non fondate (rilevate) [{count}]',

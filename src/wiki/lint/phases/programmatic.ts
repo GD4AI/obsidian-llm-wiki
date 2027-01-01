@@ -1,6 +1,6 @@
 import { RETIREMENT_HUB_TOP_N } from '../../../constants';
 import { activeVocabularyLists } from '../../../core/vocabulary';
-import { detectAliasDeficiency, scanOrphans, scanTagViolations, scanCrystallizedHubs, scanDeadLinks, scanQuoteGrounding, scanHubLinkDensity, scanSourceDrift, scanContradictionMarkers, collectCitedRawNoteTargets } from '../scanners';
+import { detectAliasDeficiency, scanOrphans, scanTagViolations, scanCrystallizedHubs, scanDeadLinks, scanQuoteGrounding, scanHubLinkDensity, scanSourceDrift, scanOutdatedPages, scanContradictionMarkers, collectCitedRawNoteTargets } from '../scanners';
 import { detectPollutedPages } from '../utils';
 import { parseFrontmatter } from '../../../core/frontmatter';
 import { getText } from '../../../core/i18n';
@@ -168,6 +168,10 @@ export async function runProgrammaticPhase(
   const sourceDriftIssues = scanSourceDrift(input.pageMap, driftNoteContents, ctx.settings.wikiFolder);
   console.debug(`lintWiki: ${sourceDriftIssues.length} source page(s) with drifted origin notes`);
 
+  // 8b. Outdated pages (Issue #220) — entity and concept pages a re-ingest did not reach.
+  const outdatedPageIssues = scanOutdatedPages(input.pageMap, ctx.settings.wikiFolder);
+  console.debug(`lintWiki: ${outdatedPageIssues.length} page(s) written from an older source revision`);
+
   // 9. Contradiction markers (#575 read half) — pages the merge triage
   // stamped with `contradictions:` when it routed a conflicted rewrite.
   // Pure frontmatter read, zero IO, zero LLM; complements the
@@ -187,6 +191,7 @@ export async function runProgrammaticPhase(
     hubLinkDensityIssues,
     crystallizedHubs,
     sourceDriftIssues,
+    outdatedPageIssues,
     contradictionMarkerIssues,
     sourcesNormalizedFiles: 0, // populated by preparation phase caller
     sourcesNormalizedEntries: 0,
