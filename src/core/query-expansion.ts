@@ -139,18 +139,6 @@ export function isContentlessFollowup(
   return curIdf < ratioThreshold * histIdf;
 }
 
-/**
- * Expand `queryTerms` with the distinctive words of its own neighbourhood,
- * twice. The original terms stay first and in order, so a caller that treats
- * the head of the list as the user's intent still reads the user's intent.
- *
- * Returns the input unchanged when there is no neighbourhood to read — an
- * empty corpus or a query matching nothing. A `k2` of 0 gives a one-shot call.
- *
- * The result is a WEIGHTED term list. A caller that joins it into a string and
- * re-tokenizes loses the history weight and any one-character term; pass the
- * list straight to the BM25F scorer instead (#1228).
- */
 export interface TwoStageExpandResult {
   /** Mass-capped expanded terms (preserves exact-match & rare-word head). */
   capped: WeightedTerm[];
@@ -170,8 +158,23 @@ export function twoStageExpandWithUncapped(
   pages: readonly ExpansionPage[],
   corpus: CorpusTerms,
   opts: ExpansionOptions = DEFAULT_EXPANSION,
+  /**
+   * Terms built once per index file and reused across queries. #855 review
+   * point 4: `buildPageTerms` over every page with a body is the 4.4 s per
+   * query that #843 measured and removed. A caller that rebuilds them here
+   * on every keystroke reintroduces that cost.
+   */
   prebuilt?: readonly PageTerms[],
+  /**
+   * Inverted index over `pts`. When given, the scorer visits only pages that
+   * contain at least one query term — a page that contains none contributes
+   * zero — and the ranking is identical. Without one, every page is visited.
+   */
   index?: InvertedIndex,
+  /**
+   * Optional cheap pre-filter budget. When set and > 0, keeps only the top `n`
+   * pages by raw query-term hit count before full BM25F scoring.
+   */
   prefilterN?: number,
   expansionWeight: number = DEFAULT_EXPANSION_WEIGHT,
   massRatio: number = DEFAULT_EXPANSION_MASS_RATIO,
@@ -203,6 +206,18 @@ export function twoStageExpandWithUncapped(
   };
 }
 
+/**
+ * Expand `queryTerms` with the distinctive words of its own neighbourhood,
+ * twice. The original terms stay first and in order, so a caller that treats
+ * the head of the list as the user's intent still reads the user's intent.
+ *
+ * Returns the input unchanged when there is no neighbourhood to read — an
+ * empty corpus or a query matching nothing. A `k2` of 0 gives a one-shot call.
+ *
+ * The result is a WEIGHTED term list. A caller that joins it into a string and
+ * re-tokenizes loses the history weight and any one-character term; pass the
+ * list straight to the BM25F scorer instead (#1228).
+ */
 export function twoStageExpand(
   queryTerms: readonly (string | WeightedTerm)[],
   pages: readonly ExpansionPage[],

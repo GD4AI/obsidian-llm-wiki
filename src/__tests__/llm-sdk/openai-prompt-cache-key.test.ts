@@ -123,4 +123,37 @@ describe('OpenAI promptCacheKey wiring (#1231)', () => {
     expect(bodies).toHaveLength(1);
     expect(bodies[0].prompt_cache_key).toBeUndefined();
   });
+
+  it('emits prompt_cache_key for regional OpenAI data-residency endpoints and rejects spoofed hosts', async () => {
+    const longSystem = 'Stable system prompt instructions. '.repeat(80);
+    const regional = captureRequests(RESPONSES_REPLY);
+    const regionalClient = new OpenAISdkClient({
+      apiKey: 'sk-test',
+      baseURL: 'https://eu.api.openai.com/v1',
+      fetch: regional.fetchImpl as never,
+    });
+    await regionalClient.createMessage({
+      model: 'gpt-4o-mini',
+      max_tokens: 64,
+      system: longSystem,
+      cacheSystem: true,
+      messages: [{ role: 'user', content: 'hi' }],
+    });
+    expect(typeof regional.bodies[0].prompt_cache_key).toBe('string');
+
+    const spoofed = captureRequests(RESPONSES_REPLY);
+    const spoofedClient = new OpenAISdkClient({
+      apiKey: 'sk-test',
+      baseURL: 'https://evil-api.openai.com/v1',
+      fetch: spoofed.fetchImpl as never,
+    });
+    await spoofedClient.createMessage({
+      model: 'gpt-4o-mini',
+      max_tokens: 64,
+      system: longSystem,
+      cacheSystem: true,
+      messages: [{ role: 'user', content: 'hi' }],
+    });
+    expect(spoofed.bodies[0].prompt_cache_key).toBeUndefined();
+  });
 });

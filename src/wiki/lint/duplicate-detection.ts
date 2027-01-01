@@ -209,53 +209,6 @@ export interface LintPageMeta {
   incomingSources: Set<string>;
 }
 
-/**
- * v1.26.0 (#382 item 1, Batch 2): dual-key + incoming-link bucket
- * partition for the bucketed dedup refactor. Each page is hashed into:
- *
- *   - one `tp:` bucket keyed by the first {@link LINT_DEDUP_BUCKET_PREFIX_LEN}
- *     characters of the title, normalised via {@link normalizeForMatch}.
- *     This preserves the title-prefix-similar pages in the same bucket,
- *     so the `bigram` / `crossLang` / `caseVariant` signals still fire
- *     in O(B²) within the bucket.
- *
- *   - one `lh:` bucket per outgoing wiki-link target (also normalised).
- *     This is the second dimension: pages sharing an outgoing hub link
- *     end up in the same `lh:<hub>` bucket regardless of title prefix,
- *     recovering sharedLinks recall that would otherwise be lost.
- *
- *   - one `ic:` bucket per incoming wiki-link source (Batch 2).
- *     Pages that are CITED by the same source end up in the same
- *     `ic:<source>` bucket regardless of title prefix or outgoing
- *     links. This is the dimension that catches entity↔concept
- *     cross-folder duplicates that share no outgoing links (e.g. an
- *     entity "Transformer" and a concept "Attention" both cited by
- *     the same source paper — they land in the same `ic:<paper>` bucket
- *     even though their titles and outgoing links differ completely).
- *
- * The same `meta` object reference is shared across the buckets it
- * lands in — no metadata duplication, no deep copy. Page order within
- * each bucket follows input order, which keeps signal-pair ordering
- * deterministic for the LLM verify phase.
- *
- * Pure: no IO, no yield, no global state. Suitable for unit tests.
- *
- * Bucket key prefixes (`tp:` / `lh:` / `ic:`) make the partition
- * self-describing when reading debug output and prevent collisions
- * between the three dimensions.
- *
- * The optional `incomingIndex` parameter is a `Map<sourcePath, targetPaths>`
- * reverse index built by the caller during lint preparation. When
- * provided, the `ic:` dimension is populated; when omitted, only
- * `tp:` + `lh:` dimensions fire (legacy Batch 1 behavior, useful for
- * unit tests that don't care about the ic: dimension).
- *
- * The `LINT_DEDUP_MAX_BUCKET_SIZE` cap protects against hub-page fan-out:
- * a page with 100 incoming links would otherwise land in 100 `ic:`
- * buckets, each pair-loop iterating its peers. We skip the ic:
- * dimension for buckets larger than the cap (the tp: + lh: dimensions
- * still apply — the cap only removes the ic: contribution).
- */
 const MINHASH_NUM_HASHES = 64;
 const MINHASH_BANDS = 16;
 const MINHASH_ROWS_PER_BAND = MINHASH_NUM_HASHES / MINHASH_BANDS;
@@ -332,6 +285,46 @@ export interface PartitionBucketOptions {
   includeMinHashLsh?: boolean;
 }
 
+/**
+ * v1.26.0 (#382 item 1, Batch 2): dual-key + incoming-link bucket
+ * partition for the bucketed dedup refactor. Each page is hashed into:
+ *
+ *   - one `tp:` bucket keyed by the first {@link LINT_DEDUP_BUCKET_PREFIX_LEN}
+ *     characters of the title, normalised via {@link normalizeForMatch}.
+ *     This preserves the title-prefix-similar pages in the same bucket,
+ *     so the `bigram` / `crossLang` / `caseVariant` signals still fire
+ *     in O(B²) within the bucket.
+ *
+ *   - one `lh:` bucket per outgoing wiki-link target (also normalised).
+ *     This is the second dimension: pages sharing an outgoing hub link
+ *     end up in the same `lh:<hub>` bucket regardless of title prefix,
+ *     recovering sharedLinks recall that would otherwise be lost.
+ *
+ *   - one `ic:` bucket per incoming wiki-link source (Batch 2).
+ *     Pages that are CITED by the same source end up in the same
+ *     `ic:<source>` bucket regardless of title prefix or outgoing
+ *     links.
+ *
+ *   - optional `al:` buckets (when `options.includeNameBlocking` is true)
+ *     indexing exact normalized titles and aliases, evaluated with
+ *     cross-language-only scoring so alias-to-title matches are caught
+ *     without fuzzy bigram noise (#1228).
+ *
+ *   - optional `nt:` / `lsh:` buckets (opt-in only; off by default).
+ *
+ * The same `meta` object reference is shared across the buckets it
+ * lands in — no metadata duplication, no deep copy. Page order within
+ * each bucket follows input order, which keeps signal-pair ordering
+ * deterministic for the LLM verify phase.
+ *
+ * Pure: no IO, no yield, no global state. Suitable for unit tests.
+ *
+ * The `LINT_DEDUP_MAX_BUCKET_SIZE` cap protects against hub-page fan-out:
+ * a page with 100 incoming links would otherwise land in 100 `ic:`
+ * buckets, each pair-loop iterating its peers. We skip the ic:
+ * dimension for buckets larger than the cap (the tp: + lh: dimensions
+ * still apply — the cap only removes the ic: contribution).
+ */
 export function partitionPagesMultiBucket(
   metas: LintPageMeta[],
   incomingIndex?: Map<string, string[]>,
