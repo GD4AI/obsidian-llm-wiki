@@ -25,6 +25,7 @@ import { Setting, Notice } from 'obsidian';
 import type { SettingsTabHost } from '../settings-host';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
 import { preserveCodexRuntimeModelState } from '../../llm-sdk/openai-codex/model-policy';
+import { preloadLLMClientModules } from '../../llm-sdk/create-llm-client';
 
 interface PendingIamFlush {
   ok: boolean;
@@ -101,6 +102,14 @@ export function renderTestConnectionSection(tab: SettingsTabHost, containerEl: H
         }
         const testSettings = { ...tab.tempSettings };
         const oldSettings = tab.plugin.settings;
+        // Load the candidate provider's SDK module before applySettings()
+        // rebuilds the sync client (#1231). A load failure is retried and
+        // reported by testLLMConnection, which then rolls back to oldSettings.
+        try {
+          await preloadLLMClientModules(testSettings);
+        } catch {
+          // testLLMConnection retries the load and returns the failure result.
+        }
         applySettings(testSettings);
         // v1.25.7 PATCH: forward the in-memory typed key so testLLMConnection
         // honors it via the resolver's pendingKey parameter (bypassing the

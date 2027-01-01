@@ -119,8 +119,8 @@ function resolveBedrockRegion(settings: ProviderSettings): BedrockRegion {
  */
 function createBedrockClient(
   providers: {
-    AnthropicSdkClient: typeof import('./anthropic-sdk-client').AnthropicSdkClient;
-    OpenAICompatSdkClient: typeof import('./openai-compat-sdk-client').OpenAICompatSdkClient;
+    AnthropicSdkClient?: typeof import('./anthropic-sdk-client').AnthropicSdkClient;
+    OpenAICompatSdkClient?: typeof import('./openai-compat-sdk-client').OpenAICompatSdkClient;
   },
   settings: ProviderSettings,
   apiKey: string,
@@ -153,11 +153,17 @@ function createBedrockClient(
     ...(signingStreamFetch ? { streamFetch: signingStreamFetch } : {}),
   };
   if (protocol === 'anthropic') {
+    if (!providers.AnthropicSdkClient) {
+      throw new Error('[v1.23.0 LLM migration] SDK modules not preloaded: AnthropicSdkClient.');
+    }
     return new providers.AnthropicSdkClient({
       apiKey,
       baseURL: bedrockMantleMessagesUrl(region),
       ...authOverrides,
     });
+  }
+  if (!providers.OpenAICompatSdkClient) {
+    throw new Error('[v1.23.0 LLM migration] SDK modules not preloaded: OpenAICompatSdkClient.');
   }
   return new providers.OpenAICompatSdkClient({
     apiKey,
@@ -300,34 +306,78 @@ export interface PreloadedSdkModules {
   OpenAICodexSdkClient: typeof import('./openai-codex-sdk-client').OpenAICodexSdkClient;
 }
 
-let preloadedModules: PreloadedSdkModules | null = null;
+type SdkModuleKey = keyof PreloadedSdkModules;
 
-/**
- * Eagerly load all three SDK modules. Called once during plugin
- * `onload()` so subsequent sync `createLLMClientFromSettingsSync`
- * calls don't need to await dynamic imports (which would block the
- * sync API contract).
- */
-export async function preloadLLMClientModules(): Promise<void> {
-  const [openai, anthropic, compat, codex] = await Promise.all([
-    import('./openai-sdk-client'),
-    import('./anthropic-sdk-client'),
-    import('./openai-compat-sdk-client'),
-    import('./openai-codex-sdk-client'),
-  ]);
-  preloadedModules = {
-    OpenAISdkClient: openai.OpenAISdkClient,
-    AnthropicSdkClient: anthropic.AnthropicSdkClient,
-    OpenAICompatSdkClient: compat.OpenAICompatSdkClient,
-    OpenAICodexSdkClient: codex.OpenAICodexSdkClient,
-  };
+const ALL_SDK_MODULE_KEYS: readonly SdkModuleKey[] = [
+  'OpenAISdkClient',
+  'AnthropicSdkClient',
+  'OpenAICompatSdkClient',
+  'OpenAICodexSdkClient',
+];
+
+function requiredSdkModuleKey(
+  target: Pick<ProviderSettings, 'provider' | 'useOfficialOpenAI'>,
+): SdkModuleKey {
+  const { provider } = target;
+  if (provider === 'openai-codex') return 'OpenAICodexSdkClient';
+  if (provider === 'bedrock-anthropic' || provider === 'anthropic' || provider === 'anthropic-compatible') {
+    return 'AnthropicSdkClient';
+  }
+  if (provider === 'bedrock-openai') return 'OpenAICompatSdkClient';
+  if (provider === 'openai' || target.useOfficialOpenAI || PREDEFINED_PROVIDERS[provider]?.apiShape === 'responses') {
+    return 'OpenAISdkClient';
+  }
+  return 'OpenAICompatSdkClient';
+}
+
+let preloadedModules: Partial<PreloadedSdkModules> = {};
+
+function requirePreloaded<K extends SdkModuleKey>(key: K): PreloadedSdkModules[K] {
+  const mod = preloadedModules[key];
+  if (!mod) {
+    throw new Error(
+      `[v1.23.0 LLM migration] SDK modules not preloaded (${key}). ` +
+      'Call `await preloadLLMClientModules(settings)` before creating a sync client.',
+    );
+  }
+  return mod;
 }
 
 /**
- * Sync factory used by main.ts and legacy call sites. Requires
- * `preloadLLMClientModules()` to have been awaited at plugin startup.
- * If not preloaded, throws — this signals a bug in the plugin init
- * order, not a runtime config issue.
+ * Load SDK modules into the sync factory cache. When `target` is supplied,
+ * loads the client module required for that provider (#1231). Shared imports
+ * can still evaluate another client's module: the other clients import
+ * `mapAiSdkError` from `openai-sdk-client.ts`, so the OpenAI module can load
+ * for any provider until that helper moves out. Calling with no arguments loads
+ * all four modules for backwards compatibility.
+ */
+export async function preloadLLMClientModules(
+  target?: Pick<ProviderSettings, 'provider' | 'useOfficialOpenAI'>,
+): Promise<void> {
+  const keys = target ? [requiredSdkModuleKey(target)] : ALL_SDK_MODULE_KEYS;
+  const missing = keys.filter(k => !preloadedModules[k]);
+  if (missing.length === 0) return;
+
+  await Promise.all(missing.map(async (key) => {
+    if (key === 'OpenAISdkClient') {
+      const mod = await import('./openai-sdk-client');
+      preloadedModules.OpenAISdkClient = mod.OpenAISdkClient;
+    } else if (key === 'AnthropicSdkClient') {
+      const mod = await import('./anthropic-sdk-client');
+      preloadedModules.AnthropicSdkClient = mod.AnthropicSdkClient;
+    } else if (key === 'OpenAICompatSdkClient') {
+      const mod = await import('./openai-compat-sdk-client');
+      preloadedModules.OpenAICompatSdkClient = mod.OpenAICompatSdkClient;
+    } else {
+      const mod = await import('./openai-codex-sdk-client');
+      preloadedModules.OpenAICodexSdkClient = mod.OpenAICodexSdkClient;
+    }
+  }));
+}
+
+/**
+ * Sync factory used by main.ts and legacy call sites. Requires the active
+ * provider's SDK module to have been loaded via `preloadLLMClientModules(settings)`.
  */
 export function createLLMClientFromSettingsSync(
   settings: ProviderSettings,
@@ -336,15 +386,11 @@ export function createLLMClientFromSettingsSync(
   // #980: the transport policy is one decision for the whole process, so it is
   // set where the settings are read rather than passed into each call.
   setStreamIngestMode(settings.streamIngest);
-  if (!preloadedModules) {
-    throw new Error(
-      '[v1.23.0 LLM migration] SDK modules not preloaded. ' +
-      'Call `await preloadLLMClientModules()` during plugin onload() before any LLM call.'
-    );
-  }
-  const { OpenAISdkClient, AnthropicSdkClient, OpenAICompatSdkClient, OpenAICodexSdkClient } = preloadedModules;
-
   const provider = settings.provider;
+  const neededKey = requiredSdkModuleKey(settings);
+  // Check presence before resolving credentials or constructing the client.
+  requirePreloaded(neededKey);
+
   // v1.25.3 #182: read the key through the resolver so SecretStorage is
   // preferred over the (now-empty) settings.apiKey. Falls back to the
   // legacy plaintext for un-migrated installs and tests.
@@ -362,13 +408,14 @@ export function createLLMClientFromSettingsSync(
 
   if (provider === 'openai-codex') {
     if (!settings.codexAuth) throw new Error('Codex auth manager is required');
+    const OpenAICodexSdkClient = requirePreloaded('OpenAICodexSdkClient');
     return new OpenAICodexSdkClient({ auth: settings.codexAuth, sessionId: () => crypto.randomUUID(), version: settings.codexVersion ?? 'unknown', quotaMessage: settings.codexQuotaMessage });
   }
   // v1.24.1 PATCH Bedrock Stage 1 — region-scoped bedrock-mantle endpoint,
   // reusing existing SDK clients via custom baseURL.
   if (provider === 'bedrock-anthropic') {
     return createBedrockClient(
-      { AnthropicSdkClient, OpenAICompatSdkClient },
+      { AnthropicSdkClient: requirePreloaded('AnthropicSdkClient') },
       settings,
       apiKey,
       'anthropic',
@@ -377,7 +424,7 @@ export function createLLMClientFromSettingsSync(
 
   if (provider === 'bedrock-openai') {
     return createBedrockClient(
-      { AnthropicSdkClient, OpenAICompatSdkClient },
+      { OpenAICompatSdkClient: requirePreloaded('OpenAICompatSdkClient') },
       settings,
       apiKey,
       'openai',
@@ -385,10 +432,12 @@ export function createLLMClientFromSettingsSync(
   }
 
   if (provider === 'anthropic') {
+    const AnthropicSdkClient = requirePreloaded('AnthropicSdkClient');
     return new AnthropicSdkClient({ apiKey });
   }
 
   if (provider === 'anthropic-compatible') {
+    const AnthropicSdkClient = requirePreloaded('AnthropicSdkClient');
     return new AnthropicSdkClient({
       apiKey,
       ...(baseUrl ? { baseURL: baseUrl } : {}),
@@ -396,6 +445,7 @@ export function createLLMClientFromSettingsSync(
   }
 
   if (provider === 'openai' || settings.useOfficialOpenAI) {
+    const OpenAISdkClient = requirePreloaded('OpenAISdkClient');
     return new OpenAISdkClient({
       apiKey,
       ...(baseUrl ? { baseURL: baseUrl } : {}),
@@ -405,8 +455,10 @@ export function createLLMClientFromSettingsSync(
   // Issue #723: same routing as the async factory; see the note there.
   const routeOptions = compatRouteOptions(settings, apiKey, baseUrl, provider);
   if (PREDEFINED_PROVIDERS[provider]?.apiShape === 'responses') {
+    const OpenAISdkClient = requirePreloaded('OpenAISdkClient');
     return new OpenAISdkClient(routeOptions);
   }
+  const OpenAICompatSdkClient = requirePreloaded('OpenAICompatSdkClient');
   return new OpenAICompatSdkClient(routeOptions);
 }
 
@@ -415,5 +467,5 @@ export function createLLMClientFromSettingsSync(
  * want to exercise the lazy-path).
  */
 export function _resetPreloadedModulesForTests(): void {
-  preloadedModules = null;
+  preloadedModules = {};
 }
