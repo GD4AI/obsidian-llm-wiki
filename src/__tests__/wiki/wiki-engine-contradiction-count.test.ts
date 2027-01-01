@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { TFile } from 'obsidian';
 import { createWikiEngineHarness } from '../__support__/wiki-engine-harness';
+import type { LLMClient } from '../../types';
 
 const NOTE_PATH = 'Notizen/Rotlicht.md';
 const NOTE = `# Rotlicht
@@ -77,5 +78,72 @@ describe('WikiEngine.ingestSource — triage-lane contradictions reach log and r
 
     // The record itself is written as before — this change only makes it visible.
     expect(h.writtenPaths.some(p => p.startsWith('wiki/contradictions/'))).toBe(true);
+  });
+});
+
+const CONVERSATION_EXTRACTION = JSON.stringify({
+  source_title: 'ATP und CCO',
+  summary: 'Chat about ATP and CCO.',
+  entities: [
+    { name: 'ATP', type: 'other', summary: 'Energy carrier; CCO is the main photoacceptor.', mentions_in_source: ['CCO ist der Hauptakzeptor'] },
+  ],
+  concepts: [],
+  related_pages: [],
+});
+
+describe('WikiEngine conversation save — its contradiction list is separate from an ingest', () => {
+  it('keeps both reports when the conversation starts during an ingest and the ingest ends first (#1230)', async () => {
+    let releaseIngestTriage!: () => void;
+    const ingestTriageGate = new Promise<void>(resolve => { releaseIngestTriage = resolve; });
+    let markIngestFinished!: () => void;
+    const ingestFinished = new Promise<void>(resolve => { markIngestFinished = resolve; });
+    let markIngestAtTriage!: () => void;
+    const ingestAtTriage = new Promise<void>(resolve => { markIngestAtTriage = resolve; });
+    let markConversationStarted!: () => void;
+    const conversationStarted = new Promise<void>(resolve => { markConversationStarted = resolve; });
+
+    let triageCalls = 0;
+    const llmClient = {
+      createMessage: async (params: { task?: string }) => {
+        if (params.task === 'conversation-extract') {
+          markConversationStarted();
+          return CONVERSATION_EXTRACTION;
+        }
+        if (params.task === 'conversation-page') {
+          await ingestFinished;
+          return 'Summary.\n\n## Summary\n\nATP chat.';
+        }
+        if (params.task === 'merge-triage') {
+          triageCalls++;
+          if (triageCalls === 1) {
+            markIngestAtTriage();
+            await ingestTriageGate;
+          }
+          return TRIAGE;
+        }
+        if (params.task === 'extract') return EXTRACTION;
+        if (params.task === 'source-page') return 'Summary.\n\n## Summary\n\nRed light.';
+        return '{"entities":[],"concepts":[]}';
+      },
+    } as unknown as LLMClient;
+
+    const h = createWikiEngineHarness({
+      files: { [NOTE_PATH]: NOTE, 'wiki/entities/ATP.md': PAGE },
+      llmClient,
+    });
+    const ingest = h.engine.ingestSource(noteFile());
+    await ingestAtTriage;
+    const conversation = h.engine.ingestConversation({
+      messages: [{ role: 'user', content: 'ATP and CCO', timestamp: Date.parse('2026-01-01T00:00:00Z') }],
+    });
+    await conversationStarted;
+    releaseIngestTriage();
+    await ingest;
+    markIngestFinished();
+    await conversation;
+
+    expect(h.reports).toHaveLength(2);
+    expect(h.reports[0].contradictionsFound).toBe(1);
+    expect(h.reports[1].contradictionsFound).toBe(1);
   });
 });

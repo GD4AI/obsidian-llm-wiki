@@ -186,6 +186,12 @@ export class WikiEngine {
   /** Sink for the merge triage's contradictions during one ingestSource run; null outside of one. */
   private triageContradictions: ContradictionInfo[] | null = null;
   /**
+   * Sink for the merge triage's contradictions during one conversation save.
+   * Kept apart from `triageContradictions` (#1230): a conversation save and an
+   * ingest can overlap, and each report must read only its own list.
+   */
+  private conversationContradictions: ContradictionInfo[] = [];
+  /**
    * Which stage the current run is in (#1058 D2-8). Read when a run fails, so
    * the report names the step instead of only the provider's message. Cleared at
    * the start of every run and left unset on cancel: a cancelled run did not fail
@@ -329,14 +335,19 @@ export class WikiEngine {
     this.sourceAnalyzer = new SourceAnalyzer(ctx);
     this.pageFactory = new PageFactory(ctx);
 
+    // The conversation's page factory reports into its own list, while the
+    // rest of the context stays shared and reads current settings (#1230).
+    const conversationCtx = Object.create(ctx) as EngineContext;
+    conversationCtx.onContradiction = c => this.conversationContradictions.push(c);
+
     const orch: ConversationOrchestration = {
       ensureWikiStructure: () => this.ensureWikiStructure(),
       apiDelay: ms => this.apiDelay(ms),
       generateIndex: () => this.generateIndexFromEngine(),
       updateLog: (op, analysis, contradictions) => this.updateLog(op, analysis, contradictions),
-      getContradictions: () => (this.triageContradictions ? [...this.triageContradictions] : []),
+      getContradictions: () => [...this.conversationContradictions],
     };
-    this.conversationIngestor = new ConversationIngestor(ctx, this.pageFactory, orch);
+    this.conversationIngestor = new ConversationIngestor(ctx, new PageFactory(conversationCtx), orch);
 
     // v1.25.1 Phase C-PR1: PPR graph cache (extracted from inline state in
     // WikiEngine). Loader resolves path-keyed reads with vault normalization.
@@ -3231,14 +3242,8 @@ export class WikiEngine {
   // ---- Conversation ingestion delegation ----
 
   async ingestConversation(history: ConversationHistory): Promise<IngestReport> {
-    const prev = this.triageContradictions;
-    const triageContradictions: ContradictionInfo[] = [];
-    this.triageContradictions = triageContradictions;
-    try {
-      return await this.conversationIngestor.ingestConversation(history);
-    } finally {
-      this.triageContradictions = prev;
-    }
+    this.conversationContradictions = [];
+    return this.conversationIngestor.ingestConversation(history);
   }
 
   formatConversation(history: ConversationHistory): string {
