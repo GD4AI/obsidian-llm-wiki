@@ -32,6 +32,8 @@ export interface ConversationOrchestration {
   apiDelay: (ms?: number) => Promise<void>;
   generateIndex: () => Promise<void>;
   updateLog: (operation: string, analysis: SourceAnalysis, contradictions: ContradictionInfo[]) => Promise<void>;
+  /** Contradictions captured by `onContradiction` during this conversation run (#1230). */
+  getContradictions?: () => ContradictionInfo[];
 }
 
 export interface ConversationHistory {
@@ -360,9 +362,8 @@ CRITICAL RULES:
 
     this.ctx.onProgress?.(getText(this.ctx.settings.language, 'convGeneratingIndex'));
     await this.orch.generateIndex();
-    // The merge triage fires `onContradiction` here too, but nothing collects
-    // it for a conversation run yet — the entry and the report say zero.
-    await this.orch.updateLog('conversation', parsed, []);
+    const contradictions = this.orch.getContradictions?.() ?? [];
+    await this.orch.updateLog('conversation', parsed, contradictions);
 
     const entitiesCreated = parsed.created_pages.filter(p => p.includes('/entities/')).length;
     const conceptsCreated = parsed.created_pages.filter(p => p.includes('/concepts/')).length;
@@ -374,7 +375,7 @@ CRITICAL RULES:
       entitiesCreated,
       conceptsCreated,
       failedItems,
-      contradictionsFound: 0,
+      contradictionsFound: contradictions.length,
       success: true,
       elapsedSeconds: Math.round((Date.now() - startTime) / 1000),
     };

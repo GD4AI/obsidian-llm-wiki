@@ -144,6 +144,32 @@ describe('ConversationIngestor — typed-output migration (#443 expanded scope)'
 
     expect(legacySpy).toHaveBeenCalled();
   });
+
+  it('forwards recorded contradictions into updateLog and IngestReport.contradictionsFound (#1230)', async () => {
+    const client = {
+      createMessage: vi.fn(async () => JSON.stringify({
+        source_title: 'Conflicting chat',
+        summary: 'Discusses conflicting claims.',
+        entities: [{ name: 'Alice', type: 'person', summary: 'A person.', mentions_in_source: [] }],
+        concepts: [],
+      })),
+    };
+    const { ctx, orch, pageFactory } = makeContextStub(client);
+    (ctx as Record<string, unknown>).createOrUpdateFile = vi.fn(async () => undefined);
+    (pageFactory as Record<string, unknown>).createOrUpdateEntityPage = vi.fn(async () => ({ path: 'wiki/entities/alice.md', created: false }));
+    const recorded = [{ claim: 'Claim A', source_page: 'sources/a.md' }];
+    const updateLogSpy = vi.fn(async () => undefined);
+    (orch as Record<string, unknown>).getContradictions = () => recorded;
+    (orch as Record<string, unknown>).updateLog = updateLogSpy;
+
+    const ingestor = new ConversationIngestor(ctx, pageFactory, orch);
+    const report = await ingestor.ingestConversation({
+      messages: [{ role: 'user', content: 'Sample conversation', timestamp: Date.now() }],
+    });
+
+    expect(report.contradictionsFound).toBe(1);
+    expect(updateLogSpy).toHaveBeenCalledWith('conversation', expect.anything(), recorded);
+  });
 });
 
 // === Commit 5 — save-dedup migration ===
