@@ -741,6 +741,8 @@ export const ES_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — la nota de origen [[{note}]] fue editada después de la ingesta; la página puede estar desactualizada',
     lintSourceDriftLinksOnlySection: 'Notas de origen con enlaces cambiados, contenido intacto [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — en [[{note}]] solo cambiaron las rutas de enlace (se movió una página); el resumen no está desactualizado',
+    lintOutdatedPagesSection: 'Páginas escritas a partir de una versión anterior de una fuente [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — escrita a partir de una versión de {sources} distinta de la última ingerida; la página puede contener afirmaciones desactualizadas; revísala y elimina la entrada de source_revisions: cuando esté resuelto',
     lintContradictionMarkerSection: 'Páginas marcadas con contradicciones (triaje de fusión) [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — fuente(s) en conflicto: {sources}; tras revisar, elimine el marcador contradictions:',
     lintQuoteGroundingSection: 'Citas sin fuente (detectadas) [{count}]',

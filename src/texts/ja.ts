@@ -653,6 +653,8 @@ export const JA_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — 元ノート [[{note}]] が取り込み後に編集されました。ページが古い可能性があります',
     lintSourceDriftLinksOnlySection: 'リンクのみ変更されたソースノート [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — [[{note}]] はリンクのパスのみ変更（ページ移動）。要約は古くなっていません',
+    lintOutdatedPagesSection: 'ソースの古い版から書かれたページ [{count} 件]',
+    lintOutdatedPagesItem: '- [[{page}]] — 最後に取り込まれた版とは異なる {sources} の版から書かれています。古い記述が残っている可能性があります。確認後、source_revisions: の該当項目を削除してください',
     lintContradictionMarkerSection: '矛盾マーカー付きページ（マージトリアージ）[{count} 件]',
     lintContradictionMarkerItem: '- [[{page}]] — 矛盾するソース: {sources}。確認後に contradictions: マーカーを削除してください',
     lintQuoteGroundingSection: '根拠のない引用（検出）[{count} 件]',

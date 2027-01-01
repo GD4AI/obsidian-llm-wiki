@@ -24,6 +24,7 @@ function makeFindings(overrides: Partial<ProgrammaticFindings> = {}): Programmat
     hubLinkDensityIssues: [],
   crystallizedHubs: [],
     sourceDriftIssues: [],
+    outdatedPageIssues: [],
     contradictionMarkerIssues: [],
     sourcesNormalizedFiles: 0,
     sourcesNormalizedEntries: 0,
@@ -225,6 +226,23 @@ describe('source drift section (Issue #220 Tier 0)', () => {
       totalPages: 10,
     });
     expect(report).not.toContain('Source notes changed since ingest');
+  });
+});
+
+describe('outdated pages section (Issue #220)', () => {
+  it('names the page and each source, and suppresses the no-issues message', () => {
+    const report = buildLintReport({
+      settings: makeSettings(),
+      findings: makeFindings({ outdatedPageIssues: [{ path: 'wiki/entities/Klotho.md', sources: ['sources/a', 'sources/b'] }] }),
+      duplicates: [],
+      contradictionsReport: '',
+      elapsedSeconds: 1,
+      totalPages: 10,
+    });
+    expect(report).toContain('Pages written from an older version of a source [1]');
+    expect(report).toContain('[[entities/Klotho]]');
+    expect(report).toContain('[[sources/a]], [[sources/b]]');
+    expect(report).not.toContain('No issues found');
   });
 });
 

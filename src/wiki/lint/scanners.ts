@@ -15,6 +15,7 @@ import { LLMWikiSettings } from '../../types';
 import { linkReducedBody } from '../../core/ingest-state';
 import { stripEmbeddedImageEvidenceSection } from '../../core/embedded-image-evidence';
 import { stripPageFiguresSection } from '../../core/page-figures';
+import { readSourceRevisions, revisionOfSourcePage, SOURCE_REVISIONS_KEY } from '../../core/source-revisions';
 
 export interface ScannerPage {
   path: string;
@@ -688,6 +689,40 @@ export function scanSourceDrift(
         kind: firstMismatch.kind,
       });
     }
+  }
+  return issues;
+}
+
+// ── Outdated page scanner (Issue #220) ─────────────────────────────────
+
+export interface OutdatedPageIssue {
+  /** Entity or concept page written from an older revision. */
+  path: string;
+  /** The `sources/<slug>` refs whose recorded revision differs from the source page's. */
+  sources: string[];
+}
+
+/**
+ * Pages written from a source revision other than the one the wiki holds now.
+ *
+ * `scanSourceDrift` compares the note with its source page, so it goes quiet once the
+ * note is re-ingested. This compares the source page with the pages built from it: one
+ * the re-ingest did not reach still carries the old revision. A source without a
+ * recorded revision, or a source page without one, is unknown and not reported.
+ */
+export function scanOutdatedPages(pageMap: Map<string, ScannerPage>, wikiFolder: string): OutdatedPageIssue[] {
+  const issues: OutdatedPageIssue[] = [];
+  for (const [path, page] of pageMap) {
+    if (!page.content.includes(SOURCE_REVISIONS_KEY)) continue;
+    const fm = parseFrontmatter(page.content);
+    if (!fm) continue;
+    const sources: string[] = [];
+    for (const [ref, recorded] of readSourceRevisions(fm)) {
+      const sourcePage = pageMap.get(`${wikiFolder}/${ref}.md`);
+      const current = sourcePage ? revisionOfSourcePage(sourcePage.content) : null;
+      if (current !== null && current !== recorded) sources.push(ref);
+    }
+    if (sources.length > 0) issues.push({ path, sources });
   }
   return issues;
 }

@@ -666,6 +666,8 @@ export const ZH_HANT_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — 原始筆記 [[{note}]] 在匯入後被編輯，頁面內容可能已過時',
     lintSourceDriftLinksOnlySection: '連結變更、內容未變的來源筆記 [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — [[{note}]] 中只有連結路徑變更（頁面曾被移動）；摘要未過期',
+    lintOutdatedPagesSection: '依據來源舊版本撰寫的頁面 [共 {count} 個]',
+    lintOutdatedPagesItem: '- [[{page}]] — 所依據的 {sources} 版本與最近一次匯入的版本不同，頁面可能仍包含過時的表述；請檢查，處理完後刪除 source_revisions: 中的對應項目',
     lintContradictionMarkerSection: '帶有矛盾標記的頁面（合併分流）[共 {count} 個]',
     lintContradictionMarkerItem: '- [[{page}]] — 衝突來源：{sources}；審閱後請移除 contradictions: 標記',
     lintQuoteGroundingSection: '無來源引證（程式檢測）[共 {count} 個]',

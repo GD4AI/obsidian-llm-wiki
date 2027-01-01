@@ -744,6 +744,8 @@ export const KO_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — 원본 노트 [[{note}]]가 수집 후 수정되었습니다. 페이지가 오래되었을 수 있습니다',
     lintSourceDriftLinksOnlySection: '링크만 바뀐 원본 노트 [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — [[{note}]]에서 링크 경로만 바뀌었습니다(페이지 이동). 요약은 오래되지 않았습니다',
+    lintOutdatedPagesSection: '소스의 이전 버전으로 작성된 페이지 [{count}개]',
+    lintOutdatedPagesItem: '- [[{page}]] — 마지막으로 수집된 버전과 다른 {sources} 버전으로 작성되었습니다. 오래된 내용이 남아 있을 수 있습니다. 확인 후 source_revisions: 항목을 삭제하세요',
     lintContradictionMarkerSection: '모순 마커가 있는 페이지 (병합 분류) [{count}개]',
     lintContradictionMarkerItem: '- [[{page}]] — 충돌하는 소스: {sources}. 검토 후 contradictions: 마커를 제거하세요',
     lintQuoteGroundingSection: '출처 없는 인용 (감지됨) [{count}개]',

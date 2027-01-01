@@ -72,7 +72,7 @@ export function buildLintReportModel(input: ReportInput): LintReportModel {
   const tagViolations = findings.tagViolations;
   const ungroundedQuotes = findings.ungroundedQuotes;
   const hubLinkDensityIssues: HubLinkDensityIssue[] = findings.hubLinkDensityIssues;
-  const { sourcesNormalizedFiles, sourcesNormalizedEntries, sourceDriftIssues, contradictionMarkerIssues } = findings;
+  const { sourcesNormalizedFiles, sourcesNormalizedEntries, sourceDriftIssues, outdatedPageIssues, contradictionMarkerIssues } = findings;
 
   // Compute deadLinkFromDup / orphanFromDup counts
   const duplicatePaths = new Set<string>();
@@ -97,12 +97,12 @@ export function buildLintReportModel(input: ReportInput): LintReportModel {
     aliasDeficientPages, deadLinks, emptyPages, orphans, pollutedPages,
     tagViolations, ungroundedQuotes, hubLinkDensityIssues,
     sourcesNormalizedFiles, sourcesNormalizedEntries,
-    sourceDriftIssues, contradictionMarkerIssues,
+    sourceDriftIssues, outdatedPageIssues, contradictionMarkerIssues,
     crystallizedHubs: findings.crystallizedHubs,
     hasNoFindings:
       !duplicates.length && !deadLinks.length && !emptyPages.length && !orphans.length
       && !ungroundedQuotes.length && !hubLinkDensityIssues.length
-      && !sourceDriftIssues.length && !contradictionMarkerIssues.length,
+      && !sourceDriftIssues.length && !outdatedPageIssues.length && !contradictionMarkerIssues.length,
   });
 
   // Build summary
@@ -155,6 +155,7 @@ interface SectionsInput {
   sourcesNormalizedFiles: number;
   sourcesNormalizedEntries: number;
   sourceDriftIssues: ReportInput['findings']['sourceDriftIssues'];
+  outdatedPageIssues: ReportInput['findings']['outdatedPageIssues'];
   contradictionMarkerIssues: ReportInput['findings']['contradictionMarkerIssues'];
   crystallizedHubs: import('./scanners').CrystallizedHub[] | undefined;
   hasNoFindings: boolean;
@@ -218,7 +219,7 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
     t, folder, duplicatePaths, duplicates, aliasDeficientPages, deadLinks, emptyPages,
     orphans, pollutedPages, tagViolations, ungroundedQuotes, hubLinkDensityIssues,
     sourcesNormalizedFiles, sourcesNormalizedEntries, sourceDriftIssues,
-    contradictionMarkerIssues, crystallizedHubs, hasNoFindings,
+    outdatedPageIssues, contradictionMarkerIssues, crystallizedHubs, hasNoFindings,
   } = input;
   const rel = (path: string) => path.replace(folder + '/', '').replace('.md', '');
   const sections: LintReportSection[] = [];
@@ -399,6 +400,17 @@ function buildReportSections(input: SectionsInput): LintReportSection[] {
   for (const part of buildSourceDriftSections(sourceDriftIssues, t, folder)) {
     sections.push({ id: part.id, heading: part.heading, count: part.count, tone: 'warning', markdown: part.markdown });
   }
+
+  // 8c-2. Outdated pages (Issue #220) — the source was re-ingested, the page was not reached.
+  add(rowSection({
+    id: 'outdatedPages',
+    rows: outdatedPageIssues,
+    heading: t.lintOutdatedPagesSection.replace('{count}', String(outdatedPageIssues.length)),
+    tone: 'warning',
+    renderRow: o => t.lintOutdatedPagesItem
+      .replace('{page}', rel(o.path))
+      .replace('{sources}', o.sources.map(ref => `[[${ref}]]`).join(', ')) + '\n',
+  }));
 
   // 8d. Contradiction markers (#575 read half) — pages stamped by the merge
   // triage. Shown next to the contradiction-phase records so the two

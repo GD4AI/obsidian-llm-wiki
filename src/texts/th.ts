@@ -720,6 +720,8 @@ export const TH_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — โน้ตต้นทาง [[{note}]] ถูกแก้หลังนำเข้า หน้าอาจล้าสมัย',
     lintSourceDriftLinksOnlySection: 'โน้ตต้นทางที่เปลี่ยนเฉพาะลิงก์ เนื้อหาไม่เปลี่ยน [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — ใน [[{note}]] เปลี่ยนเฉพาะที่อยู่ของลิงก์ (มีการย้ายหน้า) บทสรุปไม่ได้ล้าสมัย',
+    lintOutdatedPagesSection: 'หน้าที่เขียนจากต้นทางเวอร์ชันเก่า [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — เขียนจาก {sources} คนละเวอร์ชันกับที่นำเข้าล่าสุด หน้าอาจยังมีข้อความที่ล้าสมัย ตรวจสอบแล้วลบรายการใน source_revisions: เมื่อเรียบร้อย',
     lintContradictionMarkerSection: 'หน้าที่ถูกทำเครื่องหมายว่าขัดแย้ง [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — แหล่งข้อมูลที่ขัดกัน: {sources}; ตรวจแล้วลบเครื่องหมาย contradictions: ออกเมื่อเรียบร้อย',
     lintQuoteGroundingSection: 'คำอ้างที่ไม่มีข้อความรองรับ (ตรวจพบ) [{count}]',

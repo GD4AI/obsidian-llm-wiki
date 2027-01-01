@@ -25,6 +25,7 @@ export type LintSectionId =
   | 'hubLinkDensity'
   | 'sourceDrift'
   | 'sourceDriftLinksOnly'
+  | 'outdatedPages'
   | 'contradictionMarkers'
   | 'crystallizedHubs'
   | 'noIssues';
@@ -199,6 +200,8 @@ export interface ProgrammaticFindings {
   crystallizedHubs: import('./scanners').CrystallizedHub[];
   /** Issue #220 Tier 0 (read half) — source pages whose origin note changed since ingest. */
   sourceDriftIssues: import('./scanners').SourceDriftIssue[];
+  /** Issue #220 — pages written from an older revision of a source than the wiki holds now. */
+  outdatedPageIssues: import('./scanners').OutdatedPageIssue[];
   /** #575 read half — pages carrying the triage-stamped `contradictions:` marker. */
   contradictionMarkerIssues: import('./scanners').ContradictionMarkerIssue[];
   sourcesNormalizedFiles: number;

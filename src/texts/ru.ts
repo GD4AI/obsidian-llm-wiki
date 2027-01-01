@@ -696,6 +696,8 @@ export const RU_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — исходная заметка [[{note}]] была изменена после импорта; страница может быть устаревшей',
     lintSourceDriftLinksOnlySection: 'Исходные заметки, где изменились только ссылки [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — в [[{note}]] изменились только пути ссылок (страница перемещена); конспект не устарел',
+    lintOutdatedPagesSection: 'Страницы, созданные по более старой версии источника [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — создана по другой версии {sources}, а не по последней импортированной; страница может содержать устаревшие утверждения; проверьте её и затем удалите запись в source_revisions:',
     lintContradictionMarkerSection: 'Страницы с маркером противоречий (триаж слияния) [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — конфликтующие источники: {sources}; после проверки удалите маркер contradictions:',
     lintQuoteGroundingSection: 'Неподтверждённые цитаты (обнаружено) [{count}]',

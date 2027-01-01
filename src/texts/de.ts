@@ -743,6 +743,8 @@ export const DE_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — Ursprungsnotiz [[{note}]] wurde nach dem Ingest bearbeitet; die Seite ist womöglich veraltet',
     lintSourceDriftLinksOnlySection: 'Quellnotizen mit geänderten Links, unverändertem Inhalt [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — in [[{note}]] haben sich nur Link-Pfade geändert (Seite verschoben); die Zusammenfassung ist nicht veraltet',
+    lintOutdatedPagesSection: 'Seiten aus einer älteren Fassung einer Quelle [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — stammt aus einer anderen Fassung von {sources} als der zuletzt eingelesenen; die Seite enthält womöglich veraltete Aussagen; prüfen und danach den Eintrag in source_revisions: entfernen',
     lintContradictionMarkerSection: 'Seiten mit Widerspruchs-Marker (Merge-Triage) [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — widersprechende Quelle(n): {sources}; nach der Sichtung den contradictions:-Marker entfernen',
     lintQuoteGroundingSection: 'Unbelegte Zitate (erkannt) [{count}]',

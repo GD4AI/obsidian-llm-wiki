@@ -657,6 +657,8 @@ export const FR_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — la note d\'origine [[{note}]] a été modifiée après l\'ingestion ; la page peut être obsolète',
     lintSourceDriftLinksOnlySection: 'Notes sources dont seuls les liens ont changé [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — dans [[{note}]], seuls les chemins de liens ont changé (page déplacée) ; le résumé n\'est pas périmé',
+    lintOutdatedPagesSection: 'Pages écrites à partir d\'une version antérieure d\'une source [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — écrite à partir d\'une autre version de {sources} que la dernière ingérée ; la page peut contenir des affirmations obsolètes ; vérifiez-la, puis supprimez l\'entrée source_revisions: une fois réglé',
     lintContradictionMarkerSection: 'Pages marquées de contradictions (triage de fusion) [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — source(s) en conflit : {sources} ; après examen, retirez le marqueur contradictions:',
     lintQuoteGroundingSection: 'Citations non fondées (détectées) [{count}]',

@@ -720,6 +720,8 @@ export const NL_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — de oorspronkelijke notitie [[{note}]] is na het inlezen gewijzigd; de pagina is mogelijk verouderd',
     lintSourceDriftLinksOnlySection: 'Bronnotities waarvan alleen de koppelingen veranderden [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — in [[{note}]] zijn alleen de paden van koppelingen veranderd (een pagina is verplaatst); de samenvatting is niet verouderd',
+    lintOutdatedPagesSection: 'Pagina\'s uit een oudere versie van een bron [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — geschreven op basis van een andere versie van {sources} dan de laatst ingelezen versie; de pagina bevat mogelijk verouderde uitspraken; controleer de pagina en verwijder daarna de vermelding in source_revisions:',
     lintContradictionMarkerSection: 'Pagina\'s met een teken van tegenstrijdigheid [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — bron(nen) die elkaar tegenspreken: {sources}; kijk ernaar en haal het teken contradictions: weg als het is opgelost',
     lintQuoteGroundingSection: 'Citaten zonder bron in de tekst (gevonden) [{count}]',

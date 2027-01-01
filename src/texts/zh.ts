@@ -673,6 +673,8 @@ export const ZH_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — 原始笔记 [[{note}]] 在导入后被编辑，页面内容可能已过时',
     lintSourceDriftLinksOnlySection: '链接变化、内容未变的来源笔记 [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — [[{note}]] 中只有链接路径变化（页面被移动过）；摘要未过期',
+    lintOutdatedPagesSection: '基于来源旧版本撰写的页面 [共 {count} 个]',
+    lintOutdatedPagesItem: '- [[{page}]] — 所依据的 {sources} 版本与最近一次导入的版本不同，页面可能仍包含过时的表述；请检查，处理完后删除 source_revisions: 中的对应条目',
     lintContradictionMarkerSection: '带有矛盾标记的页面（合并分流）[共 {count} 个]',
     lintContradictionMarkerItem: '- [[{page}]] — 冲突来源：{sources}；审阅后请移除 contradictions: 标记',
     lintQuoteGroundingSection: '无来源引证（程序检测）[共 {count} 个]',

@@ -722,6 +722,8 @@ export const EN_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — origin note [[{note}]] was edited after ingest; the page may be stale',
     lintSourceDriftLinksOnlySection: 'Source notes whose links changed, content did not [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — only link paths changed in [[{note}]] (a page moved); the summary is not stale',
+    lintOutdatedPagesSection: 'Pages written from an older version of a source [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — written from another version of {sources} than the one ingested last; the page may still contain outdated statements; review it, then remove the source_revisions: entry when settled',
     lintContradictionMarkerSection: 'Pages flagged with contradictions (merge triage) [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — conflicting source(s): {sources}; review and remove the contradictions: marker when settled',
     lintQuoteGroundingSection: 'Ungrounded quotes (detected) [{count}]',

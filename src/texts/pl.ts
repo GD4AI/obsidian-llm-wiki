@@ -720,6 +720,8 @@ export const PL_TEXTS = {
     lintSourceDriftItem: '- [[{page}]] — notatka źródłowa [[{note}]] została zmieniona po wczytaniu; strona może być nieaktualna',
     lintSourceDriftLinksOnlySection: 'Notatki źródłowe, w których zmieniły się tylko odsyłacze [{count}]',
     lintSourceDriftLinksOnlyItem: '- [[{page}]] — w [[{note}]] zmieniły się tylko ścieżki odsyłaczy (strona została przeniesiona); podsumowanie nie jest nieaktualne',
+    lintOutdatedPagesSection: 'Strony napisane na podstawie starszej wersji źródła [{count}]',
+    lintOutdatedPagesItem: '- [[{page}]] — napisana na podstawie innej wersji {sources} niż ostatnio wczytana; strona może zawierać nieaktualne stwierdzenia; sprawdź ją, a następnie usuń wpis w source_revisions:',
     lintContradictionMarkerSection: 'Strony oznaczone jako sprzeczne [{count}]',
     lintContradictionMarkerItem: '- [[{page}]] — sprzeczne źródła: {sources}; przejrzyj je i usuń oznaczenie contradictions:, gdy sprawa jest wyjaśniona',
     lintQuoteGroundingSection: 'Cytaty bez pokrycia w tekście (wykryte) [{count}]',
