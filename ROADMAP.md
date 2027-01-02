@@ -2,8 +2,8 @@
 
 > Feature planning and improvement proposals
 
-**Latest shipped:** v1.35.1 PATCH (2026-12-26, 6,579 tests / 485 passed of 487 files). See [CHANGELOG.md §1.35.1](./CHANGELOG.md#1351---2026-12-26) for the canonical composition record. | **Updated:** 2026-12-31 — `v1.36.0` Waves 1–2B and follow-ups merged on `main` (20 commits past `1.35.1`, incl. `#1234`, `#1236`, `#1237`, `#1245`–`#1251`, `#1253`–`#1263`); 4 green-CI PRs awaiting review (`#1262`, `#1264`–`#1266`)
-**Next open tracks:** `v1.36.0` MINOR (`#1227`–`#1232`, `#1241`, `#1242`, `#1255`; ready to prepare release once `#1262`–`#1266` merge and remaining 11 dead i18n keys are pruned), `Architecture refactor` (`#925`, `#1133`), and `v1.27.0+ research` (including `#358` and `#729` blind reader-usefulness eval). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
+**Latest shipped:** v1.36.0 MINOR (2027-01-01, 6,738 tests / 511 passed of 513 files). See [CHANGELOG.md §1.36.0](./CHANGELOG.md#1360---2027-01-01) for the canonical composition record. | **Updated:** 2027-01-01 — `v1.36.0` shipped; remaining Stage B work moved to `v1.37.0`, and `#1242` deferred to `Future work`
+**Next open tracks:** `v1.37.0` (unfinished Stage B: `#1227`, `#1230`, `#1231`, `#1232`, `#1241`, `#1255`), `Architecture refactor` (`#925`, `#1133`), and `Future work` (including `#358` and `#729` blind reader-usefulness eval). Live counts come from `gh api` per the rule below. Still deferred with a reason: **#873** (MAJOR trigger 1, needs a migration design) and **#880's second half** (a new defect, needs its own issue, not a row).
 **#895's design question is answered: Option A.** A content rule shapes the sections a page already has; it does not add one. The reading that lets a rule own the page structure changes what an existing vault looks like, so it belongs to #873. Shipped in #958, both strings narrowed in all 14 locales.
 
 **Milestone move (2026-10-26).** `v1.29.0 MINOR`'s open items moved to the new `v1.30.0 MINOR`: #895 #886 #781 #729 #787 #822 #873 #880 #896 #677 #668 #664 #568. The `v1.28.x PATCH` line's five open items moved to the new `v1.29.x PATCH`: #792 #816 #825 #891 #882. A released milestone may not carry unstarted work, and both moves happen before the release so the milestone state matches what the tag contains.
@@ -29,7 +29,9 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ---
 
-## v1.35.1 PATCH, v1.35.0 MINOR, v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+## v1.36.0 MINOR, v1.35.1 PATCH, v1.35.0 MINOR, v1.34.1 PATCH and v1.34.0, v1.33.0, v1.32.0 and v1.31.0 MINOR — shipped, composition records in the CHANGELOG
+
+**v1.36.0 MINOR — Stage B foundations (2027-01-01, 28 merged PRs, 6,738 tests passed / 511 passed of 513 files, `main.js` `2,330,516` B).** Ships source revisions and unreached-page lint (`#220`, PR `#1268`), the expansion mass cap with union tail (`#1255`, PR `#1256`), weighted query terms (`#1246`) and body-scoped RIDF (`#1254`), canonical duplicate survivors and exact name/alias blocking (`#1258`), prompt-cache primitives (`#1236`, `#1257`, `#1260`), one shared term table (`#1264`), selective provider SDK loading and the shared error mapper (`#1265`, `#1269`), prompt fences and citation verification (`#1234`, `#1236`), conversation contradictions kept apart from ingest (`#1267`), scheduler retry/cancel controls (`#1250`), log cap size and trim fixes (`#1270`, PR `#1271`), graph-cache and startup IO fixes (`#1248`, `#1249`), and the Wave 1/2 UX, a11y, i18n, and image-budget work (`#1234`, `#1236`, `#1237`, `#1244`, `#1251`, `#1253`, `#1262`, `#1263`). Remaining Stage B issues moved to `v1.37.0`; `#1242` deferred to `Future work`. Composition: [CHANGELOG §1.36.0](./CHANGELOG.md#1360---2027-01-01).
 
 **v1.35.1 PATCH — Stage A stop-the-bleeding audit fixes and security overrides (PR `#1233`).** Closes `#1221`–`#1226`: `savePersistedState()` + `AutoMaintainManager` listener cleanup and ingest/lint serialization (`#1221`); `AbortSignal` wiring across Lint, Fixers, Query retrieval, and PPR seeding (`#1222`); Lint 0-edge graph, hub/orphan resolution, weak connectivity, and no-op write skip (`#1223`); Stage 1 `nameTierTerms` isolation, `legacyScorer` guard, and CJK boundary/normalization fixes (`#1224`); streaming yield removal, truncation guards, `Cmd/Ctrl` hover preview registration, `_turnObserver` disconnect, and prompt cleanup (`#1225`); 14 Dependabot alerts resolved to 0 via matched `moment` / range-scoped `minimatch` overrides (`#1226`). Composition: [CHANGELOG §1.35.1](./CHANGELOG.md#1351---2026-12-26).
 
@@ -47,7 +49,7 @@ ROADMAP does not duplicate process standards or shipped-version details — only
 
 ## The design track — one window at a time
 
-**Retitled 2026-12-07.** This section was called `## v1.30.0 MINOR — Design track` and had absorbed four later windows, so its heading named a release that shipped two months ago. The window now open is §"The v1.34.0 window" below; the design items that outlive a window are §"Design track — the complementary-memory-model items".
+**Retitled 2026-12-07.** This section was called `## v1.30.0 MINOR — Design track` and had absorbed four later windows, so its heading named a release that shipped two months ago. The latest shipped window is `v1.36.0`; the `v1.37.0` window is open; the design items that outlive a window are §"Design track — the complementary-memory-model items".
 
 **Opened 2026-09-16 for v1.29.0; extended and renamed 2026-10-26 when v1.29.0 shipped.** Two mandates, per user direction. **Feature work and hardening run in the same window** — v1.28.0 is not a feature-only release. Design detail
 for the first item lives in [MEMORY.md Appendix A §"Design record — cross-source relations"](./MEMORY.md#design-record--cross-source-relations-729). This section
@@ -73,13 +75,13 @@ This is the first section to read after a compact. Each row is a decision, not a
 The work is done or scoped, and the missing piece is a call. Everything here now sits on
 `v1.34.0 MINOR`; nothing here blocks a release.
 
-**Milestone map (updated 2026-12-26).** `v1.35.0` and `v1.35.1` (`#1221`–`#1226`, PR `#1233`) are closed/shipped. Three active windows remain.
+**Milestone map (updated 2027-01-01).** `v1.35.0`, `v1.35.1`, and `v1.36.0` are closed/shipped. Three active windows remain.
 
 | Milestone | What belongs in it |
 |---|---|
-| `v1.36.0` | Stage B foundational MINOR (`#1227`–`#1232`, Wave 1 in PR `#1234`): unified incremental store, IR/ACL-PPR/RA/MinHash-LSH/Union-Find upgrades, context budget & multimodal calibration, epistemic closure & `#1212` fences, token/bundle slimming, and UX trust/a11y/i18n |
+| `v1.37.0` | Unfinished Stage B foundational work: `#1227`, `#1230`, `#1231`, `#1232`, `#1241`, `#1255` |
 | `Architecture refactor` | Stage C structural track (`#925`, `#1133`; `#1132` closed in `v1.35.0`) |
-| `v1.27.0+ research` | Ideas with no committed version — experimental, or awaiting a design conversation (includes `#358`, `#911`, `#184`, `#873`, and `#729` blind reader-usefulness eval) |
+| `Future work` | Ideas with no committed version — experimental, deferred, or awaiting a design conversation (includes `#1242`, `#358`, `#911`, `#184`, `#873`, and `#729` blind reader-usefulness eval) |
 
 **The per-milestone counts are deliberately not carried here.** This table held them until 2026-10-12, when they were found **wrong across all three rows** — the previous figures read 12 / 16 / 16 and `v1.29.0 MINOR` was five items high, because the move of #729's work into PRs (#781, #819) and the closure of #764 #752 #608 #687 by release had never been subtracted. Re-deriving them fixed that, and then they moved again inside the hour as four PRs and one issue arrived. **A number that changes hourly does not belong in a planning document; it belongs in a command.** Read them with `gh api "/repos/GD4AI/obsidian-llm-wiki/milestones?state=open" --jq '.[] | "\(.title): \(.open_issues)"'`.
 
@@ -147,7 +149,7 @@ v1.34.0 closed all 18 issues in the `v1.34.0` milestone, shipping `#785`, `#668`
 | **6** | **#891** — align the four AI SDK packages | Design and `'interrupted'` semantics decided 2026-12-23 (`ai@7.1.18` alignment). Implementation waits until `#1201` merges (`#1199` merged) |
 | **7** | **#822** — EPUB format support | **Closed (merged in `#1204`).** Parser declined; offline Pandoc / Calibre conversion recipe added to `docs/PDF-OCR-GUIDE.md` and `docs/PDF-OCR-GUIDE_CN.md` |
 
-**Moved out of `v1.35.0` on 2026-12-24:** `#358` returned to `v1.27.0+ research` until Option D's pre-registered authority-weighting measurement runs.
+**Moved out of `v1.35.0` on 2026-12-24:** `#358` returned to `Future work` until Option D's pre-registered authority-weighting measurement runs.
 
 **Rows that left this window on 2026-12-07, each because it shipped:** #668 as #1089, #1058 D2-8 as #1091, #1058 item 9 as #1097, #168 as #1092 + #1102, #1083 stage 0 as #1096.
 
@@ -403,8 +405,8 @@ editing the same function twice and re-reviewing the alias logic. (#653 and #592
 ### Research bookmarks (NOT in PATCH cycle)
 
 - **#479** Coverage measurement denominator — "no edge" readability (DocTpoint, 2026-08-18). 30.1% omission rate measured.
-  On `v1.27.0+ research` milestone 2026-08-28. Reopen when LLM-side probe ready.
-- **#480** "PPR ≈ kNN" is a property of co-occurrence edges. It depends on typed relations #285 emitting before a re-test is meaningful. On `v1.27.0+ research` milestone 2026-08-28.
+  On `Future work` milestone 2026-08-28. Reopen when LLM-side probe ready.
+- **#480** "PPR ≈ kNN" is a property of co-occurrence edges. It depends on typed relations #285 emitting before a re-test is meaningful. On `Future work` milestone 2026-08-28.
 
 ### Carried out of the v1.27.x PATCH ROI board — one item still open
 
@@ -471,7 +473,7 @@ becomes runtime-driven" claim is an **#317 dependency, not a shipped feature**: 
 
 ---
 
-## v1.27.0+ research track (NOT committed)
+## Future work track (NOT committed)
 
 - Computable schema (`rules.ts`) — depends on typed edges.
 - Query profile selector (4 modes) — depends on rules.ts.

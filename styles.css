@@ -3084,9 +3084,11 @@
   }
 }
 
+.llm-wiki-query-message-body .llm-wiki-citation-unverified,
 .llm-wiki-citation-unverified {
   color: var(--text-muted);
-  text-decoration: underline dotted var(--text-faint);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--text-faint);
   cursor: help;
 }
 

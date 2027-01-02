@@ -12,13 +12,13 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.35.1
+- latest: v1.36.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.35.0 (MINOR — Dynamic multimodal Query Wiki images with 64K/8K Auto budget, allowed-hours UTC scheduling, canonical-note deferral, capped ## Figures, AI SDK 7.1.20 alignment, prompt fences, and UI/UX P1)
-- last-updated: 2026-12-26
+- previous: v1.35.1 (PATCH — Stage A audit fixes: listener/lifecycle cleanup, AbortSignal wiring, Lint 0-edge graph and CJK fixes, truncation guards, and 14 Dependabot alerts resolved)
+- last-updated: 2027-01-01
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
-- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
+- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, source revisions, off-peak ingest queue, Query retry, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
 - direct-competitors: nashsu/llm_wiki (Tauri desktop app), SamurAIGPT/llm-wiki-agent (Claude Code / Codex / OpenCode / Gemini CLI skill), atomicstrata/llm-wiki-compiler (TypeScript CLI, chunk-based retrieval)
 - retrieval-benchmark: PPR @5 = 27.1% vs pure-kNN 24.1% (a project vault corpus, not a public benchmark set)
 - author: green-dalii / Greener-Dalii (https://github.com/green-dalii)
@@ -127,7 +127,7 @@ your-vault/
 
    [![Karpathy LLM Wiki installato e attivo nell'elenco dei plugin della community di Obsidian](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-02-install.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-02-install.webp)
 
-2. **Configura un provider.** Apri Impostazioni → Karpathy LLM Wiki → scegli un provider (OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth), ecc.) → inserisci la chiave API (non serve per i modelli locali) → clicca **Testa connessione** → **Salva impostazioni**.
+2. **Configura un provider.** Apri Impostazioni → Karpathy LLM Wiki → scegli un provider (OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth), ecc.) → inserisci la chiave API (non serve per i modelli locali) → clicca **Testa connessione** → **Salva impostazioni**. Quando ci sono modifiche non salvate nelle impostazioni, il pulsante **Salva impostazioni** mostra un punto di avviso.
 
 3. **Acquisisci una nota.** Due strade:
    - ⌨️ **Da tastiera:** `Cmd+P` / `Ctrl+P` → **"Acquisisci singola sorgente"** → scegli un file Markdown o PDF.
@@ -156,8 +156,8 @@ Fine. Sia **Acquisisci** sia **Interroga wiki** sono fissati alla barra laterale
 | ♻️ **Scansiona e re-ingerisci le note aggiornate** | `Cmd+P` / `Ctrl+P` → "Scansiona e re-ingerisci le note aggiornate": rileva le fonti modificate senza chiamate LLM e le reinserisce tramite la coda batch. |
 | 🕒 **Pianificazione in fasce UTC** | `Cmd+P` / `Ctrl+P` → "Accoda cartella per le fasce consentite" / "Esegui ora la coda pianificata": limita l'importazione automatica e il Lint periodico opzionale alle fasce UTC consentite. |
 | 🔍 **Interroga wiki** | `Cmd+P` / `Ctrl+P` → "Interroga wiki": conversa con il wiki in un pannello laterale ancorato a destra; le risposte portano `[[wiki-links]]`. Inoltre: 🖱️ l'icona fumetto della barra laterale. |
-| 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki": scansione di integrità completa — duplicati, collegamenti interrotti, pagine vuote, pagine orfane, alias mancanti, contraddizioni. |
-| ⚡ **Correzione intelligente totale** | dentro il modale Lint: riparazione con un clic, in ordine causale, con un report per ogni fase. |
+| 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki": scansione di integrità completa — duplicati, collegamenti interrotti, pagine vuote, pagine orfane, alias mancanti, contraddizioni e pagine rimaste indietro rispetto all'ultima versione della loro fonte. |
+| ⚡ **Correzione intelligente totale** | dentro il modale Lint: chiede conferma e poi esegue la riparazione in ordine causale, con un report per ogni fase. |
 | 📋 **Rigenera indice** | `Cmd+P` / `Ctrl+P` → "Rigenera indice": ricostruisce `wiki/index.md` con le pagine e gli alias attuali. |
 | 🕸️ **Mostra il grafo LLM Wiki configurato** | `Cmd+P` / `Ctrl+P` → "Mostra il grafo LLM Wiki configurato": apre il grafo nativo di Obsidian filtrato sulla cartella wiki, con un gruppo di colori per ogni tag configurato e `Forces` predefinite più chiare. Inoltre: 🖱️ l'icona del libro aperto nella barra laterale. |
 | ⏹ **Annulla** | `Cmd+P` / `Ctrl+P` → "Annulla acquisizione corrente", oppure clicca la barra di stato: si ferma in modo pulito al termine del lotto corrente. |
@@ -179,8 +179,8 @@ Fine. Sia **Acquisisci** sia **Interroga wiki** sono fissati alla barra laterale
 
 - 🔍 **Estrazione di entità e concetti** — l'LLM estrae entità (persone, organizzazioni, prodotti, eventi) e concetti (teorie, metodi, termini) in pagine autonome. La granularità è configurabile (Minima → Fine, più Personalizzata), così scegli tu il compromesso tra costo e profondità.
 - 🏷️ **Alias obbligatori** — ogni pagina nasce con almeno un alias (traduzione, abbreviazione, variante), così il rilevamento dei duplicati tra lingue funziona.
-- 🔄 **Rilevamento duplicati a livelli** — il Livello 1 (corrispondenza diretta del nome: tra lingue diverse, abbreviazione, titoli molto simili) viene sempre verificato; il Livello 2 (collegamenti condivisi, similarità media) riempie il budget di token rimasto.
-- 🧩 **Fusione intelligente e stato delle contraddizioni** — i duplicati vengono fusi conservando gli alias; le contraddizioni vengono segnalate con l'attribuzione della fonte; le pagine con `reviewed: true` sono protette dalla sovrascrittura.
+- 🔄 **Rilevamento duplicati a livelli** — il Livello 1 (corrispondenza diretta del nome: tra lingue diverse, abbreviazione, titoli molto simili) viene sempre verificato; il Livello 2 (collegamenti condivisi, similarità media) riempie il budget di token rimasto. Anche le pagine con lo stesso titolo o alias vengono confrontate includendo il segnale tra lingue.
+- 🧩 **Fusione intelligente e stato delle contraddizioni** — i duplicati vengono fusi conservando gli alias; le catene di fusione si risolvono sulla pagina finale e un candidato con direzioni contrastanti viene saltato, non indovinato. Le contraddizioni vengono segnalate con l'attribuzione della fonte; le pagine con `reviewed: true` sono protette dalla sovrascrittura.
 - 🎨 **Un solo vocabolario di tag, il tuo** — i tag che una pagina può portare vengono dai tag annidati delle tue note, dai tag già presenti nelle pagine wiki e dalla lista **Personalizzato** (definito dall'utente) in Impostazioni → Configurazione Wiki → Configurazione vocabolario tag. Prompt, controllo in scrittura, Lint e rietichettatura leggono tutti quell'unica lista, quindi quello che viene offerto al modello è esattamente quello che finisce su disco; un valore fuori lista viene scartato, mai scritto. I modelli piccoli scivolano comunque (circa una volta su dieci restituiscono la tassonomia interna del modello): il controllo intercetta la deviazione e Lint segnala la pagina. Il principio alla base: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
 - 🧭 **Delega alle tue note canoniche** — configura `canonicalEntityFolders` (vuoto di default) per scrivere uno stub di reindirizzamento invece di un duplicato quando un nome o alias appartiene già a una tua nota.
 - 🖼️ **Sezioni `## Figures` limitate** — quando una fonte include immagini locali analizzate, le pagine di entità e concetti ricevono una sezione `## Figures` delimitata (max 2 per elemento / 3 per pagina, rispettando `reviewed: true`).
@@ -222,21 +222,25 @@ Sei vie d'ingresso, scegliibili a ogni acquisizione:
 **Recupero e risposte**
 
 - 🧭 **Cascata PPR a 5 stadi** — Personalized PageRank sul grafo `[[wiki-link]]` fornisce un contesto multi-hop basato sul grafo (vedi [Come funziona il recupero](#-come-funziona-il-recupero)).
-- 🔤 **Punteggio lessicale che legge il corpo** — il percorso rapido valuta con BM25F il titolo, gli alias, la sintesi e il testo del corpo, così anche il testo più lungo di una pagina arriva al punteggio. È il miglioramento del richiamo più grande fatto finora dal progetto.
+- 🔤 **Punteggio lessicale che legge il corpo** — il percorso rapido valuta con BM25F il titolo, gli alias, la sintesi e il testo del corpo, così anche il testo più lungo di una pagina arriva al punteggio. Le parole comuni presenti in tutto il corpo vengono ridimensionate; la corrispondenza di titolo, alias e sintesi resta invariata. È il miglioramento del richiamo più grande fatto finora dal progetto.
 - 🧩 **Pagine correlate con doppio limite** — una pagina hub non riesce più a trascinare tutte le altre verso di sé. Gli elenchi vengono ricalcolati a ogni scrittura con `RELATED_BUDGET` (`noteGrounded` + `crossSource`, es. `standard: 5 + 3 = 8`) e limiti per pagine sorelle per livello (`3 / 3 / 2 / 1`).
-- 📏 **Budget della risposta adattivo e immagini dinamiche** — la modalità automatica assegna `64K` token ai provider cloud e `8K` agli ambienti locali (limitato alla finestra di contesto del modello; i valori espliciti e `0` illimitato restano prioritari). I modelli multimodali di Query Wiki allegano dinamicamente le figure pertinenti del vault entro il budget e si calibrano sull'uso reale dei token.
-- 🔖 **Citazioni in forma accademica** — ogni affermazione annota a piè di pagina le pagine wiki da cui proviene. Il composer cresce con i tuoi contenuti, e cancellare la cronologia cancella davvero il registro.
-- 🪟 **Pannello laterale ancorato a destra** — Query Wiki si apre in un leaf laterale destro in stile Copilot invece che in un modale centrato.
+- 📏 **Budget della risposta adattivo e immagini dinamiche** — la modalità automatica assegna `64K` token ai provider cloud e `8K` agli ambienti locali (limitato alla finestra di contesto del modello; i valori espliciti e `0` illimitato restano prioritari). I modelli multimodali di Query Wiki allegano dinamicamente le figure pertinenti del vault entro il budget e si calibrano sull'uso reale dei token. Le immagini della query vengono ridimensionate, recuperate una volta per turno e la prima immagine richiesta esplicitamente viene mantenuta intera.
+- 🔖 **Citazioni in forma accademica** — ogni affermazione annota a piè di pagina le pagine wiki da cui proviene; una citazione il cui bersaglio non si riesce a risolvere viene mostrata come non verificata invece che come collegamento morto. Il composer cresce con i tuoi contenuti, e cancellare la cronologia cancella davvero il registro.
+- 🪟 **Pannello laterale ancorato a destra** — Query Wiki si apre in un leaf laterale destro in stile Copilot invece che in un modale centrato. Lo stato di ogni turno usa tacche sottili e l'elenco fluttuante delle domande si può aprire da tastiera.
+- 🔁 **Riprova dopo un errore, risultati più chiari** — un turno di query fallito mostra il pulsante **Riprova** e Riprova conserva la bozza modificata. I risultati segnalano le pagine escluse dal budget, le immagini allegate e se la richiesta visiva è ripiegata sul testo.
 - 🕸️ **Vista grafo colorata per tag** — un comando apre il grafo nativo di Obsidian filtrato sulla cartella wiki, con un gruppo di colori per tag e `Forces` consigliate (`0.5 / 20 / 0.75 / 500`) solo se tutti e quattro i cursori sono ancora ai valori di fabbrica. Ogni tag riceve una tonalità diversa e i colori o le forze impostate a mano non vengono mai sovrascritti. `index.md` e `log.md` restano fuori perché la dimensione del nodo è il numero di link: un indice che punta a tutte le pagine riduce il grafo a una stella in cui non c'è niente da guardare.
 
 **Manutenzione e riparazione**
 
 - 🔍 **Scansione di integrità del wiki** — un solo comando intercetta duplicati, collegamenti interrotti, pagine vuote, pagine orfane, alias mancanti e contraddizioni. Elenca anche le pagine hub il cui intorno si è cristallizzato: un hub che fa le veci di connessioni che il contenuto non riesce più a creare.
-- ⚡ **Correzione intelligente totale** — riparazione con un clic, in ordine causale: riempi gli alias → fondi i duplicati → correggi i collegamenti interrotti → collega le pagine orfane → espandi le pagine vuote, con un report per ogni fase.
+- 🕰️ **Pagine indietro rispetto all'ultima versione della fonte** — le pagine di entità e concetti registrano una versione per ogni fonte. Lint Wiki elenca le pagine che una re-ingestione non ha raggiunto (per esempio una pagina la cui scrittura è stata interrotta dalla lunghezza) sotto **Pagine scritte da una versione precedente di una fonte**; anche le pagine `reviewed: true` sono incluse. Dopo aver controllato una pagina, elimina la voce corrispondente `source_revisions:`.
+- ⚡ **Correzione intelligente totale** — chiede conferma e poi esegue la riparazione in ordine causale: riempi gli alias → fondi i duplicati → correggi i collegamenti interrotti → collega le pagine orfane → espandi le pagine vuote, con un report per ogni fase.
+- 🧷 **Unisci duplicati chiede prima** — la finestra di dialogo mostra fino a 10 coppie di duplicati e segnala quando l'elenco è incompleto.
 - 📊 **Pannello Cronologia operazioni** — interfaccia cercabile e filtrabile con le acquisizioni passate, i report Lint e le operazioni di manutenzione.
 - 🔄 **Ricostruisci wiki da tutte le fonti** — rilegge ogni fonte con modello e impostazioni correnti, ricostruendo le pagine a fonte singola, unendo le pagine condivise e lasciando intatte le pagine `reviewed: true` (con conteggio preliminare di token e pagine).
-- ♻️ **Scansiona e re-importa note aggiornate** — trova le note modificate senza chiamate LLM durante la scansione e riusa coda batch, barra di avanzamento e report.
-- 🕒 **Pianificazione oraria UTC** — menu a discesa opzionale (visibile solo con monitoraggio automatico o Lint periodico) con gestione della mezzanotte e limite giornaliero.
+- ♻️ **Scansiona e re-importa note aggiornate** — trova le note modificate senza chiamate LLM durante la scansione; poi selezioni dalla checklist le note da re-ingerire, che tornano nella coda batch, nella barra di avanzamento e nel report.
+- 🕒 **Pianificazione oraria UTC** — menu a discesa opzionale (visibile solo con monitoraggio automatico o Lint periodico) con gestione della mezzanotte e limite giornaliero. I fallimenti non transitori contano nel limite giornaliero e un file viene rimosso dopo 3 di essi. Annullare una coda pianificata in esecuzione mette in pausa la coda rimanente; apri la coda dalla barra di stato e scegli **Esegui ora** per riprendere.
+- 🗂️ **La coda a colpo d'occhio** — quando ci sono file pianificati in attesa, clicca la barra di stato per aprire la coda, vedere i file in coda, la prossima fascia consentita e il limite giornaliero, ed eseguire o svuotare la coda.
 
 [![Il report Lint del wiki: la riga di stato, i collegamenti interrotti trovati e il pulsante Correzione intelligente totale che li ripara in un solo passaggio](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -342,9 +346,15 @@ Quando chiedi *"Chi ha fondato Microsoft?"*, Interroga wiki esegue cinque stadi 
 
 La cascata si ferma allo stadio che ha restituito segnale sufficiente: nessun costo fisso di cinque stadi, nessuna chiamata LLM quando il percorso lessicale basta, fallback semantico solo quando lessicale e scansione delle keyword da soli non bastano.
 
+Il recupero è anche più veloce e usa meno memoria: su un vault grande, la prima query richiede circa metà del tempo di attesa e metà della memoria, e le domande successive restano rapide. Alcune query restituiscono risultati diversi rispetto alla release precedente e le corrispondenze di parole rare sono aumentate.
+
 ### Espansione della query, e una via di ritorno
 
-Quando la cascata arriva allo stadio del grafo, la query viene espansa due volte prima di scegliere i seed: una con i termini del wiki, poi di nuovo con i termini proposti dall'LLM. Ogni passaggio ha un peso, e il guadagno è misurato sui vault del progetto invece che dato per scontato: sui due vault scritti dalla release attuale l'espansione vale `+0.086` e `+0.113` a `r@10`, e in entrambi i casi l'intervallo esclude lo zero. L'affermazione è volutamente stretta: la forma pesata non è misurabilmente migliore della semplice concatenazione, e l'interruttore che usa il vecchio punteggio di ricerca (Impostazioni → Mostra impostazioni avanzate → **Vecchio punteggio di ricerca**) esiste per chi ha ottenuto risultati peggiori.
+Quando la cascata arriva allo stadio del grafo, la query viene espansa due volte prima di scegliere i seed: prima con i termini del wiki, poi con i termini proposti dall'LLM. I termini di espansione insieme pesano al massimo la metà della query originale, così una parola rara o una query con un solo titolo non vengono travolte da un grande insieme di termini di espansione. Quando si raggiunge il limite, le pagine candidate successive arrivano dall'espansione senza il limite, così le pagine correlate non vengono tutte escluse.
+
+La modifica risolve i problemi principali delle query con titolo esatto e parole rare. Ha un costo: quando si raggiunge il limite parte una ricerca locale in più, e con il budget di 8K dei modelli locali le pagine aggiunte possono venire scartate. L'espansione non migliora tutte le domande: alcuni tipi di domanda restano deboli, tracciati nella [Issue #1255](https://github.com/GD4AI/obsidian-llm-wiki/issues/1255).
+
+Se i risultati peggiorano rispetto alla release precedente, apri **Vecchio punteggio di ricerca** in `Impostazioni → Mostra impostazioni avanzate` per tornare al metodo di punteggio precedente.
 
 ### Personalized PageRank su larga scala
 
@@ -409,7 +419,7 @@ Scegli una nota, una cartella o una selezione di file: l'LLM estrae entità e co
 
 ### Il mio wiki esistente resta al sicuro dopo un aggiornamento?
 
-✅ Retrocompatibile dalla v1.0.0. Imposta `reviewed: true` su una pagina per proteggerla dalla sovrascrittura. Gli aggiornamenti non riscrivono mai il tuo vault, e la conversione dei PDF è solo cache per default, a meno che tu non attivi i sidecar nel vault.
+✅ Retrocompatibile dalla v1.0.0. Imposta `reviewed: true` su una pagina per proteggerla dalla sovrascrittura. Gli aggiornamenti non riscrivono mai il tuo vault, e la conversione dei PDF è solo cache per default, a meno che tu non attivi i sidecar nel vault. Le pagine di entità e concetti ora memorizzano un campo aggiuntivo `source_revisions:`; le pagine precedenti si caricano come prima, senza migrazione.
 
 ### In cosa è diverso da un chatbot RAG?
 
@@ -417,11 +427,11 @@ Nessun chunking, nessun embedding, nessun database vettoriale. Personalized Page
 
 ### Come tengo sotto controllo i costi API?
 
-Usa la granularità di estrazione **Grossolana** o **Minima** per l'acquisizione in blocco. I file già acquisiti vengono saltati automaticamente. La manutenzione automatica è **disattivata** per default, e Lint mostra i conteggi esatti prima di eseguire le correzioni: niente viene addebitato senza la tua approvazione.
+Usa la granularità di estrazione **Grossolana** o **Minima** per l'acquisizione in blocco. I file già acquisiti vengono saltati automaticamente. La manutenzione automatica è **disattivata** per default, e Lint mostra i conteggi esatti prima di eseguire le correzioni: niente viene addebitato senza la tua approvazione. Alcuni prompt riutilizzano la cache lato provider per ridurre costo e attesa delle chiamate ripetute: Anthropic mette in cache i prompt di sistema più lunghi, e anche gli endpoint ufficiali OpenAI diretti provano a riutilizzare la cache. Non tutte le richieste ripetute ottengono un cache hit.
 
 ### Come annullo un'operazione in corso?
 
-Clicca la barra di stato (mostra *"Acquisizione... clicca per annullare"*) oppure `Cmd+P` / `Ctrl+P` → **"Annulla acquisizione corrente"**. Si ferma in modo pulito al termine del lotto corrente.
+Clicca la barra di stato (mostra *"Acquisizione... clicca per annullare"*) oppure `Cmd+P` / `Ctrl+P` → **"Annulla acquisizione corrente"**. Si ferma in modo pulito al termine del lotto corrente. Se annulli l'esecuzione di una coda pianificata, la coda rimanente va in pausa finché non apri la coda dalla barra di stato e scegli **Esegui ora**.
 
 ### Dove trovo aiuto?
 
@@ -437,6 +447,7 @@ Questo plugin è elencato nel Marketplace dei plugin della community di Obsidian
 - 🔐 **L'accesso alla rete è opt-in ed esplicito.** Serve solo a raggiungere i servizi che configuri: il tuo provider LLM e, se attivi il backend documenti MinerU, `mineru.net`. Il secondo è l'eccezione che vale la pena nominare: carica il documento in una giurisdizione che non hai scelto e che non pubblica alcuna dichiarazione sulla conservazione. [Dove viene elaborato il tuo documento](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) elenca ogni percorso e dove finisce il file.
 - 📁 **L'accesso ai file del vault** serve esclusivamente alla gestione del wiki (leggere note, generare pagine sotto `wiki/`, scansionare i collegamenti interrotti, rilevare duplicati). Il plugin non modifica mai i tuoi file sorgente.
 - 📋 **L'accesso alla clipboard** è usato esclusivamente dal pulsante "Copia" nel pannello di interrogazione, e solo quando ci clicchi.
+- 🛡️ **Rischio di prompt injection ridotto** — il contenuto delle note, le pagine wiki, la cronologia della conversazione e le pagine recuperate vengono marcati come dati, non come istruzioni, prima di entrare in un prompt del modello.
 
 Per tenere tutti i dati in locale, usa **Ollama** o **LM Studio**. Con un provider locale i tuoi dati non lasciano mai la tua macchina.
 
@@ -452,7 +463,7 @@ Karpathy LLM Wiki è gratuito, lo ospiti tu stesso e non ha un backend proprio. 
 
 Grazie a chi sostiene il progetto:
 
-[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi
+[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi, John, Peter
 
 ---
 

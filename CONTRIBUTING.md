@@ -54,7 +54,7 @@ The composite alias `pnpm gate:1` runs all seven in the correct order. Two of th
 
 ## Project Structure
 
-**This map is curated, not exhaustive.** `src/` holds 348 modules outside `src/__tests__/`. The entries below name the ones a new contributor needs before reading code; the rest are found by the import graph or by `pnpm arch-check`.
+**This map is curated, not exhaustive.** `src/` holds 354 modules outside `src/__tests__/`. The entries below name the ones a new contributor needs before reading code; the rest are found by the import graph or by `pnpm arch-check`.
 
 ```
 src/
@@ -68,6 +68,7 @@ src/
 ├── llm-client-wrapper.ts # Advanced settings injection wrapper
 ├── llm-sdk/             # Vercel AI-SDK v7 client factories (v1.23.0 as v6, #764 upgrade)
 │   ├── create-llm-client.ts        # Factory: async + sync shim + preload
+│   ├── ai-sdk-error.ts             # Shared AI-SDK error mapping for every provider client (#1269)
 │   ├── openai-sdk-client.ts        # OpenAI via @ai-sdk/openai (Responses API for reasoning models)
 │   ├── anthropic-sdk-client.ts     # Anthropic via @ai-sdk/anthropic (baseURL support for Coding Plan / z.ai / GLM)
 │   ├── openai-compat-sdk-client.ts # OpenAI-compatible via @ai-sdk/openai-compatible — every preset except `openai` / `openai-codex` / `anthropic` / `anthropic-compatible` / `bedrock-anthropic`, and anything declaring `apiShape: 'responses'`
@@ -128,6 +129,7 @@ src/
 │ ├── co-citation.ts     # The cross-source candidate projection (the #729 Phase 1 mechanism)
 │ ├── log-labels.ts      # The ingest-log labels, in all 14 locales
 │ ├── ingest-state.ts    # Per-run ingest state — the inputs of the drift fingerprint
+│ ├── source-revisions.ts # Per-source linkHash revisions in page frontmatter (#220, #1268)
 │ ├── mentions-formatter.ts # Builds the Mentions section; a quote that does not fit is dropped whole
 │ ├── mentions-injector.ts # Writes the Mentions section into a page body
 │ ├── mentions-parser.ts # Reads the Mentions section back out of a page
@@ -198,10 +200,11 @@ src/
 │   │   ├── renderers/                         # 7 pure-function modules
 │   │   └── pipeline/                          # 7 pure-function modules
 │   ├── source-analyzer.ts # Iterative batch extraction
+│   ├── source-analyzer-batch.ts # Pure batch-response normalization extracted from SourceAnalyzer (#1266)
 │   ├── pdf-converter.ts  # PDF → Markdown (LLM FilePart + OCR-style prompt)
 │   ├── source-page-head.ts # Source-page head labels, in all 14 locales
 │   ├── ingest-error-hint.ts # Localized advice when an ingest fails
-│   ├── page-factory/          # Entity/concept CRUD + merge (15 modules, v1.24.1 split)
+│   ├── page-factory/          # Entity/concept CRUD + merge (16 modules, v1.24.1 split)
 │   │   ├── index.ts                # Facade (preserves public API)
 │   │   ├── aliases.ts              # appendAliases
 │   │   ├── complementary-appends.ts # Tier-2 per-section appends
@@ -215,6 +218,7 @@ src/
 │   │   ├── path-resolution.ts      # resolvePagePath + buildPagesListForPrompt
 │   │   ├── related-links.ts        # Cross-source relation wiring
 │   │   ├── related-page.ts         # updateRelatedPage (3-branch routing)
+│   │   ├── source-revision-stamp.ts # Writes the source revision on page updates (#220, #1268)
 │   │   ├── stub-page.ts            # Stub page writer
 │   │   └── contradiction-gates.ts  # Contradiction gates before a write
 │   ├── conversation-ingest.ts # Chat → wiki knowledge
@@ -257,7 +261,7 @@ src/
 │   ├── schema-manager.ts # SchemaManager (read/write schema config)
 │   ├── auto-maintain.ts # File watcher, periodic lint, startup quick fixes
 │   └── analyze.ts       # Schema-analyze with cancel wiring
-├── ui/                  # Settings + history-modal/ (5-file split) + modals/ (9-file split)
+├── ui/                  # Settings + history-modal/ (5-file split) + modals/ (14 files)
 │   ├── settings.ts      # LLMWikiSettingTab + tempSettings (v1.25.1: split into 10 settings-sections/ + helpers)
 │   ├── settings-helpers.ts        # Pure helpers (commitTempSettings logic, classification, etc.)
 │ ├── settings-per-task-helpers.ts # Per-task model dropdown rendering
@@ -278,15 +282,16 @@ src/
 │   ├── history-modal/  # 5 files (v1.24.0 split)
 │   │   ├── HistoryModal-class.ts
 │   │   └── renderers/  # pure-function modules (entry, ingest-details, fix-details, etc.)
-│   ├── modals/          # 13 files. `report-view.ts` is the shared skeleton (header, metrics strip, scrolling body, pinned footer) that `ingest-report-view.ts` and `lint-report-view.ts` fill with plain data; `UsageGuideModal-class.ts` / `usage-guide-view.ts` render quick-start commands; the rest are suggest/confirm modals
+│   ├── modals/          # 14 files. `report-view.ts` is the shared skeleton (header, metrics strip, scrolling body, pinned footer) that `ingest-report-view.ts` and `lint-report-view.ts` fill with plain data; `UsageGuideModal-class.ts` / `usage-guide-view.ts` render quick-start commands; `duplicate-preview.ts` renders the capped duplicate-pair preview; the rest are suggest/confirm modals
 │   ├── query/          # Query Wiki Obsidian view & modal (#1132)
 │   │   ├── index.ts                 # exports QueryView, VIEW_TYPE_QUERY, SuggestSaveModal, QueryHistory
 │   │   ├── QueryView-class.ts       # ItemView (+ delegates renderers + pipeline)
 │   │   └── SuggestSaveModal-class.ts # post-query save-to-wiki Modal
+│   ├── off-peak-queue-modal.ts # Status-bar off-peak queue modal (#1262)
 │   ├── tag-chip-input.ts
 │   └── schema-diff-modal.ts
 ├── texts/               # i18n (14 locales: EN canonical + ZH/ZH-Hant/JA/KO/DE/FR/ES/PT/IT/RU/NL/PL/TH)
-└── __tests__/           # Unit tests (vitest, 6,579 tests passed / 485 passed of 487 files)
+└── __tests__/           # Unit tests (vitest, 6,738 tests passed / 511 passed of 513 files)
 
 tools/                  # Dev-only toolchain — NOT shipped (no `bin`, no user-facing script)
 └── dev-instrument/ # UPSTREAM DEV-ONLY INSTRUMENT — engine contributors only

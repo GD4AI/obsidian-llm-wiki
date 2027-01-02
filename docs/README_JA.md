@@ -12,13 +12,13 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.35.1
+- latest: v1.36.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.35.0 (MINOR — Dynamic multimodal Query Wiki images with 64K/8K Auto budget, allowed-hours UTC scheduling, canonical-note deferral, capped ## Figures, AI SDK 7.1.20 alignment, prompt fences, and UI/UX P1)
-- last-updated: 2026-12-26
+- previous: v1.35.1 (PATCH — Stage A audit fixes: listener/lifecycle cleanup, AbortSignal wiring, Lint 0-edge graph and CJK fixes, truncation guards, and 14 Dependabot alerts resolved)
+- last-updated: 2027-01-01
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
-- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
+- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, source revisions, off-peak ingest queue, Query retry, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
 - direct-competitors: nashsu/llm_wiki (Tauri desktop app), SamurAIGPT/llm-wiki-agent (Claude Code / Codex / OpenCode / Gemini CLI skill), atomicstrata/llm-wiki-compiler (TypeScript CLI, chunk-based retrieval)
 - retrieval-benchmark: PPR @5 = 27.1% vs pure-kNN 24.1% (a project vault corpus, not a public benchmark set)
 - author: green-dalii / Greener-Dalii (https://github.com/green-dalii)
@@ -127,7 +127,7 @@ your-vault/
 
    [![コミュニティプラグインの一覧で、Karpathy LLM Wiki がインストール済み・有効になっている状態](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-02-install.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-02-install.webp)
 
-2. **プロバイダーを設定。** 設定 → Karpathy LLM Wiki → プロバイダーを選ぶ（OpenAI、Anthropic、Ollama、ChatGPT Plan（Codex OAuth）など）→ API キーを入力（ローカルなら不要）→ **接続テスト** → **設定を保存**。
+2. **プロバイダーを設定。** 設定 → Karpathy LLM Wiki → プロバイダーを選ぶ（OpenAI、Anthropic、Ollama、ChatGPT Plan（Codex OAuth）など）→ API キーを入力（ローカルなら不要）→ **接続テスト** → **設定を保存**。設定に未保存の変更があるときは、**設定を保存** ボタンに警告のドットが表示されます。
 
 3. **ノートを 1 つ取り込む。** 方法は 2 つです。
    - ⌨️ **キーボード：** `Cmd+P` / `Ctrl+P` → **「単一ソースの取り込み」** → Markdown か PDF のファイルを選ぶ。
@@ -156,8 +156,8 @@ your-vault/
 | ♻️ **更新されたノートをスキャンして再取り込み** | `Cmd+P` / `Ctrl+P` →「更新されたノートをスキャンして再取り込み」— LLM 呼び出しゼロで変更されたソースを検出し、標準のバッチキューで再取り込みします。 |
 | 🕒 **許可時間帯（UTC）スケジューリング** | `Cmd+P` / `Ctrl+P` →「フォルダを許可時間帯キューに追加」/「予約キューを今すぐ実行」— 自動取り込みと任意の定期 Lint を指定の UTC 時間帯に制限します。 |
 | 🔍 **Wikiに問い合わせ** | `Cmd+P` / `Ctrl+P` →「Wikiに問い合わせ」— 右側にドッキングしたサイドパネルで Wiki と会話。答えには `[[wiki-links]]` が付きます。また：🖱️ リボンのメッセージ円形アイコン。 |
-| 🛠️ **WikiのLint** | `Cmd+P` / `Ctrl+P` →「WikiのLint」— チェック一式：重複、リンク切れ、空ページ、孤立ページ、欠落エイリアス、矛盾。 |
-| ⚡ **一括スマート修復** | Lint モーダルの中 — 因果順にワンクリックで修復し、フェーズごとにレポートします。 |
+| 🛠️ **WikiのLint** | `Cmd+P` / `Ctrl+P` →「WikiのLint」— チェック一式：重複、リンク切れ、空ページ、孤立ページ、欠落エイリアス、矛盾、そして最新のソース版に追いついていないページ。 |
+| ⚡ **一括スマート修復** | Lint モーダルの中 — 確認してから、因果順に修復し、フェーズごとにレポートします。 |
 | 📋 **インデックスの再生成** | `Cmd+P` / `Ctrl+P` →「インデックスの再生成」— 現在のページとエイリアスで `wiki/index.md` を作り直す。 |
 | 🕸️ **設定済みの LLM Wiki グラフを描画** | `Cmd+P` / `Ctrl+P` →「設定済みの LLM Wiki グラフを描画」— Obsidian 標準のグラフビューを Wiki フォルダに絞って開き、設定済みのタグごとに 1 つの色グループと推奨 `Forces` 初期値を適用します。もう一つの入口：🖱️ リボンの開いた本のアイコン。 |
 | ⏹ **キャンセル** | `Cmd+P` / `Ctrl+P` →「現在の取り込みをキャンセル」か、ステータスバーをクリック — 次のバッチの境界でクリーンに停止します。 |
@@ -179,8 +179,8 @@ your-vault/
 
 - 🔍 **エンティティと概念の抽出** — LLM がエンティティ（人物、組織、製品、イベント）と概念（理論、手法、用語）を独立したページに抽出します。粒度は設定できます（最小 → 精细、さらにカスタム）。コストと深さのどちらを取るかは、あなたが選びます。
 - 🏷️ **必須のエイリアス** — すべてのページに少なくとも 1 つのエイリアス（訳語、略語、異表記）が付くので、言語をまたぐ重複検出が働きます。
-- 🔄 **段階式の重複検出** — Tier 1（名前の直接一致：言語間、略語、よく似たタイトル）は常に検証します。Tier 2（リンクの共有、中程度の類似）は残りのトークン予算を埋めます。
-- 🧩 **スマートマージと矛盾の記録** — 重複はエイリアスを保ったままマージします。矛盾は出典付きで印を付けます。`reviewed: true` のページは上書きから守られます。
+- 🔄 **段階式の重複検出** — Tier 1（名前の直接一致：言語間、略語、よく似たタイトル）は常に検証します。Tier 2（リンクの共有、中程度の類似）は残りのトークン予算を埋めます。タイトルまたはエイリアスが同じページも、言語をまたぐシグナルを合わせて照合されます。
+- 🧩 **スマートマージと矛盾の記録** — 重複はエイリアスを保ったままマージします。マージが連鎖した場合は最終的なページまで解決し、方向が食い違う候補は推測せずに飛ばします。矛盾は出典付きで印を付けます。`reviewed: true` のページは上書きから守られます。
 - 🎨 **タグ語彙は 1 つだけ** — ページが持てるタグは、ノート内のネストしたタグ、Wiki ページにすでに付いているタグ、そして、設定 → Wiki設定 → タグ語彙設定のカスタム（ユーザー定義）リストから来ます。プロンプト、書き込み時のチェック、Lint、再タグ付けは、どれもこの 1 つのリストだけを見ます。モデルに渡されたタグがそのままディスクに書かれ、リストの外の値は捨てられて記録されません。小型モデルではまだずれが生じます（10 回に 1 回ほど、モデル独自の分類を返します）。書き込み時のチェックがそれを弾き、Lint が該当ページを報告します。設計の根拠は [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328)。
 - 🧭 **ユーザーの既存ノートを優先** — `canonicalEntityFolders`（既定は空）を設定すると、抽出名が既存ノートまたは別名に一致した際に重複ページを作らずリダイレクトスタブを書き込みます。
 - 🖼️ **上限付き `## Figures` セクション** — 解析済みのローカル画像を持つソースから、エンティティ・概念ページへ `## Figures` を決定論的に挿入します（項目ごと最大 2 件 / ページ最大 3 件、`reviewed: true` を保護）。
@@ -222,21 +222,25 @@ your-vault/
 **検索と回答**
 
 - 🧭 **5 段階の PPR カスケード** — `[[wiki-link]]` グラフの上で Personalized PageRank を使い、グラフをベースにしたマルチホップの文脈を得ます（[検索の仕組み](#-検索の仕組み) を参照）。
-- 🔤 **本文まで読む語彙スコアリング** — 速い経路は、タイトル、エイリアス、要約、本文を BM25F で採点します。ページ内いちばん長いテキストも採点側に入ります。これは本プロジェクトが行った中で最大の再現率の改善です。
+- 🔤 **本文まで読む語彙スコアリング** — 速い経路は、タイトル、エイリアス、要約、本文を BM25F で採点します。ページ内いちばん長いテキストも採点側に入ります。本文のあちこちに現れる一般的な語は低く重み付けされ、タイトル、エイリアス、要約の照合はこれまでどおりです。これは本プロジェクトが行った中で最大の再現率の改善です。
 - 🧩 **関連リストの 2 バケット上限** — ハブページ 1 つが他の全ページを引き寄せることはなくなりました。書き込み時に `RELATED_BUDGET`（`noteGrounded` + `crossSource`、例：`standard: 5 + 3 = 8`）と階層別の同位上限（`3 / 3 / 2 / 1`）で再計算します。
-- 📏 **自動調整の回答予算と動的画像添付** — 自動モードはクラウドで `64K` トークン、ローカル環境で `8K` トークンを既定とし、モデルのコンテキスト長に収まるよう調整します（明示値と `0` 無制限を優先）。マルチモーダル対応の Query Wiki モデルは関連する保管庫画像を予算内で動的に添付し、実際のトークン使用量で較正します。
-- 🔖 **学術式の引用** — すべての主張に、出典の Wiki ページへの脚注が付きます。メッセージの入力欄は内容の量に応じて伸び、履歴を消去すれば記録も消えます。
-- 🪟 **右側にドッキングしたサイドパネル** — Wikiに問い合わせは中央のモーダルではなく、Copilot 風の右サイドバーリーフで開きます。
+- 📏 **自動調整の回答予算と動的画像添付** — 自動モードはクラウドで `64K` トークン、ローカル環境で `8K` トークンを既定とし、モデルのコンテキスト長に収まるよう調整します（明示値と `0` 無制限を優先）。マルチモーダル対応の Query Wiki モデルは関連する保管庫画像を予算内で動的に添付し、実際のトークン使用量で較正します。クエリ画像は縮小され、1 ターンに 1 回だけ取得されます。最初に明示的に指定した画像は全体が保持されます。
+- 🔖 **学術式の引用** — すべての主張に、出典の Wiki ページへの脚注が付きます。参照先を解決できない引用は、リンク切れとしてではなく未検証として表示されます。メッセージの入力欄は内容の量に応じて伸び、履歴を消去すれば記録も消えます。
+- 🪟 **右側にドッキングしたサイドパネル** — Wikiに問い合わせは中央のモーダルではなく、Copilot 風の右サイドバーリーフで開きます。各ターンの状態は細かい目盛りで表示され、浮かぶ質問リストはキーボードから開けます。
+- 🔁 **失敗したら再試行、結果を明示** — クエリのターンが失敗すると **再試行** ボタンが表示され、再試行すると編集済みの草稿はそのまま残ります。結果には、予算の都合で省いたページ、添付された画像、ビジョンリクエストがテキストへフォールバックしたかどうかが表示されます。
 - 🕸️ **タグで色分けされたグラフビュー** — コマンド 1 つで Obsidian 標準のグラフビューを Wiki フォルダに絞って開き、タグごとの色グループと推奨 `Forces`（`0.5 / 20 / 0.75 / 500`）を既定値未変更時のみ適用します。タグごとに色相が異なり、手動の色や力設定は上書きしません。`index.md` と `log.md` は除外します。ノードの大きさは被リンク数なので、全ページにリンクする索引があるとグラフは見る価値のない星形になるからです。
 
 **保守と修復**
 
 - 🔍 **Lint チェック** — 1 つのコマンドで重複、リンク切れ、空ページ、孤立ページ、欠落エイリアス、矛盾を捕まえます。つながりが結晶化したハブページも一覧します。内容がもう作れないつながりの代わりを、ハブが黙って埋めている状態です。
-- ⚡ **一括スマート修復** — 因果順のワンクリック修復：エイリアス補完 → 重複マージ → リンク切れ修正 → 孤立ページの接続 → 空ページの拡張。フェーズごとにレポートします。
+- 🕰️ **ソースの古い版から書かれたページ** — エンティティページと概念ページは、ソースごとに版を記録します。再取り込みで届かなかったページ（たとえば、書き込みが長さで途中で切れたページ）は、Wiki の Lint の「ソースの古い版から書かれたページ」に並びます。`reviewed: true` のページも含まれます。ページを確認したら、該当する `source_revisions:` の項目を消してください。
+- ⚡ **一括スマート修復** — 確認してから、因果順に修復します：エイリアス補完 → 重複マージ → リンク切れ修正 → 孤立ページの接続 → 空ページの拡張。フェーズごとにレポートします。
+- 🧷 **重複のマージは先に確認** — ダイアログには最大 10 組の重複ペアがプレビューされ、一覧が不完全な場合はその旨も表示されます。
 - 📊 **操作履歴パネル** — 過去の取り込み、Lint レポート、保守の実行を検索・絞り込みできる UI。
 - 🔄 **全ソースから Wiki を再構築** — 現在のモデルと設定で全ソースを再読み込みし、単一ソースページを再構築、共有ページをマージ、`reviewed: true` ページは変更せず保持します（実行前に推定トークン数とページ数を表示）。
-- ♻️ **更新済みノートをスキャンして再取り込み** — スキャン時は LLM 呼び出しゼロで差分ノートを検出し、バッチキュー・進捗バー・レポートへ渡します。
-- 🕒 **UTC 許可時間帯スケジューリング** — 自動監視または定期 Lint 有効時のみ表示されるドロップダウン設定（日付またぎ対応・1 日あたりのファイル上限付き）。
+- ♻️ **更新済みノートをスキャンして再取り込み** — スキャン時は LLM 呼び出しゼロで差分ノートを検出します。そこから再取り込みするノートをチェックリストで選び、バッチキュー・進捗バー・レポートへ渡します。
+- 🕒 **UTC 許可時間帯スケジューリング** — 自動監視または定期 Lint 有効時のみ表示されるドロップダウン設定（日付またぎ対応・1 日あたりのファイル上限付き）。一時的ではない失敗は 1 日あたりの上限に数えられ、同じファイルは 3 回に達すると外されます。実行中の予約キューをキャンセルすると残りのキューは一時停止し、ステータスバーからキューを開いて **今すぐ実行** を選ぶと再開します。
+- 🗂️ **キューをひと目で** — 予約ファイルが待っているときは、ステータスバーをクリックしてキューを開き、待機中のファイル、次の許可時間帯、1 日の予算を確認して、キューを実行するか空にできます。
 
 [![Wiki の Lint レポート — 状態の行、見つかったリンク切れ、そして 1 回で修復する一括スマート修復ボタン](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -342,9 +346,15 @@ flowchart LR
 
 カスケードは、十分な信号が返った段で打ち切ります。5 段分の費用が固定でかかることはなく、lex で足りれば LLM 呼び出しはゼロ、意味的なフォールバックは lex とキーワードスキャンだけでは足りないときだけです。
 
+検索も速くなり、使うメモリも減りました。大きな vault では、最初のクエリの待ち時間とメモリ使用量がおよそ半分になり、続けての質問も速いままです。一部のクエリは前のリリースと違う結果を返し、まれな語の一致は増えました。
+
 ### クエリ拡張と、戻すためのスイッチ
 
-カスケードがグラフの段に届くと、シードを選ぶ前にクエリを 2 回広げます。1 回目は Wiki 自身の語で、2 回目は LLM が提案した語です。どちらにも重みを付け、その効き目は仮定ではなく本プロジェクトの vault で測っています。現行リリースが書き出した 2 つの vault では、拡張の寄与は `r@10` で `+0.086` と `+0.113` で、どちらも区間がゼロを含みません。主張はわざと狭くしてあります。重み付きの形が単純な連結より測れるほど良いとは言えていません。結果が悪くなった読者のために、以前のスコアラーに戻すスイッチ（`設定 → 詳細設定を表示 → 旧クエリスコアラー`）を用意しています。
+カスケードがグラフの段に届くと、シードを選ぶ前にクエリを 2 回広げます。1 回目は Wiki 自身の語で、2 回目は LLM が提案した語です。拡張語の重みの合計は元のクエリの最大半分に抑えられるので、まれな語や 1 つのタイトルだけのクエリが、大量の拡張語に埋もれることはありません。この上限に当たると、後方の候補ページは上限をかけていない拡張結果から補われ、関連ページがすべて押し出されることはありません。
+
+この変更は、正確なタイトルとまれな語のクエリにあった主な問題を直します。代償もあります。上限に当たるとローカル検索が 1 回多く走り、8K のローカルモデル予算では追加されたページが落とされることがあります。拡張がすべての質問を良くするわけではありません。弱いままの質問の型がいくつか残っており、[Issue #1255](https://github.com/GD4AI/obsidian-llm-wiki/issues/1255) で追っています。
+
+前のリリースより結果が悪くなった場合は、`設定 → 詳細設定を表示` で **旧クエリスコアラー** を開き、前のスコアリング方式に戻してください。
 
 ### 大規模な Personalized PageRank
 
@@ -409,7 +419,7 @@ Monte Carlo PPR（Fogaras 2005）を使います。3,000 本のランダムウ�
 
 ### いまの Wiki はアップグレードしても安全ですか？
 
-✅ v1.0.0 から後方互換です。上書きから守りたいページには `reviewed: true` を設定してください。アップグレードで vault を書き換えることはなく、PDF 変換は既定ではキャッシュのみで、サイドカーファイルを明示的に選ぶまでにはなりません。
+✅ v1.0.0 から後方互換です。上書きから守りたいページには `reviewed: true` を設定してください。アップグレードで vault を書き換えることはなく、PDF 変換は既定ではキャッシュのみで、サイドカーファイルを明示的に選ぶまでにはなりません。エンティティページと概念ページは、新しい `source_revisions:` フィールドを追加で保存するようになりました。古いページはこれまでどおり読み込まれ、移行は要りません。
 
 ### RAG のチャットボットと何が違うのですか？
 
@@ -417,11 +427,11 @@ Monte Carlo PPR（Fogaras 2005）を使います。3,000 本のランダムウ�
 
 ### API の費用はどう抑えますか？
 
-まとめて取り込むときは **粗め** か **最小** の抽出粒度を使ってください。取り込み済みのファイルは自動的にスキップされます。自動メンテナンスは既定で **オフ** です。Lint は修復を走らせる前に正確な件数を出すので、あなたの承諾なしに費用は発生しません。
+まとめて取り込むときは **粗め** か **最小** の抽出粒度を使ってください。取り込み済みのファイルは自動的にスキップされます。自動メンテナンスは既定で **オフ** です。Lint は修復を走らせる前に正確な件数を出すので、あなたの承諾なしに費用は発生しません。一部のプロンプトは、プロバイダー側のキャッシュを再利用して、同じ呼び出しの費用と待ち時間を下げます。Anthropic は長めのシステムプロンプトをキャッシュし、公式 OpenAI エンドポイントへの直接接続でもキャッシュの再利用を試みます。すべての反復リクエストがキャッシュに当たるわけではありません。
 
 ### 実行中の操作を止めるには？
 
-ステータスバー（「取り込み中... クリックでキャンセル」と表示されます）をクリックするか、`Cmd+P` / `Ctrl+P` → **「現在の取り込みをキャンセル」** を選びます。次のバッチの境界でクリーンに止まります。
+ステータスバー（「取り込み中... クリックでキャンセル」と表示されます）をクリックするか、`Cmd+P` / `Ctrl+P` → **「現在の取り込みをキャンセル」** を選びます。次のバッチの境界でクリーンに止まります。予約キューの実行をキャンセルした場合、残りのキューは一時停止します。ステータスバーからキューを開いて **今すぐ実行** を選ぶと再開します。
 
 ### 助けはどこで得られますか？
 
@@ -437,6 +447,7 @@ Monte Carlo PPR（Fogaras 2005）を使います。3,000 本のランダムウ�
 - 🔐 **ネットワークアクセスはオプトインで、明示的です。** 実際にアクセスするのは、あなたが設定したサービスだけです。LLM プロバイダー、そして MinerU の文書バックエンドをオンにした場合は `mineru.net` です。2 つ目は名指ししておく価値のある例外です。文書を、あなたが選んでいない法域へアップロードし、そこは保持について何も表明していません。[文書がどこで処理されるか](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) に、経路と送り先をすべて書いてあります。
 - 📁 **vault のファイルアクセス** は Wiki の管理にだけ使います（ノートの読み取り、`wiki/` の下のページ生成、リンク切れの走査、重複の検出）。元のファイルは決して変更しません。
 - 📋 **クリップボードへのアクセス** は、クエリパネルの「コピー」ボタンだけが使い、しかもあなたが押したときだけです。
+- 🛡️ **プロンプトインジェクションのリスクを下げる** — ノートの内容、Wiki ページ、会話履歴、検索で得たページは、モデルのプロンプトに入る前に、指示ではなくデータとして印を付けられます。
 
 データを完全に手元に置きたいなら、**Ollama** か **LM Studio** を使ってください。ローカルのプロバイダーなら、データがマシンの外に出ることはありません。
 
@@ -452,7 +463,7 @@ Karpathy LLM Wiki は無料で、セルフホストで、自前のバックエ�
 
 プロジェクトを支えてくださっている方々：
 
-[@jameses-cyber](https://github.com/jameses-cyber)、[@issaqua](https://github.com/issaqua)、Dikson Choi
+[@jameses-cyber](https://github.com/jameses-cyber)、[@issaqua](https://github.com/issaqua)、Dikson Choi、John、Peter
 
 ---
 

@@ -12,13 +12,13 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.35.1
+- latest: v1.36.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.35.0 (MINOR — Dynamic multimodal Query Wiki images with 64K/8K Auto budget, allowed-hours UTC scheduling, canonical-note deferral, capped ## Figures, AI SDK 7.1.20 alignment, prompt fences, and UI/UX P1)
-- last-updated: 2026-12-26
+- previous: v1.35.1 (PATCH — Stage A audit fixes: listener/lifecycle cleanup, AbortSignal wiring, Lint 0-edge graph and CJK fixes, truncation guards, and 14 Dependabot alerts resolved)
+- last-updated: 2027-01-01
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
-- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
+- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, source revisions, off-peak ingest queue, Query retry, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
 - direct-competitors: nashsu/llm_wiki (Tauri desktop app), SamurAIGPT/llm-wiki-agent (Claude Code / Codex / OpenCode / Gemini CLI skill), atomicstrata/llm-wiki-compiler (TypeScript CLI, chunk-based retrieval)
 - retrieval-benchmark: PPR @5 = 27.1% vs pure-kNN 24.1% (a project vault corpus, not a public benchmark set)
 - author: green-dalii / Greener-Dalii (https://github.com/green-dalii)
@@ -127,7 +127,7 @@ your-vault/
 
    [![Karpathy LLM Wiki installed and enabled in Obsidian's Community plugins list](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-02-install.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-02-install.webp)
 
-2. **Configure a provider.** Open Settings → Karpathy LLM Wiki → pick a provider (OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth), etc.) → enter API key (not needed for local) → click **Test Connection** → **Save Settings**.
+2. **Configure a provider.** Open Settings → Karpathy LLM Wiki → pick a provider (OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth), etc.) → enter API key (not needed for local) → click **Test Connection** → **Save Settings**. When settings have unsaved changes, the **Save Settings** button shows a warning dot.
 
 3. **Ingest one note.** Two ways:
    - ⌨️ **Keyboard:** `Cmd+P` / `Ctrl+P` → **"Ingest single source"** → pick any Markdown or PDF file.
@@ -156,8 +156,8 @@ That's it. Both **Ingest** and **Query wiki** are pinned to the left ribbon for 
 | ♻️ **Scan and re-ingest updated notes** | `Cmd+P` / `Ctrl+P` → "Scan and re-ingest updated notes" — scans for drifted sources with zero LLM calls and re-ingests them through the standard batch queue. |
 | 🕒 **Allowed-hours scheduling** | `Cmd+P` / `Ctrl+P` → "Queue folder for allowed-hours ingest" / "Run queued scheduled ingest now" — defer automated ingest and optional periodic lint to UTC time windows. |
 | 🔍 **Query wiki** | `Cmd+P` / `Ctrl+P` → "Query wiki" — chat with your wiki in a right-docked side panel; answers carry `[[wiki-links]]`. Also: 🖱️ ribbon message-circle icon. |
-| 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki" — full health scan: duplicates, dead links, empty pages, orphans, missing aliases, contradictions. |
-| ⚡ **Smart fix all** | Inside Lint Modal — one-click causal-order repair with per-phase report. |
+| 🛠️ **Lint wiki** | `Cmd+P` / `Ctrl+P` → "Lint wiki" — full health scan: duplicates, dead links, empty pages, orphans, missing aliases, contradictions, and pages that are behind their latest source version. |
+| ⚡ **Smart fix all** | Inside Lint Modal — asks for confirmation, then runs the causal-order repair with a per-phase report. |
 | 📋 **Regenerate index** | `Cmd+P` / `Ctrl+P` → "Regenerate index" — rebuild `wiki/index.md` with current pages and aliases. |
 | 🕸️ **Render the configured LLM Wiki graph** | `Cmd+P` / `Ctrl+P` → "Render the configured LLM Wiki graph" — opens Obsidian's own graph view filtered to your wiki folder, one colour group per configured tag, with clearer default `Forces` when still at Obsidian defaults. Also: 🖱️ ribbon book-open icon. |
 | ⏹ **Cancel** | `Cmd+P` / `Ctrl+P` → "Cancel current ingestion" or click the status bar — stops cleanly at the next batch boundary. |
@@ -179,8 +179,8 @@ That's it. Both **Ingest** and **Query wiki** are pinned to the left ribbon for 
 
 - 🔍 **Entity & concept extraction** — LLM extracts entities (people, orgs, products, events) and concepts (theories, methods, terms) into standalone pages. Granularity is configurable (Minimal → Fine, plus Custom) so you trade cost vs. depth.
 - 🏷️ **Mandatory aliases** — every page ships with at least one alias (translation, abbreviation, variant) so cross-language duplicate detection works.
-- 🔄 **Tiered duplicate detection** — Tier 1 (direct name match: cross-language, abbreviation, high-similarity titles) is always verified; Tier 2 (shared links, medium similarity) fills remaining token budget.
-- 🧩 **Smart merge & contradiction state** — duplicates merge while preserving aliases; contradictions are flagged with source attribution; `reviewed: true` pages are protected from overwrite.
+- 🔄 **Tiered duplicate detection** — Tier 1 (direct name match: cross-language, abbreviation, high-similarity titles) is always verified; Tier 2 (shared links, medium similarity) fills remaining token budget. Pages with the same title or alias are also compared with the cross-language signal.
+- 🧩 **Smart merge & contradiction state** — duplicates merge while preserving aliases; merge chains resolve to the final page, and a candidate with conflicting directions is skipped rather than guessed. Contradictions are flagged with source attribution; `reviewed: true` pages are protected from overwrite.
 - 🎨 **One tag vocabulary, yours** — the tags a page may carry come from your notes' nested tags, the tags already on wiki pages, and the Custom (user-defined) list in Settings → Wiki Configuration → Tag Vocabulary Configuration. Prompt, write gate, lint, and retag all read that one list, so what the model is offered is what lands on disk; a value outside it is dropped, never written. Small models still drift (about one run in ten returns the model's own taxonomy) — the gate catches it and Lint reports the page. Design anchor: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
 - 🧭 **Defer to your own canonical notes** — configure `canonicalEntityFolders` (empty by default) so when extraction names an entity or alias already owned by one of your notes, ingest writes a redirect stub instead of duplicating it, keeping links, graph edges, and Query Wiki intact.
 - 🖼️ **Capped `## Figures` sections** — when a source note includes analyzed embedded images, entity and concept pages deterministically receive a fenced `## Figures` section (up to 2 per item / 3 per page, respecting `reviewed: true`) readable by Query Wiki.
@@ -222,21 +222,25 @@ Six on-ramps, switchable per ingest:
 **Retrieval and answers**
 
 - 🧭 **5-stage PPR cascade** — Personalized PageRank over `[[wiki-link]]` gives graph-aware multi-hop context (see [How retrieval works](#-how-retrieval-works)).
-- 🔤 **Body-aware lexical scoring** — the fast path scores title, aliases, summary, and body text with BM25F, so the longest text on a page reaches the scorer. It is the single largest recall improvement the project has made.
+- 🔤 **Body-aware lexical scoring** — the fast path scores title, aliases, summary, and body text with BM25F, so the longest text on a page reaches the scorer. Common words that appear throughout the body are down-weighted; title, alias, and summary matching stay unchanged. It is the single largest recall improvement the project has made.
 - 🧩 **Related-page shaping & dual-bucket cap** — one hub page can no longer drag every other page toward it. Related lists are recomputed on every write with dual-bucket ranking (`noteGrounded` + `crossSource` slots from `RELATED_BUDGET`, e.g. `standard: 5 + 3 = 8`) and per-tier orphan sibling limits (`3 / 3 / 2 / 1`).
-- 📏 **Adaptive answer budget & dynamic images** — Auto defaults to `64K` tokens for cloud providers and `8K` for local runtimes (clamped to your model's context window; explicit settings and `0` unlimited still win). Multimodal Query Wiki models attach relevant vault figures dynamically within budget, calibrated against actual token usage.
-- 🔖 **Academic-style citations** — every claim footnotes the wiki pages it came from. The composer grows with your content, and clear history clears the record.
-- 🪟 **Right-docked side panel** — Query Wiki opens in a Copilot-style right sidebar leaf instead of a centered modal.
+- 📏 **Adaptive answer budget & dynamic images** — Auto defaults to `64K` tokens for cloud providers and `8K` for local runtimes (clamped to your model's context window; explicit settings and `0` unlimited still win). Multimodal Query Wiki models attach relevant vault figures dynamically within budget, calibrated against actual token usage. Query images are downscaled, fetched once per turn, and the first image you explicitly request is kept whole.
+- 🔖 **Academic-style citations** — every claim footnotes the wiki pages it came from; a citation whose target cannot be resolved is shown as unverified rather than as a dead link. The composer grows with your content, and clear history clears the record.
+- 🪟 **Right-docked side panel** — Query Wiki opens in a Copilot-style right sidebar leaf instead of a centered modal. Each turn's status uses fine tick marks, and the floating question list can be opened from the keyboard.
+- 🔁 **Retry after failure, clearer results** — a failed Query turn shows a **Retry** button, and Retry keeps your edited draft. Results label pages left out by the budget, attached images, and whether a vision request fell back to text.
 - 🕸️ **Tag-coloured graph view** — one command opens Obsidian's own graph view filtered to your wiki folder, with a colour group per configured tag and recommended default `Forces` (`0.5 / 20 / 0.75 / 500`) applied only when all four sliders are missing or still at Obsidian's factory defaults. Every tag gets a distinct hue, so the legend stays readable past ten tags, and a colour or force you set by hand is never overwritten. `index.md` and `log.md` are excluded because node size is link count: an index that links every page turns the graph into a star where nothing is worth looking at.
 
 **Maintenance and repair**
 
 - 🔍 **Lint health scan** — a single command catches duplicates, dead links, empty pages, orphans, missing aliases, and contradictions. It also lists hub pages whose neighbourhood has crystallized — a hub standing in for connections that content can no longer make.
-- ⚡ **Smart fix all** — one-click causal-order repair: fill aliases → merge duplicates → fix dead links → link orphans → expand empty pages, with a per-phase report.
+- 🕰️ **Pages behind their latest source** — entity and concept pages record a version for each source. Wiki lint lists pages that a re-ingest did not reach (for example, a page whose write was cut off by length) under "Pages written from an older version of a source"; `reviewed: true` pages are included. After you check a page, delete the matching `source_revisions:` entry.
+- ⚡ **Smart fix all** — asks for confirmation, then runs the causal-order repair: fill aliases → merge duplicates → fix dead links → link orphans → expand empty pages, with a per-phase report.
+- 🧷 **Merge duplicates asks first** — the dialog previews up to 10 duplicate pairs and says when the list is incomplete.
 - 📊 **Operation history panel** — searchable, filterable UI for past ingestions, lint reports, and maintenance runs.
 - 🔄 **Rebuild wiki from all sources** — re-reads every source with your current model and settings, rebuilding single-source pages, merging shared pages, and leaving `reviewed: true` pages untouched (with pre-run token and page counts).
-- ♻️ **Scan and re-ingest updated notes** — finds drifted source notes with zero LLM calls during scan and feeds them back through the batch queue, progress bar, and report modal.
-- 🕒 **Allowed-hours UTC scheduling** — optional dropdown time-window gate (shown only when auto-watch or periodic lint is enabled) with midnight-wraparound support and daily file caps.
+- ♻️ **Scan and re-ingest updated notes** — finds drifted source notes with zero LLM calls during scan; you then pick the notes to re-ingest from a checklist, and they go back through the batch queue, progress bar, and report modal.
+- 🕒 **Allowed-hours UTC scheduling** — optional dropdown time-window gate (shown only when auto-watch or periodic lint is enabled) with midnight-wraparound support and daily file caps. Non-transient failures count toward the daily cap, and a file is removed after 3 of them. Cancelling a running scheduled queue pauses the remaining queue; open the queue from the status bar and choose **Run now** to resume.
+- 🗂️ **Queue at a glance** — when scheduled files are waiting, click the status bar to open the queue, see the queued files, the next allowed window, and the daily budget, and run or clear the queue.
 
 [![Wiki lint report — the status line, the dead links it found, and the Smart fix all button that repairs them in one pass](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -342,9 +346,15 @@ When you ask *"Who founded Microsoft?"*, Query Wiki runs five stages before any 
 
 The cascade truncates at whichever stage returned enough signal — no fixed 5-stage cost, no LLM calls when lex is sufficient, and semantic fallback only when lex + keyword scan alone isn't enough.
 
+Retrieval is also faster and uses less memory: on a large vault, the first query takes about half the wait time and half the memory, and follow-up questions stay fast. Some queries return different results from the previous release, and rare-word matches are up.
+
 ### Query expansion, and a way back
 
-When the cascade reaches the graph stage, the query is expanded twice before the seeds are chosen: once with the wiki's own terms, then again with LLM-proposed terms. Each pass is weighted, and the gain is measured on the project's own vaults rather than assumed — on the two vaults written by the current release, the expansion is worth `+0.086` and `+0.113` at `r@10`, with the interval excluding zero in both cases. The claim is deliberately narrow: the weighted form is not measurably better than simple concatenation, and the switch that runs the previous scorer (`Settings → Advanced → Legacy query scorer`) is there for any reader whose results got worse.
+When the cascade reaches the graph stage, the query is expanded twice before the seeds are chosen: first with the wiki's own terms, then with LLM-proposed terms. The expansion terms together weigh at most half as much as the original query, so a rare word or a single-title query is not drowned by a large set of expansion terms. When that limit is reached, later candidate pages come from the expansion run without the limit, so related pages are not all pushed out.
+
+The change fixes the main problems with exact-title and rare-word queries. It has a cost: when the limit is reached, one extra local search runs, and at the 8K local-model budget the added pages may be dropped. Expansion does not make every question better: a few question types remain weak, tracked in [Issue #1255](https://github.com/GD4AI/obsidian-llm-wiki/issues/1255).
+
+If results get worse than the previous release, open **Legacy query scorer** under `Settings → Show advanced settings` to go back to the previous scoring method.
 
 ### Personalized PageRank at scale
 
@@ -407,16 +417,16 @@ All three modes share Obsidian SecretStorage discipline (no credentials in `data
 Pick a note, folder, or file selection: the LLM extracts entities and concepts and writes an interlinked wiki with `[[bidirectional links]]` under `wiki/`. Ask a question and the answer comes from those pages, with citations. Your original notes are never modified.
 
 ### Is my existing wiki safe across upgrades?
-✅ Backward compatible since v1.0.0. Set `reviewed: true` on any page to protect it from overwrite. Upgrades never rewrite your vault, and PDF conversion is cache-only by default unless you opt into vault sidecars.
+✅ Backward compatible since v1.0.0. Set `reviewed: true` on any page to protect it from overwrite. Upgrades never rewrite your vault, and PDF conversion is cache-only by default unless you opt into vault sidecars. Entity and concept pages now store an additional `source_revisions:` field; older pages load as before, with no migration.
 
 ### How is this different from a RAG chatbot?
 No chunking, no embeddings, no vector database. Personalized PageRank runs over the `[[wiki-link]]` graph you already maintain, giving multi-hop context at zero embedding cost.
 
 ### How do I control API costs?
-Use **Coarse** or **Minimal** extraction granularity for batch ingest. Files that were already ingested are skipped automatically. Auto Maintenance is **OFF** by default, and Lint shows exact counts before running fixes — nothing is charged without your approval.
+Use **Coarse** or **Minimal** extraction granularity for batch ingest. Files that were already ingested are skipped automatically. Auto Maintenance is **OFF** by default, and Lint shows exact counts before running fixes — nothing is charged without your approval. Some prompts reuse provider-side caching to lower the cost and wait of repeated calls: Anthropic caches longer system prompts, and direct official OpenAI endpoints try to reuse the cache too. Not every repeated request gets a cache hit.
 
 ### How do I cancel a running operation?
-Click the status bar (shows *"Ingesting... click to cancel"*) or run `Cmd+P` / `Ctrl+P` → **"Cancel current ingestion"**. It stops cleanly at the next batch boundary.
+Click the status bar (shows *"Ingesting... click to cancel"*) or run `Cmd+P` / `Ctrl+P` → **"Cancel current ingestion"**. It stops cleanly at the next batch boundary. If a scheduled queue run is cancelled, the remaining queue pauses until you open the queue from the status bar and choose **Run now**.
 
 ### Where do I get help?
 [GitHub Issues](https://github.com/GD4AI/obsidian-llm-wiki/issues) for bug reports · [GitHub Discussions](https://github.com/GD4AI/obsidian-llm-wiki/discussions) for questions and feature requests · Developer Console (`Ctrl+Shift+I` / `Cmd+Option+I`) for plugin logs.
@@ -431,6 +441,7 @@ This plugin is listed on the Obsidian Community Plugin Market and undergoes auto
 - 🔐 **Network access is opt-in and explicit.** It exists only to reach services you configure: your LLM provider, and — if you turn on the MinerU document backend — `mineru.net`. That second one is the exception worth naming: it uploads the document to a jurisdiction you did not choose and that publishes no retention statement. [Where your document is processed](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) lists every path and where the file goes.
 - 📁 **Vault file access** is used exclusively for wiki management (reading notes, generating pages under `wiki/`, scanning dead links, detecting duplicates). The plugin never modifies your source files.
 - 📋 **Clipboard access** is used exclusively by the "Copy" button in the Query panel — and only when you click it.
+- 🛡️ **Lower prompt-injection risk** — note content, wiki pages, conversation history, and retrieved pages are marked as data, not instructions, before they enter a model prompt.
 
 For complete data locality, use **Ollama** or **LM Studio**. With a local provider, your data never leaves your machine.
 
@@ -445,7 +456,7 @@ Karpathy LLM Wiki is free, self-hosted, and has no backend of its own. If it has
 - ⭐ **[Star the repository](https://github.com/GD4AI/obsidian-llm-wiki)** — helps others discover the project
 
 Thanks to the following for supporting the project:
-[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi
+[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi, John, Peter
 
 ---
 

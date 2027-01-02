@@ -1,9 +1,9 @@
 # LLM Wiki Plugin Project Development Standards
 
-**Last Updated:** 2026-12-26
+**Last Updated:** 2027-01-01
 
 **Current state pointer:** [ROADMAP.md](./ROADMAP.md) holds the active plan and the decision queue; [CHANGELOG.md](./CHANGELOG.md) holds shipped history.
-AGENTS.md is the single canonical source and carries process standards only; the historical mirror at `CLAUDE.md` is now a pointer stub to this file, and all new content goes here. **Latest shipped:** v1.35.1 PATCH (2026-12-26, 6,579 tests / 485 passed of 487 files). v1.35.0 MINOR (2026-12-26, 6,557 tests / 480 passed of 482 files).
+AGENTS.md is the single canonical source and carries process standards only; the historical mirror at `CLAUDE.md` is now a pointer stub to this file, and all new content goes here. **Latest shipped:** v1.36.0 MINOR (2027-01-01, 6,738 tests / 511 passed of 513 files). v1.35.1 PATCH (2026-12-26, 6,579 tests / 485 passed of 487 files).
 
 ## 🗣️ Communication standard — write so the reader can decide
 
@@ -37,7 +37,7 @@ Put one idea in each sentence. Avoid 成语 and unusual compounds. Prefer the co
 | **2. No side effects** | Call-site audit + data flow + state mutation + error propagation | Structured review |
 | **3. No breaking changes** | API/Schema/File format/Default behavior/Command IDs/Obsidian API | Breaking-change matrix |
 | **4. No performance regression** | CPU/memory/IO/network/token — 5-dim written assessment | `/review` (pi-review) + Gate 4 table |
-| **5. Docs complete** | 10 READMEs + ROADMAP + AGENTS + CHANGELOG + memory | pre-release-gate |
+| **5. Docs complete** | 14 READMEs + ROADMAP + AGENTS + CHANGELOG + memory | pre-release-gate |
 | **6. Release clean** | Supersets 1-5 + TOC + i18n + Release Notes + Contributors + git hygiene | pre-release-gate |
 
 ### Gate 1: Six-Gate automated
@@ -556,7 +556,7 @@ A docs change that only adds lines says why the addition cannot be an edit to te
 | `ROADMAP.md` | **500 lines** | 490 | 10 |
 | `CONTRIBUTING.md` | **450 lines** | 418 | 32 |
 | `CHANGELOG.md` | **no ceiling** | 1490 | **append-only by design** — Keep a Changelog. Pruning it is the regression, not the fix |
-| 14 READMEs | 13 H2 each, in step across locales | 14/14 ✓ | structural drift between locales is a defect, not a translation choice |
+| 14 READMEs | 11 H2 each, in step across locales | 14/14 ✓ | structural drift between locales is a defect, not a translation choice |
 
 **Where it is enforced:** `doc-review` (release Step 4b) checks the ceilings and the numbers, and `pre-release-gate` re-runs at release time.
 A release that leaves a file over its ceiling records the overage and the plan **in the release PR body**, not in silence.
