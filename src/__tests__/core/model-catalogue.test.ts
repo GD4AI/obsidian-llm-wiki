@@ -24,6 +24,8 @@ import {
   GOOGLE_CATALOGUE_PAGE_SIZE,
   MAX_CATALOGUE_PAGES,
   followCataloguePages,
+  keepLmStudioChatModels,
+  lmStudioCatalogueUrl,
 } from '../../core/model-catalogue';
 
 describe('#1062 — where Gemini keeps its catalogue', () => {
@@ -302,5 +304,54 @@ describe('#1062 review — the paging loop is bounded and deduplicated', () => {
 
   it('yields nothing for a response in neither shape', async () => {
     expect(await followCataloguePages(async () => ({}))).toEqual([]);
+  });
+});
+
+describe('LM Studio: only chat models reach the dropdown', () => {
+  const BASE = 'http://localhost:1234/v1';
+  // Ids and answer as LM Studio 0.4.32 gave them, reduced to the fields read.
+  const ids = [
+    'qwen/qwen4-35b-a3b',
+    'text-embedding-bge-m3',
+    'qwen4-35b-a3b-dflash2',
+    'qwen/qwen3.8-27b',
+  ];
+  const answer = {
+    models: [
+      { type: 'llm', key: 'qwen/qwen4-35b-a3b', variants: ['qwen/qwen4-35b-a3b@4bit'], loaded_instances: [{ id: 'qwen/qwen4-35b-a3b' }] },
+      { type: 'llm', key: 'qwen/qwen3.8-27b', variants: [], loaded_instances: [] },
+      { type: 'embedding', key: 'text-embedding-bge-m3', loaded_instances: [{ id: 'my-embedder' }] },
+    ],
+  };
+  const keep = (list: string[], payload: unknown) => keepLmStudioChatModels(list, BASE, async () => payload);
+
+  it('asks the native endpoint beside the configured base URL', async () => {
+    const asked: string[] = [];
+    await keepLmStudioChatModels(ids, `${BASE}/`, async (url) => { asked.push(url); return answer; });
+    expect(asked).toEqual(['http://localhost:1234/api/v1/models']);
+    expect(lmStudioCatalogueUrl('http://localhost:1234')).toBe('http://localhost:1234/api/v1/models');
+    expect(lmStudioCatalogueUrl('https://host/lm/v1')).toBe('https://host/lm/api/v1/models');
+  });
+
+  it('drops embedding models and draft models, and keeps the order', async () => {
+    expect(await keep(ids, answer)).toEqual(['qwen/qwen4-35b-a3b', 'qwen/qwen3.8-27b']);
+  });
+
+  it('keeps a variant and the identifier of a loaded instance', async () => {
+    const named = { models: [{ ...answer.models[0], loaded_instances: [{ id: 'my-qwen' }] }, answer.models[2]] };
+    expect(await keep(['my-qwen', 'qwen/qwen4-35b-a3b@4bit', 'my-embedder'], named)).toEqual(['my-qwen', 'qwen/qwen4-35b-a3b@4bit']);
+  });
+
+  it.each([
+    ['an older version', { error: 'Unexpected endpoint or method. (GET /api/v1/models)' }],
+    ['no entries', { models: [] }],
+    ['entries without a type', { models: [{ key: 'x' }, null] }],
+    ['no object', null],
+  ])('keeps the whole list on an unusable answer: %s', async (_name, payload) => {
+    expect(await keep(ids, payload)).toEqual(ids);
+  });
+
+  it('keeps the whole list when the request fails', async () => {
+    expect(await keepLmStudioChatModels(ids, BASE, async () => { throw new Error('HTTP 404'); })).toEqual(ids);
   });
 });
