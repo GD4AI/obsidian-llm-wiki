@@ -12,13 +12,13 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.35.1
+- latest: v1.36.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.35.0 (MINOR — Dynamic multimodal Query Wiki images with 64K/8K Auto budget, allowed-hours UTC scheduling, canonical-note deferral, capped ## Figures, AI SDK 7.1.20 alignment, prompt fences, and UI/UX P1)
-- last-updated: 2026-12-26
+- previous: v1.35.1 (PATCH — Stage A audit fixes: listener/lifecycle cleanup, AbortSignal wiring, Lint 0-edge graph and CJK fixes, truncation guards, and 14 Dependabot alerts resolved)
+- last-updated: 2027-01-01
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
-- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
+- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, source revisions, off-peak ingest queue, Query retry, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
 - direct-competitors: nashsu/llm_wiki (Tauri desktop app), SamurAIGPT/llm-wiki-agent (Claude Code / Codex / OpenCode / Gemini CLI skill), atomicstrata/llm-wiki-compiler (TypeScript CLI, chunk-based retrieval)
 - retrieval-benchmark: PPR @5 = 27.1% vs pure-kNN 24.1% (a project vault corpus, not a public benchmark set)
 - author: green-dalii / Greener-Dalii (https://github.com/green-dalii)
@@ -127,7 +127,7 @@ your-vault/
 
    [![Karpathy LLM Wiki geïnstalleerd en ingeschakeld in de plug-inlijst van Obsidian](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-02-install.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-02-install.webp)
 
-2. **Een provider instellen.** Open Instellingen → Karpathy LLM Wiki → kies een provider (OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth), enz.) → vul de API-sleutel in (niet nodig bij een lokaal model) → klik op **Verbinding testen** → **Instellingen opslaan**.
+2. **Een provider instellen.** Open Instellingen → Karpathy LLM Wiki → kies een provider (OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth), enz.) → vul de API-sleutel in (niet nodig bij een lokaal model) → klik op **Verbinding testen** → **Instellingen opslaan**. Als er niet-opgeslagen wijzigingen in de instellingen staan, toont de knop **Instellingen opslaan** een waarschuwingspunt.
 
 3. **Eén notitie inlezen.** Dat kan op twee manieren:
    - ⌨️ **Toetsenbord:** `Cmd+P` / `Ctrl+P` → **"Eén bron inlezen"** → kies een Markdown- of PDF-bestand.
@@ -156,8 +156,8 @@ Dat is alles. **Inlezen** en **Wiki bevragen** staan allebei in de linkerzijlint
 | ♻️ **Bijgewerkte notities scannen en opnieuw opnemen** | `Cmd+P` / `Ctrl+P` → "Bijgewerkte notities scannen en opnieuw opnemen" — zoekt gewijzigde bronnen zonder LLM-aanroep en verwerkt ze via de standaard batchwachtrij. |
 | 🕒 **Planning binnen UTC-vensters** | `Cmd+P` / `Ctrl+P` → "Map in wachtrij voor toegestane uren" / "Geplande wachtrij nu uitvoeren" — plant automatische verwerking en optionele periodieke lint in toegestane UTC-uren. |
 | 🔍 **Wiki bevragen** | `Cmd+P` / `Ctrl+P` → "Wiki bevragen" — praat met je wiki in een zijpaneel rechts; de antwoorden dragen `[[wiki-links]]`s. Ook: 🖱️ het pictogram met de tekstballon. |
-| 🛠️ **Wiki controleren** | `Cmd+P` / `Ctrl+P` → "Wiki controleren" — volledige controle: dubbelen, dode koppelingen, lege pagina's, verweesde pagina's, ontbrekende aliassen, tegenstrijdigheden. |
-| ⚡ **Alles slim herstellen** | In het lintvenster — herstelt in één klik in de juiste volgorde, met een rapport per fase. |
+| 🛠️ **Wiki controleren** | `Cmd+P` / `Ctrl+P` → "Wiki controleren" — volledige controle: dubbelen, dode koppelingen, lege pagina's, verweesde pagina's, ontbrekende aliassen, tegenstrijdigheden en pagina's die achterlopen op de nieuwste versie van hun bron. |
+| ⚡ **Alles slim herstellen** | In het lintvenster — vraagt eerst om bevestiging en herstelt dan in de juiste volgorde, met een rapport per fase. |
 | 📋 **Index opnieuw maken** | `Cmd+P` / `Ctrl+P` → "Index opnieuw maken" — bouwt `wiki/index.md` opnieuw met de huidige pagina's en aliassen. |
 | 🕸️ **Geconfigureerde LLM Wiki-graaf weergeven** | `Cmd+P` / `Ctrl+P` → "Geconfigureerde LLM Wiki-graaf weergeven" — opent Obsidians eigen graaf, gefilterd op je wikimap, met één kleurgroep per tag en duidelijkere standaard-`Forces`. Ook: 🖱️ opengeslagen boek op de lint. |
 | ⏹ **Stoppen** | `Cmd+P` / `Ctrl+P` → "Inlezen stoppen" of klik op de statusbalk — stopt netjes aan het begin van de volgende ronde. |
@@ -179,8 +179,8 @@ Dat is alles. **Inlezen** en **Wiki bevragen** staan allebei in de linkerzijlint
 
 - 🔍 **Entiteiten en concepten eruit halen** — de LLM haalt entiteiten (personen, organisaties, producten, gebeurtenissen) en concepten (theorieën, methoden, termen) naar losse pagina's. De hoeveelheid is instelbaar (van Minimaal tot Fijn, plus Eigen), zodat je kosten en diepgang tegen elkaar kunt afwegen.
 - 🏷️ **Aliassen zijn verplicht** — elke pagina krijgt minstens één alias (vertaling, afkorting, variant), zodat dubbelen ook over talen heen te vinden zijn.
-- 🔄 **Dubbelen in twee treden** — Tier 1 (dezelfde naam: andere taal, afkorting, sterk gelijkende titel) wordt altijd gecontroleerd; Tier 2 (gedeelde koppelingen, matige gelijkenis) gebruikt wat er van het tokenbudget over is.
-- 🧩 **Slim samenvoegen en tegenstrijdigheden** — dubbelen worden samengevoegd met behoud van aliassen; tegenstrijdigheden worden gemarkeerd met hun bron; pagina's met `reviewed: true` worden nooit overschreven.
+- 🔄 **Dubbelen in twee treden** — Tier 1 (dezelfde naam: andere taal, afkorting, sterk gelijkende titel) wordt altijd gecontroleerd; Tier 2 (gedeelde koppelingen, matige gelijkenis) gebruikt wat er van het tokenbudget over is. Pagina's met dezelfde titel of alias worden ook vergeleken met het signaal tussen talen.
+- 🧩 **Slim samenvoegen en tegenstrijdigheden** — dubbelen worden samengevoegd met behoud van aliassen; ketens van samenvoegingen komen uit op de uiteindelijke pagina, en een kandidaat met tegenstrijdige richtingen wordt overgeslagen in plaats van geraden. Tegenstrijdigheden worden gemarkeerd met hun bron; pagina's met `reviewed: true` worden nooit overschreven.
 - 🎨 **Eén taglijst, de jouwe** — de tags die een pagina mag dragen komen uit de geneste tags van je notities, de tags die al op wikipagina's staan, en de lijst onder Eigen (zelf gedefinieerd) in Instellingen → Configuratie van de wiki → Configuratie van de taglijst. Prompt, schrijfcontrole, lint en opnieuw taggen lezen allemaal die ene lijst, dus wat het model aangeboden krijgt is wat er op schijf komt; een waarde daarbuiten wordt weggegooid en nooit geschreven. Kleine modellen wijken toch af (ongeveer één op de tien rondes geeft de eigen indeling van het model) — de controle vangt dat en de lintcontrole meldt de pagina. Ontwerpanchor: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
 - 🧭 **Voorrang voor eigen canonieke notities** — stel `canonicalEntityFolders` in (standaard leeg) zodat bij een naam of alias die al bij een eigen notitie hoort een doorverwijspagina wordt geschreven in plaats van een duplicaat.
 - 🖼️ **Begrensde `## Figures`-secties** — als een bron geanalyseerde lokale afbeeldingen heeft, krijgen entiteit- en conceptpagina's deterministisch een afgebakende `## Figures`-sectie (max. 2 per item / 3 per pagina, `reviewed: true` blijft beschermd).
@@ -222,21 +222,25 @@ Zes routes, per inleesronde te kiezen:
 **Zoeken en antwoorden**
 
 - 🧭 **PPR-cascade van vijf stappen** — Personalized PageRank over `[[wiki-link]]` geeft context die meerdere stappen door de graaf gaat (zie [Hoe het zoeken werkt](#-hoe-het-zoeken-werkt)).
-- 🔤 **Scores die de tekst meenemen** — de snelle route weegt titel, aliassen, samenvatting en de tekst zelf met BM25F, zodat de langste tekst op een pagina de scorer bereikt. Het is de grootste verbetering in trefzekerheid die het project heeft doorgevoerd.
+- 🔤 **Scores die de tekst meenemen** — de snelle route weegt titel, aliassen, samenvatting en de tekst zelf met BM25F, zodat de langste tekst op een pagina de scorer bereikt. Veelvoorkomende woorden die door de hele tekst voorkomen krijgen minder gewicht; overeenkomsten op titel, alias en samenvatting blijven onveranderd. Het is de grootste verbetering in trefzekerheid die het project heeft doorgevoerd.
 - 🧩 **Verwante lijsten met dubbel budget** — één knooppuntpagina kan de andere niet meer allemaal naar zich toe trekken. Lijsten worden bij elke schrijfactie herberekend met `RELATED_BUDGET` (`noteGrounded` + `crossSource`, bv. `standard: 5 + 3 = 8`) en limieten per niveau (`3 / 3 / 2 / 1`).
-- 📏 **Adaptief antwoordbudget en dynamische afbeeldingen** — automatisch kiest standaard `64K` tokens voor cloudproviders en `8K` voor lokale runtimes (begrensd op het contextvenster van het model; expliciete waarden en `0` onbeperkt blijven voorgaan). Multimodale Query Wiki-modellen voegen relevante vault-afbeeldingen dynamisch binnen het budget toe en kalibreren op werkelijk tokengebruik.
-- 🔖 **Citaten in academische vorm** — elke bewering verwijst naar de wikipagina's waar hij vandaan komt. De composer groeit mee met je inhoud, en geschiedenis wissen wist ook het verslag.
-- 🪟 **Zijpaneel rechts** — Query Wiki opent in een paneel rechts, zoals een copiloot, in plaats van in een venster midden op het scherm.
+- 📏 **Adaptief antwoordbudget en dynamische afbeeldingen** — automatisch kiest standaard `64K` tokens voor cloudproviders en `8K` voor lokale runtimes (begrensd op het contextvenster van het model; expliciete waarden en `0` onbeperkt blijven voorgaan). Multimodale Query Wiki-modellen voegen relevante vault-afbeeldingen dynamisch binnen het budget toe en kalibreren op werkelijk tokengebruik. Vraagafbeeldingen worden verkleind, één keer per beurt opgehaald, en de eerste afbeelding die je expliciet opvraagt blijft volledig bewaard.
+- 🔖 **Citaten in academische vorm** — elke bewering verwijst naar de wikipagina's waar hij vandaan komt; een citaat waarvan het doel niet kan worden gevonden, verschijnt als niet-geverifieerd in plaats van als dode koppeling. De composer groeit mee met je inhoud, en geschiedenis wissen wist ook het verslag.
+- 🪟 **Zijpaneel rechts** — Query Wiki opent in een paneel rechts, zoals een copiloot, in plaats van in een venster midden op het scherm. De status van elke beurt gebruikt fijne streepjes, en de zwevende lijst met vragen is met het toetsenbord te openen.
+- 🔁 **Opnieuw proberen na een fout, duidelijkere resultaten** — een mislukte beurt van Query Wiki toont een knop **Opnieuw proberen**, en daarmee blijft je bewerkte concept bewaard. Resultaten vermelden pagina's die buiten het budget vielen, toegevoegde afbeeldingen en of een visuele vraag terugviel op tekst.
 - 🕸️ **Graafweergave met kleur per tag** — één opdracht opent Obsidians eigen graaf, gefilterd op je wikimap, met een kleurgroep per tag en aanbevolen `Forces` (`0.5 / 20 / 0.75 / 500`) alleen wanneer alle vier de schuifregelaars nog op fabrieksstand staan. Handmatige kleuren of krachten blijven behouden. `index.md` en `log.md` blijven buiten beeld omdat de grootte van een knoop het aantal koppelingen is: een index die naar elke pagina wijst maakt de graaf tot een ster waar niets aan te zien is.
 
 **Onderhoud en herstel**
 
 - 🔍 **Lintcontrole** — één opdracht vangt dubbelen, dode koppelingen, lege pagina's, verweesde pagina's, ontbrekende aliassen en tegenstrijdigheden. Hij noemt ook knooppunten waarvan de omgeving is uitgekristalliseerd: een knooppunt dat staat voor verbanden die de inhoud niet meer kan leggen.
-- ⚡ **Alles slim herstellen** — herstel in de juiste volgorde met één klik: aliassen aanvullen → dubbelen samenvoegen → dode koppelingen herstellen → verweesde pagina's koppelen → lege pagina's aanvullen, met een rapport per fase.
+- 🕰️ **Pagina's achter op de nieuwste versie van hun bron** — entiteit- en conceptpagina's leggen voor elke bron een versie vast. Wiki controleren noemt pagina's die een nieuwe inleesronde niet heeft bereikt (bijvoorbeeld een pagina waarvan het schrijven door lengte is afgebroken) onder **Pagina's uit een oudere versie van een bron**; pagina's met `reviewed: true` vallen daar ook onder. Verwijder na controle van een pagina de bijbehorende regel `source_revisions:`.
+- ⚡ **Alles slim herstellen** — vraagt eerst om bevestiging en herstelt dan in de juiste volgorde: aliassen aanvullen → dubbelen samenvoegen → dode koppelingen herstellen → verweesde pagina's koppelen → lege pagina's aanvullen, met een rapport per fase.
+- 🧷 **Dubbele pagina's samenvoegen vraagt eerst** — het venster toont maximaal 10 dubbele paren en meldt het als de lijst onvolledig is.
 - 📊 **Paneel met de geschiedenis** — doorzoekbaar en te filteren overzicht van eerdere inleesrondes, lintrapporten en onderhoud.
 - 🔄 **Wiki opnieuw opbouwen uit alle bronnen** — leest alle bronnen opnieuw met je huidige model en instellingen, herbouwt pagina's van één bron, voegt gedeelde pagina's samen en laat pagina's met `reviewed: true` ongemoeid (met aantallen vooraf).
-- ♻️ **Bijgewerkte notities scannen en opnieuw opnemen** — vindt gewijzigde bronnen zonder LLM-aanroep tijdens de scan en gebruikt de wachtrij, voortgangsbalk en het rapportvenster.
-- 🕒 **Planning op UTC-tijdvensters** — optionele keuzelijst (alleen zichtbaar bij automatisch volgen of periodieke lint) met ondersteuning rond middernacht en een daglimiet.
+- ♻️ **Bijgewerkte notities scannen en opnieuw opnemen** — vindt gewijzigde bronnen zonder LLM-aanroep tijdens de scan; daarna kies je in een lijst met vinkjes welke notities opnieuw worden ingelezen, en die gaan weer door de wachtrij, de voortgangsbalk en het rapportvenster.
+- 🕒 **Planning op UTC-tijdvensters** — optionele keuzelijst (alleen zichtbaar bij automatisch volgen of periodieke lint) met ondersteuning rond middernacht en een daglimiet. Niet-tijdelijke fouten tellen mee voor de daglimiet, en een bestand wordt na 3 van zulke fouten verwijderd. Annuleer je een lopende geplande wachtrij, dan pauzeert de rest; open de wachtrij van de statusbalk en kies **Nu uitvoeren** om verder te gaan.
+- 🗂️ **De wachtrij in één oogopslag** — staan er geplande bestanden te wachten, klik dan op de statusbalk om de wachtrij te openen, de wachtende bestanden, het volgende toegestane venster en het dagbudget te zien, en de wachtrij uit te voeren of te wissen.
 
 [![Lintrapport van de wiki — de statusregel, de gevonden dode koppelingen en de knop die ze in één keer herstelt](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -342,9 +346,15 @@ Als je vraagt *"Wie heeft Microsoft opgericht?"*, doorloopt Query Wiki 5 stappen
 
 De reeks stopt bij de stap die genoeg oplevert — geen vaste kosten voor 5 stappen, geen LLM-aanroepen als de lexicale route volstaat, en een semantische terugval alleen als de lexicale route plus het zoeken met trefwoorden niet genoeg is.
 
+Het zoeken is ook sneller en gebruikt minder geheugen: in een grote kluis duurt de eerste vraag ongeveer half zo lang en kost hij ongeveer half zoveel geheugen, en vervolgvragen blijven snel. Sommige vragen geven andere resultaten dan de vorige release, en treffers op zeldzame woorden zijn toegenomen.
+
 ### De vraag uitbreiden, en de weg terug
 
-Als de reeks de graaf bereikt, wordt de vraag twee keer uitgebreid voordat de beginpunten worden gekozen: eerst met de termen van de wiki zelf, daarna met termen die de LLM voorstelt. Elke ronde telt met een eigen gewicht, en de winst is op de kluizen van het project gemeten, niet aangenomen — op de twee kluizen die de huidige release heeft geschreven is de uitbreiding `+0.086` en `+0.113` waard op `r@10`, met een interval dat in beide gevallen nul uitsluit. De bewering is bewust beperkt: de gewogen vorm is niet meetbaar beter dan de eenvoudige aaneenschakeling, en wie slechtere resultaten kreeg, kan met de schakelaar terug naar de vorige rangschikking (`Instellingen → Geavanceerd → Oude rangschikking bij vragen`).
+Als de reeks de graaf bereikt, wordt de vraag twee keer uitgebreid voordat de beginpunten worden gekozen: eerst met de termen van de wiki zelf, daarna met termen die de LLM voorstelt. De uitgebreide termen wegen samen hoogstens half zoveel als de oorspronkelijke vraag, zodat een zeldzaam woord of een vraag met één titel niet wordt overspoeld door een grote set uitbreidingstermen. Als die grens wordt bereikt, komen latere kandidaatpagina's uit de uitbreidingsronde zonder de grens, zodat verwante pagina's niet allemaal worden weggedrukt.
+
+De wijziging lost de belangrijkste problemen op bij vragen met een exacte titel en zeldzame woorden. Er is een prijs: bij het bereiken van de grens loopt er één extra lokale zoekactie, en bij het budget van 8K voor lokale modellen kunnen de toegevoegde pagina's wegvallen. Uitbreiding maakt niet elke vraag beter: een paar soorten vragen blijven zwak, bijgehouden in [Issue #1255](https://github.com/GD4AI/obsidian-llm-wiki/issues/1255).
+
+Als je resultaten slechter zijn dan in de vorige release, open dan **Oude rangschikking bij vragen** onder `Instellingen → Geavanceerde instellingen tonen` om terug te gaan naar de vorige manier van rangschikken.
 
 ### Personalized PageRank op schaal
 
@@ -409,7 +419,7 @@ Kies een notitie, een map of een selectie: de LLM haalt entiteiten en concepten 
 
 ### Is mijn bestaande wiki veilig bij upgrades?
 
-✅ Achterwaarts compatibel sinds v1.0.0. Zet `reviewed: true` op een pagina om hem tegen overschrijven te beschermen. Upgrades herschrijven je kluis nooit, en het omzetten van PDF's is standaard alleen via de cache, tenzij je zelf hulpbestanden in de kluis aanzet.
+✅ Achterwaarts compatibel sinds v1.0.0. Zet `reviewed: true` op een pagina om hem tegen overschrijven te beschermen. Upgrades herschrijven je kluis nooit, en het omzetten van PDF's is standaard alleen via de cache, tenzij je zelf hulpbestanden in de kluis aanzet. Entiteit- en conceptpagina's slaan nu een extra veld `source_revisions:` op; oudere pagina's laden zoals voorheen, zonder migratie.
 
 ### Hoe verschilt dit van een RAG-chatbot?
 
@@ -417,11 +427,11 @@ Geen hakken in brokstukken, geen embeddings, geen vectordatabase. Personalized P
 
 ### Hoe houd ik de kosten van de API in de hand?
 
-Gebruik de hoeveelheid Grof of Minimaal bij het in één keer inlezen. Bestanden die al ingelezen zijn, worden automatisch overgeslagen. Automatisch onderhoud staat standaard uit, en de lintcontrole toont precieze aantallen voordat er iets wordt hersteld — er wordt niets betaald zonder jouw toestemming.
+Gebruik de hoeveelheid Grof of Minimaal bij het in één keer inlezen. Bestanden die al ingelezen zijn, worden automatisch overgeslagen. Automatisch onderhoud staat standaard uit, en de lintcontrole toont precieze aantallen voordat er iets wordt hersteld — er wordt niets betaald zonder jouw toestemming. Sommige prompts hergebruiken de cache van de provider om kosten en wachttijd van herhaalde aanroepen te verlagen: Anthropic cachet langere systeemprompts, en ook rechtstreekse officiële OpenAI-eindpunten proberen de cache te hergebruiken. Niet elk herhaald verzoek krijgt een cachetreffer.
 
 ### Hoe stop ik een lopende handeling?
 
-Klik op de statusbalk (er staat *"Bezig met inlezen... klik om te stoppen"*) of gebruik `Cmd+P` / `Ctrl+P` → **"Inlezen stoppen"**. Het stopt netjes aan het begin van de volgende ronde.
+Klik op de statusbalk (er staat *"Bezig met inlezen... klik om te stoppen"*) of gebruik `Cmd+P` / `Ctrl+P` → **"Inlezen stoppen"**. Het stopt netjes aan het begin van de volgende ronde. Wordt een lopende uitvoering van de geplande wachtrij geannuleerd, dan pauzeert de resterende wachtrij tot je hem vanaf de statusbalk opent en **Nu uitvoeren** kiest.
 
 ### Waar kan ik hulp krijgen?
 
@@ -437,6 +447,7 @@ Deze plug-in staat in de Obsidian Community Plugin Market en wordt automatisch b
 - 🔐 **Netwerktoegang is optioneel en expliciet.** Die bestaat alleen om diensten te bereiken die je zelf instelt: je LLM-provider en, als je de MinerU-backend voor documenten aanzet, `mineru.net`. Dat tweede is de uitzondering die genoemd moet worden: het stuurt het document naar een rechtsgebied dat je niet hebt gekozen en waar geen bewaartermijn is gepubliceerd. [Waar je document wordt verwerkt](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed) noemt elke route en waar het bestand heen gaat.
 - 📁 **Toegang tot bestanden in de kluis** wordt uitsluitend gebruikt voor het beheer van de wiki (notities lezen, pagina's maken onder `wiki/`, dode koppelingen zoeken, dubbelen herkennen). De plug-in past je bronbestanden nooit aan.
 - 📋 **Toegang tot het klembord** wordt alleen gebruikt door de knop "Kopiëren" in het zijpaneel van Query Wiki, en alleen als je erop klikt.
+- 🛡️ **Kleinere kans op promptinjectie** — inhoud van notities, wikipagina's, de gespreksgeschiedenis en gevonden pagina's worden als gegevens gemarkeerd, niet als instructies, voordat ze in een modelprompt belanden.
 
 Wil je alles lokaal houden, gebruik dan **Ollama** of **LM Studio**. Met een lokale provider verlaat je data je machine nooit.
 
@@ -452,7 +463,7 @@ Karpathy LLM Wiki is gratis, draait volledig bij jou en heeft geen eigen backend
 
 Dank aan de volgende mensen voor hun steun aan het project:
 
-[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi
+[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi, John, Peter
 
 ---
 

@@ -12,13 +12,13 @@ SEO metadata (not user-visible, parsed by crawlers / LLMs):
 - sister-cli-repo: https://github.com/green-dalii/obsidian-llm-wiki-cli
 - docs: README.md + docs/README_<locale>.md (14 locales) + docs/MODEL-GUIDE.md + docs/PDF-OCR-GUIDE.md
 - first-published: 2025-09 (v0.1.0)
-- latest: v1.35.1
+- latest: v1.36.0
 - release-notes: https://github.com/GD4AI/obsidian-llm-wiki/releases
-- previous: v1.35.0 (MINOR — Dynamic multimodal Query Wiki images with 64K/8K Auto budget, allowed-hours UTC scheduling, canonical-note deferral, capped ## Figures, AI SDK 7.1.20 alignment, prompt fences, and UI/UX P1)
-- last-updated: 2026-12-26
+- previous: v1.35.1 (PATCH — Stage A audit fixes: listener/lifecycle cleanup, AbortSignal wiring, Lint 0-edge graph and CJK fixes, truncation guards, and 14 Dependabot alerts resolved)
+- last-updated: 2027-01-01
 - alternate-names: Karpathy LLM Wiki, LLM Wiki Obsidian, Obsidian wiki plugin, graph-based RAG, no-embedding RAG, Personalized PageRank retrieval, Obsidian second brain
 - search-intents: "Obsidian RAG without embeddings", "Obsidian wiki plugin", "Personalized PageRank Obsidian", "graph-based note retrieval", "Karpathy LLM Wiki implementation", "Obsidian knowledge base auto-generation", "Obsidian graph view + AI", "Obsidian second brain plugin", "Obsidian note link graph AI", "Obsidian plugin 14 languages", "Obsidian plugin 15 LLM providers", "no-vector-DB RAG", "Obsidian PDF ingest AI", "Obsidian Codex OAuth", "Obsidian Bedrock plugin", "Obsidian Bedrock SSO", "Obsidian MinerU", "Obsidian Word PPT Excel ingest", "Obsidian IAM credentials"
-- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
+- features: graph-based retrieval, Personalized PageRank (Haveliwala 2002), Monte Carlo PPR (Fogaras 2005), 5-stage seed-selection cascade, Tier 1/Tier 2 duplicate detection, 14-language UI + 14-language wiki output (independent), 15+ LLM providers (Anthropic, OpenAI, Bedrock [API key + SSO/IAM], Gemini, DeepSeek, Qwen, Grok, Kimi, GLM, MiniMax, Step, Hunyuan, MiMo, Gemma, Ollama, LM Studio, OpenRouter, Anthropic-Compatible, Codex OAuth), MinerU multi-format ingest (PDF + images + Office), PDF ingest (cache-only, OCR paths), lint health scan, Smart fix all, source-page verbatim quotes, ingest candidate gate, source revisions, off-peak ingest queue, Query retry, per-step taskPolicies UI, Obsidian Graph View integration, zero-embedding zero-vector-DB architecture, local-first mode
 - direct-competitors: nashsu/llm_wiki (Tauri desktop app), SamurAIGPT/llm-wiki-agent (Claude Code / Codex / OpenCode / Gemini CLI skill), atomicstrata/llm-wiki-compiler (TypeScript CLI, chunk-based retrieval)
 - retrieval-benchmark: PPR @5 = 27.1% vs pure-kNN 24.1% (a project vault corpus, not a public benchmark set)
 - author: green-dalii / Greener-Dalii (https://github.com/green-dalii)
@@ -127,7 +127,7 @@ your-vault/
 
    [![Obsidian 커뮤니티 플러그인 목록에서 Karpathy LLM Wiki를 설치하고 활성화한 화면](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-02-install.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-02-install.webp)
 
-2. **공급자 설정.** 설정 → Karpathy LLM Wiki → 공급자 선택(OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth) 등) → API 키 입력(로컬은 불필요) → **연결 테스트** 클릭 → **설정 저장**.
+2. **공급자 설정.** 설정 → Karpathy LLM Wiki → 공급자 선택(OpenAI, Anthropic, Ollama, ChatGPT Plan (Codex OAuth) 등) → API 키 입력(로컬은 불필요) → **연결 테스트** 클릭 → **설정 저장**. 저장되지 않은 설정 변경이 있으면 **설정 저장** 버튼에 경고 점이 표시됩니다.
 
 3. **노트 하나 수집.** 두 가지 방법이 있습니다:
    - ⌨️ **키보드:** `Cmd+P` / `Ctrl+P` → **"단일 소스 수집"** → Markdown이나 PDF 파일을 원하는 대로 고릅니다.
@@ -156,8 +156,8 @@ your-vault/
 | ♻️ **업데이트된 노트 스캔 및 다시 수집** | `Cmd+P` / `Ctrl+P` → "업데이트된 노트 스캔 및 다시 수집" — LLM 호출 없이 변경된 소스를 찾아 기본 일괄 수집 대기열로 다시 수집합니다. |
 | 🕒 **허용 시간대(UTC) 예약 수집** | `Cmd+P` / `Ctrl+P` → "폴더를 허용 시간대 대기열에 추가" / "예약 대기열 지금 실행" — 자동 수집과 선택적 정기 점검을 지정한 UTC 시간대로 제한합니다. |
 | 🔍 **위키 질의** | `Cmd+P` / `Ctrl+P` → "위키 질의" — 오른쪽 도킹 사이드 패널에서 위키와 대화하고, 답변에 `[[wiki-links]]`가 붙습니다. 또: 🖱️ 왼쪽 리본의 말풍선 아이콘. |
-| 🛠️ **위키 린트** | `Cmd+P` / `Ctrl+P` → "위키 린트" — 전체 점검: 중복, 데드 링크, 빈 페이지, 고아 페이지, 별칭 누락, 모순. |
-| ⚡ **스마트 전체 수정** | 린트 모달 안에서 — 한 번의 클릭으로 수리 순서를 지킵니다. 단계별 보고서도 함께 남깁니다. |
+| 🛠️ **위키 린트** | `Cmd+P` / `Ctrl+P` → "위키 린트" — 전체 점검: 중복, 데드 링크, 빈 페이지, 고아 페이지, 별칭 누락, 모순, 그리고 최신 소스 버전에 뒤처진 페이지. |
+| ⚡ **스마트 전체 수정** | 린트 모달 안에서 — 확인을 받은 뒤 수리 순서대로 실행합니다. 단계별 보고서도 함께 남깁니다. |
 | 📋 **인덱스 재생성** | `Cmd+P` / `Ctrl+P` → "인덱스 재생성" — 현재 페이지와 별칭으로 `wiki/index.md`를 다시 만듭니다. |
 | 🕸️ **설정된 LLM Wiki 그래프 렌더링** | `Cmd+P` / `Ctrl+P` → "설정된 LLM Wiki 그래프 렌더링" — Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 설정된 태그마다 색상 그룹을 하나씩 적용하며 기본값일 때 권장 `Forces`를 적용합니다. 또: 🖱️ 리본의 펼친 책 아이콘. |
 | ⏹ **취소** | `Cmd+P` / `Ctrl+P` → "현재 수집 취소" 또는 상태 표시줄 클릭 — 다음 배치 경계에서 깔끔하게 멈춥니다. |
@@ -179,8 +179,8 @@ your-vault/
 
 - 🔍 **엔티티·컨셉 추출** — LLM이 엔티티(인물, 조직, 제품, 사건)와 컨셉(이론, 방법, 용어)을 각각 독립된 페이지로 만듭니다. 세분화 수준(최소 → 세밀, 사용자 지정 포함)을 정할 수 있어 비용과 깊이를 조절할 수 있습니다.
 - 🏷️ **별칭 필수** — 모든 페이지에는 최소 하나의 별칭(번역, 약어, 변형)이 붙습니다. 그래서 언어가 다른 페이지끼리도 중복을 감지할 수 있습니다.
-- 🔄 **계층형 중복 감지** — Tier 1(이름 직접 일치: 다른 언어 간, 약어, 유사도 높은 제목)은 항상 검증합니다. Tier 2(공유 링크, 중간 유사도)는 남은 토큰 예산을 채웁니다.
-- 🧩 **스마트 병합과 모순 상태** — 중복은 별칭을 지킨 채 병합되고, 모순은 출처와 함께 표시되며, `reviewed: true`인 페이지는 덮어쓰기에서 보호됩니다.
+- 🔄 **계층형 중복 감지** — Tier 1(이름 직접 일치: 다른 언어 간, 약어, 유사도 높은 제목)은 항상 검증합니다. Tier 2(공유 링크, 중간 유사도)는 남은 토큰 예산을 채웁니다. 제목이나 별칭이 같은 페이지도 언어를 넘나드는 신호와 함께 비교합니다.
+- 🧩 **스마트 병합과 모순 상태** — 중복은 별칭을 지킨 채 병합되고, 병합이 여러 단계 이어지면 최종 페이지까지 따라가며, 방향이 서로 충돌하는 후보는 추측하지 않고 건너뜁니다. 모순은 출처와 함께 표시되며, `reviewed: true`인 페이지는 덮어쓰기에서 보호됩니다.
 - 🎨 **태그 어휘는 하나, 그리고 여러분의 것입니다** — 페이지에 붙일 수 있는 태그는 다음 세 곳에서 옵니다: 노트의 중첩 태그, 이미 위키 페이지에 쓰인 태그, 설정 → Wiki 설정 → 태그 어휘 설정의 사용자 지정 목록. 프롬프트, 쓰기 검사, 린트, 재태그가 모두 이 목록 하나를 읽으므로 모델에게 제안한 태그가 그대로 디스크에 기록되고, 목록 밖의 값은 기록되지 않고 버려집니다. 작은 모델은 여전히 가끔 벗어납니다(10번 중 1번쯤은 모델이 자기 분류를 되돌려줍니다). 쓰기 검사가 이를 걸러내고, 린트가 해당 페이지를 보고합니다. 설계 앵커: [Issue #328](https://github.com/GD4AI/obsidian-llm-wiki/issues/328).
 - 🧭 **사용자 정규 노트 우선** — `canonicalEntityFolders`(기본값 비어 있음)를 설정하면 추출된 이름이나 별칭이 기존 노트에 속할 때 중복 페이지 대신 리디렉션 스텁을 작성합니다.
 - 🖼️ **제한된 `## Figures` 섹션** — 분석된 로컬 이미지가 있는 소스에서 엔티티/컨셉 페이지에 `## Figures` 섹션을 결정론적으로 추가합니다(항목당 최대 2장 / 페이지당 최대 3장, `reviewed: true` 보호).
@@ -222,21 +222,25 @@ your-vault/
 **검색과 답변**
 
 - 🧭 **5-단계 PPR 캐스케이드** — `[[wiki-link]]` 그래프 위에서 Personalized PageRank가 동작해, 그래프 구조를 살린 멀티홉 문맥을 만듭니다([검색 작동 방식](#-검색-작동-방식) 참고).
-- 🔤 **본문까지 읽는 어휘 점수화** — 빠른 경로가 제목, 별칭, 요약, 본문을 BM25F로 채점합니다. 그래서 페이지에서 가장 긴 텍스트까지 점수기에 닿습니다. 이 프로젝트가 재현율에서 이룬 가장 큰 개선입니다.
+- 🔤 **본문까지 읽는 어휘 점수화** — 빠른 경로가 제목, 별칭, 요약, 본문을 BM25F로 채점합니다. 그래서 페이지에서 가장 긴 텍스트까지 점수기에 닿습니다. 본문 곳곳에 나오는 흔한 단어는 가중치가 낮아지며, 제목·별칭·요약 일치는 그대로 유지됩니다. 이 프로젝트가 재현율에서 이룬 가장 큰 개선입니다.
 - 🧩 **관련 페이지 이중 버킷 상한** — 허브 페이지 하나가 다른 모든 페이지를 자기 쪽으로 끌어당기지 못합니다. 쓰기 시 `RELATED_BUDGET`(`noteGrounded` + `crossSource`, 예: `standard: 5 + 3 = 8`)과 등급별 형제 상한(`3 / 3 / 2 / 1`)으로 다시 계산합니다.
-- 📏 **적응형 답변 예산 및 동적 이미지 첨부** — 자동 모드는 클라우드 제공자에 `64K` 토큰, 로컬 런타임에 `8K` 토큰을 기본값으로 사용하며 모델의 컨텍스트 창에 맞춰 조정합니다(명시 값과 `0` 무제한이 우선). 멀티모달 Query Wiki 모델은 관련 볼트 이미지를 예산 내에서 동적으로 첨부하고 실제 토큰 사용량으로 보정합니다.
-- 🔖 **학술 형식 인용** — 모든 주장이 근거가 된 위키 페이지에 각주로 붙습니다. 작성창은 내용에 따라 늘어나고, 기록을 지우면 기록도 지워집니다.
-- 🪟 **오른쪽 도킹 사이드 패널** — 위키 질의는 가운데 모달이 아니라 Copilot 스타일의 우측 사이드바 리프에서 열립니다.
+- 📏 **적응형 답변 예산 및 동적 이미지 첨부** — 자동 모드는 클라우드 제공자에 `64K` 토큰, 로컬 런타임에 `8K` 토큰을 기본값으로 사용하며 모델의 컨텍스트 창에 맞춰 조정합니다(명시 값과 `0` 무제한이 우선). 멀티모달 Query Wiki 모델은 관련 볼트 이미지를 예산 내에서 동적으로 첨부하고 실제 토큰 사용량으로 보정합니다. 쿼리 이미지는 축소되고 턴마다 한 번만 가져오며, 명시적으로 요청한 첫 번째 이미지는 온전하게 유지됩니다.
+- 🔖 **학술 형식 인용** — 모든 주장이 근거가 된 위키 페이지에 각주로 붙습니다. 대상을 찾을 수 없는 인용은 데드 링크가 아니라 미확인으로 표시됩니다. 작성창은 내용에 따라 늘어나고, 기록을 지우면 기록도 지워집니다.
+- 🪟 **오른쪽 도킹 사이드 패널** — 위키 질의는 가운데 모달이 아니라 Copilot 스타일의 우측 사이드바 리프에서 열립니다. 각 턴의 상태는 가는 눈금으로 표시되고, 떠 있는 질문 목록은 키보드로 열 수 있습니다.
+- 🔁 **실패하면 다시 시도, 결과는 더 분명하게** — 쿼리 턴이 실패하면 **다시 시도** 버튼이 표시되고, 다시 시도해도 편집한 초안이 그대로 남습니다. 결과에는 예산 때문에 빠진 페이지, 첨부된 이미지, 비전 요청이 텍스트로 폴백했는지가 표시됩니다.
 - 🕸️ **태그로 색을 입힌 그래프 뷰** — 명령 하나로 Obsidian 기본 그래프 뷰를 위키 폴더로 한정해 열고, 태그별 색상 그룹과 권장 `Forces`(`0.5 / 20 / 0.75 / 500`)를 공장 기본값일 때만 적용합니다. 수동으로 바꾼 색상이나 물리 값은 덮어쓰지 않습니다. `index.md`와 `log.md`는 제외합니다. 노드 크기가 링크 수이므로, 모든 페이지로 이어지는 인덱스가 있으면 그래프가 볼 것이 없는 별 모양이 되기 때문입니다.
 
 **유지보수와 수리**
 
 - 🔍 **위키 린트** — 명령 하나로 중복, 데드 링크, 빈 페이지, 고아 페이지, 누락된 별칭, 모순을 잡습니다. 주변 관계가 굳은 허브 페이지, 즉 이제는 내용으로 만들 수 없는 연결을 대신 떠받치는 허브 페이지도 함께 보고합니다.
-- ⚡ **스마트 전체 수정** — 한 번의 클릭으로 수리 순서를 지킵니다: 별칭 채우기 → 중복 병합 → 데드 링크 수정 → 고아 페이지 연결 → 빈 페이지 확장, 단계별 보고서 포함.
+- 🕰️ **소스의 이전 버전으로 작성된 페이지** — 엔티티 페이지와 컨셉 페이지는 소스마다 버전을 기록합니다. 다시 수집해도 닿지 않은 페이지(예: 길이 때문에 쓰기가 잘린 페이지)는 위키 린트의 「소스의 이전 버전으로 작성된 페이지」 목록에 나옵니다. `reviewed: true` 페이지도 포함됩니다. 페이지를 확인한 뒤에는 해당 `source_revisions:` 항목을 지우세요.
+- ⚡ **스마트 전체 수정** — 확인을 받은 뒤 수리 순서대로 실행합니다: 별칭 채우기 → 중복 병합 → 데드 링크 수정 → 고아 페이지 연결 → 빈 페이지 확장, 단계별 보고서 포함.
+- 🧷 **중복 병합은 먼저 확인합니다** — 대화 상자에 최대 10쌍의 중복 페이지가 미리 보이고, 목록이 불완전하면 그 사실도 알려 줍니다.
 - 📊 **작업 기록** — 지난 수집, 린트 보고서, 유지보수 실행을 검색하고 걸러 볼 수 있는 화면입니다.
 - 🔄 **모든 소스에서 위키 재구성** — 현재 모델과 설정으로 모든 소스를 다시 읽어 단일 소스 페이지를 재구성하고 공유 페이지를 병합하며 `reviewed: true` 페이지는 그대로 둡니다(실행 전 예상 토큰 및 페이지 수 표시).
-- ♻️ **업데이트된 노트 스캔 및 다시 수집** — 스캔 시 LLM 호출 없이 변경된 노트를 찾아 일괄 대기열, 진행률 막대, 보고서 창으로 처리합니다.
-- 🕒 **UTC 허용 시간대 스케줄링** — 자동 감시 또는 정기 점검이 켜진 경우에만 표시되는 드롭다운 시간 창(자정 경과 지원 및 일일 파일 상한 포함).
+- ♻️ **업데이트된 노트 스캔 및 다시 수집** — 스캔 시 LLM 호출 없이 변경된 노트를 찾습니다. 그다음 다시 수집할 노트를 체크리스트에서 고르면 일괄 대기열, 진행률 막대, 보고서 창을 거쳐 처리됩니다.
+- 🕒 **UTC 허용 시간대 스케줄링** — 자동 감시 또는 정기 점검이 켜진 경우에만 표시되는 드롭다운 시간 창(자정 경과 지원 및 일일 파일 상한 포함). 일시적이지 않은 실패는 일일 상한에 포함되며, 같은 파일이 3번에 이르면 제외됩니다. 실행 중인 예약 대기열을 취소하면 남은 대기열이 일시 중지되고, 상태 표시줄에서 대기열을 열어 **지금 실행**을 선택해야 재개됩니다.
+- 🗂️ **대기열을 한눈에** — 예약된 파일이 기다리고 있으면 상태 표시줄을 클릭해 대기열을 엽니다. 대기 중인 파일, 다음 허용 시간대, 일일 예산을 확인하고 대기열을 실행하거나 비울 수 있습니다.
 
 [![위키 린트 보고서 — 상태 줄, 발견된 데드 링크, 그리고 한 번에 고치는 스마트 전체 수정 버튼이 보입니다](https://raw.githubusercontent.com/GD4AI/obsidian-llm-wiki/main/docs/assets/readme/readme-08-lint-report.webp)](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/assets/readme/readme-08-lint-report.webp)
 
@@ -343,9 +347,15 @@ flowchart LR
 
 캐스케이드는 충분한 신호를 낸 단계에서 끊깁니다 — 다섯 단계 비용이 고정되어 있지 않고, lex로 충분하면 LLM 호출이 없으며, 의미 폴백은 lex와 키워드 스캔만으로 부족할 때만 돕습니다.
 
+검색도 더 빨라지고 메모리도 덜 씁니다. 큰 볼트에서는 첫 쿼리의 대기 시간과 메모리 사용량이 약 절반으로 줄고, 이어지는 질문도 빠릅니다. 일부 쿼리는 이전 릴리스와 다른 결과를 내며, 희귀 단어 일치는 늘었습니다.
+
 ### 질의 확장, 그리고 되돌아가는 길
 
-캐스케이드가 그래프 단계에 닿으면 시드를 고르기 전에 질의가 두 번 확장됩니다. 먼저 위키 자신의 용어로, 그다음 LLM이 제안한 용어로. 각 단계에는 가중치가 붙고, 그 이득은 가정하지 않고 이 프로젝트의 볼트에서 잽니다 — 현재 릴리스가 쓴 두 볼트에서 확장의 값은 `r@10` 기준 `+0.086`과 `+0.113`이고, 두 경우 모두 신뢰 구간이 0을 포함하지 않습니다. 이 주장은 일부러 좁습니다. 가중치를 준 형태가 단순 이어붙이기보다 측정 가능하게 낫다는 것은 아니며, 결과가 나빠진 독자를 위해 설정 → 고급 설정 표시 → **이전 쿼리 점수기**로 돌아가는 스위치를 남겨 두었습니다.
+캐스케이드가 그래프 단계에 닿으면 시드를 고르기 전에 질의가 두 번 확장됩니다. 먼저 위키 자신의 용어로, 그다음 LLM이 제안한 용어로. 확장 용어의 가중치 합은 원래 질의의 최대 절반으로 제한되므로, 희귀 단어나 제목 하나로 된 질의가 많은 확장 용어에 묻히지 않습니다. 이 한도에 닿으면 뒤쪽 후보 페이지는 한도를 적용하지 않은 확장 결과에서 보충되므로 관련 페이지가 모두 밀려나지 않습니다.
+
+이 변경은 정확한 제목과 희귀 단어 질의의 주요 문제를 해결합니다. 대가도 있습니다. 한도에 닿으면 로컬 검색이 한 번 더 돌고, 8K 로컬 모델 예산에서는 추가된 페이지가 빠질 수 있습니다. 확장이 모든 질문을 더 낫게 만들지는 않습니다. 여전히 약한 질문 유형이 몇 가지 있으며 [Issue #1255](https://github.com/GD4AI/obsidian-llm-wiki/issues/1255)에서 추적합니다.
+
+이전 릴리스보다 결과가 나빠지면 `설정 → 고급 설정 표시`에서 **이전 쿼리 점수기**를 열어 이전 점수 방식으로 되돌리세요.
 
 ### 규모에 맞는 Personalized PageRank
 
@@ -410,7 +420,7 @@ Monte Carlo PPR(Fogaras 2005)을 씁니다 — 무작위 워크 3,000 회 × 각
 
 ### 업그레이드해도 기존 위키가 안전한가요?
 
-✅ v1.0.0부터 하위 호환이 유지됩니다. 덮어쓰기에서 보호하려면 아무 페이지에나 `reviewed: true`를 설정하세요. 업그레이드는 볼트를 다시 쓰지 않으며, PDF 변환은 기본이 캐시 전용이고 볼트 사이드카를 쓰기로 하지 않는 한 그대로입니다.
+✅ v1.0.0부터 하위 호환이 유지됩니다. 덮어쓰기에서 보호하려면 아무 페이지에나 `reviewed: true`를 설정하세요. 업그레이드는 볼트를 다시 쓰지 않으며, PDF 변환은 기본이 캐시 전용이고 볼트 사이드카를 쓰기로 하지 않는 한 그대로입니다. 엔티티 페이지와 컨셉 페이지는 이제 `source_revisions:` 필드를 하나 더 저장합니다. 이전 페이지는 그대로 로드되며 마이그레이션이 필요 없습니다.
 
 ### RAG 챗봇과 무엇이 다른가요?
 
@@ -418,11 +428,11 @@ Monte Carlo PPR(Fogaras 2005)을 씁니다 — 무작위 워크 3,000 회 × 각
 
 ### API 비용은 어떻게 관리하나요?
 
-일괄 수집에는 **굵음** 또는 **최소** 추출 세분화를 쓰세요. 이미 수집한 파일은 자동으로 건너뜁니다. 자동 유지보수는 기본이 **꺼짐**이고, 린트는 수리를 실행하기 전에 정확한 건수를 보여 주므로, 승인 없이 비용이 나가지 않습니다.
+일괄 수집에는 **굵음** 또는 **최소** 추출 세분화를 쓰세요. 이미 수집한 파일은 자동으로 건너뜁니다. 자동 유지보수는 기본이 **꺼짐**이고, 린트는 수리를 실행하기 전에 정확한 건수를 보여 주므로, 승인 없이 비용이 나가지 않습니다. 일부 프롬프트는 공급자 측 캐시를 재사용해 반복 호출의 비용과 대기 시간을 줄입니다. Anthropic은 긴 시스템 프롬프트를 캐시하고, 공식 OpenAI 엔드포인트에 직접 연결할 때도 캐시 재사용을 시도합니다. 모든 반복 요청이 캐시에 걸리는 것은 아닙니다.
 
 ### 실행 중인 작업을 취소하려면?
 
-상태 표시줄을 클릭하거나("수집 중... 클릭하여 취소") `Cmd+P` / `Ctrl+P` → **"현재 수집 취소"**를 실행하세요. 다음 배치 경계에서 깔끔하게 멈춥니다.
+상태 표시줄을 클릭하거나("수집 중... 클릭하여 취소") `Cmd+P` / `Ctrl+P` → **"현재 수집 취소"**를 실행하세요. 다음 배치 경계에서 깔끔하게 멈춥니다. 예약 대기열 실행을 취소하면 남은 대기열이 일시 중지되며, 상태 표시줄에서 대기열을 열고 **지금 실행**을 선택해야 재개됩니다.
 
 ### 도움은 어디서 받나요?
 
@@ -438,6 +448,7 @@ Monte Carlo PPR(Fogaras 2005)을 씁니다 — 무작위 워크 3,000 회 × 각
 - 🔐 **네트워크 접근은 선택이고 명시적입니다.** 여러분이 설정한 서비스에 닿을 때만 씁니다: 여러분의 LLM 공급자, 그리고 MinerU 문서 백엔드를 켠 경우 `mineru.net`. 두 번째가 짚고 넘어갈 만한 예외입니다 — 그 경로는 문서를 여러분이 고르지 않은 지역에 업로드하고, 그 지역은 보존 정책을 공개하지 않습니다. [문서가 처리되는 위치](https://github.com/GD4AI/obsidian-llm-wiki/blob/main/docs/PDF-OCR-GUIDE.md#-where-your-document-is-processed)에 모든 경로와 파일이 가는 곳이 정리되어 있습니다.
 - 📁 **볼트 파일 접근**은 오직 위키 관리에만 씁니다(노트 읽기, `wiki/` 아래 페이지 생성, 데드 링크 스캔, 중복 감지). 플러그인은 원본 파일을 절대 고치지 않습니다.
 - 📋 **클립보드 접근**은 질의 패널의 "복사" 버튼만 씁니다 — 여러분이 그것을 클릭할 때만입니다.
+- 🛡️ **프롬프트 인젝션 위험 낮추기** — 노트 내용, 위키 페이지, 대화 기록, 검색된 페이지는 모델 프롬프트에 들어가기 전에 지시가 아니라 데이터로 표시됩니다.
 
 데이터를 완전히 로컬에 두려면 **Ollama** 또는 **LM Studio**를 쓰세요. 로컬 공급자를 쓰면 데이터가 기기를 떠나지 않습니다.
 
@@ -453,7 +464,7 @@ Karpathy LLM Wiki는 무료이고 직접 호스팅하며 자체 백엔드가 없
 
 프로젝트를 지원해 주신 분들께 감사드립니다:
 
-[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi
+[@jameses-cyber](https://github.com/jameses-cyber), [@issaqua](https://github.com/issaqua), Dikson Choi, John, Peter
 
 ---
 
