@@ -287,6 +287,53 @@ export function withCataloguePage(url: string, pageToken?: string | null): strin
   }
 }
 
+/**
+ * LM Studio's own catalogue, derived from the OpenAI-compatible base URL:
+ * `http://localhost:1234/v1` → `http://localhost:1234/api/v1/models`.
+ *
+ * LM Studio's `/v1/models` names every model without its type. This endpoint
+ * has the type, and it does not list draft models for speculative decoding.
+ */
+export function lmStudioCatalogueUrl(baseUrl: string): string {
+  const root = baseUrl.trim().replace(/\/+$/, '').replace(/\/v1$/, '');
+  return `${root}/api/v1/models`;
+}
+
+/**
+ * The ids from LM Studio's `/v1/models` that can answer a chat request.
+ *
+ * `/v1/models` names a model by its key, by a variant of it, or by the
+ * identifier the user gave a loaded instance, so all three are accepted.
+ *
+ * This only narrows a list the user already had. Without a usable answer — an
+ * LM Studio version without the endpoint answers 200 with an `error` field —
+ * the ids come back unchanged.
+ */
+export async function keepLmStudioChatModels(
+  ids: string[],
+  baseUrl: string,
+  fetchJson: (url: string) => Promise<unknown>,
+): Promise<string[]> {
+  let payload: unknown;
+  try {
+    payload = await fetchJson(lmStudioCatalogueUrl(baseUrl));
+  } catch {
+    return ids;
+  }
+  const models = (payload as { models?: unknown } | null)?.models;
+  if (!Array.isArray(models) || !models.some(m => readStringField(m, 'type') !== null)) return ids;
+
+  const chat = new Set<unknown>();
+  for (const model of models) {
+    if (readStringField(model, 'type') !== 'llm') continue;
+    const { variants, loaded_instances: instances } = model as { variants?: unknown; loaded_instances?: unknown };
+    chat.add(readStringField(model, 'key'));
+    if (Array.isArray(variants)) for (const variant of variants) chat.add(variant);
+    if (Array.isArray(instances)) for (const instance of instances) chat.add(readStringField(instance, 'id'));
+  }
+  return ids.filter(id => chat.has(id));
+}
+
 function readStringField(entry: unknown, field: string): string | null {
   if (entry === null || typeof entry !== 'object') return null;
   const value = (entry as Record<string, unknown>)[field];

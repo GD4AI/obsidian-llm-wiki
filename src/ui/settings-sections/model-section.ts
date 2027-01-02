@@ -43,8 +43,14 @@ import {
   modelCatalogueProvider,
   followCataloguePages,
   withCataloguePage,
+  keepLmStudioChatModels,
 } from '../../core/model-catalogue';
 import { NOTICE_NORMAL, NOTICE_ERROR } from '../../constants';
+
+async function getJson(url: string, apiKey: string): Promise<unknown> {
+  const headers = buildModelCatalogueHeaders('lmstudio', apiKey, url);
+  return (await requestUrl({ url, method: 'GET', headers })).json;
+}
 
 export function renderModelSection(tab: SettingsTabHost, containerEl: HTMLElement): void {
   const { tempSettings } = tab;
@@ -159,6 +165,9 @@ export function renderModelSection(tab: SettingsTabHost, containerEl: HTMLElemen
               fetchFn: fetchOneUrl,
             });
             if (models.length === 0) throw new Error('empty model list');
+            if (tempSettings.provider === 'lmstudio') {
+              models = await keepLmStudioChatModels(models, effectiveBaseUrl, url => getJson(url, apiKey));
+            }
           } catch (err) {
             // B1 (v1.26.3 PATCH): preserve the underlying error message so
             // classifyFetchError can match the HTTP status (or the wrapped

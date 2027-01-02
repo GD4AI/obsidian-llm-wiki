@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { requestUrl } from 'obsidian';
 import { DEFAULT_SETTINGS } from '../../types';
 import { renderProviderSection } from '../../ui/settings-sections/provider-section';
 import { renderModelSection } from '../../ui/settings-sections/model-section';
@@ -192,5 +193,25 @@ describe('Codex settings section integration', () => {
     await buttonClicks[0]();
 
     expect(tab.tempSettings.availableModels).toEqual(['openai/gpt-4o-mini']);
+  });
+
+  it('asks LM Studio for the model types, and no other provider', async () => {
+    const answer = { json: { models: [{ type: 'llm', key: 'qwen' }, { type: 'embedding', key: 'text-embedding-bge-m3' }] } };
+    for (const [provider, expected] of [
+      ['lmstudio', ['qwen']],
+      ['custom', ['qwen', 'text-embedding-bge-m3']],
+    ] as const) {
+      vi.mocked(requestUrl).mockClear().mockResolvedValue(answer as never);
+      fetchModelsMock.mockResolvedValue(['qwen', 'text-embedding-bge-m3']);
+      const tab = createTab();
+      Object.assign(tab.tempSettings, { provider, baseUrl: 'http://localhost:1234/v1' });
+
+      buttonClicks.length = 0;
+      renderModelSection(tab, {} as HTMLElement);
+      await buttonClicks[0]();
+
+      expect(tab.tempSettings.availableModels).toEqual(expected);
+      expect(vi.mocked(requestUrl).mock.calls.length).toBe(provider === 'lmstudio' ? 1 : 0);
+    }
   });
 });
